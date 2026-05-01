@@ -37,8 +37,8 @@ When a project branch is forked from `main`, those submodules are converted to *
 
 | App shell directory | Upstream repo |
 |---|---|
-| `app-shell/coreapp-default` | `<placeholder — upstream coreapp-default repo URL>` |
-| `app-shell/slack` | `https://git.soma.salesforce.com/a-rice/slackcrm-hg` *(interim — personal fork; to be moved)* |
+| `app-shell/coreapp-default` | `https://git.soma.salesforce.com/a-guevara/design-system-2-starter-kit` — Vite + LWC + SLDS starter for Salesforce UI prototyping |
+| `app-shell/slack` | `https://git.soma.salesforce.com/a-rice/slackcrm-hg` — high-fidelity Slack UI clone (React + TypeScript + Tailwind) *(interim — personal fork; to be moved)* |
 
 ## Branching model
 

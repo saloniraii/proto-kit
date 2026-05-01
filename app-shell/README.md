@@ -8,17 +8,11 @@ App shells live as **git submodules** pinned to each upstream's `main`:
 
 ```
 app-shell/
-├── coreapp-default/     ← submodule → <placeholder upstream>:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── coreapp-default/     ← submodule → git.soma.salesforce.com/a-guevara/design-system-2-starter-kit:main
+└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim — personal fork)
 ```
 
-This is a pure baseline reference — no vendored code, no divergence. `main` never accumulates project-specific changes.
-
-**Currently empty.** Submodules are not wired yet because:
-- `coreapp-default` upstream repo does not exist yet
-- Slack upstream is an interim personal fork that will be relocated before we rely on it
-
-When both upstreams are ready, the submodules land here in a separate PR.
+This is a pure baseline reference — no vendored code, no divergence. `main` never accumulates project-specific changes. Each submodule's local `origin` has `pushurl` set to `no-push` to harden against accidental pushes to the upstream.
 
 ## On project branches (`p/<project>`)
 

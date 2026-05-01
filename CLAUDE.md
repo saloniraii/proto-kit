@@ -4,13 +4,15 @@ This file tells Claude how to work inside this repo. Read the `README.md` first 
 
 ## Repo bootstrap state (current)
 
-This repo is in early scaffolding. Several named flows below presume state that does **not** exist yet. Before running any flow, verify:
+Before running any named flow, verify:
 
-- [ ] `main` carries `.gitmodules` with entries for `app-shell/coreapp-default` and `app-shell/slack`
-- [ ] `_template/` directory exists with `project.yaml`, `mock-data/`, `configs/`
-- [ ] `coreapp-default` upstream repo exists and its URL is known (today it's a `<placeholder>`)
+- [x] `main` carries `.gitmodules` with entries for `app-shell/coreapp-default` and `app-shell/slack`
+- [x] `_template/` directory exists with `project.yaml`, `mock-data/`, `configs/`
+- [x] Both app-shell upstream repos exist and are reachable:
+  - `app-shell/coreapp-default` → `git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git`
+  - `app-shell/slack` → `git@git.soma.salesforce.com:a-rice/slackcrm-hg.git` *(interim personal fork; to be moved)*
 
-If any prereq is missing, **refuse the flow and tell the user which piece is blocking it.** Do not invent state or skip steps.
+If any prereq breaks in future (e.g. upstream renamed or moved), **refuse the flow and tell the user which piece is blocking it.** Do not invent state or skip steps.
 
 ## Your role
 
@@ -51,7 +53,7 @@ Steps:
    - `rm -rf .git/modules/app-shell`
    - Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
 5. Add app-shell remotes with push disabled:
-   - `git remote add coreapp-default-upstream <placeholder — upstream URL>`
+   - `git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git`
    - `git remote set-url --push coreapp-default-upstream no-push`
    - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git`
    - `git remote set-url --push slack-upstream no-push`
@@ -138,7 +140,6 @@ Ask first. A wrong guess can violate a hard rule (PR `p/*` → `main`, force-pus
 
 ## Known unknowns (TODO as iterations add detail)
 
-- `<placeholder>` coreapp-default upstream URL once the repo exists
 - `<placeholder>` launchpad cron cadence and trigger mechanism
 - `<placeholder>` branch protection rule configuration (do we rely on GHE rules or CLAUDE.md discipline?)
-- `<placeholder>` node/runtime versions once app shells land
+- `<placeholder>` node/runtime versions once we've settled on one per app shell (both upstreams have their own package.json — follow-up)
