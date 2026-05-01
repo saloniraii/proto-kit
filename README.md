@@ -3,7 +3,6 @@
 A monorepo for rapid prototyping of product ideas against Salesforce app shells (Core and Slack). Each prototype lives on its own long-lived Git branch, carries its own copy of the app shell source, and is reviewed/demoed via the separate **launchpad** app.
 
 > **Status:** Early scaffolding. Expect the layout and tooling to change.
-> **Source of truth for architecture:** `<placeholder — link to scng-prototyping-plan.md location in Obsidian or shared docs>`
 
 ---
 
