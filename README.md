@@ -3,7 +3,6 @@
 A monorepo for rapid prototyping of product ideas against Salesforce app shells (Core and Slack). Each prototype lives on its own long-lived Git branch, carries its own copy of the app shell source, and is reviewed/demoed via the separate **launchpad** app.
 
 > **Status:** Early scaffolding. Expect the layout and tooling to change.
-> **Source of truth for architecture:** `<placeholder — link to scng-prototyping-plan.md location in Obsidian or shared docs>`
 
 ---
 
@@ -37,8 +36,8 @@ When a project branch is forked from `main`, those submodules are converted to *
 
 | App shell directory | Upstream repo |
 |---|---|
-| `app-shell/coreapp-default` | `<placeholder — upstream coreapp-default repo URL>` |
-| `app-shell/slack` | `https://git.soma.salesforce.com/a-rice/slackcrm-hg` *(interim — personal fork; to be moved)* |
+| `app-shell/coreapp-default` | `https://git.soma.salesforce.com/a-guevara/design-system-2-starter-kit` — Vite + LWC + SLDS starter for Salesforce UI prototyping |
+| `app-shell/slack` | `https://git.soma.salesforce.com/a-rice/slackcrm-hg` — high-fidelity Slack UI clone (React + TypeScript + Tailwind) *(interim — personal fork; to be moved)* |
 
 ## Branching model
 
