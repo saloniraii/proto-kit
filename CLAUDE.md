@@ -57,15 +57,19 @@ Every flow that touches git calls this silently at the start. Only surfaces outp
 
 ### Primary flow — "Work on project X"
 
-The single entry point for "I want to be working on project X now." User says any of:
+The single entry point for "I want to be working on project X now." User says something like:
 - "work on project <name>"
 - "I want to work on <name>"
 - "start a new project called <name>"
 - "switch to project <name>"
 - "check out project <name>"
 - "pick up where I left off on <name>"
+- "take me to <name>"
+- "let me work on <name>"
+- "open project <name>"
+- (and many other near-synonyms — parse intent, don't require exact phrasing)
 
-Don't require an exact match — parse the intent and ask only if genuinely ambiguous.
+**Interpret liberally.** Any sentence whose apparent goal is "be on project X now" routes here. Ask only if genuinely ambiguous ("work on alpha" → alpha could be an existing project, a new project, or an abbreviation of a longer name — let the routing logic in step 4 handle it, don't re-ask upfront).
 
 Steps:
 
