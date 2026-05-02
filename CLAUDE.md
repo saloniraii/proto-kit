@@ -84,17 +84,21 @@ Steps:
 
 3. **Fetch and inspect origin.** `git fetch origin --prune` (silent unless fetch errors). Then check: does `origin/p/<name>` exist?
 
-4. **Route based on state:**
+4. **Route based on state AND phrasing:**
    - **`origin/p/<name>` exists** → Ask: "Project `p/<name>` already exists. What would you like to do?
        - (a) Check it out and continue working on it
        - (b) Start a new revision branch on it
        - (c) That's not what I wanted — let me pick a different name"
      Route to the appropriate sub-flow.
-   - **`origin/p/<name>` doesn't exist** → Look for close matches among `origin/p/*` branches:
-       - Levenshtein distance ≤ 2 to any existing name
+   - **`origin/p/<name>` doesn't exist** → Look for close matches among `origin/p/*`:
+       - Levenshtein distance ≤ 2 to any existing name, OR
        - Case-insensitive match after normalizing separators (`-`, `_`, none)
-       - If close match(es) found → Ask: "I see `p/<match>`. Did you mean that, or do you really want to create `p/<name>`?"
-       - If no close match → Ask: "I'll create a new project called `p/<name>`. Confirm?"
+       - If the user's phrasing strongly implied *existing* work ("pick up where I left off on X", "continue with X", "get back to X"), and no exact match exists:
+           - If close match(es) exist → surface them as "I don't see `p/<name>` — did you mean `p/<match>`?"
+           - If no close match → say "I don't see a project called `p/<name>` on origin. Want me to list projects that do exist so you can pick, or create a new one?" — don't jump straight to creating.
+       - If the user's phrasing was neutral ("work on X", "switch to X") or implied *new* work ("start a new project called X"):
+           - If close match(es) exist → surface them as "I see `p/<match>` — did you mean that, or do you really want to create `p/<name>`?"
+           - If no close match → "I'll create a new project called `p/<name>`. Confirm?"
 
 5. **Route to sub-flow** based on the answer.
 
