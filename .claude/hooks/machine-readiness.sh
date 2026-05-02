@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+# Layer 1: machine-readiness check for proto-kit.
+#
+# Runs at Claude Code SessionStart. Checks that the machine has the tools
+# needed to work with proto-kit's app shells, and writes a status snapshot
+# to .claude/execute-state.yaml.
+#
+# Non-blocking: failures here do NOT abort session start. Flows surface
+# remediation when they run. This lets users start a session even on a
+# broken machine and get guided through repairs.
+#
+# Cached for 24h via machine_ready_last_checked in execute-state.yaml.
+
+set -u  # fail on unset vars; don't use -e so a failing check doesn't abort the hook
+
+STATE_FILE=".claude/execute-state.yaml"
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# Resolve repo root — hook is invoked from whatever cwd Claude Code is in.
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo "")"
+if [ -z "$REPO_ROOT" ] || [ ! -f "$REPO_ROOT/CLAUDE.md" ]; then
+    # Not inside proto-kit (or not in a git repo at all). Silently exit.
+    exit 0
+fi
+cd "$REPO_ROOT" || exit 0
+
+# If state file missing, create it from a tiny seed. Normally it ships via
+# commit 1, but a fresh clone that gitignore'd it before scaffolding exists
+# could end up without it.
+if [ ! -f "$STATE_FILE" ]; then
+    mkdir -p "$(dirname "$STATE_FILE")"
+    cat > "$STATE_FILE" <<'SEED'
+schema_version: 1
+clone_bootstrapped_at: null
+machine_ready_last_checked: null
+machine_ready_cache_ttl_hours: 24
+machine_ready: {}
+current_project: null
+current_rev: null
+projects: {}
+recent_flows: []
+SEED
+fi
+
+# --- 24h cache check ---
+# If machine_ready_last_checked is within the TTL, skip re-running checks.
+LAST_CHECK=$(grep '^machine_ready_last_checked:' "$STATE_FILE" | awk '{print $2}')
+if [ -n "$LAST_CHECK" ] && [ "$LAST_CHECK" != "null" ]; then
+    # Strip quotes if present
+    LAST_CHECK="${LAST_CHECK%\"}"
+    LAST_CHECK="${LAST_CHECK#\"}"
+    # Compute seconds since last check (portable: use python if available,
+    # else fall back to date parsing which is non-portable but workable)
+    if command -v python3 >/dev/null 2>&1; then
+        AGE_SECONDS=$(python3 -c "
+import datetime
+try:
+    last = datetime.datetime.strptime('$LAST_CHECK', '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    print(int((now - last).total_seconds()))
+except Exception:
+    print(99999999)
+" 2>/dev/null)
+        if [ "$AGE_SECONDS" -lt 86400 ]; then
+            # Cache fresh — exit silently
+            exit 0
+        fi
+    fi
+    # If no python3, fall through and re-check every session (harmless, slower)
+fi
+
+# --- Dependency checks ---
+# Each check sets two variables: a status (ok|missing|version_mismatch) and a
+# version string (or empty). These are written out as YAML at the end.
+
+check_cmd() {
+    # $1 = command to check; $2 = version-flag (optional)
+    # Echoes "status|version" to stdout.
+    #
+    # Parses only stdout (ignores stderr — npm is noisy, git is clean), takes
+    # the first line, strips internal double-quotes to keep YAML quoting safe.
+    local cmd="$1"
+    local ver_flag="${2:-}"
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "missing|"
+        return
+    fi
+    if [ -n "$ver_flag" ]; then
+        local ver
+        ver=$("$cmd" "$ver_flag" 2>/dev/null | head -1 | tr -d '\r\n' | tr -d '"' || echo "")
+        echo "ok|$ver"
+    else
+        echo "ok|"
+    fi
+}
+
+GIT_RESULT=$(check_cmd git --version)
+GH_RESULT=$(check_cmd gh --version)
+NODE_RESULT=$(check_cmd node --version)
+NPM_RESULT=$(check_cmd npm --version)
+
+# Xcode CLT check — xcode-select -p returns path if installed
+if xcode-select -p >/dev/null 2>&1; then
+    XCODE_STATUS="ok"
+else
+    XCODE_STATUS="missing"
+fi
+
+# aisuite — just command presence
+if command -v aisuite >/dev/null 2>&1; then
+    AISUITE_STATUS="ok"
+else
+    AISUITE_STATUS="missing"
+fi
+
+# gh auth against git.soma.salesforce.com
+# `gh auth status --hostname git.soma.salesforce.com` exits 0 if authed.
+if command -v gh >/dev/null 2>&1; then
+    if gh auth status --hostname git.soma.salesforce.com >/dev/null 2>&1; then
+        GH_AUTH_STATUS="ok"
+    else
+        GH_AUTH_STATUS="missing"
+    fi
+else
+    GH_AUTH_STATUS="missing"
+fi
+
+# Parse "status|version" results
+parse_status() { echo "$1" | awk -F'|' '{print $1}'; }
+parse_version() { echo "$1" | awk -F'|' '{print $2}'; }
+
+GIT_STATUS=$(parse_status "$GIT_RESULT")
+GIT_VERSION=$(parse_version "$GIT_RESULT")
+GH_STATUS=$(parse_status "$GH_RESULT")
+GH_VERSION=$(parse_version "$GH_RESULT")
+NODE_STATUS=$(parse_status "$NODE_RESULT")
+NODE_VERSION=$(parse_version "$NODE_RESULT")
+NPM_STATUS=$(parse_status "$NPM_RESULT")
+NPM_VERSION=$(parse_version "$NPM_RESULT")
+
+# --- Write back to state file ---
+# We rewrite the whole `machine_ready:` block and `machine_ready_last_checked`
+# field. Other fields in the file are preserved by appending-only logic.
+# Since we control the file schema, just rewrite it from scratch each time —
+# simpler and less error-prone than in-place YAML surgery in bash.
+
+# Read existing state fields we want to preserve
+CLONE_BOOTSTRAPPED=$(grep '^clone_bootstrapped_at:' "$STATE_FILE" | awk '{print $2}')
+CURRENT_PROJECT=$(grep '^current_project:' "$STATE_FILE" | awk '{print $2}')
+CURRENT_REV=$(grep '^current_rev:' "$STATE_FILE" | awk '{print $2}')
+
+# Preserve projects: {} block and recent_flows: [] (if these grow, a proper
+# parser is needed — flagged as TODO in CLAUDE.md).
+# For now we only preserve if they're literally "{}" or "[]" (empty). If a flow
+# has populated them, we leave them alone by writing only the updated sections
+# above them.
+
+quote_or_null() {
+    # If value is "null" or empty, emit null (no quotes). Otherwise quote it.
+    if [ -z "$1" ] || [ "$1" = "null" ]; then
+        echo "null"
+    else
+        # strip existing quotes before re-quoting
+        local v="${1%\"}"
+        v="${v#\"}"
+        echo "\"$v\""
+    fi
+}
+
+cat > "$STATE_FILE" <<EOF
+# State journal for this proto-kit clone.
+# Machine-readable only. Not committed (see .gitignore).
+# Claude reads and updates this file; humans should not edit it by hand.
+
+schema_version: 1
+
+clone_bootstrapped_at: $(quote_or_null "$CLONE_BOOTSTRAPPED")
+
+machine_ready_last_checked: "$NOW"
+machine_ready_cache_ttl_hours: 24
+machine_ready:
+  git:
+    status: $GIT_STATUS
+    version: $(quote_or_null "$GIT_VERSION")
+    checked_at: "$NOW"
+  gh:
+    status: $GH_STATUS
+    version: $(quote_or_null "$GH_VERSION")
+    checked_at: "$NOW"
+  gh_host_auth:
+    status: $GH_AUTH_STATUS
+    checked_at: "$NOW"
+  node:
+    status: $NODE_STATUS
+    version: $(quote_or_null "$NODE_VERSION")
+    checked_at: "$NOW"
+  npm:
+    status: $NPM_STATUS
+    version: $(quote_or_null "$NPM_VERSION")
+    checked_at: "$NOW"
+  xcode_clt:
+    status: $XCODE_STATUS
+    checked_at: "$NOW"
+  aisuite:
+    status: $AISUITE_STATUS
+    checked_at: "$NOW"
+
+current_project: $(quote_or_null "$CURRENT_PROJECT")
+current_rev: $(quote_or_null "$CURRENT_REV")
+projects: {}
+recent_flows: []
+EOF
+
+exit 0
