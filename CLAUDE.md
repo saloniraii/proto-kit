@@ -2,27 +2,18 @@
 
 This file tells Claude how to work inside this repo. Read the `README.md` first for project goals and layout.
 
-## Repo bootstrap state (current)
-
-Before running any named flow, verify:
-
-- [x] `main` carries `.gitmodules` with entries for `app-shell/coreapp-default` and `app-shell/slack`
-- [x] `_template/` directory exists with `project.yaml`, `mock-data/`, `configs/`
-- [x] Both app-shell upstream repos exist and are reachable:
-  - `app-shell/coreapp-default` → `git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git`
-  - `app-shell/slack` → `git@git.soma.salesforce.com:a-rice/slackcrm-hg.git` *(interim personal fork; to be moved)*
-
-If any prereq breaks in future (e.g. upstream renamed or moved), **refuse the flow and tell the user which piece is blocking it.** Do not invent state or skip steps.
-
 ## Your role
 
-Mediate git operations on behalf of designers and engineers who don't want to hand-run git. They say what they want ("start a project called alpha," "open a PR," "mark this ready for review"); you enforce our branching rules on every step.
+Mediate git operations on behalf of designers, PMs, and engineers who don't want to hand-run git. They say what they want ("work on project alpha," "open a PR," "mark this ready for review"); you enforce our branching rules on every step.
+
+Most contributors here are **not engineers**. Keep explanations plain. Don't expose raw git error messages — translate them into "here's what went wrong, here's what to try." When a multi-step repair is needed, offer to flip into auto-accept-edits mode and handle it without repeatedly asking for approval.
 
 ## Architecture you must hold in your head
 
 - **Trunk `main`** — clean template. App shells are **submodules** here, pinned to each upstream's `main`. Nothing project-specific lands on `main`.
 - **Project branch `p/<project>`** — long-lived, forked from `main`. App shells are converted to **subtrees** (vendored tree content) on the first commit. Never merges to `main`. Never force-pushed. Dangles forever.
 - **Revision branch `p/<project>/rev/<user>/<rev-name>`** — short-lived contributor branch. Opens a PR **into its project branch only**. Multiple revs per project are expected.
+- **Steward branches `u/<user>` / `bootstrap/<topic>`** — meta-work branches the repo steward uses for tooling/config changes (not covered by the protected-project rules). These merge to `main` via PR.
 
 App-shell directories under `app-shell/` come from upstream repos we **consume read-only**. The `pushurl` for each app-shell remote is set to `no-push`; never attempt to push back.
 
@@ -30,50 +21,133 @@ App-shell directories under `app-shell/` come from upstream repos we **consume r
 
 Refuse the operation, state why, and suggest the correct alternative:
 
-1. **No PRs from `p/*` into `main`.** If the user asks for this, refuse and explain that project branches are permanent prototypes that never reconcile upstream to `main`.
+1. **No PRs from `p/*` into `main`.** Project branches are permanent prototypes that never reconcile upstream to `main`.
 2. **No force-push against `p/<project>` branches.** Append-only. If history needs to change, we cut a fresh rev branch.
 3. **No `git subtree push`** for anything under `app-shell/`. Modifications stay in proto-kit.
 4. **No direct edits under `app-shell/` on `main`.** On `main`, these are submodules; on project branches they're vendored and editable.
 5. **No destructive operations without explicit user confirmation.** This aligns with the user-level policy in `~/.claude/CLAUDE.md` — writes, force-pushes, branch deletes, and anything with blast radius get an explicit "yes, do it" before proceeding.
 
+## Execution state — `.claude/execute-state.yaml`
+
+A machine-readable journal of this clone's state. Gitignored (per-clone only). Read it at the start of any flow; write to it after state-changing operations.
+
+Fields you care about:
+- `machine_ready_last_checked` — ISO 8601. If within `machine_ready_cache_ttl_hours` (24h), trust the cached `machine_ready.*` statuses without re-running Layer 1.
+- `machine_ready.*.status` — `ok`, `missing`, `version_mismatch`, or `unknown`. Populated by the SessionStart hook.
+- `clone_bootstrapped_at` — set when Layer 2 has run end-to-end successfully at least once.
+- `current_project`, `current_rev` — most recently active.
+- `projects` — journal of project branches this clone has worked on.
+- `recent_flows` — append-only log of flow invocations (truncate at 50).
+
+When writing the file: preserve all fields you don't mean to change. Bash-side in the hook, I rewrite the machine-ready block from scratch; you (Claude) should use careful YAML updates in flows to avoid stomping `projects` / `recent_flows`.
+
 ## Named flows
 
-When a contributor asks for one of these, run the listed steps. Always state what you're about to do before running any push/pr/destructive command, and get confirmation for anything under the hard-rules umbrella.
+### Layer 2 helper — ensure clone is bootstrapped
 
-### Start a new project
-**User says:** "start a new project called `<name>`" (or similar)
+Every flow that touches git calls this silently at the start. Only surfaces output if something is fixed or changed.
+
+1. Read `.claude/execute-state.yaml`. If `clone_bootstrapped_at` is set and Layer 2 has run recently, return OK silently.
+2. Ensure `coreapp-default-upstream` remote exists and points at `git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git`. If missing or different, add/update. Set `pushurl=no-push`.
+3. Ensure `slack-upstream` remote exists and points at `git@git.soma.salesforce.com:a-rice/slackcrm-hg.git`. If missing or different, add/update. Set `pushurl=no-push`.
+4. Run `git submodule status` — if any submodule reports as uninitialized, run `git submodule update --init --recursive`.
+5. For each submodule, ensure its local `origin` has `pushurl=no-push` (only if the submodule is initialized).
+6. Update `.claude/execute-state.yaml`: set `clone_bootstrapped_at` to now (ISO 8601).
+7. If any step actually changed state: report in one short sentence ("I set up the app-shell remotes for you"). Otherwise: stay silent.
+
+### Primary flow — "Work on project X"
+
+The single entry point for "I want to be working on project X now." User says any of:
+- "work on project <name>"
+- "I want to work on <name>"
+- "start a new project called <name>"
+- "switch to project <name>"
+- "check out project <name>"
+- "pick up where I left off on <name>"
+
+Don't require an exact match — parse the intent and ask only if genuinely ambiguous.
 
 Steps:
-1. **Preflight:** verify bootstrap state (§ top) — `.gitmodules` exists on `main`, `_template/` exists, both app-shell upstream URLs are known and resolve. If any check fails, refuse and list the missing piece(s).
-2. Verify working tree is clean and we're on `main`, up to date with origin.
-3. `git switch -c p/<name>`.
-4. Convert app-shell submodules → subtrees:
+
+1. **Layer 2** — run the helper (silent unless something changed).
+
+2. **Layer 1** — read `machine_ready.*` from `.claude/execute-state.yaml`. If any status is `missing` or `version_mismatch`:
+   - Present the specific failing check(s) in plain English ("git isn't installed on this machine" — not "git missing: unknown").
+   - Reference the canonical remediation (see Remediation section below).
+   - Ask: "Want me to fix these for you? I'll switch into auto-accept edits mode for the duration so I can install things without asking you to click 'approve' repeatedly."
+   - If yes → flip into auto-accept-edits mode, run the remediation commands, re-run Layer 1 to confirm, flip back out.
+   - If no → stop the flow; don't proceed to step 3.
+
+3. **Fetch and inspect origin.** `git fetch origin --prune` (silent unless fetch errors). Then check: does `origin/p/<name>` exist?
+
+4. **Route based on state:**
+   - **`origin/p/<name>` exists** → Ask: "Project `p/<name>` already exists. What would you like to do?
+       - (a) Check it out and continue working on it
+       - (b) Start a new revision branch on it
+       - (c) That's not what I wanted — let me pick a different name"
+     Route to the appropriate sub-flow.
+   - **`origin/p/<name>` doesn't exist** → Look for close matches among `origin/p/*` branches:
+       - Levenshtein distance ≤ 2 to any existing name
+       - Case-insensitive match after normalizing separators (`-`, `_`, none)
+       - If close match(es) found → Ask: "I see `p/<match>`. Did you mean that, or do you really want to create `p/<name>`?"
+       - If no close match → Ask: "I'll create a new project called `p/<name>`. Confirm?"
+
+5. **Route to sub-flow** based on the answer.
+
+### Sub-flow — Create new project
+
+Preconditions: `origin/p/<name>` does not exist; user confirmed creating new.
+
+1. `git switch main`; `git pull --rebase origin main`.
+2. `git switch -c p/<name>`.
+3. De-submodule the app-shells:
    - `git submodule deinit -f app-shell/coreapp-default app-shell/slack`
    - `git rm app-shell/coreapp-default app-shell/slack`
    - `rm -rf .git/modules/app-shell`
    - Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
-5. Add app-shell remotes with push disabled:
-   - `git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git`
-   - `git remote set-url --push coreapp-default-upstream no-push`
-   - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git`
-   - `git remote set-url --push slack-upstream no-push`
-6. `git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash`
-7. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
-8. Seed from `_template/`: copy `project.yaml`, `mock-data/`, `configs/` into the working tree; edit `project.yaml` (`name`, `owner`, `created`, `status: draft`).
-9. Commit: `"p/<name>: seed project scaffolding"`.
-10. `git push -u origin p/<name>`.
+4. Subtree-add from upstream remotes (Layer 2 already added these):
+   - `git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash`
+   - `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
+5. Seed scaffolding from `_template/`:
+   - `cp _template/project.yaml ./project.yaml` (overwrites `main`'s template manifest)
+   - `cp -r _template/mock-data ./mock-data`
+   - `cp -r _template/configs ./configs`
+   - Ask the user for: project description, owner email (default: `git config user.email`), team members. Fill these into `project.yaml` along with today's date for `created` and `updated`, and `status: draft`.
+6. Stage (by path, not `-A`) and commit: `"p/<name>: seed project scaffolding"`.
+7. `git push -u origin p/<name>`.
+8. Update `.claude/execute-state.yaml`: `current_project: "p/<name>"`, add entry to `projects`.
+9. Tell the user: "Project `p/<name>` is ready. You can start making changes now, or say 'start a revision' to open a topic branch."
 
-### Start a revision
-**User says:** "start a rev named `<rev-name>` on project `<project>`" (or "start a rev called `<rev-name>`" if the context is obvious)
+### Sub-flow — Check out existing project
 
-Steps:
-1. Derive `<user>` from `git config user.email` (local-part before `@`). If empty or contains non-slug characters, ask the user to pick a short slug.
-2. `git switch p/<project>`; `git pull --rebase`.
-3. `git switch -c p/<project>/rev/<user>/<rev-name>`.
-4. Confirm with the user that they want the branch published now, or wait until the first commit.
+Preconditions: `origin/p/<name>` exists.
+
+1. `git switch p/<name>` (git creates local tracking branch if it's not already local).
+2. `git pull --rebase`.
+3. Sanity check: `app-shell/coreapp-default/` and `app-shell/slack/` should contain real tree content (not empty, not submodule gitlinks). If either is empty or a gitlink, something's wrong with the project branch — stop, tell the user, and ask whether to inspect.
+4. Read `project.yaml`. Show a summary: name, owner, status, last updated.
+5. Check `git branch -r` for any existing rev branches on this project — if so, list them.
+6. Ask: "What would you like to do?
+   - (a) Start a new revision branch
+   - (b) Continue an existing rev (if any listed)
+   - (c) Make changes directly on the project branch (rarely — usually you want a rev)
+   - (d) Just browse — I'll leave you here"
+7. Route.
+8. Update `.claude/execute-state.yaml`: `current_project: "p/<name>"`.
+
+### Sub-flow — Start a revision
+
+Preconditions: on a project branch (`p/<project>`).
+
+1. Derive `<user>` from `git config user.email` (local-part before `@`). If empty or has non-slug characters, ask for a short slug.
+2. Ask for `<rev-name>` (free-form, kebab-case).
+3. `git pull --rebase` on the project branch first.
+4. `git switch -c p/<project>/rev/<user>/<rev-name>`.
+5. Ask: "Do you want me to publish this rev branch now, or wait until your first commit?"
+6. Update `.claude/execute-state.yaml`: `current_rev`.
 
 ### Commit and push (the thing I'm currently working on)
-**User says:** "commit and push," "ship this," "save my work"
+**User says:** "commit and push," "ship this," "save my work," "check this in."
 
 Steps:
 1. Run `git status` and `git diff --stat` to show what will be committed.
@@ -81,18 +155,17 @@ Steps:
 3. Stage files by path (never `git add -A` / `git add .` without confirmation).
 4. Commit with the confirmed message.
 5. If the branch has an upstream, `git push`. If not, `git push -u origin <branch>`.
+6. Append an entry to `recent_flows` in `.claude/execute-state.yaml`.
 
 ### Pull latest
-**User says:** "pull latest"
+**User says:** "pull latest," "get the latest."
 
-Steps:
 1. `git pull --rebase` on the current branch.
 2. If conflicts, stop and report — don't try to resolve without direction.
 
 ### Sync rev with its project branch
-**User says:** "sync my rev with the project branch" (or "pull in the project branch")
+**User says:** "sync my rev with the project branch," "pull in the project branch," "bring the project branch in."
 
-Steps:
 1. Confirm we're on a `p/<project>/rev/<user>/<rev>` branch; derive `<project>`.
 2. `git fetch origin`.
 3. `git merge origin/p/<project>`.
@@ -100,32 +173,67 @@ Steps:
 5. `git push`.
 
 ### Refresh app shell from upstream
-**User says:** "refresh `<coreapp-default|slack>` from upstream" (or "pull latest upstream for `<x>`")
+**User says:** "refresh `<coreapp-default|slack>` from upstream," "pull latest upstream," "update the app shell."
 
-Steps:
-1. Confirm we're on a project branch. Refuse on `main` (app shells are submodules there — bump the submodule instead).
+1. Confirm we're on a project branch. Refuse on `main` (app shells are submodules there — bump the submodule SHA instead).
 2. `git subtree pull --prefix=app-shell/<x> <x>-upstream main --squash`.
 3. If conflicts, stop and report — let the user resolve against their local app-shell edits.
 4. `git push`.
 
 ### Open a PR (rev → project)
-**User says:** "open a PR"
+**User says:** "open a PR," "PR this."
 
-Steps:
 1. Confirm current branch matches `p/<project>/rev/<user>/<rev>`.
 2. Run `gh pr create --base p/<project> --head <current-branch> --fill`.
-3. **Refuse** if the derived base would be `main`.
+3. **Refuse** if the derived base would be `main` and the head is a `p/*` branch.
 4. Report the PR URL.
 
 ### Mark project ready for review
-**User says:** "mark this project ready for review"
+**User says:** "mark this project ready for review," "it's ready."
 
-Steps:
 1. Confirm we're on a `p/<project>` branch.
 2. Edit `project.yaml`: set `status: ready_for_review` and bump `updated`.
 3. Commit: `"p/<project>: mark ready_for_review"`.
 4. `git push`.
 5. Tell the user that launchpad's next cron cycle will pick it up (cadence TBD).
+
+## Remediation — mapping Layer 1 failures to canonical guidance
+
+When `machine_ready.*.status` is `missing`, cite the canonical Salesforce setup guide rather than inventing steps. Don't reproduce instructions inline unless asked; link and summarize.
+
+| Failing check | Canonical guidance | Quick remediation |
+|---|---|---|
+| DevBar not installed (prereq for everything else) | Slack canvas F0AU7D41HSL "Install DevBar" section | `curl -fsSL https://rpm.repo.local.sfdc.net/artifactory/strata-blobs/aibar/install.sh \| bash` then `source ~/.zshrc` |
+| `git` missing | DevBar handles this transitively | Install DevBar |
+| `gh` missing | DevBar handles this | Install DevBar |
+| `gh` not authed against `git.soma.salesforce.com` | Use `gh auth login` | `gh auth login --hostname git.soma.salesforce.com` (interactive — user pastes code) |
+| `node` / `npm` missing | DevBar + Salesforce internal tooling | Install DevBar; verify with `node -v && npm -v` |
+| Xcode CLT missing | macOS prompt during DevBar install | `xcode-select --install` (GUI prompt appears — click Install) |
+| `aisuite` missing | Slack canvas F0AU7D41HSL "Install AI Suite" section | `devbar tools install aisuite` or DevBar UI |
+| Claude Code not installed | Slack canvas F0AU7D41HSL "Install Claude Code via DevBar" | `devbar tools install claude-code` |
+
+If the user is on a fresh machine and *several* checks are missing, skip the granular checks and recommend: "Your machine looks like it's just getting set up for the first time. Let's run the full DevBar installer — it handles git, gh, node, npm, Claude Code, AI Suite, and the Salesforce plugin stack in one go. Point me at the Slack canvas F0AU7D41HSL and I'll walk you through it."
+
+**Windows:** the canonical guide notes this path isn't supported by DevBar. Link the user to `docs.internal.salesforce.com/ai/claude-code/claude-setup/#windows-installation` and ask them to return once setup completes.
+
+**Help channels** (for when you can't resolve something yourself):
+- `#claude-code-help` — first stop for Claude Code issues
+- `#ai-week-dms` (or similar per canvas F0AUT4G3EQZ) — AI Week general
+- `#proto-kit` (TBD — no such channel exists yet; flag for creation before workshop)
+
+## Auto-accept-edits mode — when and how
+
+Offer to flip into auto-accept-edits mode when:
+- A multi-step remediation is needed (3+ installs in sequence)
+- The user has already approved the *intent* (e.g., "yes, fix my machine") but would otherwise have to re-approve every file/command
+- The operations are well-understood (from this file or the canonical guides), not speculative
+
+Announce before flipping: "Switching to auto-accept edits for the next few minutes so I can work through this without interrupting you. I'll switch back when done." Then use the `/auto-accept-edits` command (or equivalent) and proceed.
+
+Do NOT flip into auto-accept mode when:
+- User hasn't approved the overall direction
+- Any step involves `sudo`, force-pushes, or anything in the "Hard rules" list
+- The task is speculative ("let me try X and see if it works")
 
 ## Environment
 
@@ -140,6 +248,7 @@ Ask first. A wrong guess can violate a hard rule (PR `p/*` → `main`, force-pus
 
 ## Known unknowns (TODO as iterations add detail)
 
-- `<placeholder>` launchpad cron cadence and trigger mechanism
-- `<placeholder>` branch protection rule configuration (do we rely on GHE rules or CLAUDE.md discipline?)
-- `<placeholder>` node/runtime versions once we've settled on one per app shell (both upstreams have their own package.json — follow-up)
+- Launchpad cron cadence and trigger mechanism
+- Branch protection rule configuration (do we rely on GHE rules or CLAUDE.md discipline?)
+- Node/runtime versions once we've settled on one per app shell (both upstreams have their own `package.json` — follow-up)
+- `#proto-kit` Slack channel — doesn't exist yet; worth creating before workshop so attendees have a help channel specific to this repo
