@@ -4,7 +4,7 @@ For contributors working on the repo's infrastructure (Claude flows, hooks, bran
 
 ## Architecture in one paragraph
 
-proto-kit is a monorepo with a branching model designed to isolate throwaway prototypes from each other and from upstream app shells. `main` is a clean template with app-shell code referenced as **git submodules**. When a contributor starts a new project, Claude forks `main` into a long-lived `p/<project>` branch and converts the app-shell submodules to **git subtrees** (vendored tree content) so the project can diverge freely. Rev branches (`p/<project>/rev/<user>/<rev-name>`) are short-lived; they open PRs back into the project branch, never into `main`. The launchpad app (separate repo, not yet built) indexes project branches marked `ready_for_review` and runs each app shell as a Heroku dyno.
+proto-kit is a monorepo with a branching model designed to isolate throwaway prototypes from each other and from upstream app shells. `main` is a clean template with app-shell code referenced as **git submodules**. When a contributor starts a new project, Claude forks `main` into a long-lived `p/<project>` branch and converts the app-shell submodules to **git subtrees** (vendored tree content) so the project can diverge freely. Rev branches (`rev/<project>/<user>/<rev-name>`) are short-lived; they open PRs back into the project branch, never into `main`. The launchpad app (separate repo, not yet built) indexes project branches marked `ready_for_review` and runs each app shell as a Heroku dyno.
 
 ## Branching model
 
@@ -12,7 +12,7 @@ proto-kit is a monorepo with a branching model designed to isolate throwaway pro
 |---|---|---|---|
 | Trunk | `main` | `main` | Permanent — clean template only |
 | Project | `p/<project>` | `p/alpha` | Long-lived; dangling forever |
-| Revision | `p/<project>/rev/<user>/<rev-name>` | `p/alpha/rev/alice/auth-flow` | Short-lived; PR-merged into its project branch only |
+| Revision | `rev/<project>/<user>/<rev-name>` | `rev/alpha/alice/auth-flow` | Short-lived; PR-merged into its project branch only |
 | Steward (meta-work) | `u/<user>` or `bootstrap/<topic>` | `u/sbutterfield`, `bootstrap/initial-scaffolding` | Short-lived; PR-merged into `main` via the repo steward |
 
 **Hard rules:**
@@ -140,10 +140,10 @@ git commit -m "p/alpha: seed project scaffolding"
 git push -u origin p/alpha
 
 # Revision branch
-git switch -c p/alpha/rev/<user>/<rev>
+git switch -c rev/alpha/<user>/<rev>
 # ... make changes ...
-git push -u origin p/alpha/rev/<user>/<rev>
-gh pr create --base p/alpha --head p/alpha/rev/<user>/<rev> --fill
+git push -u origin rev/alpha/<user>/<rev>
+gh pr create --base p/alpha --head rev/alpha/<user>/<rev> --fill
 
 # Refresh app shell from upstream
 git subtree pull --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash
