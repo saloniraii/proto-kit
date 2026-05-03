@@ -1,97 +1,84 @@
 # proto-kit
 
-A monorepo for rapid prototyping of product ideas against Salesforce app shells (Core and Slack). Each prototype lives on its own long-lived Git branch, carries its own copy of the app shell source, and is reviewed/demoed via the separate **launchpad** app.
+Where we build interactive prototypes of new Slack and Salesforce product ideas — fast.
 
-> **Status:** Early scaffolding. Expect the layout and tooling to change.
+Every prototype lives in its own space. You can iterate without breaking anyone else's work. When something's ready to show leadership, it shows up on the review site automatically.
+
+You talk to Claude. Claude handles the technical stuff.
+
+> **For whom:** designers, PMs, and anyone in Sona Allen's Growth UX org who wants to stand up a high-fidelity prototype.
+> **Not for:** shipping production features, building new design systems from scratch, or full-stack development. See the [Non-Goals](#non-goals) section.
 
 ---
 
-## Goals
+## What you'll actually do
 
-- **Rapid prototyping** — designers and engineers carve out a project branch, modify app-shell code freely, and iterate without affecting anyone else's work.
-- **Isolation by branch** — each project (`p/<project>`) is a dangling artifact forever. Nothing from a project branch ever flows back to `main`, nothing ever flows upstream to the app-shell source repos.
-- **One-way upstream** — we consume the latest upstream app shell via `git subtree pull`. We never push modifications back. App-shell upstreams are read-only for us.
-- **Reviewable prototypes** — when a project is ready for leadership review, the `launchpad` app builds and runs the vendored app-shell processes on Heroku so non-engineers can click through running prototypes.
+Open this repo in Claude Code and say things like:
 
-## Repo layout
+- **"Work on project alpha"** — if `alpha` exists, Claude picks up where you left off. If it doesn't, Claude offers to create it.
+- **"Commit and push my changes"** — save your work. Claude writes a sensible commit message and asks you to approve it.
+- **"Open a PR"** — propose your rev branch for review into its parent project.
+- **"Mark this project ready for review"** — flip the switch; leadership can see the running prototype in the launchpad app.
+- **"Refresh the coreapp-default app shell from upstream"** — pull in the latest upstream changes to the app shell you're prototyping against.
+
+You don't need to know what a rev branch or subtree is. Claude does.
+
+## First-time setup
+
+**Before you can use this repo**, your machine needs Claude Code, a couple of CLI tools, and access to our internal GitHub. The Salesforce AI team maintains the canonical guide:
+
+> **→ Canvas: "Getting Started with Claude Code: DevBar, Claude, AI Suite & MCP"** (Slack, canvas ID `F0AU7D41HSL`)
+
+Follow it end to end. It's one DevBar install, then Claude Code, then AI Suite — all via one-click tools. DevBar handles git, gh, Node, npm, and plugin installs automatically.
+
+Once that's done, come back here, open the repo in Claude Code, and you're ready.
+
+**If something breaks during setup**, the AI team's Slack canvas has a troubleshooting section. Post in `#claude-code-help` if you're stuck. When you open this repo with Claude, the tool will also check your machine and offer to fix what's missing.
+
+## What's here
 
 ```
 proto-kit/
-├── app-shell/                          ← vendored app-shell code (on project branches)
-│   ├── coreapp-default/                ← Core app shell (submodule on main, subtree on p/*)
-│   └── slack/                          ← Slack app shell (submodule on main, subtree on p/*)
-├── project.yaml                        ← manifest read by launchpad (per-branch)
-├── CLAUDE.md                           ← Claude-mediated git flows + guardrails
-├── README.md                           ← you are here
-└── _template/                          ← scaffolding seeded into new project branches
-    ├── mock-data/
-    └── configs/
+├── app-shell/                  ← the actual prototype UI lives here (once you start a project)
+│   ├── coreapp-default/        ← Core app shell (for Salesforce UI prototypes)
+│   └── slack/                  ← Slack app shell (for Slack prototypes)
+├── project.yaml                ← info about the current project (Claude maintains this)
+├── mock-data/                  ← fake users, orgs, records your prototype uses
+├── configs/                    ← environment settings for the app shells
+├── CLAUDE.md                   ← Claude's instructions (don't edit directly)
+├── docs/                       ← deeper documentation
+└── _template/                  ← starter files copied into new projects
 ```
 
-On `main`, `app-shell/*` directories are **git submodules** pinned to each upstream's `main` — a clean baseline reference with no vendored code.
+When you're on `main`, `app-shell/` is mostly empty on purpose — it fills in when you start a project.
 
-When a project branch is forked from `main`, those submodules are converted to **subtrees** (real tree content). All prototype modifications live on the project branch or its revision branches.
+## Non-goals
 
-### Upstream app shells
+This repo isn't for:
+- **Production features.** Prototypes are throwaway. Engineers re-implement whatever we explore here, inside the real Slack / Core codebases, with proper testing and review.
+- **New design systems.** We prototype *against* existing design systems (SLDS2 Starter Kit for Core, Slack's design system). We don't invent new ones.
+- **UX Engineer fit-and-finish.** If you need to polish a production component, work in the actual product repo.
 
-| App shell directory | Upstream repo |
-|---|---|
-| `app-shell/coreapp-default` | `https://git.soma.salesforce.com/a-guevara/design-system-2-starter-kit` — Vite + LWC + SLDS starter for Salesforce UI prototyping |
-| `app-shell/slack` | `https://git.soma.salesforce.com/a-rice/slackcrm-hg` — high-fidelity Slack UI clone (React + TypeScript + Tailwind) *(interim — personal fork; to be moved)* |
+## What's related
 
-## Branching model
+- **[launchpad](#)** — review site that hosts running prototypes (in development; doesn't exist yet).
+- **App shell sources** — read-only upstreams we pull from:
+  - [a-guevara/design-system-2-starter-kit](https://git.soma.salesforce.com/a-guevara/design-system-2-starter-kit) — Core (SLDS2 Starter Kit)
+  - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
 
-| Branch kind | Convention | Example | Lifetime |
-|---|---|---|---|
-| Trunk | `main` | `main` | Permanent — clean template only |
-| Project | `p/<project>` | `p/alpha` | Long-lived; dangling forever |
-| Revision | `p/<project>/rev/<user>/<rev-name>` | `p/alpha/rev/alice/auth-flow` | Short-lived; merged via PR into its project branch |
+## For engineers and tooling maintainers
 
-**Hard rules** (enforced by branch protection + `CLAUDE.md` guardrails):
+If you're here to work on the repo's plumbing (Claude flows, bootstrapping, the hook script, the branching model), see:
 
-- Project branches **never** open PRs into `main` and are **never** force-pushed.
-- Revision branches open PRs **into their project branch only**.
-- App-shell modifications **never** push back upstream (`git subtree push` is forbidden; `pushurl` is set to `no-push` on app-shell remotes as a second line of defence).
+- **[docs/engineering-reference.md](docs/engineering-reference.md)** — architecture, branching model, `git subtree`/submodule strategy, hard rules
+- **`CLAUDE.md`** — the source of truth for Claude-mediated flows
+- **[.claude/README.md](.claude/README.md)** — what's in the `.claude/` directory and why
 
-## Prerequisites
+## Help
 
-- macOS or Linux; recent `git` (>= 2.30 recommended for decent `subtree` behaviour)
-- `gh` CLI, authenticated against the internal GHE host: `export GH_HOST=git.soma.salesforce.com`
-- Node.js `<placeholder — version range once app shells land>`
-- Claude Code CLI — this repo is designed to be driven via Claude prompts. See `CLAUDE.md`.
+- **`#claude-code-help`** — Claude Code setup and usage
+- **Workshop attendees:** reach out to `@sbutterfield` directly
 
-## How to work in this repo
+---
 
-**Prefer Claude-mediated flows over raw git.** The `CLAUDE.md` in this repo defines named flows like "start a new project," "start a revision," "open a PR," "mark ready for review," etc. Those flows enforce our branching rules uniformly — which matters because raw git makes it very easy to accidentally force-push, push upstream, or open a PR against the wrong base.
-
-Typical flows (see `CLAUDE.md` for exact invocations):
-
-1. Clone the repo: `gh repo clone scg-design-engineering/proto-kit -- --recurse-submodules`
-2. Ask Claude to **start a new project** (creates `p/<project>`, converts submodules → subtrees, seeds scaffolding)
-3. Ask Claude to **start a revision** (creates `p/<project>/rev/<your-user>/<rev-name>`)
-4. Make changes, ask Claude to **commit and push**
-5. Ask Claude to **open a PR** into the project branch
-6. When the project is demo-ready, ask Claude to **mark ready for review** — launchpad picks it up on its next cron cycle
-
-## What's in scope for this repo
-
-- Project branches and revision branches
-- Vendored app-shell source (via subtree) on project branches
-- `project.yaml` manifests that launchpad reads
-- Mock data and environment configs per project
-- Claude flows that enforce our branching model
-
-## What's NOT in scope
-
-- Deployment infrastructure (owned by `launchpad`)
-- App-shell upstream changes (push to the upstream repos directly — not through proto-kit)
-- Anything that touches `main` beyond template/bootstrap updates
-
-## Related repos
-
-- **`launchpad`** — review UI + Heroku-based runtime for `ready_for_review` project branches. *(not yet created)*
-- **App-shell upstreams** — the source-of-truth repos we consume read-only. See the table above.
-
-## Troubleshooting
-
-`<placeholder — common issues and fixes to be added as they surface>`
+*Status: early scaffolding. The workshop on 2026-05-05 is our first field test with non-engineer contributors; expect changes to land quickly in the week following.*

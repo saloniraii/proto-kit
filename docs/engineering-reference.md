@@ -1,0 +1,171 @@
+# Engineering reference — proto-kit plumbing
+
+For contributors working on the repo's infrastructure (Claude flows, hooks, branching rules, CI). If you're here to prototype a product idea, you want the top-level [README.md](../README.md) instead.
+
+## Architecture in one paragraph
+
+proto-kit is a monorepo with a branching model designed to isolate throwaway prototypes from each other and from upstream app shells. `main` is a clean template with app-shell code referenced as **git submodules**. When a contributor starts a new project, Claude forks `main` into a long-lived `p/<project>` branch and converts the app-shell submodules to **git subtrees** (vendored tree content) so the project can diverge freely. Rev branches (`p/<project>/rev/<user>/<rev-name>`) are short-lived; they open PRs back into the project branch, never into `main`. The launchpad app (separate repo, not yet built) indexes project branches marked `ready_for_review` and runs each app shell as a Heroku dyno.
+
+## Branching model
+
+| Branch kind | Convention | Example | Lifetime |
+|---|---|---|---|
+| Trunk | `main` | `main` | Permanent — clean template only |
+| Project | `p/<project>` | `p/alpha` | Long-lived; dangling forever |
+| Revision | `p/<project>/rev/<user>/<rev-name>` | `p/alpha/rev/alice/auth-flow` | Short-lived; PR-merged into its project branch only |
+| Steward (meta-work) | `u/<user>` or `bootstrap/<topic>` | `u/sbutterfield`, `bootstrap/initial-scaffolding` | Short-lived; PR-merged into `main` via the repo steward |
+
+**Hard rules:**
+- Project branches **never** PR into `main`. They are permanent prototypes.
+- Project branches are **never** force-pushed. Append-only.
+- Revision branches PR **only into their project branch**.
+- App-shell modifications **never** push back upstream (`git subtree push` is forbidden; `pushurl=no-push` is set on the app-shell remotes as a second line of defence).
+- On `main`, `app-shell/*` are submodules — never hand-edit them there. Edits happen on project branches, where `app-shell/*` are subtrees.
+
+These are enforced by Claude flows in [CLAUDE.md](../CLAUDE.md) and (once configured) by GHE branch protection rules.
+
+## Submodule vs subtree
+
+On `main`: submodules pinned to each upstream's `main`. Clean pointer-only reference; the monorepo stays small.
+
+```
+app-shell/
+├── coreapp-default/     ← submodule → git.soma.salesforce.com/a-guevara/design-system-2-starter-kit:main
+└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+```
+
+On project branches: subtrees. The first commit on a new project branch runs `git subtree add` against each upstream to materialize real tree content, then removes `.gitmodules`. All subsequent app-shell edits are normal commits.
+
+Why subtree on project branches (vs. submodule everywhere):
+- **Contributors can edit app-shell files as normal commits.** No nested-repo confusion, no `git submodule update` dance, no stale-pointer bugs.
+- **One-command upstream refresh.** `git subtree pull --prefix=app-shell/<x> <x>-upstream main --squash` merges latest upstream against local divergence; conflicts resolve in the parent's working tree.
+- **Clean project-branch history.** `--squash` prevents upstream commits from ballooning our log.
+
+Trade-off: repo size grows on project branches. By design — divergence is the whole point.
+
+Why submodule on `main`:
+- **Audit-clean baseline.** Main carries a specific upstream commit, nothing more. Anyone cloning can see exactly what version was the starting point.
+- **Impossible to accidentally commit app-shell changes to `main`.** Submodule gitlinks would need to be updated *inside* the submodule repo first, which is itself protected by `pushurl=no-push`.
+
+## Prerequisites
+
+- macOS or Linux (Windows requires manual install; see canonical canvas)
+- git ≥ 2.30
+- `gh` CLI authenticated against `git.soma.salesforce.com`
+- Claude Code CLI
+- Node.js ≥ 18 (exact version TBD — both app-shell upstreams have their own `package.json`)
+- `aisuite` (for Slack/Google MCP integrations)
+- Xcode Command Line Tools (macOS)
+
+DevBar handles most of this — see the [canonical setup canvas](https://salesforce.enterprise.slack.com/docs/T024GGW34/F0AU7D41HSL).
+
+## The three-layer flow model
+
+Claude flows operate at three layers. Understanding this model helps when debugging.
+
+### Layer 1 — machine readiness (SessionStart hook)
+
+Source: `.claude/hooks/machine-readiness.sh`
+
+Runs once per session (cached 24h via `.claude/execute-state.yaml`). Checks each required dependency and writes status. Non-blocking — failed checks don't abort the session; flows surface the remediation when the user invokes them.
+
+Extend this by adding checks in the `check_cmd()` calls inside the hook script.
+
+### Layer 2 — clone readiness (idempotent helper)
+
+Source: CLAUDE.md, "Layer 2 helper" section.
+
+Runs silently at the start of every flow that touches git. Ensures upstream remotes are configured with correct URLs and `pushurl=no-push`, and that submodules are initialized. Writes `clone_bootstrapped_at` to `.claude/execute-state.yaml` once it's run successfully.
+
+This is what made the old "Start a new project" flow unsafe on second invocation — remote adds were unconditional and would fail. Layer 2 makes them idempotent.
+
+### Layer 3 — intent resolution (user-facing)
+
+Source: CLAUDE.md, "Work on project X" primary flow.
+
+One user-facing verb (`Work on project X`) that inspects `origin/p/*` and routes:
+- Exact match → offer to check out, start rev, or pick different name
+- Close match (Levenshtein ≤ 2 or separator/case variation) → surface to prevent duplicates
+- No match → confirm new-project creation
+
+All sub-flows (Create, Check-out-existing, Start-a-revision) live under this umbrella.
+
+## `.claude/` directory
+
+| File | Role | Committed |
+|---|---|---|
+| `.claude/README.md` | Describes the directory | yes |
+| `.claude/settings.json` | Registers the SessionStart hook | yes |
+| `.claude/hooks/machine-readiness.sh` | Layer 1 dependency checks | yes |
+| `.claude/execute-state.yaml` | Per-clone state journal | **no** (gitignored) |
+
+`.gitignore` uses a selective pattern:
+```
+.claude/execute-state.yaml
+```
+…rather than blanket-ignoring `.claude/`, so committed pieces land correctly.
+
+## Contributor workflow — raw git (skip Claude)
+
+You shouldn't need this — Claude handles it — but for debugging or CI:
+
+```bash
+export GH_HOST=git.soma.salesforce.com
+
+# Clone
+gh repo clone scg-design-engineering/proto-kit -- --recurse-submodules
+cd proto-kit
+
+# Start a project (manual equivalent of "Work on project <name>" → Create new)
+git switch -c p/alpha
+git submodule deinit -f app-shell/coreapp-default app-shell/slack
+git rm app-shell/coreapp-default app-shell/slack
+rm -rf .git/modules/app-shell
+git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
+
+git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git
+git remote set-url --push coreapp-default-upstream no-push
+git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
+git remote set-url --push slack-upstream no-push
+
+git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash
+git subtree add --prefix=app-shell/slack slack-upstream main --squash
+
+cp _template/project.yaml ./project.yaml
+cp -r _template/mock-data ./mock-data
+cp -r _template/configs ./configs
+# edit project.yaml
+git add -A
+git commit -m "p/alpha: seed project scaffolding"
+git push -u origin p/alpha
+
+# Revision branch
+git switch -c p/alpha/rev/<user>/<rev>
+# ... make changes ...
+git push -u origin p/alpha/rev/<user>/<rev>
+gh pr create --base p/alpha --head p/alpha/rev/<user>/<rev> --fill
+
+# Refresh app shell from upstream
+git subtree pull --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash
+
+# Mark ready for review
+# ... edit project.yaml → status: ready_for_review ...
+git commit -am "p/alpha: mark ready_for_review"
+git push
+```
+
+## Forbidden operations
+
+- `git push origin p/<project>:main` — never.
+- `gh pr create --base main --head p/<project>` — never.
+- `git push --force` / `--force-with-lease` against `p/<project>` — never.
+- `git subtree push --prefix=app-shell/<x> <x>-upstream ...` — never. `pushurl=no-push` catches accidents; the CLAUDE.md flows won't do it intentionally.
+- Hand-editing `app-shell/*` on `main` — edit on a project branch instead.
+
+## Open questions / known gaps
+
+- **Launchpad repo** — doesn't exist yet. Cron cadence, build/run architecture, auth scheme all TBD.
+- **Branch protection rules** — currently enforced only by Claude flows + discipline. GHE-level rules for `main` and `p/*` are TODO.
+- **Slack upstream relocation** — `a-rice/slackcrm-hg` is a personal fork; needs to move into `scg-design-engineering` or equivalent before the repo is production-shape.
+- **Node version pinning** — each app-shell upstream has its own `package.json`; proto-kit should assert a consistent range once we see what the upstreams settle on.
+- **`#proto-kit` help channel** — doesn't exist yet. Create before workshop (2026-05-05) so non-engineer contributors have a clear help path.
