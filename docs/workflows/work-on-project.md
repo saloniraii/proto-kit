@@ -15,7 +15,7 @@ The single entry point for "I want to be working on project X now." Users say so
 
 ## Steps
 
-1. **Layer 2** — run the clone-readiness helper (silent unless something changes). See [layer-2-clone-readiness.md](layer-2-clone-readiness.md).
+1. **Layer 2** — quick verify we're in a proto-kit clone (see [layer-2-clone-readiness.md](layer-2-clone-readiness.md)). Project-branch bootstrap (remotes, submodule init) is **not** part of this step — it happens inside the Create-new-project sub-flow, on the project branch.
 
 2. **Layer 1** — read `machine_ready.*` from `.claude/execute-state.yaml`. If any status is `missing` or `version_mismatch`:
    - Present the specific failing check(s) in plain English ("git isn't installed on this machine" — not "git missing: unknown").

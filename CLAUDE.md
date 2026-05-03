@@ -42,7 +42,7 @@ When a user's message matches one of these patterns, read the corresponding work
 
 ### Helpers called by the flows above
 
-- **Layer 2 clone readiness** — [docs/workflows/layer-2-clone-readiness.md](docs/workflows/layer-2-clone-readiness.md). Every git-touching flow calls this silently first.
+- **Layer 2 clone readiness** — [docs/workflows/layer-2-clone-readiness.md](docs/workflows/layer-2-clone-readiness.md). Minimal "are we in a proto-kit clone" check. Does NOT initialize submodules or add remotes — that work happens inside `create-new-project.md`, on the project branch. `main` stays untouched on the user's clone.
 - **Remediation** — [docs/workflows/remediation.md](docs/workflows/remediation.md). Layer 1 failure handling; cites canonical Salesforce setup canvases.
 
 ### Not yet specified (awaiting full spec)
@@ -56,7 +56,7 @@ A machine-readable journal of this clone's state. Gitignored (per-clone only). R
 
 Fields:
 - `machine_ready_last_checked`, `machine_ready.*.status` — populated by the SessionStart hook. Cached 24h.
-- `clone_bootstrapped_at` — set by Layer 2 helper.
+- `clone_bootstrapped_at` — **vestigial.** Layer 2 no longer writes this; bootstrap is implicit in the project-branch sub-flows. Field remains for backward compatibility.
 - `current_project`, `current_rev` — most recently active.
 - `projects` — per-project journal (when created/checked-out, last activity, notes).
 - `recent_flows` — append-only flow invocation log, truncated at 50.

@@ -1,6 +1,6 @@
 # Sub-flow — Create new project
 
-Creates a new `p/<name>` branch off `main`, converts the app-shell submodules to subtrees, seeds scaffolding, and publishes.
+Creates a new `p/<name>` branch off `main`, sets up the project-branch bootstrap, converts the app-shell submodules to subtrees, seeds scaffolding, and publishes.
 
 **Preconditions:** `origin/p/<name>` does not exist; user has confirmed creating new.
 
@@ -8,38 +8,75 @@ Creates a new `p/<name>` branch off `main`, converts the app-shell submodules to
 
 Before running the sequence, offer:
 
-> "This will run about 10 git commands in a row to set up the project. Want me to switch to auto-accept edits mode so I don't interrupt you for each step? I'll switch back when it's done."
+> "This will run about 12 git commands in a row to set up the project. Want me to switch to auto-accept edits mode so I don't interrupt you for each step? I'll switch back when it's done."
 
 - If yes → flip into auto-accept-edits mode; proceed.
 - If no → proceed anyway, but expect to approve each command.
 
 ## Steps
 
-1. `git switch main`; `git pull --rebase origin main`.
-2. `git switch -c p/<name>`.
-3. **De-submodule the app-shells:**
-   - `git submodule deinit -f app-shell/coreapp-default app-shell/slack`
-   - `git rm app-shell/coreapp-default app-shell/slack`
-   - `git rm -f .gitmodules` (**required** — the previous `git rm` leaves `.gitmodules` empty but still tracked, which falsely signals "this repo uses submodules")
-   - `rm -rf .git/modules/app-shell` (shell command, removes cached submodule metadata)
-   - Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
-4. **Subtree-add from upstream remotes** (Layer 2 already added the remotes):
-   - `git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash`
-   - `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
-5. **Seed scaffolding from `_template/`:**
-   - `cp _template/project.yaml ./project.yaml` (overwrites `main`'s template manifest)
-   - `cp -r _template/mock-data ./mock-data`
-   - `cp -r _template/configs ./configs`
-   - Prompt the user for project metadata:
-       - description (one paragraph: what is this prototype exploring, and why?)
-       - owner email (default: `git config user.email`)
-       - team members (comma-separated or none)
-   - Fill into `project.yaml`: `name`, `owner`, `team`, `created` (today's date), `updated` (today's date), `status: draft`, `description`.
-6. Stage (by path, not `-A`) and commit: `"p/<name>: seed project scaffolding"`.
-7. `git push -u origin p/<name>`.
-8. Update `.claude/execute-state.yaml`: `current_project: "p/<name>"`, add entry to `projects`.
-9. **Flip auto-accept-edits mode back off** if you turned it on.
-10. Tell the user: "Project `p/<name>` is ready. You can start making changes now, or say 'start a revision' to open a topic branch."
+### 1. Fork main into the project branch
+
+1. `git switch main`
+2. `git pull --rebase origin main` (fast-forward; pure refs update)
+3. `git switch -c p/<name>`
+
+Everything after this point happens on the project branch. `main` is not touched again.
+
+### 2. Project-branch bootstrap (remotes + submodule init)
+
+We need the app-shell upstreams configured before we can do the subtree work. This is where remote-add and submodule init happen — **on the project branch**, not on `main`.
+
+1. Add the upstream remotes with push disabled (idempotent — `||` handles the "already exists" case):
+   - `git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git 2>/dev/null || true`
+   - `git remote set-url --push coreapp-default-upstream no-push`
+   - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git 2>/dev/null || true`
+   - `git remote set-url --push slack-upstream no-push`
+2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
+   - `git submodule update --init --recursive`
+3. Harden each submodule's origin against accidental push:
+   - `git -C app-shell/coreapp-default remote set-url --push origin no-push`
+   - `git -C app-shell/slack remote set-url --push origin no-push`
+
+No commit here — this is all `.git/config` level, not tracked content.
+
+### 3. De-submodule the app-shells
+
+1. `git submodule deinit -f app-shell/coreapp-default app-shell/slack`
+2. `git rm app-shell/coreapp-default app-shell/slack`
+3. `git rm -f .gitmodules` (**required** — the previous `git rm` leaves `.gitmodules` empty but still tracked, which falsely signals "this repo uses submodules")
+4. `rm -rf .git/modules/app-shell` (shell command, removes cached submodule metadata)
+5. Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
+
+### 4. Subtree-add from upstream remotes
+
+1. `git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash`
+2. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
+
+Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
+
+### 5. Seed scaffolding from `_template/`
+
+1. `cp _template/project.yaml ./project.yaml` (overwrites `main`'s template manifest)
+2. `cp -r _template/mock-data ./mock-data`
+3. `cp -r _template/configs ./configs`
+4. Prompt the user for project metadata:
+   - description (one paragraph: what is this prototype exploring, and why?)
+   - owner email (default: `git config user.email`)
+   - team members (comma-separated or none)
+5. Fill into `project.yaml`: `name`, `owner`, `team`, `created` (today's date), `updated` (today's date), `status: draft`, `description`.
+
+### 6. Commit and push
+
+1. Stage (by path, not `-A`): `git add project.yaml mock-data configs`
+2. Commit: `"p/<name>: seed project scaffolding"`
+3. `git push -u origin p/<name>`
+
+### 7. Update state and report
+
+1. Update `.claude/execute-state.yaml`: `current_project: "p/<name>"`, add entry to `projects`.
+2. Flip auto-accept-edits mode back off if you turned it on.
+3. Tell the user: "Project `p/<name>` is ready. You can start making changes now, or say 'start a revision' to open a topic branch."
 
 ## Success criteria
 
@@ -48,9 +85,11 @@ Before running the sequence, offer:
 - `project.yaml` is filled in (no remaining `<placeholder>` values)
 - Branch exists on both local and origin; user is on the branch
 - `.claude/execute-state.yaml` has `current_project: "p/<name>"`
+- `main` on the user's clone is untouched (no submodules initialized there)
 
 ## Common failures
 
-- **`git rm` refuses to remove `.gitmodules` because it has staged changes** — the `git rm -f .gitmodules` step with `-f` handles this. If the flow skips the force flag, expect an error.
-- **`git subtree add` says "prefix already exists"** — means step 3 didn't fully remove the submodule working tree. Check `ls app-shell/` after step 3; should only see `README.md` and no subdirs.
-- **User wants a project name that collides with a rev branch** — should have been caught by the parent flow (work-on-project.md) with close-match detection, but worth re-checking. Rev branches live under `rev/<project>/…`, not `p/<project>/…`, so this specific collision shouldn't happen with the current naming conventions.
+- **`git rm` refuses to remove `.gitmodules` because it has staged changes** — the `git rm -f .gitmodules` step with `-f` handles this.
+- **`git subtree add` says "prefix already exists"** — means step 3 didn't fully remove the submodule working tree. Check `ls app-shell/` after step 3; should only see `README.md`.
+- **`git remote add` says "remote already exists"** — from a prior project run. The `|| true` in step 2.1 handles this; the `set-url --push` that follows ensures the push URL is correct either way.
+- **`git submodule update --init` asks for credentials** — means the user's `gh` auth against `git.soma.salesforce.com` isn't set up. This should have been caught by the Layer 1 SessionStart hook; if it surfaces here, point the user at [remediation.md](remediation.md).
