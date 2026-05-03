@@ -1,0 +1,42 @@
+# Remediation — mapping Layer 1 failures to canonical guidance
+
+When `machine_ready.*.status` is `missing`, cite the canonical Salesforce setup guide rather than inventing steps. Don't reproduce instructions inline unless asked; link and summarize.
+
+| Failing check | Canonical guidance | Quick remediation |
+|---|---|---|
+| DevBar not installed (prereq for everything else) | Slack canvas F0AU7D41HSL "Install DevBar" section | `curl -fsSL https://rpm.repo.local.sfdc.net/artifactory/strata-blobs/aibar/install.sh \| bash` then `source ~/.zshrc` |
+| `git` missing | DevBar handles this transitively | Install DevBar |
+| `gh` missing | DevBar handles this | Install DevBar |
+| `gh` not authed against `git.soma.salesforce.com` | Use `gh auth login` | `gh auth login --hostname git.soma.salesforce.com` (interactive — user pastes code) |
+| `node` / `npm` missing | DevBar + Salesforce internal tooling | Install DevBar; verify with `node -v && npm -v` |
+| Xcode CLT missing | macOS prompt during DevBar install | `xcode-select --install` (GUI prompt appears — click Install) |
+| `aisuite` missing | Slack canvas F0AU7D41HSL "Install AI Suite" section | `devbar tools install aisuite` or DevBar UI |
+| Claude Code not installed | Slack canvas F0AU7D41HSL "Install Claude Code via DevBar" | `devbar tools install claude-code` |
+
+## If many checks are missing (first-run scenario)
+
+Skip the granular checks and recommend: "Your machine looks like it's just getting set up for the first time. Let's run the full DevBar installer — it handles git, gh, node, npm, Claude Code, AI Suite, and the Salesforce plugin stack in one go. Point me at the Slack canvas F0AU7D41HSL and I'll walk you through it."
+
+## Windows
+
+The canonical DevBar path isn't supported on Windows. Link the user to `docs.internal.salesforce.com/ai/claude-code/claude-setup/#windows-installation` and ask them to return once setup completes.
+
+## Help channels
+
+- `#claude-code-help` — first stop for Claude Code issues
+- `#ai-week-dms` (or similar per canvas F0AUT4G3EQZ) — AI Week general
+- `#proto-kit` (TBD — doesn't exist yet; flag for creation before workshop)
+
+## Auto-accept-edits mode
+
+Offer to flip into auto-accept-edits mode when:
+- A multi-step remediation is needed (3+ installs in sequence)
+- The user has already approved the *intent* (e.g., "yes, fix my machine") but would otherwise have to re-approve every file/command
+- The operations are well-understood (from this file or the canonical guides), not speculative
+
+Announce before flipping: "Switching to auto-accept edits for the next few minutes so I can work through this without interrupting you. I'll switch back when done." Then proceed.
+
+Do NOT flip into auto-accept mode when:
+- User hasn't approved the overall direction
+- Any step involves `sudo`, force-pushes, or anything in the hard-rules list
+- The task is speculative ("let me try X and see if it works")
