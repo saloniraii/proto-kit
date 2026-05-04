@@ -2,6 +2,7 @@ import './styles/tokens.css'
 import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
 import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
+import { AnalyticsDashboardView } from './components/organisms/AnalyticsDashboardView'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
 import { useState } from 'react'
 import {
@@ -80,7 +81,9 @@ function App() {
               <ConversationView channelName={activeChannelName} />
             )}
 
-            {activeTab !== 'home' && (
+            {activeTab === 'analytics' && <AnalyticsDashboardView />}
+
+            {activeTab !== 'home' && activeTab !== 'analytics' && (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',

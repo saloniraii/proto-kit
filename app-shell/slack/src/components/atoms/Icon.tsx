@@ -51,6 +51,10 @@ export type IconName =
   | 'share'
   | 'sf-account'
   | 'sf-lead'
+  | 'sf-opportunity'
+  | 'analytics'
+  | 'trending-up'
+  | 'trending-down'
   | 'calendar'
   | 'sidebar-left';
 
@@ -107,6 +111,10 @@ const iconNameMap: Record<IconName, string> = {
   share: 'share',
   'sf-account': 'sf-account',
   'sf-lead': 'sf-lead',
+  'sf-opportunity': 'sf-opportunity',
+  'analytics': 'sales',
+  'trending-up': 'arrow-up-right',
+  'trending-down': 'arrow-down-right',
   'calendar': 'calendar',
   'sidebar-left': 'sidebar-left',
 };

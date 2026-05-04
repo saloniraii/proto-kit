@@ -34,6 +34,7 @@ export function NavBar({
     { id: 'activity', icon: 'bell' as const, label: 'Activity', badge: 1 },
     { id: 'files', icon: 'files' as const, label: 'Files' },
     { id: 'later', icon: 'bookmark' as const, label: 'Later' },
+    { id: 'analytics', icon: 'analytics' as const, label: 'Analytics' },
     { id: 'agentforce', icon: 'agentforce' as const, label: 'Agentforce' },
     { id: 'tools', icon: 'tools' as const, label: 'Tools' },
     { id: 'more', icon: 'more' as const, label: 'More' },
