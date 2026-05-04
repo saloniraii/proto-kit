@@ -24,6 +24,7 @@ App shells under `app-shell/` come from upstream repos we **consume read-only**.
 3. **No `git subtree push`** for anything under `app-shell/`. Modifications stay in proto-kit.
 4. **No direct edits under `app-shell/` on `main`.** On `main`, these are submodules; on project branches they're vendored and editable.
 5. **No destructive operations without explicit user confirmation.** Aligns with `~/.claude/CLAUDE.md` user-level policy.
+6. **Never auto-delete project (`p/<project>`) or rev (`rev/<project>/<user>/<rev>`) branches.** Branch deletion is a user-initiated, opt-in operation — the user must say "delete rev X" or "archive project Y" explicitly. Do not pass `--delete-branch` to `gh pr merge`, do not suggest cleanup after merge, do not offer to "tidy up" merged branches. Project and rev branches are named design artifacts; launchpad indexes them by branch name, and deletion breaks discoverability of the underlying exploration. When the user DOES explicitly request deletion, read [docs/workflows/delete-branch.md](docs/workflows/delete-branch.md).
 
 ## Named flows
 
@@ -39,6 +40,7 @@ When a user's message matches one of these patterns, read the corresponding work
 | **Pull latest** | [docs/workflows/pull-latest.md](docs/workflows/pull-latest.md) | "pull latest", "get the latest" |
 | **Sync rev with project branch** | [docs/workflows/sync-rev-with-project-branch.md](docs/workflows/sync-rev-with-project-branch.md) | "sync my rev", "pull in the project branch" |
 | **Open a PR** | [docs/workflows/open-pr.md](docs/workflows/open-pr.md) | "open a PR", "PR this" |
+| **Delete a branch** *(opt-in only)* | [docs/workflows/delete-branch.md](docs/workflows/delete-branch.md) | "delete rev X", "archive project Y", "remove branch Z" |
 
 ### Helpers called by the flows above
 

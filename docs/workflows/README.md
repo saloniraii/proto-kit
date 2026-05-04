@@ -18,6 +18,7 @@ Detailed procedures for each Claude-mediated flow in proto-kit. CLAUDE.md at the
 - **[pull-latest.md](pull-latest.md)** — integrate origin changes into current branch
 - **[sync-rev-with-project-branch.md](sync-rev-with-project-branch.md)** — pull project-branch changes into a rev
 - **[open-pr.md](open-pr.md)** — open a PR from a rev into its project branch
+- **[delete-branch.md](delete-branch.md)** — delete a rev or project branch (opt-in only; never automatic)
 
 ## Helpers
 
