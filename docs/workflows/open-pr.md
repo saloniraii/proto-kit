@@ -11,6 +11,12 @@ Opens a pull request from the current rev branch into its project branch.
 3. **Refuse** if the derived base would be `main` and the head is a `p/*` branch.
 4. Report the PR URL.
 
+## Never delete branches on merge
+
+When the PR is eventually merged (by the user via GHE UI or `gh pr merge`), **do not** include `--delete-branch` in any merge command. Revision branches are named design artifacts — they stay around after merge for discoverability and launchpad indexing. If the user merges via `gh pr merge` from this repo, pass `--squash` (or `--merge`, depending on preference) but NOT `--delete-branch`.
+
+See CLAUDE.md hard rule #6.
+
 ## Hard rule
 
 Revision branches open PRs **into their project branch only**. Never into `main`. Project branches never open PRs at all — they're permanent prototypes.
