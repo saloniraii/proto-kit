@@ -162,4 +162,22 @@ export const routes = [
     title: 'Quotes',
     navHighlight: 'quotes',
   },
+  {
+    path: '/marketing',
+    component: 'page-marketing',
+    title: 'Marketing',
+    navPage: 'marketing',
+    navLabel: 'Marketing',
+    navIcon: 'utility:campaign',
+    navDescription: 'Activate marketing features to segment audiences, track campaigns, and more.',
+  },
+  {
+    path: '/commerce',
+    component: 'page-commerce',
+    title: 'Commerce',
+    navPage: 'commerce',
+    navLabel: 'Commerce',
+    navIcon: 'utility:shopping_bag',
+    navDescription: 'Create storefronts, generate payment links, and manage your sales.',
+  },
 ];

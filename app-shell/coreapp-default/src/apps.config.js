@@ -68,7 +68,19 @@ export const apps = [
     icon: 'standard:opportunity',
     description:
       'For Starter orgs: manage your sales process with accounts, leads, opportunities, and more. Left-rail navigation, Home, and Spotlight.',
-    pages: [],
+    pages: [
+      'home',
+      'contacts',
+      'accounts',
+      'leads',
+      'opportunities',
+      'cases',
+      'quotes',
+      'reports',
+      'dashboards',
+      'marketing',
+      'commerce',
+    ],
   },
   {
     id: 'prosuite',
@@ -82,7 +94,19 @@ export const apps = [
     icon: 'standard:service_contract',
     description:
       'All of Starter plus the Service Console, incidents, macros, omni-channel routing, and the full Pro Suite feature set.',
-    pages: [],
+    pages: [
+      'home',
+      'contacts',
+      'accounts',
+      'leads',
+      'opportunities',
+      'cases',
+      'quotes',
+      'reports',
+      'dashboards',
+      'marketing',
+      'commerce',
+    ],
   },
   {
     id: 'freemium',
@@ -96,7 +120,18 @@ export const apps = [
     icon: 'standard:education',
     description:
       'The free edition. A subset of Starter with golden-lock teasers on paid features. Explore, then upgrade to Pro Suite.',
-    pages: [],
+    pages: [
+      'home',
+      'contacts',
+      'accounts',
+      'opportunities',
+      'cases',
+      'quotes',
+      'reports',
+      'dashboards',
+      'marketing',
+      'commerce',
+    ],
   },
 ];
 
