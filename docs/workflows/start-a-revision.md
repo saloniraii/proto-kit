@@ -20,10 +20,15 @@ Optional for this flow — it's only 2-3 git commands, so the offer is less impo
 2. Prompt the user for `<rev-name>` if not supplied (free-form, kebab-case recommended).
 3. `git pull --rebase` on the project branch first.
 4. `git switch -c rev/<project>/<user>/<rev-name>`.
-5. Ask: "Do you want me to publish this rev branch now, or wait until your first commit?"
+5. **Pin the PR base.** Write the `gh-merge-base` git config so any future `gh pr create` on this rev targets the right project branch, not `main`:
+   ```
+   git config "branch.rev/<project>/<user>/<rev-name>.gh-merge-base" "p/<project>"
+   ```
+   Without this, `gh pr create` with no `--base` flag would fall back to the repo default (`main`), which is the rev→main PR bug we're preventing. The `open-pr.md` flow always passes `--base` explicitly too; this config is the safety net for any invocation that might bypass the flow.
+6. Ask: "Do you want me to publish this rev branch now, or wait until your first commit?"
    - Publish now → `git push -u origin rev/<project>/<user>/<rev-name>`
    - Wait → leave local-only; commit+push flow will push when invoked.
-6. Update `.claude/execute-state.yaml`: `current_rev: "rev/<project>/<user>/<rev-name>"`.
+7. Update `.claude/execute-state.yaml`: `current_rev: "rev/<project>/<user>/<rev-name>"`.
 
 ## Success criteria
 
@@ -31,6 +36,7 @@ Optional for this flow — it's only 2-3 git commands, so the offer is less impo
 - User is on the rev branch
 - `<user>` derivation matched the user's email (or the user supplied an override)
 - `.claude/execute-state.yaml` reflects the new current_rev
+- `git config branch.rev/<project>/<user>/<rev-name>.gh-merge-base` returns `p/<project>` — verify with `git config --get "branch.$(git symbolic-ref --short HEAD).gh-merge-base"`
 
 ## Common failures
 
