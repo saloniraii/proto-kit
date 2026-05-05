@@ -4,9 +4,17 @@
  * Each app declares:
  *   id          - Stable identifier used in storage and events
  *   label       - Display name shown in the App Launcher (waffle)
- *   variant     - Navigation layout: "standard" (tabs) or "console" (object switcher)
+ *   variant     - Navigation layout: "standard" (tabs), "console" (object switcher),
+ *                 or "suite" (Starter/Pro/Freemium Suite chrome)
+ *   shell       - Chrome to render: "horizontal" (existing globalNavigation bar)
+ *                 or "vertical" (canonical Suite left-rail, see chrome/verticalNav)
  *   pathPrefix  - URL prefix that scopes the app's routes (e.g. /app, /console)
  *   defaultPath - Where to land when the app is opened from the App Launcher
+ *   edition     - "full" | "starter" | "prosuite" | "freemium". Drives gating
+ *                 via build/editionGates.js. "full" = no gating (sandbox apps).
+ *   brandColor  - Accent-color key: "slds-brand" for Standard/Console,
+ *                 "cloud-blue" for the Suite editions (maps to
+ *                 --slds-g-color-palette-cloud-blue-* hooks in teaser/upgrade UI).
  *   pages       - Ordered list of navPage ids (from routes.config.js) the app
  *                 surfaces in its primary navigation. Pages can be shared
  *                 across multiple apps.
@@ -22,17 +30,56 @@ export const apps = [
     id: 'standard',
     label: 'Standard App',
     variant: 'standard',
+    shell: 'horizontal',
     pathPrefix: '/app',
     defaultPath: '/app',
+    edition: 'full',
+    brandColor: 'slds-brand',
     pages: ['home', 'icons', 'user', 'contacts'],
   },
   {
     id: 'console',
     label: 'Console App',
     variant: 'console',
+    shell: 'horizontal',
     pathPrefix: '/console',
     defaultPath: '/console/contacts',
+    edition: 'full',
+    brandColor: 'slds-brand',
     pages: ['contacts', 'user'],
+  },
+  {
+    id: 'starter',
+    label: 'Starter Suite',
+    variant: 'suite',
+    shell: 'vertical',
+    pathPrefix: '/starter',
+    defaultPath: '/starter',
+    edition: 'starter',
+    brandColor: 'cloud-blue',
+    pages: [],
+  },
+  {
+    id: 'prosuite',
+    label: 'Pro Suite',
+    variant: 'suite',
+    shell: 'vertical',
+    pathPrefix: '/prosuite',
+    defaultPath: '/prosuite',
+    edition: 'prosuite',
+    brandColor: 'cloud-blue',
+    pages: [],
+  },
+  {
+    id: 'freemium',
+    label: 'Freemium',
+    variant: 'suite',
+    shell: 'vertical',
+    pathPrefix: '/freemium',
+    defaultPath: '/freemium',
+    edition: 'freemium',
+    brandColor: 'cloud-blue',
+    pages: [],
   },
 ];
 

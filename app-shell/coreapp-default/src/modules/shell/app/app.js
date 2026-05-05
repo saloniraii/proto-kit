@@ -9,6 +9,7 @@ import {
     DEFAULT_APP_ID,
 } from '../../../apps.config';
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
+import { setEditionFromApp } from '../../../build/editionContext';
 import Home from 'page/home';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
@@ -110,6 +111,7 @@ export default class App extends LightningElement {
         this._restorePreferences();
         this._sldsVersion = activeSLDSVersion();
         setCurrentAppForLinks(this._currentApp);
+        setEditionFromApp(this._currentApp);
         this.unsubscribe = subscribe((route) => {
             this.route = route;
             const newApp = route?.app;
@@ -117,6 +119,7 @@ export default class App extends LightningElement {
                 this._currentApp = newApp;
                 persistAppId(newApp);
                 setCurrentAppForLinks(newApp);
+                setEditionFromApp(newApp);
             }
         });
     }
@@ -168,6 +171,7 @@ export default class App extends LightningElement {
         this._currentApp = appId;
         persistAppId(appId);
         setCurrentAppForLinks(appId);
+        setEditionFromApp(appId);
         navigate(target.defaultPath);
     }
 
