@@ -180,4 +180,22 @@ export const routes = [
     navIcon: 'utility:shopping_bag',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/spotlightLibrary',
+    component: 'page-spotlight-library',
+    title: 'Personalized Suggestions',
+    navPage: 'spotlightLibrary',
+    navLabel: 'Suggestions',
+    navIcon: 'utility:rows',
+    navDescription: 'Browse the full set of recommended next steps.',
+  },
+  {
+    path: '/getting-started',
+    component: 'page-getting-started',
+    title: 'Getting Started',
+    navPage: 'gettingStarted',
+    navLabel: 'Getting Started',
+    navIcon: 'utility:education',
+    navDescription: 'Step-by-step setup, tailored to your edition.',
+  },
 ];
