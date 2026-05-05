@@ -44,11 +44,11 @@ function App() {
     <div style={{
       fontFamily: 'var(--font-sans)',
       fontSize: 'var(--text-base)',
-      backgroundColor: 'var(--color-aubergine-80)',
+      backgroundColor: 'var(--color-jade-80)',
       minHeight: '100vh'
     }}>
       <WorkspaceLayout
-        workspaceName="Acme Inc"
+        workspaceName="Proto Kit Demo"
         workspaceIcon="/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png"
         workspaceBadge={2}
         userAvatar="/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png"
