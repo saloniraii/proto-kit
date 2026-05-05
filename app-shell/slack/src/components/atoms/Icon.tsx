@@ -52,7 +52,8 @@ export type IconName =
   | 'sf-account'
   | 'sf-lead'
   | 'calendar'
-  | 'sidebar-left';
+  | 'sidebar-left'
+  | 'cat-head';
 
 export interface IconProps {
   name: IconName;
@@ -109,6 +110,7 @@ const iconNameMap: Record<IconName, string> = {
   'sf-lead': 'sf-lead',
   'calendar': 'calendar',
   'sidebar-left': 'sidebar-left',
+  'cat-head': 'cat-head',
 };
 
 export function Icon({

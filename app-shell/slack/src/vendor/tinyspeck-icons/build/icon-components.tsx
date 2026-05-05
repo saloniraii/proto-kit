@@ -1364,6 +1364,9 @@ const IconZoomIn = React.forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>((pro
 
 const IconZoomOut = React.forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>((props: SVGProps<SVGSVGElement>, ref) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" ref={ref} {...props}><path fill="currentColor" fillRule="evenodd" d="M3 9a6 6 0 1 1 12 0A6 6 0 0 1 3 9m6-7.5a7.5 7.5 0 1 0 4.746 13.307l3.474 3.473a.75.75 0 1 0 1.06-1.06l-3.473-3.473A7.5 7.5 0 0 0 9 1.5m3 8.25a.75.75 0 0 0 0-1.5H6a.75.75 0 0 0 0 1.5z" clipRule="evenodd" /></svg>);
 
+const IconCatHead = React.forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>((props: SVGProps<SVGSVGElement>, ref) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" ref={ref} {...props}><path fill="currentColor" fillRule="evenodd" d="M3.5 2.5a.75.75 0 0 1 .75.75v1.58A7.5 7.5 0 0 1 10 2.5a7.5 7.5 0 0 1 5.75 2.33V3.25a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-.22.53A7.5 7.5 0 0 1 10 17.5a7.5 7.5 0 0 1-7.03-4.97.75.75 0 0 1-.22-.53v-3a.75.75 0 0 1 1.5 0v.58A7.47 7.47 0 0 1 10 4a7.47 7.47 0 0 1 5.75 2.58V5.5a6 6 0 1 0-11.5 4.08V3.25a.75.75 0 0 1 .75-.75ZM7.5 10a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm-4.85 2.15a.75.75 0 0 1 1.06 0c.32.32.87.6 1.29.6s.97-.28 1.29-.6a.75.75 0 1 1 1.06 1.06c-.57.57-1.42 1.04-2.35 1.04s-1.78-.47-2.35-1.04a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg>);
+const IconCatHeadFilled = React.forwardRef<SVGSVGElement, SVGProps<SVGSVGElement>>((props: SVGProps<SVGSVGElement>, ref) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" ref={ref} {...props}><path fill="currentColor" fillRule="evenodd" d="M4.25 2.5a.75.75 0 0 1 .75.75v1.1a7.5 7.5 0 0 1 10 0v-1.1a.75.75 0 0 1 1.5 0v3.5a.25.25 0 0 1-.03.12A7.5 7.5 0 1 1 3.53 6.87a.25.25 0 0 1-.03-.12v-3.5a.75.75 0 0 1 .75-.75ZM7.5 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-4.85 2.15a.75.75 0 0 1 1.06 0c.32.32.87.6 1.29.6s.97-.28 1.29-.6a.75.75 0 1 1 1.06 1.06c-.57.57-1.42 1.04-2.35 1.04s-1.78-.47-2.35-1.04a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg>);
+
 export const icons = {
   "add-bot": IconAddBot,
   "add-branch": IconAddBranch,
@@ -2046,4 +2049,6 @@ export const icons = {
   "zip": IconZip,
   "zoom-in": IconZoomIn,
   "zoom-out": IconZoomOut,
+  "cat-head": IconCatHead,
+  "cat-head-filled": IconCatHeadFilled,
 } as const

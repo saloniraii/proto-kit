@@ -30,6 +30,7 @@ export function NavBar({
 }: NavBarProps) {
   const tabs = [
     { id: 'home', icon: 'home' as const, label: 'Home', notifier: true },
+    { id: 'cat-facts', icon: 'cat-head' as const, label: 'Cat Facts' },
     { id: 'dms', icon: 'dm' as const, label: 'DMs', badge: 1 },
     { id: 'activity', icon: 'bell' as const, label: 'Activity', badge: 1 },
     { id: 'files', icon: 'files' as const, label: 'Files' },

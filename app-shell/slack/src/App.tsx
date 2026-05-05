@@ -3,6 +3,7 @@ import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
 import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
+import { CatFactsView } from './components/organisms/CatFactsView'
 import { useState } from 'react'
 import {
   mockStarredChannels,
@@ -80,7 +81,11 @@ function App() {
               <ConversationView channelName={activeChannelName} />
             )}
 
-            {activeTab !== 'home' && (
+            {activeTab === 'cat-facts' && (
+              <CatFactsView />
+            )}
+
+            {activeTab !== 'home' && activeTab !== 'cat-facts' && (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
