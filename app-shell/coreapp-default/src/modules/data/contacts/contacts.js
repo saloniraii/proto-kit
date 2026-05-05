@@ -1,9 +1,16 @@
+/**
+ * Contacts mock data. Shape matches the Salesforce Contact standard object
+ * subset used by list/detail/related-list/activity-timeline components.
+ * accountId links to data/accounts; owner is a display name (no user ids).
+ */
+
 const CONTACTS = [
     {
         id: '1',
         name: 'Lando Voss',
         title: 'VP Sales',
         company: 'Global Media',
+        accountId: 'a1',
         email: 'lvoss@globalmedia.com',
         phone: '(415) 555-1212',
         mobile: '(415) 555-1300',
@@ -12,13 +19,18 @@ const CONTACTS = [
         mailingCity: 'San Francisco',
         mailingState: 'CA',
         mailingZip: '94105',
-        description: 'Key contact for the Global Media west coast accounts.'
+        description: 'Key contact for the Global Media west coast accounts.',
+        initials: 'LV',
+        owner: 'Sarah Chen',
+        createdDate: '2025-02-14',
+        lastModifiedDate: '2026-04-28',
     },
     {
         id: '2',
         name: 'Carlos Piquet',
         title: 'President and CEO',
         company: 'Acme',
+        accountId: 'a2',
         email: 'cpiquet@acme.com',
         phone: '(212) 555-5555',
         mobile: '(212) 555-5600',
@@ -27,13 +39,18 @@ const CONTACTS = [
         mailingCity: 'New York',
         mailingState: 'NY',
         mailingZip: '10013',
-        description: 'Primary executive sponsor for the Acme partnership.'
+        description: 'Primary executive sponsor for the Acme partnership.',
+        initials: 'CP',
+        owner: 'Carlos Reyes',
+        createdDate: '2024-11-03',
+        lastModifiedDate: '2026-04-30',
     },
     {
         id: '3',
         name: 'Lewis Mansell',
         title: 'President',
         company: 'Global Media',
+        accountId: 'a1',
         email: 'lmansell@globalmedia.com',
         phone: '(415) 555-1212',
         mobile: '(415) 555-1400',
@@ -42,13 +59,18 @@ const CONTACTS = [
         mailingCity: 'San Francisco',
         mailingState: 'CA',
         mailingZip: '94105',
-        description: 'Oversees all Global Media operations on the west coast.'
+        description: 'Oversees all Global Media operations on the west coast.',
+        initials: 'LM',
+        owner: 'Sarah Chen',
+        createdDate: '2024-07-22',
+        lastModifiedDate: '2026-05-01',
     },
     {
         id: '4',
         name: 'Max Alonso',
         title: 'Buyer',
         company: 'Acme',
+        accountId: 'a2',
         email: 'malonso@acme.com',
         phone: '(212) 555-5555',
         mobile: '(212) 555-5700',
@@ -57,13 +79,18 @@ const CONTACTS = [
         mailingCity: 'New York',
         mailingState: 'NY',
         mailingZip: '10013',
-        description: 'Handles procurement for office supplies and software licenses.'
+        description: 'Handles procurement for office supplies and software licenses.',
+        initials: 'MA',
+        owner: 'Carlos Reyes',
+        createdDate: '2025-03-08',
+        lastModifiedDate: '2026-04-20',
     },
     {
         id: '5',
         name: 'Oscar Lauda',
         title: 'Sales Manager',
         company: 'Global Media',
+        accountId: 'a1',
         email: 'olauda@globalmedia.com',
         phone: '(905) 555-1212',
         mobile: '(905) 555-1300',
@@ -72,13 +99,18 @@ const CONTACTS = [
         mailingCity: 'Toronto',
         mailingState: 'ON',
         mailingZip: 'M5V 1N4',
-        description: 'Manages the Canadian sales region for Global Media.'
+        description: 'Manages the Canadian sales region for Global Media.',
+        initials: 'OL',
+        owner: 'Sarah Chen',
+        createdDate: '2025-06-19',
+        lastModifiedDate: '2026-03-15',
     },
     {
         id: '6',
         name: 'Kimi Leclerc',
         title: 'VP Customer Support',
         company: 'Acme',
+        accountId: 'a2',
         email: 'kleclerc@acme.com',
         phone: '(212) 555-5555',
         mobile: '(212) 555-5800',
@@ -87,13 +119,18 @@ const CONTACTS = [
         mailingCity: 'New York',
         mailingState: 'NY',
         mailingZip: '10013',
-        description: 'Leads the customer support organization at Acme.'
+        description: 'Leads the customer support organization at Acme.',
+        initials: 'KL',
+        owner: 'Carlos Reyes',
+        createdDate: '2024-09-11',
+        lastModifiedDate: '2026-04-05',
     },
     {
         id: '7',
         name: 'Ayrton Prost',
         title: 'Executive Officer',
         company: 'Pinnacle Corp',
+        accountId: 'a3',
         email: 'aprost@pinnaclecorp.com',
         phone: '(415) 555-7000',
         mobile: '(415) 555-7100',
@@ -102,8 +139,12 @@ const CONTACTS = [
         mailingCity: 'San Francisco',
         mailingState: 'CA',
         mailingZip: '94105',
-        description: 'Executive contact at Pinnacle Corp for strategic initiatives.'
-    }
+        description: 'Executive contact at Pinnacle Corp for strategic initiatives.',
+        initials: 'AP',
+        owner: 'Priya Patel',
+        createdDate: '2025-01-30',
+        lastModifiedDate: '2026-04-12',
+    },
 ];
 
 export function getAllContacts() {
@@ -111,5 +152,9 @@ export function getAllContacts() {
 }
 
 export function getContactById(id) {
-    return CONTACTS.find(c => c.id === id) || null;
+    return CONTACTS.find((c) => c.id === id) || null;
+}
+
+export function getContactsByAccountId(accountId) {
+    return CONTACTS.filter((c) => c.accountId === accountId);
 }
