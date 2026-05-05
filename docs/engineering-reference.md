@@ -106,6 +106,24 @@ All sub-flows (Create, Check-out-existing, Start-a-revision) live under this umb
 .claude/settings.local.json
 ```
 
+### Bash allowlist in `settings.json`
+
+`.claude/settings.json` ships a `permissions.allow` block with ~35 `Bash(<pattern>)` rules covering every git, gh, cp, mkdir, and npm command the proto-kit flows actually use. Purpose: let a user run through a 10+ command flow (e.g., Create-new-project) without getting prompted to approve each individual `git` call.
+
+Claude Code's `acceptEdits` mode auto-approves **file edits and basic filesystem commands only** — it does NOT auto-approve Bash. Pre-allowlisting the Bash patterns is the supported way to skip prompts for known-safe commands, regardless of the active permission mode.
+
+What's **deliberately excluded** (so they still prompt):
+
+- `git push --force*` and `git push --force-with-lease*` — forbidden against project branches per hard rule #2.
+- `git branch -D` and `git push origin --delete` — branch deletion is opt-in-only per hard rule #6.
+- `git reset --hard` — history-altering on the local clone.
+- `gh pr merge` — merging is a human decision, not automation-driven.
+- `npm config set registry*` — user-global mutation; remediation flow handles this with explicit offer.
+- `rm -rf` (with any argument other than the exact `.git/modules/app-shell` used in de-submodule step) — destructive.
+- Anything not enumerated: prompts, as designed.
+
+When adding a new command to a flow, also add its pattern to `permissions.allow` in `settings.json` so users don't get a new prompt. Use the narrowest pattern that still covers the call — e.g., `Bash(git push origin*)` not `Bash(git push*)` (the latter would swallow `git push --force`).
+
 ### settings.json vs settings.local.json
 
 Claude Code's project settings split is the reason `settings.json` can stay committed without per-user drift. The split works as follows:

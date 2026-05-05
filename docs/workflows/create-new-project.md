@@ -4,14 +4,13 @@ Creates a new `p/<name>` branch off `main`, sets up the project-branch bootstrap
 
 **Preconditions:** `origin/p/<name>` does not exist; user has confirmed creating new.
 
-## Offer auto-accept mode first
+## No mode-switching needed
 
-Before running the sequence, offer:
+This flow runs ~12 git commands in sequence. The proto-kit `settings.json` pre-allowlists every pattern used here via `permissions.allow`, so Claude Code will execute them without prompting as long as the user is in `default` mode.
 
-> "This will run about 12 git commands in a row to set up the project. Want me to switch to auto-accept edits mode so I don't interrupt you for each step? I'll switch back when it's done."
+**Do not** toggle auto-accept-edits mode. That mode only covers file edits, not Bash, and switching it doesn't change how git commands are handled — but it does change how file writes work, which can mask a bug the user would want to see.
 
-- If yes → flip into auto-accept-edits mode; proceed.
-- If no → proceed anyway, but expect to approve each command.
+If a prompt does appear for a git command during this flow, that means either (a) someone added a new command to the flow without updating the allowlist, or (b) the user is running a variant pattern we didn't anticipate. Add the pattern to `.claude/settings.json` `permissions.allow` and continue. See [engineering-reference.md § Bash allowlist](../engineering-reference.md) for the pattern-design guide.
 
 ## Steps
 
