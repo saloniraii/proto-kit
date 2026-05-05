@@ -36,7 +36,7 @@ export function WelcomeMessage({ channelName }: WelcomeMessageProps) {
           margin: 0,
         }}
       >
-        👋 Welcome to #{channelName}
+        👋 Booyah! Welcome to #{channelName}
       </h1>
       <p
         style={{
