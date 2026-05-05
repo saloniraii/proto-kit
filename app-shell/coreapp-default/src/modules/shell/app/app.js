@@ -71,6 +71,20 @@ export default class App extends LightningElement {
         return app?.variant ?? 'standard';
     }
 
+    /** Chrome choice for the active app: 'horizontal' (context bar) or 'vertical' (Suite rail). */
+    get currentShell() {
+        const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
+        return app?.shell ?? 'horizontal';
+    }
+
+    get isVerticalShell() {
+        return this.currentShell === 'vertical';
+    }
+
+    get isHorizontalShell() {
+        return !this.isVerticalShell;
+    }
+
     /** Pages exposed in the current app's primary nav (Standard tabs). */
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
@@ -173,6 +187,15 @@ export default class App extends LightningElement {
         setCurrentAppForLinks(appId);
         setEditionFromApp(appId);
         navigate(target.defaultPath);
+    }
+
+    /**
+     * Suite vertical rail dispatches `openapplauncher` when the "More" trigger
+     * is toggled. The rail currently renders its own inline launcher menu, so
+     * the outer shell just needs to be aware; richer overlay is a follow-up.
+     */
+    handleOpenAppLauncher() {
+        /* no-op for now; placeholder for future launcher overlay */
     }
 
     handlePanelSelect(event) {
