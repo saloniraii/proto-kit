@@ -14,7 +14,7 @@ import {
 
 const carmenLead: LeadDetailData = {
   name: 'Carmen Vega',
-  company: 'Acme Inc',
+  company: "Allie's Wicked Company",
   title: 'Senior Business Operations Manager',
   email: 'cvega@acmeinc.com',
   status: 'New',
@@ -48,7 +48,7 @@ function App() {
       minHeight: '100vh'
     }}>
       <WorkspaceLayout
-        workspaceName="Acme Inc"
+        workspaceName="Allie's Wicked Company"
         workspaceIcon="/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png"
         workspaceBadge={2}
         userAvatar="/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png"

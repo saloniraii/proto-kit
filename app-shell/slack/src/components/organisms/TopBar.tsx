@@ -18,7 +18,7 @@ interface TopBarProps {
 }
 
 export function TopBar({
-  workspaceName = 'Acme Inc',
+  workspaceName = "Allie's Wicked Company",
   onSearch,
   onBack,
   onForward,

@@ -69,7 +69,7 @@ interface WorkspaceLayoutProps {
 }
 
 export function WorkspaceLayout({
-  workspaceName = 'Acme Inc',
+  workspaceName = "Allie's Wicked Company",
   workspaceIcon = '/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png',
   workspaceBadge = 0,
   userAvatar = '/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png',

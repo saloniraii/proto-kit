@@ -188,14 +188,14 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
                   </p>
                   <LeadEntity
                     name="Carmen Vega"
-                    company="Acme Inc"
+                    company="Allie's Wicked Company"
                     title="Senior Business Operations Manager"
                     status="New"
                     statusColor="var(--color-ocean-50)"
                     timestamp="Just now"
                     fields={[
                       { label: 'Email', value: 'cvega@acmeinc.com' },
-                      { label: 'Company', value: 'Acme Inc' },
+                      { label: 'Company', value: "Allie's Wicked Company" },
                       { label: 'Owner', value: 'You' },
                     ]}
                     onClick={onLeadClick}
