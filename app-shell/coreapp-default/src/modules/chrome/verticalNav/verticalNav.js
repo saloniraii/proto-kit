@@ -2,87 +2,34 @@ import { LightningElement, api } from 'lwc';
 
 /**
  * Suite vertical nav rail — mirrors
- * core/ui-easy-components/modules/runtime_sales_easy/verticalNav/ with
- * prototype-level scope: no DnD reorder, no themed-icons lookup, no
- * NavigationMixin. Keeps the production-recognisable shape: dark left rail,
- * app icons stacked vertically, "More apps" trigger at the bottom that opens
- * the App Launcher waffle menu.
+ * core/ui-easy-components/modules/runtime_sales_easy/verticalNav/.
  *
- * Consumers (globalShell):
- *   <chrome-vertical-nav
- *       current-app={currentApp}
- *       visible-apps={appItems}   // same array shape as ui-global-navigation uses
- *       onappswitching={handleAppSwitch}
- *       onopenapplauncher={handleWaffleOpen}>
- *   </chrome-vertical-nav>
+ * Displays the CURRENT APP'S nav items (Home / Contacts / Accounts / Sales / ...),
+ * not the app list. Bottom "... More" trigger opens the full-screen App Launcher
+ * (ui-app-launcher) where app switching happens. Matches the production Starter
+ * app chrome.
+ *
+ * @api navItems    : array of { page, label, icon, href, isCurrent } for current app
+ * @api currentPage : id of the active nav page (redundant with items[].isCurrent; accepted for clarity)
+ *
+ * Events dispatched:
+ *   navigate         { page } — forwarded from chrome-vertical-nav-item click
+ *   openapplauncher  { }      — fired when the "... More" trigger is clicked
  */
 export default class VerticalNav extends LightningElement {
-    /** Array of { id, label, icon?, isCurrent } */
-    @api visibleApps = [];
-    /** Id of the currently active app. Fallback mirror of visibleApps[].isCurrent. */
-    @api currentApp;
+    @api navItems = [];
+    @api currentPage;
 
-    isLauncherOpen = false;
-
-    get appsWithIcons() {
-        return (this.visibleApps || []).map((app) => ({
-            ...app,
-            icon: app.icon || defaultIconFor(app.id),
-            isCurrent: app.isCurrent ?? app.id === this.currentApp,
-        }));
+    get hasNavItems() {
+        return Array.isArray(this.navItems) && this.navItems.length > 0;
     }
 
-    get launcherListClass() {
-        return this.isLauncherOpen
-            ? 'launcher-menu launcher-menu_open'
-            : 'launcher-menu';
-    }
-
-    handleToggleLauncher() {
-        this.isLauncherOpen = !this.isLauncherOpen;
-        // Also emit an event so parent can implement its own launcher overlay if it prefers.
+    handleMoreClick() {
         this.dispatchEvent(
             new CustomEvent('openapplauncher', {
-                detail: { open: this.isLauncherOpen },
                 bubbles: true,
                 composed: true,
             }),
         );
-    }
-
-    handleLauncherItemClick(event) {
-        event.preventDefault();
-        const appId = event.currentTarget.dataset.value;
-        if (!appId) return;
-        this.isLauncherOpen = false;
-        this.dispatchEvent(
-            new CustomEvent('appswitching', {
-                detail: { app: appId },
-                bubbles: true,
-                composed: true,
-            }),
-        );
-    }
-}
-
-/**
- * Default icon when the app config doesn't supply one. Mirrors the production
- * "branded logo" allowlist for well-known app types (EasyContacts, EasyHome,
- * EasySales, etc.) by name — here we just pick a sensible SLDS icon per app id.
- */
-function defaultIconFor(appId) {
-    switch (appId) {
-        case 'standard':
-            return 'utility:apps';
-        case 'console':
-            return 'utility:table';
-        case 'starter':
-            return 'standard:opportunity';
-        case 'prosuite':
-            return 'standard:service_contract';
-        case 'freemium':
-            return 'standard:education';
-        default:
-            return 'utility:apps';
     }
 }

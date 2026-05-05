@@ -50,6 +50,7 @@ export default class App extends LightningElement {
     _currentApp = getPersistedAppId() || DEFAULT_APP_ID;
     selectedPanel = 'agentforce_panel';
     isPanelOpen = false;
+    isAppLauncherOpen = false;
 
     get componentCtor() {
         if (!this.route) return NotFound;
@@ -85,15 +86,23 @@ export default class App extends LightningElement {
         return !this.isVerticalShell;
     }
 
-    /** Pages exposed in the current app's primary nav (Standard tabs). */
+    /** Pages exposed in the current app's primary nav (Standard tabs / Suite rail). */
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
+        const current = this.currentNavPage;
         return app.pages
             .map((pageId) => NAV_PAGE_TO_ROUTE[pageId])
             .filter(Boolean)
             .map((r) => {
                 const path = r.navPath ?? r.path;
-                return { page: r.navPage, label: r.navLabel, path, href: linkHref(path) };
+                return {
+                    page: r.navPage,
+                    label: r.navLabel,
+                    icon: r.navIcon,
+                    path,
+                    href: linkHref(path),
+                    isCurrent: r.navPage === current,
+                };
             });
     }
 
@@ -189,13 +198,56 @@ export default class App extends LightningElement {
         navigate(target.defaultPath);
     }
 
-    /**
-     * Suite vertical rail dispatches `openapplauncher` when the "More" trigger
-     * is toggled. The rail currently renders its own inline launcher menu, so
-     * the outer shell just needs to be aware; richer overlay is a follow-up.
-     */
+    /** Open the full-screen App Launcher overlay. */
     handleOpenAppLauncher() {
-        /* no-op for now; placeholder for future launcher overlay */
+        this.isAppLauncherOpen = true;
+    }
+
+    /** Close the App Launcher overlay (dispatched by ui-app-launcher on close/Esc). */
+    handleCloseAppLauncher() {
+        this.isAppLauncherOpen = false;
+    }
+
+    /**
+     * Combined app-list shape for the App Launcher:
+     * includes icon, description, and the "starred" flag (stub, not persisted yet).
+     */
+    get appLauncherApps() {
+        return apps.map((a) => ({
+            id: a.id,
+            label: a.label,
+            icon: a.icon,
+            description: a.description,
+            href: linkHref(a.defaultPath, a.id),
+            isCurrent: a.id === this._currentApp,
+            isStarred: a.edition !== 'freemium', // prototype: star everything except Freemium
+        }));
+    }
+
+    /**
+     * Flat "All Items" list for the App Launcher. Union of every nav-item across
+     * every app; deduplicated by navPage. Each entry is navigable via href.
+     */
+    get appLauncherAllItems() {
+        const seen = new Set();
+        const out = [];
+        for (const a of apps) {
+            for (const pageId of a.pages) {
+                if (seen.has(pageId)) continue;
+                seen.add(pageId);
+                const r = NAV_PAGE_TO_ROUTE[pageId];
+                if (!r) continue;
+                const path = r.navPath ?? r.path;
+                out.push({
+                    page: r.navPage,
+                    label: r.navLabel,
+                    icon: r.navIcon,
+                    description: r.navDescription,
+                    href: linkHref(path, a.id),
+                });
+            }
+        }
+        return out.sort((x, y) => x.label.localeCompare(y.label));
     }
 
     handlePanelSelect(event) {

@@ -3,13 +3,17 @@
  * Consumed by router.js (matching, titles) and app (nav maps, nav items).
  *
  * Fields:
- *   path       - URL pattern (use :param for dynamic segments). Logical, no app prefix.
- *   component  - LWC component name (must be registered in app.js ROUTE_COMPONENTS)
- *   title      - Document title (string or (params) => string)
- *   navPage    - Id for nav active state and navigate({ page }) (omit to hide from nav)
- *   navLabel   - Label shown in nav bar and in the Console object switcher
- *   navPath    - Optional; for dynamic routes, path used in nav links (e.g. /users/42)
+ *   path         - URL pattern (use :param for dynamic segments). Logical, no app prefix.
+ *   component    - LWC component name (must be registered in app.js ROUTE_COMPONENTS)
+ *   title        - Document title (string or (params) => string)
+ *   navPage      - Id for nav active state and navigate({ page }) (omit to hide from nav)
+ *   navLabel     - Label shown in nav bar and in the Console object switcher
+ *   navPath      - Optional; for dynamic routes, path used in nav links (e.g. /users/42)
+ *   navIcon      - SLDS icon token used by the Suite vertical rail (chrome-vertical-nav)
+ *                  and the App Launcher "All Items" list. Required for any route
+ *                  with navPage so it can render on the Suite rail.
  *   navHighlight - Optional; nav page id to highlight when this route is active (for child routes that don't create a tab)
+ *   navDescription - Optional short phrase shown in the App Launcher "All Items" section.
  */
 
 export const routes = [
@@ -19,6 +23,8 @@ export const routes = [
     title: 'Home',
     navPage: 'home',
     navLabel: 'Home',
+    navIcon: 'utility:home',
+    navDescription: 'Review your day with dashboards and productive actions.',
   },
   {
     path: '/icons',
@@ -26,6 +32,8 @@ export const routes = [
     title: 'Icons',
     navPage: 'icons',
     navLabel: 'Icons',
+    navIcon: 'utility:apps',
+    navDescription: 'Reference gallery of SLDS icons.',
   },
   {
     path: '/users/:id',
@@ -34,6 +42,8 @@ export const routes = [
     navPage: 'user',
     navLabel: 'User',
     navPath: '/users/42',
+    navIcon: 'utility:user',
+    navDescription: 'Dynamic-route example with path params.',
   },
   {
     path: '/contacts',
@@ -41,6 +51,8 @@ export const routes = [
     title: 'Contacts',
     navPage: 'contacts',
     navLabel: 'Contacts',
+    navIcon: 'utility:people',
+    navDescription: 'Store details about individual people associated with accounts.',
   },
   {
     path: '/contacts/:id',

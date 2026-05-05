@@ -15,6 +15,8 @@
  *   brandColor  - Accent-color key: "slds-brand" for Standard/Console,
  *                 "cloud-blue" for the Suite editions (maps to
  *                 --slds-g-color-palette-cloud-blue-* hooks in teaser/upgrade UI).
+ *   description - One-paragraph summary shown on the App Launcher card.
+ *   icon        - SLDS icon token used by the App Launcher card.
  *   pages       - Ordered list of navPage ids (from routes.config.js) the app
  *                 surfaces in its primary navigation. Pages can be shared
  *                 across multiple apps.
@@ -35,6 +37,9 @@ export const apps = [
     defaultPath: '/app',
     edition: 'full',
     brandColor: 'slds-brand',
+    icon: 'standard:home',
+    description:
+      'The default developer/gallery app. Showcases Lightning Base Components, icons, and routing primitives.',
     pages: ['home', 'icons', 'user', 'contacts'],
   },
   {
@@ -46,6 +51,9 @@ export const apps = [
     defaultPath: '/console/contacts',
     edition: 'full',
     brandColor: 'slds-brand',
+    icon: 'standard:service_console',
+    description:
+      'Workspace-style app with the Console object switcher. Optimised for handling multiple records on one screen.',
     pages: ['contacts', 'user'],
   },
   {
@@ -57,6 +65,9 @@ export const apps = [
     defaultPath: '/starter',
     edition: 'starter',
     brandColor: 'cloud-blue',
+    icon: 'standard:opportunity',
+    description:
+      'For Starter orgs: manage your sales process with accounts, leads, opportunities, and more. Left-rail navigation, Home, and Spotlight.',
     pages: [],
   },
   {
@@ -68,6 +79,9 @@ export const apps = [
     defaultPath: '/prosuite',
     edition: 'prosuite',
     brandColor: 'cloud-blue',
+    icon: 'standard:service_contract',
+    description:
+      'All of Starter plus the Service Console, incidents, macros, omni-channel routing, and the full Pro Suite feature set.',
     pages: [],
   },
   {
@@ -79,6 +93,9 @@ export const apps = [
     defaultPath: '/freemium',
     edition: 'freemium',
     brandColor: 'cloud-blue',
+    icon: 'standard:education',
+    description:
+      'The free edition. A subset of Starter with golden-lock teasers on paid features. Explore, then upgrade to Pro Suite.',
     pages: [],
   },
 ];

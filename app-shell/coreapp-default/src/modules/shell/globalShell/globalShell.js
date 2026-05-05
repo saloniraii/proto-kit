@@ -30,6 +30,16 @@ export default class GlobalShell extends LightningElement {
         );
     }
 
+    handleOpenAppLauncher(event) {
+        event.stopPropagation();
+        this.dispatchEvent(
+            new CustomEvent('openapplauncher', {
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
     handlePanelSelect(event) {
         this.dispatchEvent(
             new CustomEvent('panelselect', {

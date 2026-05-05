@@ -91,28 +91,16 @@ export default class GlobalNavigation extends LightningElement {
     }
 
     handleWaffleOpen(event) {
-        // Stop the click from immediately bubbling to the document handler that closes the menu.
+        // Waffle now opens the full-screen App Launcher (ui-app-launcher).
+        // The inline dropdown menu used in earlier prototype revisions was
+        // replaced in Phase B.1; shell-app owns the launcher's open state.
+        event?.preventDefault?.();
         event?.stopPropagation?.();
-        const wasOpen = this.isWaffleMenuOpen;
-        this.isWaffleMenuOpen = !this.isWaffleMenuOpen;
-        if (this.isWaffleMenuOpen) {
-            this.isObjectSwitcherOpen = false;
-        }
-        if (!wasOpen && this.isWaffleMenuOpen) {
-            this._focusOnNextRender = 'waffle';
-        }
-    }
-
-    handleWaffleMenuItemClick(event) {
-        event.preventDefault();
-        this.isWaffleMenuOpen = false;
-        const appId = event.currentTarget.dataset.value;
         this.dispatchEvent(
-            new CustomEvent('appswitch', {
-                detail: { app: appId },
+            new CustomEvent('openapplauncher', {
                 bubbles: true,
                 composed: true,
-            })
+            }),
         );
     }
 
