@@ -32,7 +32,7 @@ export function TopBar({
         alignItems: 'center',
         height: '40px',
         width: '100%',
-        backgroundColor: 'var(--color-aubergine-90)',
+        backgroundColor: 'var(--color-jade-90)',
         paddingLeft: '8px',
         paddingRight: '8px',
         flexShrink: 0,
