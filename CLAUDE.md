@@ -25,6 +25,7 @@ App shells under `app-shell/` come from upstream repos we **consume read-only**.
 4. **No direct edits under `app-shell/` on `main`.** On `main`, these are submodules; on project branches they're vendored and editable.
 5. **No destructive operations without explicit user confirmation.** Aligns with `~/.claude/CLAUDE.md` user-level policy.
 6. **Never auto-delete project (`p/<project>`) or rev (`rev/<project>/<user>/<rev>`) branches.** Branch deletion is a user-initiated, opt-in operation — the user must say "delete rev X" or "archive project Y" explicitly. Do not pass `--delete-branch` to `gh pr merge`, do not suggest cleanup after merge, do not offer to "tidy up" merged branches. Project and rev branches are named design artifacts; launchpad indexes them by branch name, and deletion breaks discoverability of the underlying exploration. When the user DOES explicitly request deletion, read [docs/workflows/delete-branch.md](docs/workflows/delete-branch.md).
+7. **Route personal settings to `.claude/settings.local.json`.** `.claude/settings.json` is team-shared and tracked. When the user asks you to change a Claude Code setting (approve a tool, add a local hook, set a personal model preference), write to `.claude/settings.local.json` (gitignored). Create `settings.local.json` if it does not exist. Only edit `settings.json` when the user explicitly asks you to change shared, committed configuration for everyone. This preserves clean `git status` for every contributor.
 
 ## Named flows
 

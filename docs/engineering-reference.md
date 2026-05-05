@@ -95,15 +95,27 @@ All sub-flows (Create, Check-out-existing, Start-a-revision) live under this umb
 | File | Role | Committed |
 |---|---|---|
 | `.claude/README.md` | Describes the directory | yes |
-| `.claude/settings.json` | Registers the SessionStart hook | yes |
+| `.claude/settings.json` | Team-shared settings; registers the SessionStart hook | yes |
+| `.claude/settings.local.json` | Per-user approved permissions and personal overrides (Claude Code auto-creates) | **no** (gitignored) |
 | `.claude/hooks/machine-readiness.sh` | Layer 1 dependency checks | yes |
 | `.claude/execute-state.yaml` | Per-clone state journal | **no** (gitignored) |
 
-`.gitignore` uses a selective pattern:
+`.gitignore` uses a selective pattern rather than blanket-ignoring `.claude/`, so committed pieces land correctly:
 ```
 .claude/execute-state.yaml
+.claude/settings.local.json
 ```
-…rather than blanket-ignoring `.claude/`, so committed pieces land correctly.
+
+### settings.json vs settings.local.json
+
+Claude Code's project settings split is the reason `settings.json` can stay committed without per-user drift. The split works as follows:
+
+- `settings.json` — team-shared, committed. Holds the hook registration, model choices, any policy that applies to everyone who clones the repo.
+- `settings.local.json` — per-user-per-clone. Claude Code auto-creates it the first time a user approves a tool permission, and auto-adds it to `~/.config/git/ignore` globally. We also gitignore it in-repo as a belt-and-suspenders for workshop attendees whose global ignore may not be configured.
+
+Settings merge across the two files: array settings (like `permissions.allow`) union, scalar settings use "most-specific wins" precedence. A hook registered in the committed `settings.json` fires on every clone regardless of any local overrides.
+
+When any Claude instance is asked to modify settings in this repo, the root `CLAUDE.md` directs it to write to `settings.local.json`, not `settings.json`. That prevents a user's personal approval from sneaking into a commit.
 
 ## Contributor workflow — raw git (skip Claude)
 
