@@ -166,6 +166,15 @@ git commit -am "p/alpha: mark ready_for_review"
 git push
 ```
 
+## npm registry routing
+
+Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net. proto-kit routes `npm install` through the internal Salesforce nexus mirror at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` in two places:
+
+- **Per-user global:** Layer 1 checks `npm config get registry`. If it's not already routed through nexus, the flow offers to run `npm config set registry <nexus-url>` as a remediation (writes `~/.npmrc`, reversible).
+- **Per-subtree override:** `create-new-project.md` writes `app-shell/<shell>/.npmrc` with the nexus URL and deletes `app-shell/<shell>/package-lock.json` after `git subtree add`. Reason: the upstream app-shells ship a lockfile whose `resolved` URLs are hardcoded against the public registry, and npm v7+ prefers lockfile resolution over registry config. Deleting the lockfile + writing `.npmrc` is the only way to force regeneration against the nexus mirror.
+
+Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `a-guevara/design-system-2-starter-kit` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`.
+
 ## PR base-branch guardrails
 
 A rev branch's PR must target its project branch (`p/<project>`), never `main`. Two mechanisms enforce this in tandem:

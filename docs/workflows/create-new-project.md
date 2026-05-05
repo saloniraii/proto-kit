@@ -55,7 +55,30 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
 
-### 5. Seed scaffolding from `_template/`
+### 5. Route app-shell npm installs through Salesforce nexus
+
+The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and delete the lockfile in each app-shell tree. npm will regenerate a correct lockfile on first `npm install`.
+
+For **each** of `app-shell/coreapp-default/` and `app-shell/slack/`:
+
+1. Write `app-shell/<shell>/.npmrc` with exactly:
+   ```
+   registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
+   ```
+2. Delete `app-shell/<shell>/package-lock.json` if present:
+   ```
+   git rm app-shell/<shell>/package-lock.json
+   ```
+
+Then commit the two changes as one:
+```
+git add app-shell/coreapp-default/.npmrc app-shell/slack/.npmrc
+git commit -m "p/<name>: route app-shell npm through salesforce nexus"
+```
+
+Skip this step if root-cause PRs against the upstream repos have already landed and propagated via `subtree pull` — check whether upstream already ships a `.npmrc` with the nexus URL and no lockfile. If so, nothing to do.
+
+### 6. Seed scaffolding from `_template/`
 
 1. `cp _template/project.yaml ./project.yaml` (overwrites `main`'s template manifest)
 2. `cp -r _template/mock-data ./mock-data`
@@ -66,13 +89,13 @@ Each adds 2 commits (a squashed-import and a merge). No user commit needed — s
    - team members (comma-separated or none)
 5. Fill into `project.yaml`: `name`, `owner`, `team`, `created` (today's date), `updated` (today's date), `status: draft`, `description`.
 
-### 6. Commit and push
+### 7. Commit and push
 
 1. Stage (by path, not `-A`): `git add project.yaml mock-data configs`
 2. Commit: `"p/<name>: seed project scaffolding"`
 3. `git push -u origin p/<name>`
 
-### 7. Update state and report
+### 8. Update state and report
 
 1. Update `.claude/execute-state.yaml`: `current_project: "p/<name>"`, add entry to `projects`.
 2. Flip auto-accept-edits mode back off if you turned it on.

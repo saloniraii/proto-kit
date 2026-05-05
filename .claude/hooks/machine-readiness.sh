@@ -125,6 +125,30 @@ else
     GH_AUTH_STATUS="missing"
 fi
 
+# npm registry — verify it's routed through Salesforce nexus proxy.
+# Public registry.npmjs.org is intermittently unreachable on corp-net, which
+# breaks `npm install` inside the app-shells. Salesforce's nexus mirror at
+# nexus-proxy.repo.local.sfdc.net is always reachable.
+NPM_REGISTRY_VALUE=""
+if command -v npm >/dev/null 2>&1; then
+    NPM_REGISTRY_VALUE=$(npm config get registry 2>/dev/null | tr -d '\r\n' | tr -d '"')
+    case "$NPM_REGISTRY_VALUE" in
+        *nexus-proxy.repo.local.sfdc.net*)
+            NPM_REGISTRY_STATUS="ok"
+            ;;
+        "" | "undefined" | *registry.npmjs.org*)
+            NPM_REGISTRY_STATUS="not_salesforce"
+            ;;
+        *)
+            # Some other configured registry (e.g., corporate mirror variant).
+            # Not our canonical but not the failing-default either. Flag softly.
+            NPM_REGISTRY_STATUS="unknown"
+            ;;
+    esac
+else
+    NPM_REGISTRY_STATUS="missing"
+fi
+
 # Parse "status|version" results
 parse_status() { echo "$1" | awk -F'|' '{print $1}'; }
 parse_version() { echo "$1" | awk -F'|' '{print $2}'; }
@@ -203,6 +227,10 @@ machine_ready:
     checked_at: "$NOW"
   aisuite:
     status: $AISUITE_STATUS
+    checked_at: "$NOW"
+  npm_registry:
+    status: $NPM_REGISTRY_STATUS
+    value: $(quote_or_null "$NPM_REGISTRY_VALUE")
     checked_at: "$NOW"
 
 current_project: $(quote_or_null "$CURRENT_PROJECT")

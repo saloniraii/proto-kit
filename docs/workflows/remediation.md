@@ -12,6 +12,19 @@ When `machine_ready.*.status` is `missing`, cite the canonical Salesforce setup 
 | Xcode CLT missing | macOS prompt during DevBar install | `xcode-select --install` (GUI prompt appears — click Install) |
 | `aisuite` missing | Slack canvas F0AU7D41HSL "Install AI Suite" section | `devbar tools install aisuite` or DevBar UI |
 | Claude Code not installed | Slack canvas F0AU7D41HSL "Install Claude Code via DevBar" | `devbar tools install claude-code` |
+| npm registry not routed through Salesforce nexus (`npm_registry.status: not_salesforce`) | Salesforce internal nexus-proxy mirrors public npm | `npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` (user-global; reversible with `npm config delete registry`) |
+
+## npm registry — longer form
+
+The public `registry.npmjs.org` is **intermittently unreachable** from Salesforce corp-net depending on VPN state, region, and time of day. The Salesforce nexus proxy at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` mirrors the public registry and is always reachable. When the Layer 1 hook reports `npm_registry.status: not_salesforce` or `unknown`, the flow should offer to switch the user's global npm registry:
+
+```
+npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
+```
+
+This is a per-user change (writes to `~/.npmrc`), reversible via `npm config delete registry`. It affects every npm install the user runs, not just proto-kit's.
+
+Note that even with the user's global registry set, upstream app-shell repos ship a `package-lock.json` whose `resolved` URLs are hardcoded against the public registry. npm v7+ prefers lockfile-resolved URLs over the registry config, so a global override alone is not enough — the `create-new-project.md` flow also writes a per-subtree `.npmrc` and deletes the lockfile after `git subtree add`, forcing npm to regenerate against the nexus mirror.
 
 ## If many checks are missing (first-run scenario)
 
