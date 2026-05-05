@@ -3,6 +3,7 @@ import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
 import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
+import { HomeView } from './components/organisms/HomeView'
 import { useState } from 'react'
 import {
   mockStarredChannels,
@@ -34,7 +35,7 @@ const allSidebarItems: { id: string; name: string }[] = [
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('slackbot');
+  const [activePage, setActivePage] = useState('home');
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
 
   const activeChannelName =
@@ -72,11 +73,15 @@ function App() {
 
           {/* Main pane — shrinks when detail panel is open */}
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
+            {activeTab === 'home' && activePage === 'home' && (
+              <HomeView userName="Humberto" />
+            )}
+
             {activeTab === 'home' && activePage === 'slackbot' && (
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
             )}
 
-            {activeTab === 'home' && activePage !== 'slackbot' && (
+            {activeTab === 'home' && activePage !== 'home' && activePage !== 'slackbot' && (
               <ConversationView channelName={activeChannelName} />
             )}
 
