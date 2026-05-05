@@ -36,17 +36,43 @@ function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activePage, setActivePage] = useState('slackbot');
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
+  const [scifiTheme, setScifiTheme] = useState(false);
 
   const activeChannelName =
     allSidebarItems.find((item) => item.id === activePage)?.name ?? activePage;
 
   return (
-    <div style={{
-      fontFamily: 'var(--font-sans)',
-      fontSize: 'var(--text-base)',
-      backgroundColor: 'var(--color-aubergine-80)',
-      minHeight: '100vh'
-    }}>
+    <div
+      className={scifiTheme ? 'theme-scifi' : undefined}
+      style={{
+        fontFamily: 'var(--font-sans)',
+        fontSize: 'var(--text-base)',
+        backgroundColor: scifiTheme ? 'var(--scifi-deep)' : 'var(--color-aubergine-80)',
+        minHeight: '100vh',
+        position: 'relative',
+      }}
+    >
+      {/* Theme toggle */}
+      <button
+        onClick={() => setScifiTheme(v => !v)}
+        style={{
+          position: 'fixed',
+          bottom: '16px',
+          right: '16px',
+          zIndex: 9999,
+          padding: '6px 14px',
+          borderRadius: 'var(--radius-md)',
+          border: scifiTheme ? '1px solid var(--scifi-cyan)' : '1px solid rgba(255,255,255,0.3)',
+          backgroundColor: scifiTheme ? 'var(--scifi-panel)' : 'rgba(0,0,0,0.5)',
+          color: scifiTheme ? 'var(--scifi-cyan)' : '#fff',
+          fontSize: '12px',
+          cursor: 'pointer',
+          fontFamily: scifiTheme ? 'var(--font-sans)' : 'inherit',
+          letterSpacing: scifiTheme ? '0.08em' : 'normal',
+        }}
+      >
+        {scifiTheme ? '◈ SCI-FI' : '◻ DEFAULT'}
+      </button>
       <WorkspaceLayout
         workspaceName="Acme Inc"
         workspaceIcon="/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png"

@@ -110,7 +110,7 @@ export function WorkspaceLayout({
           flex: 1,
           minHeight: 0,
           overflow: 'hidden',
-          backgroundColor: 'var(--color-aubergine-80)',
+          backgroundColor: 'inherit',
         }}
       >
         {/* Left NavBar */}
