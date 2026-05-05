@@ -48,4 +48,11 @@ export const routes = [
     title: (params) => `Contact ${params.id}`,
     navHighlight: 'contacts',
   },
+  {
+    path: '/agent',
+    component: 'page-agent-home',
+    title: 'Agent',
+    navPage: 'agent',
+    navLabel: 'Agent',
+  },
 ];

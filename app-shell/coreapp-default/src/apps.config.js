@@ -24,7 +24,7 @@ export const apps = [
     variant: 'standard',
     pathPrefix: '/app',
     defaultPath: '/app',
-    pages: ['home', 'icons', 'user', 'contacts'],
+    pages: ['home', 'agent', 'icons', 'user', 'contacts'],
   },
   {
     id: 'console',

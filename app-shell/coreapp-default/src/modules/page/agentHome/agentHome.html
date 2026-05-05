@@ -1,0 +1,325 @@
+<template>
+    <div class="agent-home">
+        <!-- Top Metrics Bar -->
+        <div class="metrics-bar slds-grid slds-gutters slds-p-around_medium slds-m-bottom_medium">
+            <div class="slds-col slds-size_1-of-3">
+                <div class="metric-card">
+                    <div class="metric-label">PIPELINE COVERAGE <span class="metric-badge badge-engagement">Engagement</span></div>
+                    <div class="metric-value">{pipelineCoverage}</div>
+                    <div class="metric-change positive">{pipelineChange}</div>
+                </div>
+            </div>
+            <div class="slds-col slds-size_1-of-3">
+                <div class="metric-card">
+                    <div class="metric-label">MEETINGS BOOKED <span class="metric-badge badge-engagement">Engagement</span></div>
+                    <div class="metric-value">{meetingsBooked}</div>
+                    <div class="metric-change positive">{meetingsChange}</div>
+                </div>
+            </div>
+            <div class="slds-col slds-size_1-of-3">
+                <div class="metric-card">
+                    <div class="metric-label">DORMANT LEADS <span class="metric-badge badge-warning">Needs attention</span></div>
+                    <div class="metric-value">{dormantLeadsCount}</div>
+                    <div class="metric-change negative">untouched {dormantDays}+ days</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent Insight Card -->
+        <template lwc:if={showAgentInsight}>
+            <div class="agent-insight-card slds-m-bottom_medium">
+                <div class="insight-header">
+                    <div class="agent-avatar">
+                        <lightning-icon icon-name="standard:bot" size="small"></lightning-icon>
+                    </div>
+                    <div class="insight-content">
+                        <div class="insight-title">Your Sales Agent noticed something</div>
+                        <div class="insight-body">{insightMessage}</div>
+                    </div>
+                    <button class="dismiss-btn" onclick={handleDismissInsight}>
+                        <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Dismiss"></lightning-icon>
+                    </button>
+                </div>
+                <div class="insight-actions">
+                    <lightning-button
+                        variant="brand"
+                        label="Let's do it"
+                        onclick={handleStartConversation}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="neutral"
+                        label="Tell me more"
+                        class="slds-m-left_small"
+                        onclick={handleStartConversation}>
+                    </lightning-button>
+                </div>
+            </div>
+        </template>
+
+        <!-- Activated Success Banner -->
+        <template lwc:if={agentActivated}>
+            <div class="activated-banner slds-m-bottom_medium">
+                <lightning-icon icon-name="utility:success" variant="inverse" size="small" class="slds-m-right_small"></lightning-icon>
+                <span>Your re-engagement agent is live and reaching out to {dormantLeadsCount} dormant leads. Check the AI Team dashboard for progress.</span>
+            </div>
+        </template>
+
+        <!-- Main Content Area -->
+        <div class="slds-grid slds-gutters">
+            <!-- Conversation Panel -->
+            <template lwc:if={showConversation}>
+                <div class="slds-col slds-size_7-of-12">
+                    <div class="conversation-panel">
+                        <div class="conversation-header">
+                            <div class="agent-avatar-small">
+                                <lightning-icon icon-name="standard:bot" size="x-small"></lightning-icon>
+                            </div>
+                            <span class="conversation-title">Sales Agent Setup</span>
+                        </div>
+                        <div class="conversation-messages">
+                            <template for:each={conversationMessages} for:item="msg">
+                                <div key={msg.id} class={msg.cssClass}>
+                                    <template lwc:if={msg.isAgent}>
+                                        <div class="message-avatar">
+                                            <lightning-icon icon-name="standard:bot" size="xx-small"></lightning-icon>
+                                        </div>
+                                    </template>
+                                    <div class="message-bubble">{msg.text}</div>
+                                </div>
+                            </template>
+                            <template lwc:if={isAgentTyping}>
+                                <div class="message agent-message">
+                                    <div class="message-avatar">
+                                        <lightning-icon icon-name="standard:bot" size="xx-small"></lightning-icon>
+                                    </div>
+                                    <div class="message-bubble typing-indicator">
+                                        <span class="dot"></span>
+                                        <span class="dot"></span>
+                                        <span class="dot"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        <template lwc:if={hasQuickReplies}>
+                            <div class="quick-replies">
+                                <template for:each={quickReplies} for:item="reply">
+                                    <button key={reply.id} class={reply.chipClass} data-label={reply.label} onclick={handleQuickReply}>
+                                        {reply.label}
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="conversation-input">
+                            <lightning-textarea
+                                placeholder="Type a message..."
+                                value={userInput}
+                                onchange={handleUserInput}
+                                onkeypress={handleKeyPress}
+                                variant="label-hidden"
+                                label="Message">
+                            </lightning-textarea>
+                            <lightning-button-icon
+                                icon-name="utility:send"
+                                variant="brand"
+                                alternative-text="Send"
+                                class="send-btn"
+                                onclick={handleSendMessage}>
+                            </lightning-button-icon>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Preview Panel -->
+            <template lwc:if={showConversation}>
+                <div class="slds-col slds-size_5-of-12">
+                    <template lwc:if={showPreview}>
+                        <div class="preview-panel">
+                            <div class="preview-header">
+                                <span class="preview-title">Preview</span>
+                                <div class="preview-nav">
+                                    <lightning-button-icon
+                                        icon-name="utility:chevronleft"
+                                        alternative-text="Previous"
+                                        disabled={prevDisabled}
+                                        onclick={handlePrevContact}
+                                        size="small">
+                                    </lightning-button-icon>
+                                    <span class="preview-counter">{previewContactCounter}</span>
+                                    <lightning-button-icon
+                                        icon-name="utility:chevronright"
+                                        alternative-text="Next"
+                                        disabled={nextDisabled}
+                                        onclick={handleNextContact}
+                                        size="small">
+                                    </lightning-button-icon>
+                                </div>
+                            </div>
+                            <div class="preview-contact-info">
+                                <lightning-icon icon-name="standard:lead" size="small" class="slds-m-right_small"></lightning-icon>
+                                <div>
+                                    <div class="contact-name">{currentPreviewContact.name}</div>
+                                    <div class="contact-detail">{currentPreviewContact.title} · {currentPreviewContact.company}</div>
+                                    <div class="contact-last">Last contact: {currentPreviewContact.lastContact}</div>
+                                </div>
+                            </div>
+                            <div class="preview-email">
+                                <div class="email-header">
+                                    <div class="email-subject">{previewEmail.subject}</div>
+                                    <div class="email-to">To: {previewEmail.to}</div>
+                                    <div class="email-from">From: {userName}@yourcompany.com</div>
+                                </div>
+                                <div class="email-body">{previewEmail.body}</div>
+                            </div>
+                            <div class="preview-badge">
+                                <lightning-icon icon-name="utility:sparkles" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                Agent generates each email fresh per recipient — this is a sample
+                            </div>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showContextPanel}>
+                        <div class="context-panel">
+                            <div class="context-header">What your agent sees</div>
+                            <div class="context-stat">
+                                <span class="stat-number">{dormantLeadsCount}</span>
+                                <span class="stat-label">leads dormant {dormantDays}+ days</span>
+                            </div>
+                            <div class="context-leads">
+                                <div class="context-leads-title">Top prospects to re-engage:</div>
+                                <template for:each={topProspects} for:item="prospect">
+                                    <div key={prospect.id} class="prospect-row">
+                                        <lightning-icon icon-name="standard:lead" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                        <div class="prospect-info">
+                                            <div class="prospect-name">{prospect.name}</div>
+                                            <div class="prospect-company">{prospect.company} · {prospect.lastContact}</div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template lwc:if={agentActivated}>
+                        <div class="monitor-panel">
+                            <div class="monitor-header">
+                                <lightning-icon icon-name="utility:activity" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                                <span class="monitor-title">Agent Activity</span>
+                                <span class="monitor-live-badge">Live</span>
+                            </div>
+
+                            <div class="monitor-stats">
+                                <div class="monitor-stat-card">
+                                    <div class="monitor-stat-value">0 / 47</div>
+                                    <div class="monitor-stat-label">Emails sent</div>
+                                    <div class="monitor-stat-progress">
+                                        <div class="monitor-progress-bar" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="monitor-stat-card">
+                                    <div class="monitor-stat-value">—</div>
+                                    <div class="monitor-stat-label">Open rate</div>
+                                </div>
+                                <div class="monitor-stat-card">
+                                    <div class="monitor-stat-value">—</div>
+                                    <div class="monitor-stat-label">Replies</div>
+                                </div>
+                            </div>
+
+                            <div class="monitor-schedule">
+                                <div class="monitor-section-title">Sending schedule</div>
+                                <div class="monitor-timeline">
+                                    <div class="timeline-item timeline-today">
+                                        <div class="timeline-dot active"></div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-day">Today</span>
+                                            <span class="timeline-detail">8 emails queued</span>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot"></div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-day">Tomorrow</span>
+                                            <span class="timeline-detail">10 emails</span>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot"></div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-day">Wed</span>
+                                            <span class="timeline-detail">10 emails</span>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot"></div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-day">Thu</span>
+                                            <span class="timeline-detail">10 emails</span>
+                                        </div>
+                                    </div>
+                                    <div class="timeline-item">
+                                        <div class="timeline-dot"></div>
+                                        <div class="timeline-content">
+                                            <span class="timeline-day">Fri</span>
+                                            <span class="timeline-detail">9 emails</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="monitor-next-actions">
+                                <div class="monitor-section-title">I'll notify you when</div>
+                                <div class="monitor-notify-item">
+                                    <lightning-icon icon-name="utility:email" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                    <span>Someone replies warmly</span>
+                                </div>
+                                <div class="monitor-notify-item">
+                                    <lightning-icon icon-name="utility:event" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                    <span>A meeting gets booked</span>
+                                </div>
+                                <div class="monitor-notify-item">
+                                    <lightning-icon icon-name="utility:warning" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                                    <span>Someone unsubscribes or flags</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Default Home Content (when no conversation) -->
+            <template lwc:if={showLeadsTable}>
+                <div class="slds-col slds-size_12-of-12">
+                    <div class="leads-table slds-m-top_medium">
+                        <lightning-card title="Leads Needing Attention" icon-name="standard:lead">
+                            <div class="slds-p-horizontal_medium">
+                                <table class="slds-table slds-table_cell-buffer slds-table_bordered">
+                                    <thead>
+                                        <tr class="slds-line-height_reset">
+                                            <th scope="col"><div class="slds-truncate">Name</div></th>
+                                            <th scope="col"><div class="slds-truncate">Company</div></th>
+                                            <th scope="col"><div class="slds-truncate">Title</div></th>
+                                            <th scope="col"><div class="slds-truncate">Last Contact</div></th>
+                                            <th scope="col"><div class="slds-truncate">Status</div></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={topProspects} for:item="prospect">
+                                            <tr key={prospect.id}>
+                                                <td><div class="slds-truncate"><a href="#">{prospect.name}</a></div></td>
+                                                <td><div class="slds-truncate">{prospect.company}</div></td>
+                                                <td><div class="slds-truncate">{prospect.title}</div></td>
+                                                <td><div class="slds-truncate">{prospect.lastContact}</div></td>
+                                                <td><div class="slds-truncate"><lightning-badge label={prospect.status}></lightning-badge></div></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </lightning-card>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</template>
