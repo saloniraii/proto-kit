@@ -94,7 +94,7 @@ export function Sidebar({
       {/* Sidebar Content */}
       <div
         style={{
-          backgroundColor: 'var(--color-aubergine-70)',
+          backgroundColor: 'orange',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'flex-start',

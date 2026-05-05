@@ -44,7 +44,7 @@ function App() {
     <div style={{
       fontFamily: 'var(--font-sans)',
       fontSize: 'var(--text-base)',
-      backgroundColor: 'var(--color-aubergine-80)',
+      backgroundColor: 'green',
       minHeight: '100vh'
     }}>
       <WorkspaceLayout

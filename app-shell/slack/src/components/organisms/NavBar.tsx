@@ -47,7 +47,7 @@ export function NavBar({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        backgroundColor: 'var(--color-aubergine-80)',
+        backgroundColor: 'orange',
         paddingTop: '6px',
         paddingBottom: '12px',
         overflow: 'hidden',
