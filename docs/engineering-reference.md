@@ -186,12 +186,15 @@ git push
 
 ## npm registry routing
 
-Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net. proto-kit routes `npm install` through the internal Salesforce nexus mirror at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` in two places:
+Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net. proto-kit routes `npm install` through the internal Salesforce nexus mirror at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` in three places:
 
 - **Per-user global:** Layer 1 checks `npm config get registry`. If it's not already routed through nexus, the flow offers to run `npm config set registry <nexus-url>` as a remediation (writes `~/.npmrc`, reversible).
-- **Per-subtree override:** `create-new-project.md` writes `app-shell/<shell>/.npmrc` with the nexus URL and deletes `app-shell/<shell>/package-lock.json` after `git subtree add`. Reason: the upstream app-shells ship a lockfile whose `resolved` URLs are hardcoded against the public registry, and npm v7+ prefers lockfile resolution over registry config. Deleting the lockfile + writing `.npmrc` is the only way to force regeneration against the nexus mirror.
+- **Per-subtree override:** `create-new-project.md` writes `app-shell/<shell>/.npmrc` with the nexus URL and removes `app-shell/<shell>/package-lock.json` after `git subtree add`. Reason: the upstream app-shells ship a lockfile whose `resolved` URLs are hardcoded against the public registry, and npm v7+ prefers lockfile resolution over registry config. Removing the lockfile + writing `.npmrc` is the only way to force regeneration against the nexus mirror.
+- **Top-level gitignore:** the root `.gitignore` excludes `package-lock.json` at any depth. This inherits into `app-shell/*` subtrees automatically (subtrees are regular directories from git's perspective — there is no nested-repo boundary to interfere). Effect: once the subtree-import commit's lockfile is removed, `npm install` regenerates a valid local lockfile that stays out of `git status`, preventing per-user lockfile drift from contaminating the project branch.
 
-Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `a-guevara/design-system-2-starter-kit` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`.
+The gitignore rule doesn't replace the explicit `git rm` step in `create-new-project.md` — `git subtree add` commits the upstream tree verbatim and ignores local `.gitignore`, so the upstream lockfile lands in our history regardless. The gitignore handles what happens *after* that first commit, not at import time.
+
+Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `a-guevara/design-system-2-starter-kit` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
 
 ## PR base-branch guardrails
 

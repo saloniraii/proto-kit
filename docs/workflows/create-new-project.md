@@ -56,7 +56,9 @@ Each adds 2 commits (a squashed-import and a merge). No user commit needed — s
 
 ### 5. Route app-shell npm installs through Salesforce nexus
 
-The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and delete the lockfile in each app-shell tree. npm will regenerate a correct lockfile on first `npm install`.
+The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and remove the lockfile in each app-shell tree from our history.
+
+The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.
 
 For **each** of `app-shell/coreapp-default/` and `app-shell/slack/`:
 
@@ -64,7 +66,7 @@ For **each** of `app-shell/coreapp-default/` and `app-shell/slack/`:
    ```
    registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
    ```
-2. Delete `app-shell/<shell>/package-lock.json` if present:
+2. Remove the upstream-imported `app-shell/<shell>/package-lock.json`:
    ```
    git rm app-shell/<shell>/package-lock.json
    ```
