@@ -109,14 +109,8 @@ export function PromptCard({ icon, iconColor = 'var(--content-primary)', title, 
             fontWeight: 400,
             fontSize: '12px',
             lineHeight: '18px',
-            height: '14.049px',
             color: 'var(--content-secondary)',
             margin: 0,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            minWidth: '100%',
-            width: 'min-content',
           }}
         >
           {subtitle}
