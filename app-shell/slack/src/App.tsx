@@ -2,6 +2,7 @@ import './styles/tokens.css'
 import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
 import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
+import { AgentWorkflowView } from './components/organisms/AgentWorkflowView'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
 import { useState } from 'react'
 import {
@@ -76,7 +77,11 @@ function App() {
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
             )}
 
-            {activeTab === 'home' && activePage !== 'slackbot' && (
+            {activeTab === 'home' && activePage === 'sales-agent' && (
+              <AgentWorkflowView />
+            )}
+
+            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'sales-agent' && (
               <ConversationView channelName={activeChannelName} />
             )}
 
