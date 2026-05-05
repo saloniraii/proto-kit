@@ -60,4 +60,13 @@ export const routes = [
     title: (params) => `Contact ${params.id}`,
     navHighlight: 'contacts',
   },
+  {
+    path: '/gate-gallery',
+    component: 'page-gate-gallery',
+    title: 'Gate Gallery',
+    navPage: 'gateGallery',
+    navLabel: 'Gate Gallery',
+    navIcon: 'utility:lock',
+    navDescription: 'Dev-only: showcase of every Phase C gating primitive.',
+  },
 ];
