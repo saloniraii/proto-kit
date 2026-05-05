@@ -130,6 +130,17 @@ export const TEASER_DATA = {
         hasIcon: true,
         action: { type: 'modal', modal: 'upgradeModal' },
     },
+    'incidentsTeaser:cardTeaser': {
+        feature: 'incidents',
+        title: 'Unlock Incident Management',
+        description: 'Track and resolve major service incidents across teams. Included with Pro Suite.',
+        badgeText: 'Pro Suite',
+        icon: 'utility:diamond',
+        buttonText: 'Explore Upgrades',
+        buttonVariant: 'brand',
+        hasIcon: true,
+        action: { type: 'modal', modal: 'upgradeModal' },
+    },
 };
 
 /**

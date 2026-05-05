@@ -16,6 +16,14 @@ import User from 'page/user';
 import Contacts from 'page/contacts';
 import ContactDetail from 'page/contactDetail';
 import GateGallery from 'page/gateGallery';
+import Accounts from 'page/accounts';
+import AccountDetail from 'page/accountDetail';
+import Leads from 'page/leads';
+import LeadDetail from 'page/leadDetail';
+import Opportunities from 'page/opportunities';
+import OpportunityDetail from 'page/opportunityDetail';
+import Cases from 'page/cases';
+import CaseDetail from 'page/caseDetail';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -26,6 +34,14 @@ const ROUTE_COMPONENTS = {
     'page-contacts': Contacts,
     'page-contact-detail': ContactDetail,
     'page-gate-gallery': GateGallery,
+    'page-accounts': Accounts,
+    'page-account-detail': AccountDetail,
+    'page-leads': Leads,
+    'page-lead-detail': LeadDetail,
+    'page-opportunities': Opportunities,
+    'page-opportunity-detail': OpportunityDetail,
+    'page-cases': Cases,
+    'page-case-detail': CaseDetail,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
