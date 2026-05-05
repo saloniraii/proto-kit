@@ -36,6 +36,13 @@ const mockPrompts = [
     title: 'Prep for a meeting',
     subtitle: 'Connect your calendar',
   },
+  {
+    id: 'generate-lead-gen-form',
+    icon: 'document' as const,
+    iconColor: 'var(--color-sunflower-60)',
+    title: 'Generate a lead gen form',
+    subtitle: 'Build a basic form to capture leads',
+  },
 ];
 
 export function SlackbotConversationView({ onLeadClick }: SlackbotConversationViewProps) {
