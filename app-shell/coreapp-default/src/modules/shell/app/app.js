@@ -24,6 +24,10 @@ import Opportunities from 'page/opportunities';
 import OpportunityDetail from 'page/opportunityDetail';
 import Cases from 'page/cases';
 import CaseDetail from 'page/caseDetail';
+import Reports from 'page/reports';
+import Dashboards from 'page/dashboards';
+import Quotes from 'page/quotes';
+import FreeQuote from 'page/freeQuote';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -42,6 +46,10 @@ const ROUTE_COMPONENTS = {
     'page-opportunity-detail': OpportunityDetail,
     'page-cases': Cases,
     'page-case-detail': CaseDetail,
+    'page-reports': Reports,
+    'page-dashboards': Dashboards,
+    'page-quotes': Quotes,
+    'page-free-quote': FreeQuote,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
