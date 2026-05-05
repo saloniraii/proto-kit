@@ -166,6 +166,16 @@ git commit -am "p/alpha: mark ready_for_review"
 git push
 ```
 
+## PR base-branch guardrails
+
+A rev branch's PR must target its project branch (`p/<project>`), never `main`. Two mechanisms enforce this in tandem:
+
+1. **The `open-pr.md` flow always passes `--base "p/$project"` explicitly** to `gh pr create`. Derives `project` from the current branch (second segment of `rev/<project>/<user>/<rev>`) and refuses to proceed if the branch shape doesn't match.
+
+2. **`branch.<rev>.gh-merge-base` git config is set at rev-creation time.** The `start-a-revision.md` flow runs `git config branch.rev/<project>/<user>/<rev>.gh-merge-base p/<project>` when creating the rev. This is the safety net: if any Claude invocation freelances `gh pr create` without `--base`, `gh` uses this config before falling back to the repo default.
+
+Why both? `gh pr create` without `--base` consults `gh-merge-base` first, then falls back to the repo default branch (which is `main`). The git config closes that fallback; the explicit `--base` in the flow means we don't rely on the config being correct. If either guard fails in isolation, the other catches the mistake.
+
 ## Forbidden operations
 
 - `git push origin p/<project>:main` — never.
