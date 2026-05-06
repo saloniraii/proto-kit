@@ -76,7 +76,26 @@ function App() {
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
             )}
 
-            {activeTab === 'home' && activePage !== 'slackbot' && (
+            {activeTab === 'home' && activePage === 'yukon' && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                color: '#ffffff',
+              }}>
+                <div style={{ textAlign: 'center' }}>
+                  <p style={{ fontSize: 'var(--text-headline)', color: 'rgba(255, 255, 255, 0.9)', marginBottom: '16px' }}>
+                    🏔️ Yukon
+                  </p>
+                  <p style={{ fontSize: 'var(--text-base)', color: 'rgba(255, 255, 255, 0.7)' }}>
+                    Your Yukon content testing app
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'yukon' && (
               <ConversationView channelName={activeChannelName} />
             )}
 

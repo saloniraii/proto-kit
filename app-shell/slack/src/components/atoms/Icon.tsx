@@ -52,7 +52,8 @@ export type IconName =
   | 'sf-account'
   | 'sf-lead'
   | 'calendar'
-  | 'sidebar-left';
+  | 'sidebar-left'
+  | 'mountain';
 
 export interface IconProps {
   name: IconName;
@@ -63,7 +64,8 @@ export interface IconProps {
 }
 
 // Map our icon names to tinyspeck icon names
-const iconNameMap: Record<IconName, string> = {
+// Note: 'mountain' is handled as a custom icon in the Icon component
+const iconNameMap: Record<Exclude<IconName, 'mountain'>, string> = {
   home: 'home',
   dm: 'direct-messages',
   bell: 'mentions',
@@ -111,11 +113,45 @@ const iconNameMap: Record<IconName, string> = {
   'sidebar-left': 'sidebar-left',
 };
 
+// Custom mountain icon SVG component
+function MountainIcon({ size, color }: { size: number; color: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M2 16L7.5 6L11 12L14.5 7L18 16H2Z"
+        fill={color}
+      />
+      <path
+        d="M7.5 6L11 12L14.5 7L18 16H2L7.5 6Z"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function Icon({
   name,
   size = 20,
   color = 'currentColor',
 }: IconProps) {
+  // Handle custom mountain icon
+  if (name === 'mountain') {
+    return (
+      <span style={{ color, display: 'inline-flex', alignItems: 'center' }}>
+        <MountainIcon size={size} color={color} />
+      </span>
+    );
+  }
+
   const tinyspeckName = iconNameMap[name];
 
   if (!tinyspeckName) {

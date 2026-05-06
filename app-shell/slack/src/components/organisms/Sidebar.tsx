@@ -346,7 +346,7 @@ export function Sidebar({
                   <ChannelRow
                     key={app.id}
                     name={app.name}
-                    icon="channel"
+                    icon={(app.icon as any) || 'channel'}
                     isActive={activePage === app.id}
                     isBold={app.isBold}
                     onClick={() => onAppClick?.(app.id)}

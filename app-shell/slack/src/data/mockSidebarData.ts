@@ -37,4 +37,5 @@ export const mockMultiPersonDMs = [
 export const mockApps = [
   { id: 'polly', name: 'Polly' },
   { id: 'jelly', name: 'Jelly' },
+  { id: 'yukon', name: 'Yukon', icon: 'mountain' },
 ];
