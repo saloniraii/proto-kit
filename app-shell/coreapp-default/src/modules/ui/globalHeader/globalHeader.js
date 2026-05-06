@@ -32,4 +32,20 @@ export default class GlobalHeader extends LightningElement {
             composed: true
         }));
     }
+
+    handleGlobalCreate() {
+        this.dispatchEvent(new CustomEvent('panelselect', {
+            detail: { name: 'global_create_panel' },
+            bubbles: true,
+            composed: true,
+        }));
+    }
+
+    handleHelpClick() {
+        this.dispatchEvent(new CustomEvent('panelselect', {
+            detail: { name: 'help_panel' },
+            bubbles: true,
+            composed: true,
+        }));
+    }
 }
