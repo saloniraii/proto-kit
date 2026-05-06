@@ -41,7 +41,7 @@ function App() {
     allSidebarItems.find((item) => item.id === activePage)?.name ?? activePage;
 
   return (
-    <div style={{
+    <div className="vaporwave" style={{
       fontFamily: 'var(--font-sans)',
       fontSize: 'var(--text-base)',
       backgroundColor: 'var(--color-aubergine-80)',

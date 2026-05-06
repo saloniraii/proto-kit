@@ -143,6 +143,7 @@ export function WorkspaceLayout({
 
         {/* Main content area */}
         <div
+          className="workspace-main"
           style={{
             flex: 1,
             display: 'flex',
