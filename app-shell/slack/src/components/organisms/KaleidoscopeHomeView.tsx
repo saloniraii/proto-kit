@@ -22,72 +22,75 @@ interface Collection {
 }
 
 const COLLECTIONS: Collection[] = [
-  { id: 'onboarding', label: 'Onboarding & Setup', count: 5, color: 'var(--color-jade-60)' },
-  { id: 'ai-adoption', label: 'AI Adoption', count: 3, color: 'var(--color-ocean-60)' },
-  { id: 'slackcrm', label: 'SlackCRM', count: 4, color: 'var(--color-aubergine-60)' },
-  { id: 'smb-lifecycle', label: 'SMB Lifecycle & Jobs', count: 3, color: 'var(--color-sunflower-60)' },
-  { id: 'sales-planning', label: 'Sales Planning', count: 2, color: 'var(--color-paprika-60)' },
+  { id: 'onboarding', label: 'Onboarding & Setup', count: 14, color: 'var(--color-jade-60)' },
+  { id: 'ai-adoption', label: 'AI Adoption', count: 18, color: 'var(--color-ocean-60)' },
+  { id: 'slackcrm', label: 'SlackCRM', count: 10, color: 'var(--color-aubergine-60)' },
+  { id: 'smb-lifecycle', label: 'SMB Lifecycle & Jobs', count: 13, color: 'var(--color-sunflower-60)' },
+  { id: 'sales-planning', label: 'Sales Planning', count: 7, color: 'var(--color-paprika-60)' },
+  { id: 'competitive', label: 'Competitive Intel', count: 8, color: 'var(--color-rose-60)' },
+  { id: 'satisfaction', label: 'Satisfaction & NPS', count: 4, color: 'var(--color-lagoon-60)' },
+  { id: 'partner', label: 'Partner Cloud', count: 3, color: 'var(--color-flamingo-60)' },
 ];
 
 const INSIGHTS: InsightCard[] = [
   {
     id: '1',
-    title: 'SMB Lifecycle Jobs Map',
-    tldr: 'SMBs buy technology for specific business outcomes and labor efficiency. 7 operating truths and 15 durable jobs across 5 domains define the lifecycle.',
-    author: 'Merlyn Fraga Francis Xavier',
-    date: 'Apr 13, 2026',
-    tags: ['smb-lifecycle', 'onboarding'],
-    docUrl: 'https://docs.google.com/presentation/d/1fDsHr-QOi3I1ibrzBJZj6RkMZFLiThU0eDLmdk-aOiE/edit',
-    emoji: '🚀',
+    title: 'Relationship Intelligence Research',
+    tldr: 'When sellers can manage an entire Buyer Group, they reduce late-stage deal stalls. Top skills: find people, identify problems, build momentum, remember details.',
+    author: 'Susannah Lingo',
+    date: 'Apr 27, 2026',
+    tags: ['ai-adoption', 'sales-planning'],
+    docUrl: 'https://docs.google.com/presentation/d/1mQRYKsFRsFTN0NTao8Wmr8WYu1PGTM5exTTtbpvweto/edit',
+    emoji: '🤝',
   },
   {
     id: '2',
-    title: 'AI Stratification for Downmarket',
-    tldr: 'AI adoption is a deliberate trade-off between Perceived Value and Perceived Risk. A 9-Zone Framework prioritizes what to build and when.',
-    author: 'Merlyn Fraga Francis Xavier',
-    date: 'Apr 9, 2026',
-    tags: ['ai-adoption', 'smb-lifecycle'],
-    docUrl: 'https://docs.google.com/presentation/d/1XKz3R7mQaVh8vJ9Lw5YtN2FbPcDsH0jA6oK4qWrT1g/edit',
-    emoji: '✨',
-  },
-  {
-    id: '3',
     title: 'Sales Cloud Day 1 Setup in Slack',
     tldr: 'Day 1 setup is easily discoverable but unclear why Slack or how to return. Team invitations send before admins are ready.',
     author: 'Michelle McDonald',
     date: 'Apr 24, 2026',
     tags: ['onboarding', 'slackcrm'],
-    docUrl: 'https://docs.google.com/presentation/d/1Hn4PqJ8kLw2Xr6TmB3fVcYsN0dA5oR7jE9iK1gWuZx/edit',
-    emoji: '📋',
+    docUrl: 'https://docs.google.com/presentation/d/1FHUvkhRyQiRy-Pb1jM-LNIoRmufNoPgQEag_DsbK65E/edit',
+    emoji: '✨',
+  },
+  {
+    id: '3',
+    title: 'Arcade Video Testing for Onboarding',
+    tldr: 'Video effectively orients users and builds confidence. Primary friction: perceived length from lack of progress cues and inability to control pacing.',
+    author: 'Merlyn Fraga Francis Xavier',
+    date: 'Apr 16, 2026',
+    tags: ['onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1PPTQal2XdAp4Pugt33nKptQsgEtJUuEzTb5BDbKf_hA/edit',
+    emoji: '🎬',
   },
   {
     id: '4',
-    title: 'The Suites Experience Report',
-    tldr: 'Users value the platform but struggle with the experience. Critical blockers: login recovery, CSV import, guided onboarding, accessible support.',
+    title: 'SMB Lifecycle Jobs Map',
+    tldr: 'SMBs buy technology for specific business outcomes and labor efficiency. 7 operating truths and 15 durable jobs across 5 domains define the lifecycle.',
     author: 'Merlyn Fraga Francis Xavier',
-    date: 'Feb 24, 2026',
-    tags: ['onboarding', 'smb-lifecycle'],
-    docUrl: 'https://docs.google.com/presentation/d/1Qw5RtY8uI3oP6aS9dF2gH7jK0lZ4xC1vB8nM5eWrAq/edit',
-    emoji: '🎯',
+    date: 'Apr 13, 2026',
+    tags: ['smb-lifecycle', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/142zqZHtKypU_fLDCVxLglhhEQu_eX3x6uaV74MScNgY/edit',
+    emoji: '🚀',
   },
   {
     id: '5',
-    title: 'SlackCRM Email Campaign Concept Test',
-    tldr: 'Meeting prep, account research, and email outreach are the hero use cases. Users want both step-by-step and AI-first paths for campaigns.',
-    author: 'Michelle McDonald',
-    date: 'Mar 27, 2026',
-    tags: ['slackcrm'],
-    docUrl: 'https://docs.google.com/presentation/d/1Lm7NpQ4rS8tU2vW3xY6zA0bC9dE5fG1hI2jK3lM4nO/edit',
+    title: 'AI Stratification for Downmarket',
+    tldr: 'AI adoption is a deliberate trade-off between Perceived Value and Perceived Risk. A 9-Zone Framework prioritizes what to build and when.',
+    author: 'Merlyn Fraga Francis Xavier',
+    date: 'Apr 09, 2026',
+    tags: ['ai-adoption', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1oI-8lonnKFGy6M9WH7Jq6wbR8pnRQNW7jEedZ3iqFx8/edit',
     emoji: '📬',
   },
   {
     id: '6',
-    title: 'CRM-in-LLM Experience',
-    tldr: 'CRM in LLM solves acute pain — reduced context switching and streamlined data entry. Users need familiar UI patterns, flexible outputs, and data citation.',
+    title: 'SlackCRM Email Campaign Concept Test',
+    tldr: 'Meeting prep, account research, and email outreach are the hero use cases. Users want both step-by-step and AI-first paths for campaigns.',
     author: 'Michelle McDonald',
-    date: 'Feb 18, 2026',
-    tags: ['ai-adoption'],
-    docUrl: 'https://docs.google.com/presentation/d/1Pq9RsT6uV8wX0yZ2aB3cD4eF5gH6iJ7kL8mN9oP0qR/edit',
+    date: 'Mar 27, 2026',
+    tags: ['slackcrm', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1hcCkkpPdwG8DjGxuDbpK0iQxLFBkz9khskKw6fCa1SI/edit',
     emoji: '🧠',
   },
   {
@@ -96,60 +99,330 @@ const INSIGHTS: InsightCard[] = [
     tldr: 'The "Do-and-Learn" approach is a winner. Immersive tasks are more effective than passive "Show & Tell." Low visual affordance caused friction.',
     author: 'Merlyn Fraga Francis Xavier',
     date: 'Mar 12, 2026',
-    tags: ['onboarding'],
-    docUrl: 'https://docs.google.com/presentation/d/1St3UvW4xY5zA6bC7dE8fG9hI0jK1lM2nO3pQ4rS5tU/edit',
+    tags: ['onboarding', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1qEV-ud1RWoLF0QqMbps9TLimVcvyoLd70oH32qy7l50/edit',
     emoji: '🧭',
   },
   {
     id: '8',
-    title: 'Relationship Intelligence Research',
-    tldr: 'When sellers can manage an entire Buyer Group, they reduce late-stage deal stalls. Top skills: find people, identify problems, build momentum, remember details.',
-    author: 'Susannah Lingo',
-    date: 'Apr 27, 2026',
-    tags: ['sales-planning'],
-    docUrl: 'https://docs.google.com/presentation/d/1Vw6XyZ7aB8cD9eF0gH1iJ2kL3mN4oP5qR6sT7uV8wX/edit',
-    emoji: '🤝',
+    title: 'Go Day 1 Setup Research',
+    tldr: 'The Go team created an opinionated view of setup that gives customers the shortest possible setup experience. Key insight: the opinionated approach works.',
+    author: 'Michelle McDonald',
+    date: 'Mar 02, 2026',
+    tags: ['onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1o0HZfQcsyXi6aORr30nNXUDWSX5pHrfzsVbVgjDfkmk/edit',
+    emoji: '📋',
   },
   {
     id: '9',
+    title: 'The Suites Experience Report',
+    tldr: 'Users value the platform but struggle with the experience. Critical blockers: login recovery, CSV import, guided onboarding, accessible support.',
+    author: 'Merlyn Fraga Francis Xavier',
+    date: 'Feb 24, 2026',
+    tags: ['onboarding', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1fDsHr-QOi3I1ibrzBJZj6RkMZFLiThU0eDLmdk-aOiE/edit',
+    emoji: '🎯',
+  },
+  {
+    id: '10',
+    title: 'Go Satisfaction Tracker — Wave 3',
+    tldr: 'Go is holding strong but growth requires retaining ease of use successes at scale.',
+    author: 'Michelle McDonald',
+    date: 'Feb 19, 2026',
+    tags: ['satisfaction', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1VM7n4PQaYJDjFjAcOHGUi6zqM0mM95QLG_kDK-Nei5Y/edit',
+    emoji: '📈',
+  },
+  {
+    id: '11',
+    title: 'CRM-in-LLM Experience',
+    tldr: 'CRM in LLM solves acute pain — reduced context switching and streamlined data entry. Users need familiar UI patterns, flexible outputs, and data citation.',
+    author: 'Michelle McDonald',
+    date: 'Feb 18, 2026',
+    tags: ['ai-adoption', 'slackcrm'],
+    docUrl: 'https://docs.google.com/presentation/d/1-cRPn0jVWhmDeOUT_5ha9FvS8h9XLjPEzO-ELJlqt2A/edit',
+    emoji: '💡',
+  },
+  {
+    id: '12',
     title: 'Capacity Planning Research',
     tldr: 'Cascading UI and org-based hierarchy validated as critical foundations. Key opportunities: module interconnectivity, default-on data, demand-based modeling.',
     author: 'Susannah Lingo',
     date: 'Feb 13, 2026',
     tags: ['sales-planning'],
-    docUrl: 'https://docs.google.com/presentation/d/1Yz0AB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3/edit',
+    docUrl: 'https://docs.google.com/presentation/d/1EhZcawzO1s-2pHpORtgl20nxx7qVV8DieKaWvGuBdIk/edit',
     emoji: '📊',
   },
   {
-    id: '10',
-    title: 'Arcade Video Testing for Onboarding',
-    tldr: 'Video effectively orients users and builds confidence. Primary friction: perceived length from lack of progress cues and inability to control pacing.',
+    id: '13',
+    title: 'SlackCRM Refinement Research',
+    tldr: 'Users appreciate SlackCRM value, but activation barriers in setup and data import cause drop-off before they experience that value.',
+    author: 'Michelle McDonald',
+    date: 'Feb 13, 2026',
+    tags: ['slackcrm', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1JT9xk8DcOmwbq6tGPNOYnLl_DoVGBJv9qlyBhMWrv7s/edit',
+    emoji: '🔍',
+  },
+  {
+    id: '14',
+    title: 'Competitive AI Ease of Use: Creatio',
+    tldr: 'Users trust AI agents when they save time and reduce manual effort. Adoption stalls when responses are generic, lack context, or require additional input.',
+    author: 'Michelle McDonald',
+    date: 'Jan 26, 2026',
+    tags: ['ai-adoption', 'competitive'],
+    docUrl: 'https://docs.google.com/presentation/d/1uS7kYWgeuQdicXBDTlgagPZHT0V6kaoJ3B4DF2gzf80/edit',
+    emoji: '🎪',
+  },
+  {
+    id: '15',
+    title: 'SlackCRM vs Notion Ease of Use Assessment',
+    tldr: 'Tested SlackCRM Oct MVP vs Notion to understand how the MVP compares to our ICP\'s current CRM-lite solutions.',
+    author: 'Michelle McDonald',
+    date: 'Jan 21, 2026',
+    tags: ['slackcrm', 'competitive'],
+    docUrl: 'https://docs.google.com/presentation/d/1mCjgt6ziOoIvizhJ7WIZVwk6z-O_WDFfMxjqcIEf7n0/edit',
+    emoji: '🏆',
+  },
+  {
+    id: '16',
+    title: 'FY26 Core Product Eval: Salesforce Free vs. HubSpot',
+    tldr: 'Results from remote task testing of Salesforce Free Suite against HubSpot Free across Sales, Service, and Marketing. Higher success rate but low ease of use scores.',
     author: 'Merlyn Fraga Francis Xavier',
-    date: 'Apr 16, 2026',
-    tags: ['onboarding'],
-    docUrl: 'https://docs.google.com/presentation/d/1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT1uV2wX3yZ4aB5/edit',
-    emoji: '🎬',
+    date: 'Jan 16, 2026',
+    tags: ['competitive', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/13b1ESRXjwOmTW89tPaYCGRYPOVzzAaHjYvzzG7i2398/edit',
+    emoji: '⚡',
+  },
+  {
+    id: '17',
+    title: 'SlackCRM Foundational Research',
+    tldr: 'The core idea of completing CRM tasks in Slack resonates strongly, but users don\'t fully realize the value until later in the experience.',
+    author: 'Michelle McDonald',
+    date: 'Jan 08, 2026',
+    tags: ['slackcrm', 'smb-lifecycle', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1SZK_3v7fdCh7tvdgQ5L4gtYFg0WqJmqQDyzkZtkeop4/edit',
+    emoji: '🌊',
+  },
+  {
+    id: '18',
+    title: 'Sales Intelligence Research',
+    tldr: 'Data is abundant but insights are buried, manual, and disconnected from daily workflows. Critical deal intelligence is scattered across systems.',
+    author: 'Corinthe Bailey',
+    date: 'Jan 07, 2026',
+    tags: ['sales-planning', 'ai-adoption'],
+    docUrl: 'https://docs.google.com/presentation/d/19idIgRR4ND6aL1QqNPet_khzJTdMPj7AQ1UsGzaV2Vo/edit',
+    emoji: '🔮',
+  },
+  {
+    id: '19',
+    title: 'Slack Meeting Workflows Research',
+    tldr: 'Slack\'s research team studied meeting workflows with users in the sales space. Pertinent for Slack-first use cases and meeting prep experiences.',
+    author: 'Yuting Lien',
+    date: 'Dec 19, 2025',
+    tags: ['slackcrm'],
+    docUrl: 'https://salesforce.enterprise.slack.com/docs/T024FM0NC/F09USUNNAM8',
+    emoji: '📐',
+  },
+  {
+    id: '20',
+    title: 'Evaluation of Qualified\'s Piper AI SDR Agent',
+    tldr: 'Significant ROI and conversion success demonstrated. Piper shows strong initial financial results but reveals gaps in personalization and complex scenarios.',
+    author: 'Corinthe Bailey',
+    date: 'Dec 17, 2025',
+    tags: ['ai-adoption', 'competitive'],
+    docUrl: 'https://docs.google.com/presentation/d/1jVO3M6UVe71uCHuyJTHpiAZlA1JjKOcEK0d-Oi0OBCg/edit',
+    emoji: '🎨',
+  },
+  {
+    id: '21',
+    title: 'SlackCRM EoU Assessment vs Attio',
+    tldr: 'SlackCRM October MVP is hard to discover, has key functionality gaps, and over-promises on AI. Prioritize discoverability and basic CRM before AI features.',
+    author: 'Michelle McDonald',
+    date: 'Dec 08, 2025',
+    tags: ['slackcrm', 'competitive', 'ai-adoption'],
+    docUrl: 'https://docs.google.com/presentation/d/1TIrgFMyA0ejtkceJj2dvZl7nKT5lzMUrZqOyPE0Ayoo/edit',
+    emoji: '💫',
+  },
+  {
+    id: '22',
+    title: 'Go Satisfaction Tracker — Wave 2',
+    tldr: 'Wave 2 shows significant declines. Key metrics like Overall Satisfaction, NPS and Likelihood to Continue dropped significantly.',
+    author: 'Michelle McDonald',
+    date: 'Dec 04, 2025',
+    tags: ['satisfaction', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1FYEFNrTNP2zKZ20dk1ArddruH4-MBwiUaXkldtBUHc0/edit',
+    emoji: '🛠️',
+  },
+  {
+    id: '23',
+    title: 'Partner Cloud — Through Channel Marketing',
+    tldr: 'Research to understand workflows, challenges, and gaps across through-channel marketing offerings and identify must-have features for MVP.',
+    author: 'Aarzoo Khurana',
+    date: 'Nov 18, 2025',
+    tags: ['partner'],
+    docUrl: 'https://docs.google.com/presentation/d/1A1gyak9pkxZ1ub4-bnzxkAbxo8qzHZ8YOSPYuCZtWRk/edit',
+    emoji: '🌟',
+  },
+  {
+    id: '24',
+    title: 'Account IQ Iterative Research & Design',
+    tldr: 'How can we drive usage by integrating the creative, messy part of account management and selling into the SSOT?',
+    author: 'Susannah Lingo',
+    date: 'Nov 13, 2025',
+    tags: ['ai-adoption', 'sales-planning'],
+    docUrl: 'https://docs.google.com/presentation/d/1KcorbXsjKdGGuCC6a4Z_Ikr2bR27IJai7hVvCccKNlA/edit',
+    emoji: '🔬',
+  },
+  {
+    id: '25',
+    title: 'Early Free Suite Customer Insights',
+    tldr: 'Continue to fix log-in issues because they cause immediate churn. Raise the usability bar before expanding features.',
+    author: 'Kyra Friedell',
+    date: 'Nov 10, 2025',
+    tags: ['onboarding', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/document/d/1FYI-Tz70nGnUCMVE1F4S4yTMkkoefQx3LO5DvzNct0I/edit',
+    emoji: '📱',
+  },
+  {
+    id: '26',
+    title: 'ECI In-Person Meeting Support Research',
+    tldr: 'An AI note-taking tool would be extremely valuable for face-to-face meetings, but success depends on guaranteed accuracy and privacy controls.',
+    author: 'Corinthe Bailey',
+    date: 'Nov 06, 2025',
+    tags: ['ai-adoption'],
+    docUrl: 'https://docs.google.com/document/d/1ZtzwrTTFhV360HYzCzlNsjDNE9j-LQ9m2oPEk8otoqI/edit',
+    emoji: '🎯',
+  },
+  {
+    id: '27',
+    title: 'Agent Roundtables at Dreamforce',
+    tldr: 'Sales Cloud hosted two packed roundtables at Dreamforce. Key theme: the "where to start" problem with AI agents.',
+    author: 'Michelle McDonald',
+    date: 'Oct 27, 2025',
+    tags: ['ai-adoption', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1rUyGoVYLIO2dM7JuaF4TDqaFYj6yDYsG6EakPPCxaqk/edit',
+    emoji: '💼',
+  },
+  {
+    id: '28',
+    title: 'Sales and Marketing Convergence',
+    tldr: 'AI usage is accelerating the convergence of Sales and Marketing, blurring JTBD between the two functions and reinforcing shared strategic goals.',
+    author: 'Yuting Lien',
+    date: 'Oct 22, 2025',
+    tags: ['ai-adoption', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1_aDwc5AKtvQ2PLLfmpDf1fXpnbD2Jw0BfL8qNUXK_Hc/edit',
+    emoji: '🧩',
+  },
+  {
+    id: '29',
+    title: 'SDR Lead Nurturing Agent Research',
+    tldr: 'Understand how Sales and Marketing roles are blurring for top-of-funnel lead processes and how SDR agents might improve this.',
+    author: 'Michelle McDonald',
+    date: 'Sep 15, 2025',
+    tags: ['ai-adoption', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1q5ClsBDE7ZAbglNF6qDtXqWVySgYM1JyDtSFEKwBoBY/edit',
+    emoji: '🔗',
+  },
+  {
+    id: '30',
+    title: 'Slack Solutions MVP Feedback',
+    tldr: 'Features too limited to meaningfully drive interest in the MVP. Beyond October release, team is working on bringing more functionality.',
+    author: 'Kyra Friedell',
+    date: 'Sep 09, 2025',
+    tags: ['slackcrm', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1ZQFTNsJuuReoWPO1c17W5fKf-aKRnPWuMlVqjMAu2sU/edit',
+    emoji: '🌐',
+  },
+  {
+    id: '31',
+    title: 'Top 10 Provocations: Sales AI Transformation',
+    tldr: 'Widespread AI adoption could lead to new forms of inefficiency. Efficiencies AI creates may become inefficiencies because both sides will be equally well-prepared.',
+    author: 'Corinthe Bailey',
+    date: 'Sep 09, 2025',
+    tags: ['ai-adoption', 'sales-planning'],
+    docUrl: 'https://docs.google.com/presentation/d/1EZKOpNoWfi7LX9cE_JS0VnulfmXr93NGol5O-WayAgA/edit',
+    emoji: '📝',
+  },
+  {
+    id: '32',
+    title: 'Partner Cloud JTBD',
+    tldr: 'Understanding foundational needs and core jobs within the Partner Ecosystem — an inside-out view from the vendors\' perspective.',
+    author: 'Merlyn Fraga Francis Xavier',
+    date: 'Sep 08, 2025',
+    tags: ['partner', 'smb-lifecycle'],
+    docUrl: 'https://docs.google.com/presentation/d/1hH4u8cK1sxwtXQpikAsCUTXZmMlOS3DrseWjQCrY81E/edit',
+    emoji: '🎓',
+  },
+  {
+    id: '33',
+    title: 'Sizing Sales Cloud\'s AI Opportunities',
+    tldr: 'Research to size agentic AI opportunities, prioritize use cases, and quantify cloud-level AI topics. CRM\'s data gap is a key vulnerability.',
+    author: 'Michelle McDonald',
+    date: 'Aug 27, 2025',
+    tags: ['ai-adoption', 'sales-planning'],
+    docUrl: 'https://docs.google.com/presentation/d/1OVpWVAkcyF0JeTh74u7xm7bYrWFbtGzjqsFRZ_9zmu4/edit',
+    emoji: '🪐',
+  },
+  {
+    id: '34',
+    title: 'Go Satisfaction Tracker — Wave 1',
+    tldr: 'Strong customer feedback demonstrates the value Go is delivering, but highlights opportunities to continue enhancing the experience.',
+    author: 'Michelle McDonald',
+    date: 'Aug 26, 2025',
+    tags: ['satisfaction', 'onboarding'],
+    docUrl: 'https://docs.google.com/presentation/d/1in8bF6gqDg3zXzy6wETOSDwgWiRms3v1Sla8XmCnSDY/edit',
+    emoji: '⭐',
   },
 ];
 
 const CROSS_STUDY_CONNECTIONS = [
   {
     id: 'c1',
-    pattern: 'Onboarding friction is the #1 blocker across 5 studies',
-    studies: ['SMB Lifecycle Jobs Map', 'The Suites Experience Report', 'Onboarding Guidance Testing', 'Day 1 Setup', 'Day 1 in Slack'],
-    insight: 'Time-to-value determines adoption. If value isn\'t obvious in the first few sessions, users churn.',
+    pattern: 'Time-to-value is the adoption gate — across 9 studies, users churn before experiencing value',
+    studies: ['The Suites Experience Report', 'Onboarding Guidance Testing', 'Go Day 1 Setup Research', 'Sales Cloud Day 1 Setup in Slack', 'SlackCRM Foundational Research', 'SlackCRM Refinement Research', 'Early Free Suite Customer Insights', 'SlackCRM EoU Assessment vs Attio', 'Arcade Video Testing for Onboarding'],
+    insight: 'Setup friction, unclear value props, and data migration complexity cause drop-off before users reach the "aha moment." The consistent fix across studies: deliver value first, configure second. "On by default" philosophies and immersive "Do-and-Learn" approaches outperform passive guidance.',
   },
   {
     id: 'c2',
-    pattern: 'AI trust requires transparency + human control',
-    studies: ['AI Stratification for Downmarket', 'CRM-in-LLM Experience', 'SlackCRM Email Campaign'],
-    insight: '88% of SMBs engage with AI but fewer than half actively use it. They need reasoning transparency and human-in-the-loop guardrails.',
+    pattern: 'AI adoption follows a trust ladder — perceived risk gates perceived value in 8 studies',
+    studies: ['AI Stratification for Downmarket', 'CRM-in-LLM Experience', 'Competitive AI Ease of Use: Creatio', 'Evaluation of Qualified\'s Piper AI SDR Agent', 'Top 10 Provocations: Sales AI Transformation', 'ECI In-Person Meeting Support Research', 'Agent Roundtables at Dreamforce', 'Sizing Sales Cloud\'s AI Opportunities'],
+    insight: 'SMBs adopt AI in layers: Individual tasks first (drafting, summaries), then team-visible outputs, then customer-facing actions last. Each layer requires proving accuracy at the previous level. Transparency of reasoning, human-in-the-loop guardrails, and data citation are non-negotiable for progression.',
   },
   {
     id: 'c3',
-    pattern: 'SMBs want power without complexity',
-    studies: ['SMB Lifecycle Jobs Map', 'The Suites Experience Report', 'CRM-in-LLM Experience'],
-    insight: 'Users need sophisticated tools as easy as personal apps. Consumer AI has set a high bar — customers expect the same simplicity.',
+    pattern: 'Feature discovery is the silent killer — hidden entry points block activation in 6 studies',
+    studies: ['SlackCRM EoU Assessment vs Attio', 'SlackCRM Refinement Research', 'Slack Solutions MVP Feedback', 'Go Satisfaction Tracker — Wave 2', 'Go Satisfaction Tracker — Wave 3', 'Sales Cloud Day 1 Setup in Slack'],
+    insight: 'Products launch with strong functionality but users never find it. CRM entry points blend into interfaces and get dismissed as promotional noise. As features multiply, discovery degrades unless the product actively surfaces relevant capabilities via search, recommendations, or contextual prompts.',
+  },
+  {
+    id: 'c4',
+    pattern: 'Competitive parity on ease of use is table stakes — 5 studies show we lag on perceived simplicity',
+    studies: ['FY26 Core Product Eval: Salesforce Free vs. HubSpot', 'SlackCRM vs Notion Ease of Use Assessment', 'SlackCRM EoU Assessment vs Attio', 'Competitive AI Ease of Use: Creatio', 'Evaluation of Qualified\'s Piper AI SDR Agent'],
+    insight: 'Salesforce achieves higher task success rates than competitors but consistently scores lower on perceived ease of use. The gap is emotional, not functional — users feel overwhelmed even when they succeed. Competitors win on conceptual clarity, wayfinding, and progressive complexity.',
+  },
+  {
+    id: 'c5',
+    pattern: 'Data lives outside CRM — 60% of work happens elsewhere, creating a strategic vulnerability',
+    studies: ['Sizing Sales Cloud\'s AI Opportunities', 'Sales and Marketing Convergence', 'Relationship Intelligence Research', 'CRM-in-LLM Experience', 'ECI In-Person Meeting Support Research'],
+    insight: 'Sellers spend 60% of time working outside CRM, and 17% less time in CRM than two years ago. Face-to-face conversations are the #1 customer interaction method but leave no data trail. Customers are using standalone LLMs to stitch together sales and marketing data — competing directly with Salesforce\'s C360 strategy.',
+  },
+  {
+    id: 'c6',
+    pattern: 'The conversational CRM paradigm resonates but onboarding must prove it — 4 studies converge',
+    studies: ['SlackCRM Foundational Research', 'SlackCRM Email Campaign Concept Test', 'SlackCRM Refinement Research', 'Slack Solutions MVP Feedback'],
+    insight: 'Users love completing CRM tasks in their flow of work. But the value only lands after extended use — initial impressions are confused by unclear branding, limited features, and setup-before-guidance sequences. The MVP paradox: too few features to drive interest, but too many steps before users see what exists.',
+  },
+  {
+    id: 'c7',
+    pattern: 'Sales and Marketing convergence is accelerating — AI is blurring role boundaries across 3 studies',
+    studies: ['Sales and Marketing Convergence', 'SDR Lead Nurturing Agent Research', 'Top 10 Provocations: Sales AI Transformation'],
+    insight: 'AI is dissolving the boundary between Sales and Marketing. Both functions perform parallel top-of-funnel work (lead gen, qualification, nurturing) and need shared tools. Agentforce is the strategic answer but must maintain consumer-grade ease of use to counter LLM-based workarounds customers already use.',
+  },
+  {
+    id: 'c8',
+    pattern: 'Satisfaction degrades as complexity scales — tracked across 3 quarterly waves',
+    studies: ['Go Satisfaction Tracker — Wave 1', 'Go Satisfaction Tracker — Wave 2', 'Go Satisfaction Tracker — Wave 3'],
+    insight: 'Go launched with strong satisfaction metrics driven by simplicity. As features multiplied 10x, key metrics (NPS, likelihood to continue) declined significantly in Wave 2 before stabilizing in Wave 3. The lesson: ease of use is not a fixed achievement — it must be re-earned with every feature addition.',
   },
 ];
 
@@ -160,6 +433,7 @@ export function KaleidoscopeHomeView() {
   const [searchResults, setSearchResults] = useState<InsightCard[]>([]);
   const [synthesizedAnswer, setSynthesizedAnswer] = useState('');
   const [queryHistory, setQueryHistory] = useState<{ query: string; topicKey: string; resultCount: number; timestamp: string }[]>([]);
+  const [showAllPatterns, setShowAllPatterns] = useState(false);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -406,12 +680,30 @@ export function KaleidoscopeHomeView() {
         {view === 'home' && (
           <div style={{ animation: 'fadeIn 0.3s ease-out' }}>
             {/* Cross-study connections */}
-            <SectionHeader title="Patterns across studies" subtitle="Insights that appear in multiple reports" icon="workflow" color="var(--color-aubergine-60)" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '28px' }}>
-              {CROSS_STUDY_CONNECTIONS.map(conn => (
+            <SectionHeader title="Patterns across studies" subtitle={`${CROSS_STUDY_CONNECTIONS.length} patterns identified across 34 reports`} icon="workflow" color="var(--color-aubergine-60)" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
+              {CROSS_STUDY_CONNECTIONS.slice(0, showAllPatterns ? undefined : 3).map(conn => (
                 <ConnectionCard key={conn.id} pattern={conn.pattern} studies={conn.studies} insight={conn.insight} />
               ))}
             </div>
+            {CROSS_STUDY_CONNECTIONS.length > 3 && (
+              <button
+                onClick={() => setShowAllPatterns(!showAllPatterns)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-ocean-50)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '4px 0',
+                  marginBottom: '28px',
+                  fontFamily: 'var(--font-sans)',
+                }}
+              >
+                {showAllPatterns ? '▲ Show fewer patterns' : `▼ Show ${CROSS_STUDY_CONNECTIONS.length - 3} more patterns`}
+              </button>
+            )}
 
             {/* Collections */}
             <SectionHeader title="Browse by theme" subtitle={`${COLLECTIONS.length} collections`} icon="star" color="var(--color-ocean-50)" />
@@ -916,9 +1208,17 @@ function ConnectionCard({ pattern, studies, insight }: { pattern: string; studie
         <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--outline-tertiary)', animation: 'fadeIn 0.2s ease-out' }}>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', lineHeight: '19px', color: 'var(--content-secondary)', margin: '0 0 8px' }}>{insight}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-            {studies.map(s => (
-              <span key={s} style={{ fontFamily: 'var(--font-sans)', fontSize: '11px', color: 'var(--content-tertiary)', backgroundColor: 'var(--surface-primary)', padding: '2px 8px', borderRadius: '4px' }}>{s}</span>
-            ))}
+            {studies.map(s => {
+              const match = INSIGHTS.find(i => i.title === s);
+              return match ? (
+                <a key={s} href={match.docUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'var(--font-sans)', fontSize: '11px', color: 'var(--color-ocean-50)', backgroundColor: 'var(--surface-primary)', padding: '2px 8px', borderRadius: '4px', textDecoration: 'none', cursor: 'pointer' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
+                >{s}</a>
+              ) : (
+                <span key={s} style={{ fontFamily: 'var(--font-sans)', fontSize: '11px', color: 'var(--content-tertiary)', backgroundColor: 'var(--surface-primary)', padding: '2px 8px', borderRadius: '4px' }}>{s}</span>
+              );
+            })}
           </div>
         </div>
       )}
