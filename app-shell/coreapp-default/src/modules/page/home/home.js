@@ -4,21 +4,67 @@ import DemoModal from 'ui/demoModal';
 import { getCurrentEdition, subscribe } from '../../../build/editionContext';
 import { getRecipesForEdition } from 'data/spotlightRecipes';
 import { linkHref, navigate } from '../../../router';
+import { getAllContacts } from 'data/contacts';
+import { getAllAccounts } from 'data/accounts';
+import { getAllOpportunities } from 'data/opportunities';
 
 /**
- * Home page — edition-aware.
- *   edition === 'full'  (Standard / Console): renders the LBC gallery that
- *                        has been here since day one. Deliberately kept for
- *                        the developer/demo experience those apps target.
- *   edition !== 'full' (Starter / Pro Suite / Freemium): renders the Suite
- *                        home layout — welcome header, optional Welcome Mat
- *                        (Freemium only), and a collapsible Spotlight
- *                        section with 6-11 recipe tiles, plus a "View all"
- *                        link to the spotlight library.
+ * Home page — edition-aware. For Suite editions (Starter / Pro Suite /
+ * Freemium), renders the production Easy Home pattern: sub-tab strip
+ * (Home / Getting Started), wide light-blue spotlight card, 6-card grid.
+ * Getting Started tab is a purple-emphasis hero + Video Overview + Product
+ * Guided Tours two-up. For Standard/Console (edition=full), renders the
+ * original LBC gallery.
  */
 
+const PRIMARY_TILE_ICONSTYLES = {
+    'import-contacts': 'educationIcon',
+    'set-deal-stages': 'settingsIcon',
+    'first-forecast': 'educationIcon',
+    'case-setup': 'educationIcon',
+    'invite-team': 'settingsIcon',
+    'service-console': 'settingsIcon',
+    'eci-setup': 'agentforceIcon',
+    'campaign-first': 'marketingIcon',
+    'first-contact': 'educationIcon',
+    'first-email': 'marketingIcon',
+    'try-quotes': 'salesIcon',
+    'slack-connect': 'serviceIcon',
+    'explore-marketing': 'marketingIcon',
+    'upgrade-nudge': 'settingsIcon',
+};
+
+const GUIDED_TOURS = [
+    {
+        key: 'sales',
+        iconName: 'standard:lead',
+        iconStyle: 'tour-icon tour-icon_sales',
+        title: 'Sales: Process Your First Lead',
+        description: 'Manage a lead from start to closed opportunity',
+    },
+    {
+        key: 'marketing',
+        iconName: 'standard:email',
+        iconStyle: 'tour-icon tour-icon_marketing',
+        title: 'Marketing: Send Your First Marketing Email',
+        description: 'Design an email, select an audience (such as leads or contacts) and send it directly in just a few minutes.',
+    },
+    {
+        key: 'service',
+        iconName: 'standard:case',
+        iconStyle: 'tour-icon tour-icon_service',
+        title: 'Service: Support Your Customers with Cases',
+        description: 'Organize customer service and maintain a clear history of interactions and solutions.',
+    },
+];
+
+const VIDEO_LIST = [
+    { key: 'welcome-tour', title: '"Welcome to Salesforce" Tour', description: 'A guided tour of the Salesforce interface', isCurrent: true },
+    { key: 'what-is', title: 'What is Salesforce?', description: 'Explaining what Salesforce does and why users need it', hasWatchNowButton: true },
+    { key: 'vocab', title: 'Vocabulary Primer', description: 'Teaching Salesforce terminology (objects, fields, etc.)' },
+];
+
 export default class Home extends LightningElement {
-    // Gallery state preserved from pre-Phase-H version.
     inputValue = '';
     checkboxGroupValues = [];
     selectedRadioValue = 'option1';
@@ -30,68 +76,127 @@ export default class Home extends LightningElement {
 
     _edition = getCurrentEdition();
     _unsub;
+    activeTab = 'home';
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
     }
+    disconnectedCallback() { this._unsub?.(); }
 
-    disconnectedCallback() {
-        this._unsub?.();
+    get isSuiteEdition() { return this._edition !== 'full'; }
+    get isGalleryEdition() { return !this.isSuiteEdition; }
+    get isFreemium() { return this._edition === 'freemium'; }
+
+    get tabs() {
+        return [
+            { name: 'home', label: 'Home' },
+            { name: 'getting-started', label: 'Getting Started' },
+        ];
     }
+    get showHomeTab() { return this.activeTab === 'home'; }
+    get showGettingStartedTab() { return this.activeTab === 'getting-started'; }
 
-    /* --- edition branching --- */
+    handleTabChange(event) { this.activeTab = event.detail.name; }
 
-    get isSuiteEdition() {
-        return this._edition !== 'full';
+    get userFirstName() { return 'Admin'; }
+    get spotlightSubtitle() {
+        return 'Check out these suggestions to kick off your day.';
     }
-
-    get isGalleryEdition() {
-        return !this.isSuiteEdition;
-    }
-
-    get isFreemium() {
-        return this._edition === 'freemium';
-    }
-
-    /* --- Suite home content --- */
-
-    get welcomeTitle() {
-        switch (this._edition) {
-            case 'freemium': return 'Welcome to Salesforce — Free edition';
-            case 'starter': return 'Welcome to Starter Suite';
-            case 'prosuite': return 'Welcome to Pro Suite';
-            default: return 'Welcome';
-        }
-    }
-
-    get welcomeSubtitle() {
-        switch (this._edition) {
-            case 'freemium':
-                return 'Explore a curated subset of Starter. Here are some suggestions to get you started.';
-            case 'starter':
-                return 'Your sales CRM is ready. Work your way through the suggestions below to get your org humming.';
-            case 'prosuite':
-                return 'Sales, service, and marketing in one place. Here is what to set up next.';
-            default:
-                return '';
-        }
-    }
-
     get spotlightTiles() {
-        // Show up to 6 tiles on the home; the rest are accessible via the
-        // "View all suggestions" link which routes to /spotlightLibrary.
-        return getRecipesForEdition(this._edition).slice(0, 6);
+        return getRecipesForEdition(this._edition)
+            .slice(0, 3)
+            .map((r) => ({ ...r, iconstyle: PRIMARY_TILE_ICONSTYLES[r.recipeId] || 'educationIcon' }));
     }
 
-    get spotlightViewAllPath() {
-        return '/spotlightLibrary';
+    get leadsListViewOptions() {
+        return [
+            { label: 'My Leads', value: 'my-leads' },
+            { label: 'All Open Leads', value: 'all-open-leads' },
+            { label: 'New This Week', value: 'new-this-week' },
+        ];
+    }
+    get oppsListViewOptions() {
+        return [
+            { label: 'My Opportunities', value: 'my-opps' },
+            { label: 'All Opportunities', value: 'all-opps' },
+            { label: 'Closing This Quarter', value: 'closing-quarter' },
+        ];
+    }
+    get contactsListViewOptions() {
+        return [
+            { label: 'My Contacts', value: 'my-contacts' },
+            { label: 'All Contacts', value: 'all-contacts' },
+            { label: 'Recently Viewed', value: 'recently-viewed' },
+        ];
+    }
+    get casesListViewOptions() {
+        return [
+            { label: 'All New Cases By Priority', value: 'new-by-priority' },
+            { label: 'My Cases', value: 'my-cases' },
+        ];
     }
 
-    get gettingStartedHref() {
-        return linkHref('/getting-started');
+    get asOfLabel() {
+        const now = new Date();
+        const hh = ((now.getHours() + 11) % 12) + 1;
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const mer = now.getHours() < 12 ? 'AM' : 'PM';
+        return `As of Today at ${hh}:${mm} ${mer}`;
     }
 
-    /* --- Gallery page handlers (preserved) --- */
+    get leadsReportHref() { return linkHref('/leads'); }
+    get oppsReportHref() { return linkHref('/opportunities'); }
+    get contactsReportHref() { return linkHref('/contacts'); }
+    get casesReportHref() { return linkHref('/cases'); }
+
+    get recentRecords() {
+        const contacts = getAllContacts().slice(0, 2);
+        const accounts = getAllAccounts().slice(0, 2);
+        const opps = getAllOpportunities().slice(0, 2);
+        return [
+            ...opps.map((o) => ({
+                id: `opp-${o.id}`,
+                primary: o.name,
+                icon: 'standard:opportunity',
+                iconVariant: 'inverse',
+                href: `/opportunities/${o.id}`,
+            })),
+            ...accounts.map((a) => ({
+                id: `acct-${a.id}`,
+                primary: a.name,
+                icon: 'standard:account',
+                iconVariant: 'inverse',
+                href: `/accounts/${a.id}`,
+            })),
+            ...contacts.map((c) => ({
+                id: `con-${c.id}`,
+                primary: c.name,
+                icon: 'standard:contact',
+                iconVariant: 'inverse',
+                href: `/contacts/${c.id}`,
+            })),
+        ];
+    }
+
+    get announcementText() {
+        return 'To replace a card, click its action menu and select Change Home Card. Use the filters on cards to personalize your view even more.';
+    }
+
+    get gsHeadingPrefix() { return "Let's get started, "; }
+    get gsHeadingName() { return this.userFirstName; }
+    get gsSubheading() {
+        return "There's so much to discover! Learn and explore Salesforce in action";
+    }
+    get videos() { return VIDEO_LIST; }
+    get guidedTours() { return GUIDED_TOURS; }
+
+    handleShowAround() { /* eslint-disable-next-line no-console */ console.info('[home] show me around'); }
+    handleTourClick(event) { /* eslint-disable-next-line no-console */ console.info('[home] tour', event.currentTarget.dataset.key); }
+    handleVideoClick(event) { /* eslint-disable-next-line no-console */ console.info('[home] video', event.currentTarget.dataset.key); }
+    handleListViewChange() { }
+    handleReportCardNew() { }
+    handleReportCardRefresh() { }
+    handleReportCardMenu() { }
 
     get comboboxOptions() {
         return [
@@ -100,7 +205,6 @@ export default class Home extends LightningElement {
             { label: 'Option 3', value: 'option3' },
         ];
     }
-
     get radioOptions() {
         return [
             { label: 'Radio Option 1', value: 'option1' },
@@ -108,7 +212,6 @@ export default class Home extends LightningElement {
             { label: 'Radio Option 3', value: 'option3' },
         ];
     }
-
     get checkboxOptions() {
         return [
             { label: 'Checkbox Option 1', value: 'checkbox1' },
@@ -143,12 +246,5 @@ export default class Home extends LightningElement {
     }
     handleOpenModal() {
         DemoModal.open({ size: 'medium', label: 'Demo Modal' });
-    }
-
-    /* --- Suite home handlers --- */
-
-    handleOpenGettingStarted(event) {
-        event.preventDefault();
-        navigate('/getting-started');
     }
 }

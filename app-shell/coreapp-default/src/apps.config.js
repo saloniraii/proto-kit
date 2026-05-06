@@ -80,7 +80,6 @@ export const apps = [
       'dashboards',
       'marketing',
       'commerce',
-      'gettingStarted',
     ],
   },
   {
@@ -107,7 +106,6 @@ export const apps = [
       'dashboards',
       'marketing',
       'commerce',
-      'gettingStarted',
     ],
   },
   {
@@ -133,7 +131,6 @@ export const apps = [
       'dashboards',
       'marketing',
       'commerce',
-      'gettingStarted',
     ],
   },
 ];

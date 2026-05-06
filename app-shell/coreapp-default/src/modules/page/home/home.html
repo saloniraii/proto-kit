@@ -1,29 +1,167 @@
 <template>
     <template lwc:if={isSuiteEdition}>
         <div class="home-suite">
-            <template lwc:if={isFreemium}>
-                <ui-welcome-mat persistence-key="freemium"></ui-welcome-mat>
+            <ui-sub-tab-strip
+                tabs={tabs}
+                active-tab={activeTab}
+                ontabchange={handleTabChange}>
+            </ui-sub-tab-strip>
+
+            <!-- ============= HOME TAB ============= -->
+            <template lwc:if={showHomeTab}>
+                <div class="home-suite__body">
+                    <template lwc:if={isFreemium}>
+                        <ui-welcome-mat persistence-key="freemium"></ui-welcome-mat>
+                    </template>
+
+                    <ui-spotlight-card
+                        user-name={userFirstName}
+                        subtitle={spotlightSubtitle}
+                        tiles={spotlightTiles}>
+                    </ui-spotlight-card>
+
+                    <section class="home-grid">
+                        <ui-home-report-card
+                            icon-name="standard:lead"
+                            list-view-options={leadsListViewOptions}
+                            list-view-value="my-leads"
+                            empty-text="Track progress as you qualify leads."
+                            view-report-href={leadsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}
+                            onmenuselect={handleReportCardMenu}>
+                        </ui-home-report-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:opportunity"
+                            list-view-options={oppsListViewOptions}
+                            list-view-value="my-opps"
+                            empty-text="View your deals to keep them moving."
+                            view-report-href={oppsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:contact"
+                            list-view-options={contactsListViewOptions}
+                            list-view-value="my-contacts"
+                            empty-text="Add contacts and see who is new."
+                            view-report-href={contactsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-home-recent-records-card
+                            items={recentRecords}>
+                        </ui-home-recent-records-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:case"
+                            list-view-options={casesListViewOptions}
+                            list-view-value="new-by-priority"
+                            empty-text="Tackle service issues when cases come in."
+                            view-report-href={casesReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-home-announcement-card
+                            announcement={announcementText}>
+                        </ui-home-announcement-card>
+                    </section>
+                </div>
             </template>
 
-            <header class="home-suite__welcome">
-                <h1 class="home-suite__title">{welcomeTitle}</h1>
-                <p class="home-suite__subtitle">{welcomeSubtitle}</p>
-                <lightning-button
-                    variant="brand"
-                    label="Open Getting Started"
-                    icon-name="utility:forward"
-                    icon-position="right"
-                    class="home-suite__gs-cta"
-                    onclick={handleOpenGettingStarted}>
-                </lightning-button>
-            </header>
+            <!-- ============= GETTING STARTED TAB ============= -->
+            <template lwc:if={showGettingStartedTab}>
+                <div class="home-suite__body">
+                    <header class="gs-hero">
+                        <h1 class="gs-hero__title">
+                            {gsHeadingPrefix}<span class="gs-hero__name">{gsHeadingName}</span>
+                        </h1>
+                        <p class="gs-hero__subtitle">{gsSubheading}</p>
+                    </header>
 
-            <ui-spotlight-internal
-                title="Suggestions for you"
-                subtitle="Based on your edition and where you are in setup."
-                tiles={spotlightTiles}
-                view-all-path={spotlightViewAllPath}>
-            </ui-spotlight-internal>
+                    <div class="gs-grid">
+                        <!-- Video Overview card -->
+                        <article class="gs-card">
+                            <header class="gs-card__header">
+                                <h2 class="gs-card__title">Video Overview</h2>
+                            </header>
+                            <div class="gs-card__body">
+                                <div class="gs-video">
+                                    <div class="gs-video__player">
+                                        <div class="gs-video__caption">"Welcome to Salesforce" Tour</div>
+                                        <button type="button" class="gs-video__play" aria-label="Play video" data-key="welcome-tour" onclick={handleVideoClick}>
+                                            <span class="gs-video__play-icon" aria-hidden="true">▶</span>
+                                        </button>
+                                        <div class="gs-video__progress" aria-hidden="true">
+                                            <span class="gs-video__time">00:00 / 00:09</span>
+                                            <span class="gs-video__rate">1x</span>
+                                        </div>
+                                    </div>
+                                    <ul class="gs-video__list" role="list">
+                                        <template for:each={videos} for:item="v">
+                                            <li key={v.key} class="gs-video__item">
+                                                <lightning-icon icon-name="utility:video" size="x-small" alternative-text=""></lightning-icon>
+                                                <div class="gs-video__item-body">
+                                                    <p class="gs-video__item-title">{v.title}</p>
+                                                    <p class="gs-video__item-desc">{v.description}</p>
+                                                </div>
+                                                <template lwc:if={v.hasWatchNowButton}>
+                                                    <lightning-button label="Watch now" variant="neutral" size="small" data-key={v.key} onclick={handleVideoClick}></lightning-button>
+                                                </template>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Product Guided Tours card -->
+                        <article class="gs-card">
+                            <header class="gs-card__header">
+                                <h2 class="gs-card__title">Product Guided Tours</h2>
+                            </header>
+                            <div class="gs-card__body">
+                                <div class="gs-tours-hero">
+                                    <div class="gs-tours-hero__mock"></div>
+                                    <button type="button" class="gs-tours-hero__cta" onclick={handleShowAround}>
+                                        <span aria-hidden="true" class="gs-tours-hero__wave">👋</span>
+                                        Let me show you around!
+                                    </button>
+                                </div>
+                                <ul class="gs-tours" role="list">
+                                    <template for:each={guidedTours} for:item="t">
+                                        <li key={t.key} class="gs-tour-item">
+                                            <span class={t.iconStyle} aria-hidden="true">
+                                                <lightning-icon icon-name={t.iconName} size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+                                            </span>
+                                            <div class="gs-tour-item__body">
+                                                <p class="gs-tour-item__title">{t.title}</p>
+                                                <p class="gs-tour-item__description">{t.description}</p>
+                                            </div>
+                                            <lightning-button-icon
+                                                icon-name="utility:forward"
+                                                alternative-text="Start tour"
+                                                size="small"
+                                                variant="border-filled"
+                                                data-key={t.key}
+                                                onclick={handleTourClick}>
+                                            </lightning-button-icon>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </template>
         </div>
     </template>
 
