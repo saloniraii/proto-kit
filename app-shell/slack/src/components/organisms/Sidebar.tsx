@@ -127,6 +127,27 @@ export function Sidebar({
             flexShrink: 0,
           }}
         >
+          {/* Set up your CRM section */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              width: '100%',
+              flexShrink: 0,
+            }}
+          >
+            <PageRow
+              icon="rocket"
+              label="Set up your CRM"
+              isActive={activePage === 'setup-crm'}
+              onClick={() => onPageClick?.('setup-crm')}
+            />
+          </div>
+
+          {/* Divider */}
+          <SidebarDivider />
+
           {/* Pages section */}
           <div
             style={{
