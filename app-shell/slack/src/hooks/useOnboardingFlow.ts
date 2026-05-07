@@ -1,29 +1,39 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { ChatMessageData } from '../components/molecules/ChatMessage';
 import {
   DISCOVERY_QUESTIONS,
   OBJECT_CONFIGS,
   ACTION_STEPS,
+  FAKE_MEETINGS,
+  FAKE_CALL_SUMMARIES,
   mockWebsiteResearch,
   getCustomFields,
 } from '../data/onboardingData';
 import type { WebsiteResearch } from '../data/onboardingData';
 import type { PanelView } from '../components/organisms/OnboardingContextPanel';
-import type { RichContent, ActionContent } from '../components/organisms/OnboardingChatView';
+import type { RichContent, ActionContent, MeetingPrepContent, RecordUpdatesContent, AnyRichContent } from '../components/organisms/OnboardingChatView';
 
 export type FlowPhase = 'discovery' | 'config' | 'actions' | 'done';
 
 interface OnboardingFlowState {
   phase: FlowPhase;
+  questionIndex: number;
+  configIndex: number;
+  actionIndex: number;
   messages: ChatMessageData[];
-  richContentMap: Record<string, RichContent | ActionContent>;
+  richContentMap: Record<string, AnyRichContent>;
   answers: Record<string, string>;
   websiteResearch: WebsiteResearch | null;
   panelView: PanelView;
+  currentObjectKey: string;
   inputDisabled: boolean;
   inputPlaceholder: string;
   confirmedObjects: Record<string, boolean>;
   completedActions: Record<string, boolean>;
+  showToday: boolean;
+  showChannels: boolean;
+  todayCards: { agenda: boolean; calls: boolean };
+  approvedUpdates: Record<string, Record<string, boolean>>;
 }
 
 let msgCounter = 0;
@@ -38,38 +48,73 @@ function now() {
 
 export function useOnboardingFlow() {
   const [state, setState] = useState<OnboardingFlowState>(() => {
-    const firstQuestion = DISCOVERY_QUESTIONS[0];
-    const welcomeId = nextId();
-    const questionId = nextId();
+    const loadingId = nextId();
     return {
       phase: 'discovery',
+      questionIndex: 0,
       messages: [
         {
-          id: welcomeId,
+          id: loadingId,
           sender: 'bot',
-          text: "Hey! 👋 I'm your CRM setup assistant. I'll ask a few quick questions to personalize your Salesforce experience — it'll only take a minute.",
-          timestamp: now(),
-        },
-        {
-          id: questionId,
-          sender: 'bot',
-          text: firstQuestion.prompt,
+          text: '⚙️ Loading the Salesforce Onboarding Skill...',
           timestamp: now(),
         },
       ],
       richContentMap: {},
       answers: {},
       websiteResearch: null,
-      panelView: 'profiles',
-      inputDisabled: false,
-      inputPlaceholder: 'Type your answer...',
+      panelView: 'none',
+      inputDisabled: true,
+      inputPlaceholder: '',
+      configIndex: 0,
+      currentObjectKey: '',
       confirmedObjects: {},
+      actionIndex: 0,
       completedActions: {},
+      showToday: false,
+      showChannels: false,
+      todayCards: { agenda: false, calls: false },
+      approvedUpdates: {},
     };
   });
 
-  const questionIndexRef = useRef(0);
-  const actionIndexRef = useRef(0);
+  useEffect(() => {
+    const typingId = nextId();
+    const typingTimer = setTimeout(() => {
+      setState((prev) => ({
+        ...prev,
+        messages: [
+          ...prev.messages,
+          { id: typingId, sender: 'bot' as const, text: '', isTyping: true, timestamp: now() },
+        ],
+      }));
+    }, 500);
+
+    const revealTimer = setTimeout(() => {
+      const firstQuestion = DISCOVERY_QUESTIONS[0];
+      const combinedId = nextId();
+      setState((prev) => ({
+        ...prev,
+        messages: [
+          ...prev.messages.filter(m => m.id !== typingId),
+          {
+            id: combinedId,
+            sender: 'bot' as const,
+            text: `Hey! 👋 I'm your CRM setup assistant. I'll ask a few quick questions to personalize your Salesforce experience — it'll only take a minute.\n\n${firstQuestion.prompt}`,
+            timestamp: now(),
+          },
+        ],
+        inputDisabled: false,
+        inputPlaceholder: 'Type your answer...',
+      }));
+    }, 2500);
+
+    return () => {
+      clearTimeout(typingTimer);
+      clearTimeout(revealTimer);
+    };
+  }, []);
+
 
   const addBotMessage = useCallback((text: string, extra?: Partial<ChatMessageData>) => {
     const id = nextId();
@@ -98,10 +143,11 @@ export function useOnboardingFlow() {
       };
 
       if (prev.phase === 'discovery') {
-        const currentQ = DISCOVERY_QUESTIONS[questionIndexRef.current];
+        const currentQ = DISCOVERY_QUESTIONS[prev.questionIndex];
         const classified = currentQ.classify(text);
         const newAnswers = { ...newState.answers, [currentQ.id]: classified };
         newState.answers = newAnswers;
+        newState.panelView = 'profiles';
 
         // Handle website research
         let newWebsiteResearch = newState.websiteResearch;
@@ -119,9 +165,9 @@ export function useOnboardingFlow() {
         newState.messages = [...newState.messages, { id: ackId, sender: 'bot' as const, text: ack, timestamp: now() }];
 
         // Move to next question or next phase
-        const nextQIdx = questionIndexRef.current + 1;
+        const nextQIdx = prev.questionIndex + 1;
         if (nextQIdx < DISCOVERY_QUESTIONS.length) {
-          questionIndexRef.current = nextQIdx;
+          newState.questionIndex = nextQIdx;
           const nextQ = DISCOVERY_QUESTIONS[nextQIdx];
           const qId = nextId();
           newState.messages = [...newState.messages, { id: qId, sender: 'bot' as const, text: nextQ.prompt, timestamp: now() }];
@@ -133,6 +179,9 @@ export function useOnboardingFlow() {
 
           const transitionId = nextId();
           const configMsgId = nextId();
+          const configKeys = Object.keys(OBJECT_CONFIGS);
+          const firstKey = configKeys[0];
+          const firstObj = OBJECT_CONFIGS[firstKey];
 
           newState.messages = [
             ...newState.messages,
@@ -140,25 +189,22 @@ export function useOnboardingFlow() {
             { id: configMsgId, sender: 'bot' as const, text: "Here's what I've set up for you. Each object has **standard fields** plus **custom fields** tailored to your business. Confirm each one, or customize if you'd like to tweak anything.", timestamp: now() },
           ];
 
-          // Build config cards
-          const configKeys = Object.keys(OBJECT_CONFIGS);
-          const configs = configKeys.map(key => {
-            const obj = OBJECT_CONFIGS[key];
-            return {
-              key,
-              emoji: obj.emoji,
-              label: obj.label,
-              description: obj.descTemplate(newAnswers),
-              standardFields: obj.standardFields.slice(0, 8),
-              customFields: getCustomFields(key, newAnswers),
-            };
-          });
+          newState.configIndex = 0;
+          newState.currentObjectKey = firstKey;
+          newState.panelView = 'object_preview';
 
           newState.richContentMap = {
             ...newState.richContentMap,
             [configMsgId]: {
               type: 'config_cards',
-              configs,
+              configs: [{
+                key: firstKey,
+                emoji: firstObj.emoji,
+                label: firstObj.label,
+                description: firstObj.descTemplate(newAnswers),
+                standardFields: firstObj.standardFields.slice(0, 8),
+                customFields: getCustomFields(firstKey, newAnswers),
+              }],
               confirmed: {},
               onConfirm: () => {},
               onCustomize: () => {},
@@ -175,9 +221,10 @@ export function useOnboardingFlow() {
     setState(prev => {
       const newConfirmed = { ...prev.confirmedObjects, [key]: true };
       const allKeys = Object.keys(OBJECT_CONFIGS);
-      const allConfirmed = allKeys.every(k => newConfirmed[k]);
+      const nextConfigIdx = prev.configIndex + 1;
+      const allConfirmed = nextConfigIdx >= allKeys.length;
 
-      // Update rich content map
+      // Mark current card as confirmed
       const configMsgId = Object.keys(prev.richContentMap).find(id => {
         const content = prev.richContentMap[id];
         return content && content.type === 'config_cards';
@@ -194,16 +241,18 @@ export function useOnboardingFlow() {
       let newState = { ...prev, confirmedObjects: newConfirmed, richContentMap: newRichMap };
 
       if (allConfirmed) {
-        // Transition to actions phase
+        // All objects confirmed → transition to actions phase
         newState.phase = 'actions';
         newState.inputDisabled = true;
         newState.inputPlaceholder = 'Complete the steps above...';
         newState.panelView = 'today';
+        newState.showToday = true;
+        newState.currentObjectKey = '';
 
         const transId = nextId();
         const actionMsgId = nextId();
         const firstStep = ACTION_STEPS[0];
-        actionIndexRef.current = 0;
+        newState.actionIndex = 0;
 
         newState.messages = [
           ...newState.messages,
@@ -220,6 +269,36 @@ export function useOnboardingFlow() {
             onAction: () => {},
           } as ActionContent,
         };
+      } else {
+        // Show next object
+        const nextKey = allKeys[nextConfigIdx];
+        const nextObj = OBJECT_CONFIGS[nextKey];
+        newState.configIndex = nextConfigIdx;
+        newState.currentObjectKey = nextKey;
+
+        const nextMsgId = nextId();
+        newState.messages = [
+          ...newState.messages,
+          { id: nextMsgId, sender: 'bot' as const, text: `${nextObj.emoji} Next up — **${nextObj.label}**:`, timestamp: now() },
+        ];
+
+        newState.richContentMap = {
+          ...newState.richContentMap,
+          [nextMsgId]: {
+            type: 'config_cards',
+            configs: [{
+              key: nextKey,
+              emoji: nextObj.emoji,
+              label: nextObj.label,
+              description: nextObj.descTemplate(prev.answers),
+              standardFields: nextObj.standardFields.slice(0, 8),
+              customFields: getCustomFields(nextKey, prev.answers),
+            }],
+            confirmed: newConfirmed,
+            onConfirm: () => {},
+            onCustomize: () => {},
+          } as RichContent,
+        };
       }
 
       return newState;
@@ -233,7 +312,7 @@ export function useOnboardingFlow() {
 
   const handleActionStep = useCallback((action: string) => {
     setState(prev => {
-      const currentStepIdx = actionIndexRef.current;
+      const currentStepIdx = prev.actionIndex;
       const currentStep = ACTION_STEPS[currentStepIdx];
       const newCompleted = { ...prev.completedActions, [currentStep.id]: true };
 
@@ -255,16 +334,29 @@ export function useOnboardingFlow() {
       let newPhase = prev.phase;
       let newInputDisabled = prev.inputDisabled;
       let newInputPlaceholder = prev.inputPlaceholder;
+      let newTodayCards = { ...prev.todayCards };
+
+      // Update Today cards based on which step completed
+      if (currentStep.id === 'connect_calendar_email') {
+        newTodayCards.agenda = true;
+      } else if (currentStep.id === 'meeting_transcription') {
+        newTodayCards.calls = true;
+      }
 
       // Add completion ack
       const ackText = action === 'skip' ? `Skipped — you can always come back to this later.` : `✅ ${currentStep.doneText}`;
       const ackId = nextId();
       newMessages = [...newMessages, { id: ackId, sender: 'bot' as const, text: ackText, timestamp: now() }];
 
+      // Update showChannels if teammates step completed
+      let newShowChannels = prev.showChannels;
+      if (currentStep.id === 'add_teammates' && action !== 'skip') {
+        newShowChannels = true;
+      }
+
       // Move to next step or done
       const nextIdx = currentStepIdx + 1;
       if (nextIdx < ACTION_STEPS.length) {
-        actionIndexRef.current = nextIdx;
         const nextStep = ACTION_STEPS[nextIdx];
         const nextMsgId = nextId();
         newMessages = [...newMessages, { id: nextMsgId, sender: 'bot' as const, text: `**Step ${nextStep.num} of ${ACTION_STEPS.length}:** ${nextStep.title}`, timestamp: now() }];
@@ -295,12 +387,89 @@ export function useOnboardingFlow() {
         phase: newPhase,
         inputDisabled: newInputDisabled,
         inputPlaceholder: newInputPlaceholder,
+        todayCards: newTodayCards,
+        actionIndex: nextIdx < ACTION_STEPS.length ? nextIdx : prev.actionIndex,
+        showChannels: newShowChannels,
+      };
+    });
+  }, []);
+
+  const handleMeetingPrep = useCallback((index: number) => {
+    const meeting = FAKE_MEETINGS[index];
+    if (!meeting) return;
+    setState(prev => {
+      const msgId = nextId();
+      const prepMsgId = nextId();
+      return {
+        ...prev,
+        messages: [
+          ...prev.messages,
+          { id: msgId, sender: 'bot' as const, text: `📋 Here's your meeting prep for **${meeting.title}**:`, timestamp: now() },
+          { id: prepMsgId, sender: 'bot' as const, text: '', timestamp: now() },
+        ],
+        richContentMap: {
+          ...prev.richContentMap,
+          [prepMsgId]: {
+            type: 'meeting_prep',
+            meeting,
+          } as MeetingPrepContent,
+        },
+      };
+    });
+  }, []);
+
+  const handleApproveUpdate = useCallback((callId: string, recordName: string) => {
+    setState(prev => {
+      const callApprovals = { ...(prev.approvedUpdates[callId] || {}), [recordName]: true };
+      return {
+        ...prev,
+        approvedUpdates: { ...prev.approvedUpdates, [callId]: callApprovals },
+      };
+    });
+  }, []);
+
+  const handleApproveAllUpdates = useCallback((callId: string) => {
+    const call = FAKE_CALL_SUMMARIES.find(c => c.id === callId);
+    if (!call) return;
+    setState(prev => {
+      const callApprovals: Record<string, boolean> = {};
+      call.proposedUpdates.forEach(u => { callApprovals[u.recordName] = true; });
+      return {
+        ...prev,
+        approvedUpdates: { ...prev.approvedUpdates, [callId]: callApprovals },
+      };
+    });
+  }, []);
+
+  const handleRecommendUpdates = useCallback((callId: string) => {
+    const call = FAKE_CALL_SUMMARIES.find(c => c.id === callId);
+    if (!call) return;
+    setState(prev => {
+      const msgId = nextId();
+      const updatesMsgId = nextId();
+      return {
+        ...prev,
+        messages: [
+          ...prev.messages,
+          { id: msgId, sender: 'bot' as const, text: `📝 Based on your call **"${call.title}"**, I'd recommend these CRM updates:`, timestamp: now() },
+          { id: updatesMsgId, sender: 'bot' as const, text: '', timestamp: now() },
+        ],
+        richContentMap: {
+          ...prev.richContentMap,
+          [updatesMsgId]: {
+            type: 'record_updates',
+            call,
+            approved: {},
+            onApprove: () => {},
+            onApproveAll: () => {},
+          } as RecordUpdatesContent,
+        },
       };
     });
   }, []);
 
   // Build the live richContentMap with working callbacks
-  const liveRichContentMap: Record<string, RichContent | ActionContent> = {};
+  const liveRichContentMap: Record<string, AnyRichContent> = {};
   for (const [id, content] of Object.entries(state.richContentMap)) {
     if (content.type === 'config_cards') {
       liveRichContentMap[id] = {
@@ -314,6 +483,16 @@ export function useOnboardingFlow() {
         ...content,
         onAction: handleActionStep,
       };
+    } else if (content.type === 'record_updates') {
+      const rc = content as RecordUpdatesContent;
+      liveRichContentMap[id] = {
+        ...rc,
+        approved: state.approvedUpdates[rc.call.id] || {},
+        onApprove: (recordName: string) => handleApproveUpdate(rc.call.id, recordName),
+        onApproveAll: () => handleApproveAllUpdates(rc.call.id),
+      };
+    } else {
+      liveRichContentMap[id] = content;
     }
   }
 
@@ -324,11 +503,14 @@ export function useOnboardingFlow() {
     answers: state.answers,
     websiteResearch: state.websiteResearch,
     panelView: state.panelView,
+    currentObjectKey: state.currentObjectKey,
     inputDisabled: state.inputDisabled,
     inputPlaceholder: state.inputPlaceholder,
+    showToday: state.showToday,
+    showChannels: state.showChannels,
+    todayCards: state.todayCards,
     handleSend,
-    handleMeetingPrep: (_index: number) => {
-      // Future: open meeting prep detail panel
-    },
+    handleMeetingPrep,
+    handleRecommendUpdates,
   };
 }

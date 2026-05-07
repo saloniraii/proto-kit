@@ -52,32 +52,39 @@ export function TopBar({
         <IconButton onClick={onHistory} aria-label="History" icon="clock" />
       </div>
 
-      {/* Center - Search bar */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          minWidth: '300px',
-          height: '30px',
-          backgroundColor: 'var(--surface-inverse)',
-          borderRadius: '6px',
-          paddingLeft: '12px',
-          paddingRight: '12px',
-          gap: '8px',
-          cursor: 'text',
-        }}
-        onClick={() => onSearch?.('')}
-      >
-        <Icon name="search" size={16} color="white" />
-        <Caption
+      {/* Center - Search bar (shrunk + centered) */}
+      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+        <div
           style={{
-            color: 'white',
-            whiteSpace: 'nowrap',
+            width: '33%',
+            display: 'flex',
+            alignItems: 'center',
+            height: '30px',
+            backgroundColor: 'var(--surface-inverse)',
+            borderRadius: '6px',
+            paddingLeft: '12px',
+            paddingRight: '12px',
+            gap: '8px',
+            cursor: 'text',
           }}
+          onClick={() => onSearch?.('')}
         >
-          Search {workspaceName}
-        </Caption>
+          <Icon name="search" size={16} color="white" />
+          <Caption
+            style={{
+              color: 'white',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Search {workspaceName}
+          </Caption>
+        </div>
+
+        <img
+          src="/pages/a-rice/slackcrm-hg/images/avatar-apps/Slackbot.png"
+          alt="Slackbot"
+          style={{ width: '24px', height: '24px', borderRadius: '4px', flexShrink: 0 }}
+        />
       </div>
 
       {/* Right side - Help icon */}

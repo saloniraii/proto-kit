@@ -9,7 +9,7 @@ export interface DiscoveryQuestion {
 export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
   {
     id: 'role',
-    prompt: "So first — **what's your role?** For example, *\"I'm a sales rep\"* or *\"I manage a team of SDRs\"* or *\"I handle customer support.\"* (1 of 7)",
+    prompt: "So first — **what's your role?** For example, *\"I'm a sales rep\"* or *\"I manage a team of SDRs\"* or *\"I handle customer support.\"* (1 of 5)",
     classify: (text: string) => {
       const t = text.toLowerCase();
       if (/manag|lead.*team|director.*sale|vp.*sale|head.*sale|run.*sale/i.test(t)) return 'sales_manager';
@@ -28,52 +28,14 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
   },
   {
     id: 'website',
-    prompt: "**What's your company's website?** Drop the URL and I'll take a quick look to learn more about your business. (2 of 7)",
+    prompt: "**What's your company's website?** Drop the URL and I'll take a quick look to learn more about your business. (2 of 5)",
     classify: (text: string) => text.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase(),
     ack: {},
     isWebsite: true,
   },
   {
-    id: 'business_type',
-    prompt: "What does your company **actually sell?** Physical products, professional services, software/SaaS, or a mix of things? (3 of 7)",
-    classify: (text: string) => {
-      const t = text.toLowerCase();
-      if (/saas|software|subscript|app\b|platform|cloud|digital/i.test(t)) return 'saas';
-      if (/product|physical|goods|hardware|manufactur|ship|invent/i.test(t)) return 'products';
-      if (/service|consult|agency|profess|adviso/i.test(t)) return 'services';
-      return 'mixed';
-    },
-    ack: {
-      products: "Physical products — I'll include inventory and fulfillment fields.",
-      services: "Professional services — I'll focus on project and engagement tracking.",
-      saas: "SaaS — I'll add subscription metrics like MRR and churn risk.",
-      mixed: "A mix — I'll give you a versatile setup that covers all bases.",
-    },
-  },
-  {
-    id: 'industry',
-    prompt: "**What industry are you in?** Tech, finance, healthcare, manufacturing, retail — or something else entirely? (4 of 7)",
-    classify: (text: string) => {
-      const t = text.toLowerCase();
-      if (/tech|software|saas|ai\b|cyber|dev|it\b|startup/i.test(t)) return 'technology';
-      if (/financ|bank|invest|insur|fintech|wealth|capital/i.test(t)) return 'financial';
-      if (/health|medical|pharma|biotech|hospital|clinic/i.test(t)) return 'healthcare';
-      if (/manufactur|industrial|factory|production|supply.*chain/i.test(t)) return 'manufacturing';
-      if (/retail|ecommerce|e-commerce|shop|store|consumer|fashion/i.test(t)) return 'retail';
-      return 'other';
-    },
-    ack: {
-      technology: "Tech — I know this space well.",
-      financial: "Financial services — I'll include compliance-friendly fields.",
-      healthcare: "Healthcare — I'll add fields for regulatory tracking.",
-      manufacturing: "Manufacturing — I'll include supply chain and order fields.",
-      retail: "Retail — I'll add order and fulfillment tracking.",
-      other: "Got it — I'll keep things flexible for your industry.",
-    },
-  },
-  {
     id: 'team_size',
-    prompt: "**How many people are on your sales team?** Just you, a handful, or a bigger operation? (5 of 7)",
+    prompt: "**How many people are on your sales team?** Just you, a handful, or a bigger operation? (3 of 5)",
     classify: (text: string) => {
       const t = text.toLowerCase();
       const num = parseInt((t.match(/\d+/) || ['0'])[0]);
@@ -95,7 +57,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
   },
   {
     id: 'priority',
-    prompt: "**What's your biggest priority right now?** Finding new leads, closing deals, supporting existing customers — or all of it? (6 of 7)",
+    prompt: "**What's your biggest priority right now?** Finding new leads, closing deals, supporting existing customers — or all of it? (4 of 5)",
     classify: (text: string) => {
       const t = text.toLowerCase();
       if (/all|everything|bit of|combination|three/i.test(t)) return 'all';
@@ -113,7 +75,7 @@ export const DISCOVERY_QUESTIONS: DiscoveryQuestion[] = [
   },
   {
     id: 'existing_data',
-    prompt: "Last one — **do you have existing customer data** somewhere? Salesforce, another CRM, spreadsheets — or starting completely fresh? (7 of 7)",
+    prompt: "Last one — **do you have existing customer data** somewhere? Salesforce, another CRM, spreadsheets — or starting completely fresh? (5 of 5)",
     classify: (text: string) => {
       const t = text.toLowerCase();
       if (/salesforce|sfdc|sf\b/i.test(t)) return 'salesforce';
@@ -219,6 +181,75 @@ export const OBJECT_CONFIGS: Record<string, ObjectConfig> = {
       deals: ['Win Probability Override', 'Sales Methodology Stage'],
       leads: ['Lead Conversion Date', 'Original Lead Source'],
     },
+  },
+};
+
+export const OBJECT_SAMPLE_RECORDS: Record<string, { name: string; fields: { label: string; value: string; isCustom?: boolean }[] }> = {
+  leads: {
+    name: 'Alex Rivera',
+    fields: [
+      { label: 'First Name', value: 'Alex' },
+      { label: 'Last Name', value: 'Rivera' },
+      { label: 'Company', value: 'Northwind Traders' },
+      { label: 'Title', value: 'Head of Procurement' },
+      { label: 'Email', value: 'a.rivera@northwind.com' },
+      { label: 'Phone', value: '(206) 555-0142' },
+      { label: 'Lead Status', value: 'New' },
+      { label: 'Lead Source', value: 'Website' },
+      { label: 'Buying Timeline', value: 'Q3 2026', isCustom: true },
+      { label: 'Budget Confirmed', value: 'Yes', isCustom: true },
+      { label: 'Product Interest', value: 'Enterprise Plan', isCustom: true },
+      { label: 'Tech Stack', value: 'AWS, React, Postgres', isCustom: true },
+    ],
+  },
+  contacts: {
+    name: 'Sarah Chen',
+    fields: [
+      { label: 'First Name', value: 'Sarah' },
+      { label: 'Last Name', value: 'Chen' },
+      { label: 'Account Name', value: 'Northwind Traders' },
+      { label: 'Title', value: 'VP of Operations' },
+      { label: 'Email', value: 's.chen@northwind.com' },
+      { label: 'Phone', value: '(206) 555-0198' },
+      { label: 'Department', value: 'Operations' },
+      { label: 'Primary Decision Maker', value: 'Yes', isCustom: true },
+      { label: 'Last Contacted', value: 'May 2, 2026', isCustom: true },
+      { label: 'Communication Preference', value: 'Email', isCustom: true },
+      { label: 'Product Champion', value: 'Yes', isCustom: true },
+    ],
+  },
+  accounts: {
+    name: 'Northwind Traders',
+    fields: [
+      { label: 'Account Name', value: 'Northwind Traders' },
+      { label: 'Industry', value: 'Retail' },
+      { label: 'Type', value: 'Customer' },
+      { label: 'Annual Revenue', value: '$12,000,000' },
+      { label: 'Employees', value: '120' },
+      { label: 'Website', value: 'northwind.com' },
+      { label: 'Billing Address', value: 'Seattle, WA' },
+      { label: 'Customer Health Score', value: '82 / 100', isCustom: true },
+      { label: 'Renewal Date', value: 'Sep 15, 2026', isCustom: true },
+      { label: 'MRR', value: '$4,200', isCustom: true },
+      { label: 'Churn Risk', value: 'Low', isCustom: true },
+    ],
+  },
+  deals: {
+    name: 'Northwind Enterprise Upgrade',
+    fields: [
+      { label: 'Opportunity Name', value: 'Northwind Enterprise Upgrade' },
+      { label: 'Account Name', value: 'Northwind Traders' },
+      { label: 'Stage', value: 'Proposal' },
+      { label: 'Amount', value: '$48,000' },
+      { label: 'Close Date', value: 'Jun 15, 2026' },
+      { label: 'Probability', value: '65%' },
+      { label: 'Next Step', value: 'Send revised SOW' },
+      { label: 'Competitor', value: 'HubSpot', isCustom: true },
+      { label: 'Budget Approved', value: 'Yes', isCustom: true },
+      { label: 'Champion Identified', value: 'Sarah Chen', isCustom: true },
+      { label: 'ARR', value: '$48,000', isCustom: true },
+      { label: 'Contract Length', value: '12 months', isCustom: true },
+    ],
   },
 };
 
@@ -432,10 +463,13 @@ export const ACTION_STEPS: ActionStep[] = [
     id: 'meeting_transcription',
     num: 2,
     icon: '🎙️',
-    title: 'Meeting Transcription',
-    desc: "Your meetings will be automatically transcribed and linked to contacts and opportunities. No setup needed — just join your meetings as usual.",
-    buttons: [{ label: 'Got it', style: 'primary', action: 'ack' }],
-    doneText: 'Meeting transcription is active.',
+    title: 'Connect Meeting Transcription',
+    desc: "Your meetings will be automatically transcribed and linked to contacts and opportunities. Connect to start capturing call summaries and next steps.",
+    buttons: [
+      { label: 'Connect', style: 'primary', action: 'connect' },
+      { label: 'Skip for now', style: 'ghost', action: 'skip' },
+    ],
+    doneText: 'Meeting transcription connected — call summaries will appear in Today.',
   },
   {
     id: 'add_teammates',

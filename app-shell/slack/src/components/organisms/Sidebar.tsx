@@ -7,91 +7,81 @@
 
 import { SidebarTitlebar } from '../molecules/SidebarTitlebar';
 import { PageRow } from '../molecules/PageRow';
-import { SectionHeader } from '../molecules/SectionHeader';
-import { ChannelRow } from '../molecules/ChannelRow';
-import { DMRow } from '../molecules/DMRow';
-import { MPDMRow } from '../molecules/MPDMRow';
 import { SidebarDivider } from '../molecules/SidebarDivider';
-import { Icon } from '../atoms/Icon';
-
-interface Channel {
-  id: string;
-  name: string;
-  isPrivate?: boolean;
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface DirectMessage {
-  id: string;
-  name: string;
-  avatar?: string;
-  status?: 'online' | 'away' | 'dnd' | 'offline';
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface MultiPersonDM {
-  id: string;
-  names: string;
-  participantCount: number;
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface App {
-  id: string;
-  name: string;
-  icon?: string;
-  isActive?: boolean;
-  isBold?: boolean;
-}
 
 interface SidebarProps {
   workspaceName: string;
   activePage?: string;
   onPageClick?: (page: string) => void;
-  starredChannels?: Channel[];
-  channels?: Channel[];
-  directMessages?: DirectMessage[];
-  multiPersonDMs?: MultiPersonDM[];
-  apps?: App[];
-  onChannelClick?: (channelId: string) => void;
-  onDMClick?: (dmId: string) => void;
-  onAppClick?: (appId: string) => void;
   onSettingsClick?: () => void;
   onComposeClick?: () => void;
+  showToday?: boolean;
+  showChannels?: boolean;
+}
+
+function SalesforceLogo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M10.05 4.2c.9-.95 2.15-1.55 3.55-1.55 1.7 0 3.2.88 4.07 2.2a5.2 5.2 0 0 1 2.08-.43c2.9 0 5.25 2.38 5.25 5.3 0 2.93-2.35 5.3-5.25 5.3-.32 0-.63-.03-.93-.08a4.14 4.14 0 0 1-3.62 2.14c-.6 0-1.17-.13-1.68-.36a4.7 4.7 0 0 1-4.22 2.63 4.7 4.7 0 0 1-4.44-3.18 4.04 4.04 0 0 1-.76.07c-2.27 0-4.1-1.86-4.1-4.15 0-1.58.88-2.95 2.17-3.64A4.88 4.88 0 0 1 6.56 4.3c1.35 0 2.58.56 3.49 1.45"
+        fill="#00A1E0"
+      />
+    </svg>
+  );
+}
+
+function SubnavItem({ label, icon, active, onClick }: { label: string; icon: string; active: boolean; onClick: () => void }) {
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        gap: '6px',
+        height: '26px',
+        alignItems: 'center',
+        paddingLeft: '8px',
+        paddingRight: '4px',
+        borderRadius: '5px',
+        cursor: 'pointer',
+        width: '100%',
+        backgroundColor: active ? 'var(--color-aubergine-60)' : 'transparent',
+      }}
+    >
+      <span style={{ fontSize: '12px', width: '14px', textAlign: 'center' }}>{icon}</span>
+      <span
+        style={{
+          fontFamily: 'var(--font-sans)',
+          fontWeight: 400,
+          fontSize: '13px',
+          lineHeight: '20px',
+          color: active ? '#ffffff' : 'rgba(255, 255, 255, 0.6)',
+        }}
+      >
+        {label}
+      </span>
+    </div>
+  );
 }
 
 export function Sidebar({
   workspaceName,
   activePage = '',
   onPageClick,
-  starredChannels = [],
-  channels = [],
-  directMessages = [],
-  multiPersonDMs = [],
-  apps = [],
-  onChannelClick,
-  onDMClick,
-  onAppClick,
   onSettingsClick,
   onComposeClick,
+  showToday = false,
+  showChannels = false,
 }: SidebarProps) {
   return (
     <div
       style={{
         position: 'relative',
-        width: '270px',
+        width: '216px',
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      {/* Sidebar Content */}
       <div
         style={{
           backgroundColor: 'var(--color-aubergine-70)',
@@ -106,14 +96,47 @@ export function Sidebar({
           boxShadow: '0px 4px 12px 0px rgba(0,0,0,0.1)',
         }}
       >
-        {/* Titlebar */}
         <SidebarTitlebar
           workspaceName={workspaceName}
           onSettingsClick={onSettingsClick}
           onComposeClick={onComposeClick}
         />
 
-        {/* Main content */}
+        <div
+          style={{
+            margin: '0 8px 8px',
+            padding: '10px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            width: 'calc(100% - 16px)',
+            boxSizing: 'border-box',
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: '13px', color: '#ffffff', marginBottom: '2px', textAlign: 'center' }}>
+            Slack CRM Trial
+          </div>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '12px', color: 'rgba(255, 255, 255, 0.6)', marginBottom: '8px', textAlign: 'center' }}>
+            30 days left
+          </div>
+          <button
+            style={{
+              fontFamily: 'var(--font-sans)',
+              fontWeight: 700,
+              fontSize: '12px',
+              color: '#ffffff',
+              backgroundColor: 'var(--color-ocean-60)',
+              border: 'none',
+              borderRadius: '5px',
+              padding: '5px 12px',
+              cursor: 'pointer',
+              width: '100%',
+            }}
+          >
+            Upgrade to Starter
+          </button>
+        </div>
+
         <div
           style={{
             display: 'flex',
@@ -127,7 +150,6 @@ export function Sidebar({
             flexShrink: 0,
           }}
         >
-          {/* Pages section */}
           <div
             style={{
               display: 'flex',
@@ -137,224 +159,96 @@ export function Sidebar({
               flexShrink: 0,
             }}
           >
+            {showToday && (
+              <PageRow
+                icon="document"
+                label="Today"
+                isActive={activePage === 'today'}
+                onClick={() => onPageClick?.('today')}
+              />
+            )}
             <PageRow
               label="Slackbot"
               avatarSrc="/pages/a-rice/slackcrm-hg/images/avatar-apps/Slackbot.png"
               isActive={activePage === 'slackbot'}
               onClick={() => onPageClick?.('slackbot')}
             />
-            <PageRow
-              icon="document"
-              label="Unreads"
-              isActive={activePage === 'unreads'}
-              onClick={() => onPageClick?.('unreads')}
-            />
-            <PageRow
-              icon="threads"
-              label="Threads"
-              isActive={activePage === 'threads'}
-              onClick={() => onPageClick?.('threads')}
-            />
-            <PageRow
-              icon="send"
-              label="Drafts & sent"
-              isActive={activePage === 'drafts'}
-              onClick={() => onPageClick?.('drafts')}
-              rightContent={
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  {/* Draft count badge */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '2px',
-                      height: '18px',
-                      alignItems: 'center',
-                      paddingLeft: '4px',
-                      paddingRight: '4px',
-                      borderRadius: '10px',
-                      opacity: 0.8,
-                    }}
-                  >
-                    <div style={{ width: '10.8px', height: '10.8px' }}>
-                      <Icon name="edit" size={10.8} color="rgba(255, 255, 255, 0.7)" />
-                    </div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontWeight: 400,
-                        fontSize: '13px',
-                        lineHeight: '18px',
-                        color: 'rgba(255, 255, 255, 0.7)',
-                        whiteSpace: 'nowrap',
-                        margin: 0,
-                      }}
-                    >
-                      3
-                    </p>
-                  </div>
-                  {/* Scheduled count badge */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '2px',
-                      height: '18px',
-                      alignItems: 'center',
-                      paddingLeft: '4px',
-                      paddingRight: '4px',
-                      borderRadius: '10px',
-                      opacity: 0.8,
-                    }}
-                  >
-                    <div style={{ width: '12px', height: '12px' }}>
-                      <Icon name="schedule-send" size={12} color="rgba(255, 255, 255, 0.7)" />
-                    </div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontWeight: 400,
-                        fontSize: '13px',
-                        lineHeight: '18px',
-                        color: 'rgba(255, 255, 255, 0.7)',
-                        whiteSpace: 'nowrap',
-                        margin: 0,
-                      }}
-                    >
-                      1
-                    </p>
-                  </div>
-                </div>
-              }
-            />
           </div>
 
-          {/* Divider */}
           <SidebarDivider />
 
-          {/* Conversations section */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
-              alignItems: 'flex-start',
-              flexShrink: 0,
+              width: '100%',
             }}
           >
-            {/* Starred section */}
-            {starredChannels.length > 0 && (
-              <div
+            <div
+              onClick={() => onPageClick?.('salesforce')}
+              style={{
+                display: 'flex',
+                gap: '8px',
+                height: '28px',
+                alignItems: 'center',
+                paddingLeft: '8px',
+                paddingRight: '4px',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                width: '100%',
+                backgroundColor: activePage === 'salesforce' ? 'var(--color-aubergine-60)' : 'transparent',
+              }}
+            >
+              <SalesforceLogo />
+              <p
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  width: '254px',
-                  flexShrink: 0,
+                  flex: '1 0 0',
+                  fontFamily: 'var(--font-sans)',
+                  fontWeight: 400,
+                  fontSize: 'var(--text-base)',
+                  lineHeight: '22px',
+                  color: activePage === 'salesforce' ? '#ffffff' : 'rgba(255, 255, 255, 0.7)',
+                  margin: 0,
                 }}
               >
-                <SectionHeader icon="star" label="Starred" />
-                {starredChannels.map((channel) => (
-                  <ChannelRow
-                    key={channel.id}
-                    name={channel.name}
-                    icon={channel.isPrivate ? 'lock' : 'channel'}
-                    isActive={activePage === channel.id}
-                    isBold={channel.isBold}
-                    badge={channel.badge}
-                    onClick={() => onChannelClick?.(channel.id)}
-                  />
-                ))}
-              </div>
-            )}
+                Salesforce
+              </p>
+            </div>
 
-            {/* Channels section */}
-            {channels.length > 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  width: '254px',
-                  flexShrink: 0,
-                }}
-              >
-                <SectionHeader icon="channel-section" label="Channels" />
-                {channels.map((channel) => (
-                  <ChannelRow
-                    key={channel.id}
-                    name={channel.name}
-                    icon={channel.isPrivate ? 'lock' : 'channel'}
-                    isActive={activePage === channel.id}
-                    isBold={channel.isBold}
-                    badge={channel.badge}
-                    onClick={() => onChannelClick?.(channel.id)}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Direct messages section */}
-            {(directMessages.length > 0 || multiPersonDMs.length > 0) && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  width: '254px',
-                  flexShrink: 0,
-                }}
-              >
-                <SectionHeader icon="direct-messages" label="Direct messages" />
-                {directMessages.map((dm) => (
-                  <DMRow
-                    key={dm.id}
-                    name={dm.name}
-                    avatar={dm.avatar}
-                    status={dm.status}
-                    isActive={activePage === dm.id}
-                    isBold={dm.isBold}
-                    badge={dm.badge}
-                    onClick={() => onDMClick?.(dm.id)}
-                  />
-                ))}
-                {multiPersonDMs.map((mpdm) => (
-                  <MPDMRow
-                    key={mpdm.id}
-                    names={mpdm.names}
-                    participantCount={mpdm.participantCount}
-                    isActive={activePage === mpdm.id}
-                    isBold={mpdm.isBold}
-                    badge={mpdm.badge}
-                    onClick={() => onDMClick?.(mpdm.id)}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Apps section */}
-            {apps.length > 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  width: '254px',
-                  flexShrink: 0,
-                }}
-              >
-                <SectionHeader icon="plus" label="Apps" />
-                {apps.map((app) => (
-                  <ChannelRow
-                    key={app.id}
-                    name={app.name}
-                    icon="channel"
-                    isActive={activePage === app.id}
-                    isBold={app.isBold}
-                    onClick={() => onAppClick?.(app.id)}
-                  />
-                ))}
-              </div>
-            )}
+            <div style={{ display: 'flex', flexDirection: 'column', paddingLeft: '16px', marginTop: '2px' }}>
+              <SubnavItem label="Leads" icon="👤" active={activePage === 'leads'} onClick={() => onPageClick?.('leads')} />
+              <SubnavItem label="Contacts" icon="📇" active={activePage === 'contacts'} onClick={() => onPageClick?.('contacts')} />
+              <SubnavItem label="Accounts" icon="🏢" active={activePage === 'accounts'} onClick={() => onPageClick?.('accounts')} />
+              <SubnavItem label="Opportunities" icon="💰" active={activePage === 'opportunities'} onClick={() => onPageClick?.('opportunities')} />
+              <SubnavItem label="Cases" icon="📋" active={activePage === 'cases'} onClick={() => onPageClick?.('cases')} />
+            </div>
           </div>
+
+          {showChannels && (
+            <>
+              <SidebarDivider />
+
+              <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                <div style={{ padding: '4px 8px', fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  Channels
+                </div>
+                <SubnavItem label="#sales-team" icon="#" active={activePage === 'sales-team'} onClick={() => onPageClick?.('sales-team')} />
+                <SubnavItem label="#general" icon="#" active={activePage === 'general'} onClick={() => onPageClick?.('general')} />
+                <SubnavItem label="#random" icon="#" active={activePage === 'random'} onClick={() => onPageClick?.('random')} />
+              </div>
+
+              <SidebarDivider />
+
+              <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                <div style={{ padding: '4px 8px', fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  Direct messages
+                </div>
+                <SubnavItem label="Alana Cutler" icon="🟢" active={activePage === 'dm-alana'} onClick={() => onPageClick?.('dm-alana')} />
+                <SubnavItem label="John McGinn" icon="🟢" active={activePage === 'dm-john'} onClick={() => onPageClick?.('dm-john')} />
+                <SubnavItem label="Kris Billmaier" icon="🟢" active={activePage === 'dm-kris'} onClick={() => onPageClick?.('dm-kris')} />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -7,44 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { TopBar } from '../organisms/TopBar';
-import { NavBar } from '../organisms/NavBar';
 import { Sidebar } from '../organisms/Sidebar';
-
-interface Channel {
-  id: string;
-  name: string;
-  isPrivate?: boolean;
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface DirectMessage {
-  id: string;
-  name: string;
-  avatar?: string;
-  status?: 'online' | 'away' | 'dnd' | 'offline';
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface MultiPersonDM {
-  id: string;
-  names: string;
-  participantCount: number;
-  isActive?: boolean;
-  isBold?: boolean;
-  badge?: number;
-}
-
-interface App {
-  id: string;
-  name: string;
-  icon?: string;
-  isActive?: boolean;
-  isBold?: boolean;
-}
 
 interface WorkspaceLayoutProps {
   workspaceName?: string;
@@ -57,36 +20,18 @@ interface WorkspaceLayoutProps {
   onTabChange?: (tab: string) => void;
   activePage?: string;
   onPageClick?: (page: string) => void;
-  starredChannels?: Channel[];
-  channels?: Channel[];
-  directMessages?: DirectMessage[];
-  multiPersonDMs?: MultiPersonDM[];
-  apps?: App[];
-  onChannelClick?: (channelId: string) => void;
-  onDMClick?: (dmId: string) => void;
-  onAppClick?: (appId: string) => void;
+  showToday?: boolean;
+  showChannels?: boolean;
   children?: ReactNode;
 }
 
 export function WorkspaceLayout({
   workspaceName = 'Acme Inc',
-  workspaceIcon = '/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png',
-  workspaceBadge = 0,
-  userAvatar = '/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png',
-  userStatus = 'online',
-  userCustomStatus,
   activeTab = 'home',
-  onTabChange,
   activePage = '',
   onPageClick,
-  starredChannels = [],
-  channels = [],
-  directMessages = [],
-  multiPersonDMs = [],
-  apps = [],
-  onChannelClick,
-  onDMClick,
-  onAppClick,
+  showToday = false,
+  showChannels = false,
   children,
 }: WorkspaceLayoutProps) {
   return (
@@ -113,16 +58,6 @@ export function WorkspaceLayout({
           backgroundColor: 'var(--color-aubergine-80)',
         }}
       >
-        {/* Left NavBar */}
-        <NavBar
-          workspaceIcon={workspaceIcon}
-          workspaceBadge={workspaceBadge}
-          userAvatar={userAvatar}
-          userStatus={userStatus}
-          userCustomStatus={userCustomStatus}
-          activeTab={activeTab}
-          onTabChange={onTabChange}
-        />
 
         {/* Sidebar (only show on home tab) */}
         {activeTab === 'home' && (
@@ -130,14 +65,8 @@ export function WorkspaceLayout({
             workspaceName={workspaceName}
             activePage={activePage}
             onPageClick={onPageClick}
-            starredChannels={starredChannels}
-            channels={channels}
-            directMessages={directMessages}
-            multiPersonDMs={multiPersonDMs}
-            apps={apps}
-            onChannelClick={onChannelClick}
-            onDMClick={onDMClick}
-            onAppClick={onAppClick}
+            showToday={showToday}
+            showChannels={showChannels}
           />
         )}
 

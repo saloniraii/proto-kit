@@ -1,34 +1,22 @@
 import './styles/tokens.css'
 import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
-import { ConversationView } from './components/organisms/ConversationView'
 import { OnboardingChatView } from './components/organisms/OnboardingChatView'
 import { OnboardingContextPanel } from './components/organisms/OnboardingContextPanel'
+import { StarterPage } from './components/pages/StarterPage'
 import { useState } from 'react'
 import { useOnboardingFlow } from './hooks/useOnboardingFlow'
-import {
-  mockStarredChannels,
-  mockChannels,
-  mockDirectMessages,
-  mockMultiPersonDMs,
-  mockApps,
-} from './data/mockSidebarData'
-
-const allSidebarItems: { id: string; name: string }[] = [
-  ...mockStarredChannels,
-  ...mockChannels,
-  ...mockDirectMessages,
-  ...mockMultiPersonDMs.map((m) => ({ id: m.id, name: m.names })),
-  ...mockApps,
-];
 
 function App() {
+  const [showMarketing, setShowMarketing] = useState(true);
   const [activeTab, setActiveTab] = useState('home');
   const [activePage, setActivePage] = useState('slackbot');
 
   const flow = useOnboardingFlow();
 
-  const activeChannelName =
-    allSidebarItems.find((item) => item.id === activePage)?.name ?? activePage;
+  if (showMarketing) {
+    return <StarterPage onGetStarted={() => setShowMarketing(false)} />;
+  }
+
 
   return (
     <div style={{
@@ -48,14 +36,8 @@ function App() {
         onTabChange={setActiveTab}
         activePage={activePage}
         onPageClick={setActivePage}
-        starredChannels={mockStarredChannels}
-        channels={mockChannels}
-        directMessages={mockDirectMessages}
-        multiPersonDMs={mockMultiPersonDMs}
-        apps={mockApps}
-        onChannelClick={(id) => setActivePage(id)}
-        onDMClick={(id) => setActivePage(id)}
-        onAppClick={(id) => setActivePage(id)}
+        showToday={flow.showToday}
+        showChannels={flow.showChannels}
       >
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
           {activeTab === 'home' && activePage === 'slackbot' && (
@@ -67,6 +49,9 @@ function App() {
                   websiteResearch={flow.websiteResearch}
                   phase={flow.phase}
                   onMeetingPrep={flow.handleMeetingPrep}
+                  onRecommendUpdates={flow.handleRecommendUpdates}
+                  currentObjectKey={flow.currentObjectKey}
+                  todayCards={flow.todayCards}
                 />
               )}
               <OnboardingChatView
@@ -79,9 +64,6 @@ function App() {
             </>
           )}
 
-          {activeTab === 'home' && activePage !== 'slackbot' && (
-            <ConversationView channelName={activeChannelName} />
-          )}
 
           {activeTab !== 'home' && (
             <div style={{
