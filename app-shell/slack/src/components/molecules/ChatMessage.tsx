@@ -4,7 +4,6 @@ export interface ChatMessageData {
   id: string;
   sender: 'bot' | 'user';
   text: string;
-  richCard?: any;
   buttons?: { label: string; style: 'primary' | 'secondary' | 'ghost'; action: string; disabled?: boolean }[];
   isTyping?: boolean;
   timestamp: string;
@@ -120,6 +119,9 @@ export function ChatMessage({ message, botAvatarSrc, userInitials, children }: C
 
 function formatMarkdown(text: string): string {
   return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/\n/g, '<br/>');

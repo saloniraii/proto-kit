@@ -36,9 +36,8 @@ interface OnboardingFlowState {
   approvedUpdates: Record<string, Record<string, boolean>>;
 }
 
-let msgCounter = 0;
-function nextId() {
-  return `msg_${++msgCounter}`;
+function generateId() {
+  return `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function now() {
@@ -48,7 +47,7 @@ function now() {
 
 export function useOnboardingFlow() {
   const [state, setState] = useState<OnboardingFlowState>(() => {
-    const loadingId = nextId();
+    const loadingId = generateId();
     return {
       phase: 'discovery',
       questionIndex: 0,
@@ -79,7 +78,7 @@ export function useOnboardingFlow() {
   });
 
   useEffect(() => {
-    const typingId = nextId();
+    const typingId = generateId();
     const typingTimer = setTimeout(() => {
       setState((prev) => ({
         ...prev,
@@ -92,7 +91,7 @@ export function useOnboardingFlow() {
 
     const revealTimer = setTimeout(() => {
       const firstQuestion = DISCOVERY_QUESTIONS[0];
-      const combinedId = nextId();
+      const combinedId = generateId();
       setState((prev) => ({
         ...prev,
         messages: [
@@ -116,27 +115,9 @@ export function useOnboardingFlow() {
   }, []);
 
 
-  const addBotMessage = useCallback((text: string, extra?: Partial<ChatMessageData>) => {
-    const id = nextId();
-    setState(prev => ({
-      ...prev,
-      messages: [...prev.messages, { id, sender: 'bot', text, timestamp: now(), ...extra }],
-    }));
-    return id;
-  }, []);
-
-  const addUserMessage = useCallback((text: string) => {
-    const id = nextId();
-    setState(prev => ({
-      ...prev,
-      messages: [...prev.messages, { id, sender: 'user', text, timestamp: now() }],
-    }));
-    return id;
-  }, []);
-
   const handleSend = useCallback((text: string) => {
     setState(prev => {
-      const userMsgId = nextId();
+      const userMsgId = generateId();
       let newState = {
         ...prev,
         messages: [...prev.messages, { id: userMsgId, sender: 'user' as const, text, timestamp: now() }],
@@ -145,8 +126,7 @@ export function useOnboardingFlow() {
       if (prev.phase === 'discovery') {
         const currentQ = DISCOVERY_QUESTIONS[prev.questionIndex];
         const classified = currentQ.classify(text);
-        const newAnswers = { ...newState.answers, [currentQ.id]: classified };
-        newState.answers = newAnswers;
+        let newAnswers = { ...newState.answers, [currentQ.id]: classified };
         newState.panelView = 'profiles';
 
         // Handle website research
@@ -155,13 +135,15 @@ export function useOnboardingFlow() {
           const domain = classified;
           newWebsiteResearch = mockWebsiteResearch(domain);
           newState.websiteResearch = newWebsiteResearch;
+          newAnswers = { ...newAnswers, industry: newWebsiteResearch.industry, business_type: newWebsiteResearch.biz };
         }
+        newState.answers = newAnswers;
 
         // Add acknowledgment
         const ack = currentQ.isWebsite
           ? `Got it — I found **${newWebsiteResearch?.company}**. Looks like a ${newWebsiteResearch?.description?.toLowerCase().includes('technology') ? 'technology' : newWebsiteResearch?.industry} company. I'll use this to customize your setup.`
           : currentQ.ack[classified] || "Got it!";
-        const ackId = nextId();
+        const ackId = generateId();
         newState.messages = [...newState.messages, { id: ackId, sender: 'bot' as const, text: ack, timestamp: now() }];
 
         // Move to next question or next phase
@@ -169,7 +151,7 @@ export function useOnboardingFlow() {
         if (nextQIdx < DISCOVERY_QUESTIONS.length) {
           newState.questionIndex = nextQIdx;
           const nextQ = DISCOVERY_QUESTIONS[nextQIdx];
-          const qId = nextId();
+          const qId = generateId();
           newState.messages = [...newState.messages, { id: qId, sender: 'bot' as const, text: nextQ.prompt, timestamp: now() }];
         } else {
           // Discovery complete → config phase
@@ -177,8 +159,8 @@ export function useOnboardingFlow() {
           newState.inputDisabled = true;
           newState.inputPlaceholder = 'Confirm your objects above...';
 
-          const transitionId = nextId();
-          const configMsgId = nextId();
+          const transitionId = generateId();
+          const configMsgId = generateId();
           const configKeys = Object.keys(OBJECT_CONFIGS);
           const firstKey = configKeys[0];
           const firstObj = OBJECT_CONFIGS[firstKey];
@@ -249,8 +231,8 @@ export function useOnboardingFlow() {
         newState.showToday = true;
         newState.currentObjectKey = '';
 
-        const transId = nextId();
-        const actionMsgId = nextId();
+        const transId = generateId();
+        const actionMsgId = generateId();
         const firstStep = ACTION_STEPS[0];
         newState.actionIndex = 0;
 
@@ -276,7 +258,7 @@ export function useOnboardingFlow() {
         newState.configIndex = nextConfigIdx;
         newState.currentObjectKey = nextKey;
 
-        const nextMsgId = nextId();
+        const nextMsgId = generateId();
         newState.messages = [
           ...newState.messages,
           { id: nextMsgId, sender: 'bot' as const, text: `${nextObj.emoji} Next up — **${nextObj.label}**:`, timestamp: now() },
@@ -345,7 +327,7 @@ export function useOnboardingFlow() {
 
       // Add completion ack
       const ackText = action === 'skip' ? `Skipped — you can always come back to this later.` : `✅ ${currentStep.doneText}`;
-      const ackId = nextId();
+      const ackId = generateId();
       newMessages = [...newMessages, { id: ackId, sender: 'bot' as const, text: ackText, timestamp: now() }];
 
       // Update showChannels if teammates step completed
@@ -358,7 +340,7 @@ export function useOnboardingFlow() {
       const nextIdx = currentStepIdx + 1;
       if (nextIdx < ACTION_STEPS.length) {
         const nextStep = ACTION_STEPS[nextIdx];
-        const nextMsgId = nextId();
+        const nextMsgId = generateId();
         newMessages = [...newMessages, { id: nextMsgId, sender: 'bot' as const, text: `**Step ${nextStep.num} of ${ACTION_STEPS.length}:** ${nextStep.title}`, timestamp: now() }];
         newRichMap[nextMsgId] = {
           type: 'action_step',
@@ -372,7 +354,7 @@ export function useOnboardingFlow() {
         newInputDisabled = false;
         newInputPlaceholder = 'Message Slackbot';
 
-        const doneId = nextId();
+        const doneId = generateId();
         newMessages = [
           ...newMessages,
           { id: doneId, sender: 'bot' as const, text: "🎉 **You're all set!** Your CRM is personalized and ready to go. I've populated your Today view with your meetings and recent call summaries. Ask me anything — I'm here to help you close deals faster.", timestamp: now() },
@@ -398,8 +380,8 @@ export function useOnboardingFlow() {
     const meeting = FAKE_MEETINGS[index];
     if (!meeting) return;
     setState(prev => {
-      const msgId = nextId();
-      const prepMsgId = nextId();
+      const msgId = generateId();
+      const prepMsgId = generateId();
       return {
         ...prev,
         messages: [
@@ -445,8 +427,8 @@ export function useOnboardingFlow() {
     const call = FAKE_CALL_SUMMARIES.find(c => c.id === callId);
     if (!call) return;
     setState(prev => {
-      const msgId = nextId();
-      const updatesMsgId = nextId();
+      const msgId = generateId();
+      const updatesMsgId = generateId();
       return {
         ...prev,
         messages: [

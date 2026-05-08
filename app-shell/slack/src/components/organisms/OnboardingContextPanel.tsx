@@ -8,7 +8,6 @@ interface OnboardingContextPanelProps {
   view: PanelView;
   answers: Record<string, string>;
   websiteResearch: { company: string; domain: string; description: string; industry: string; biz: string } | null;
-  phase: string;
   onMeetingPrep: (index: number) => void;
   onRecommendUpdates: (callId: string) => void;
   currentObjectKey?: string;
@@ -28,10 +27,8 @@ const OBJECT_LABELS: Record<string, { emoji: string; label: string }> = {
   deals: { emoji: '📈', label: 'Opportunities' },
 };
 
-export function OnboardingContextPanel({ view, answers, websiteResearch, phase, onMeetingPrep, onRecommendUpdates, currentObjectKey, todayCards }: OnboardingContextPanelProps) {
+export function OnboardingContextPanel({ view, answers, websiteResearch, onMeetingPrep, onRecommendUpdates, currentObjectKey, todayCards }: OnboardingContextPanelProps) {
   if (view === 'none') return null;
-
-  const profileReady = phase === 'config' || phase === 'actions' || phase === 'done';
 
   const userFields: { label: string; value: string }[] = [];
   userFields.push({ label: 'Name', value: 'Eddie Cliff' });

@@ -8,15 +8,19 @@ import { useOnboardingFlow } from './hooks/useOnboardingFlow'
 
 function App() {
   const [showMarketing, setShowMarketing] = useState(true);
-  const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('slackbot');
-
-  const flow = useOnboardingFlow();
 
   if (showMarketing) {
     return <StarterPage onGetStarted={() => setShowMarketing(false)} />;
   }
 
+  return <OnboardingApp />;
+}
+
+function OnboardingApp() {
+  const [activeTab, setActiveTab] = useState('home');
+  const [activePage, setActivePage] = useState('slackbot');
+
+  const flow = useOnboardingFlow();
 
   return (
     <div style={{
@@ -47,7 +51,6 @@ function App() {
                   view={flow.panelView}
                   answers={flow.answers}
                   websiteResearch={flow.websiteResearch}
-                  phase={flow.phase}
                   onMeetingPrep={flow.handleMeetingPrep}
                   onRecommendUpdates={flow.handleRecommendUpdates}
                   currentObjectKey={flow.currentObjectKey}
@@ -63,7 +66,6 @@ function App() {
               />
             </>
           )}
-
 
           {activeTab !== 'home' && (
             <div style={{
