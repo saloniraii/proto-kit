@@ -3,26 +3,21 @@
  */
 
 export const mockStarredChannels = [
-  { id: 'announcements', name: 'announcements', isBold: true },
-  { id: 'helpdesk', name: 'helpdesk', isPrivate: false },
+  { id: 'general', name: 'general', isBold: true },
   { id: 'marketing', name: 'marketing' },
-  { id: 'hiring', name: 'hiring', isPrivate: true },
 ];
 
 export const mockChannels = [
-  { id: 'project-acme', name: 'project-acme' },
-  { id: 'sales', name: 'sales' },
-  { id: 'support', name: 'support' },
-  { id: 'user-feedback', name: 'user-feedback' },
+  { id: 'sales-ops', name: 'sales-ops' },
+  { id: 'leads', name: 'leads', isBold: true },
 ];
 
 export const mockDirectMessages = [
   {
-    id: 'arcadio',
-    name: 'Arcadio Buendia',
-    avatar: '/pages/a-rice/slackcrm-hg/images/avatar-photo/Arcadio Buendia.png',
+    id: 'priya',
+    name: 'Priya Nair',
     status: 'online' as const,
-    isBold: true,
+    isBold: false,
   },
 ];
 

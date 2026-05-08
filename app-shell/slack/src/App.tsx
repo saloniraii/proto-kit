@@ -2,6 +2,8 @@ import './styles/tokens.css'
 import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
 import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
+import { TodayView } from './components/organisms/TodayView'
+import { LandingPageBuilder } from './components/organisms/LandingPageBuilder'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
 import { useState } from 'react'
 import {
@@ -13,10 +15,10 @@ import {
 } from './data/mockSidebarData'
 
 const carmenLead: LeadDetailData = {
-  name: 'Carmen Vega',
-  company: 'Acme Inc',
-  title: 'Senior Business Operations Manager',
-  email: 'cvega@acmeinc.com',
+  name: 'Carmen Reyes',
+  company: 'FinPath AI',
+  title: 'Sales & Marketing Ops',
+  email: 'carmen@finpath.ai',
   status: 'New',
   statusColor: 'var(--color-ocean-50)',
   owner: 'You',
@@ -34,8 +36,9 @@ const allSidebarItems: { id: string; name: string }[] = [
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('slackbot');
+  const [activePage, setActivePage] = useState('today');
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
+  const [builderOpen, setBuilderOpen] = useState(false);
 
   const activeChannelName =
     allSidebarItems.find((item) => item.id === activePage)?.name ?? activePage;
@@ -48,12 +51,12 @@ function App() {
       minHeight: '100vh'
     }}>
       <WorkspaceLayout
-        workspaceName="Acme Inc"
+        workspaceName="FinPath AI"
         workspaceIcon="/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png"
-        workspaceBadge={2}
+        workspaceBadge={0}
         userAvatar="/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png"
         userStatus="online"
-        userCustomStatus="🔮"
+        userCustomStatus="💡"
         activeTab={activeTab}
         onTabChange={setActiveTab}
         activePage={activePage}
@@ -72,15 +75,15 @@ function App() {
 
           {/* Main pane — shrinks when detail panel is open */}
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
-            {activeTab === 'home' && activePage === 'slackbot' && (
+            {builderOpen ? (
+              <LandingPageBuilder onExit={() => setBuilderOpen(false)} />
+            ) : activeTab === 'home' && activePage === 'today' ? (
+              <TodayView userName="Carmen" onCreateLandingPage={() => setBuilderOpen(true)} />
+            ) : activeTab === 'home' && activePage === 'slackbot' ? (
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
-            )}
-
-            {activeTab === 'home' && activePage !== 'slackbot' && (
+            ) : activeTab === 'home' ? (
               <ConversationView channelName={activeChannelName} />
-            )}
-
-            {activeTab !== 'home' && (
+            ) : (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
