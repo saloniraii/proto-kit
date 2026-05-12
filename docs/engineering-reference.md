@@ -124,6 +124,25 @@ What's **deliberately excluded** (so they still prompt):
 
 When adding a new command to a flow, also add its pattern to `permissions.allow` in `settings.json` so users don't get a new prompt. Use the narrowest pattern that still covers the call — e.g., `Bash(git push origin*)` not `Bash(git push*)` (the latter would swallow `git push --force`).
 
+#### How the matcher actually works
+
+Claude Code's Bash permission matcher has two non-obvious behaviors that determine whether a workflow command auto-approves or prompts:
+
+1. **Compound commands are split on shell operators (`&&`, `||`, `;`, `|`, `|&`, `&`, newlines), and EVERY subcommand must be independently allowlisted.** A command like `git remote add foo … 2>/dev/null || true` produces two subcommands: `git remote add foo … 2>/dev/null` (matched by `Bash(git remote*)`) and `true` (matched by `Bash(true)`). If either is missing from the allowlist, the whole compound prompts. This is why `Bash(true)` is in the allowlist: it lets the idempotency idiom `<cmd> || true` flow through cleanly.
+
+2. **Wildcards span spaces and arguments, but not shell operators.** `Bash(git remote*)` matches `git remote add upstream foo bar 2>/dev/null` (the `*` covers the redirect because it's just more characters in the same subcommand). It does NOT match across `||` or `&&` because those split the command first.
+
+Two implications for new flow additions:
+
+- **Redirects (`>`, `>>`, `2>/dev/null`, `2>&1`) inside a single subcommand are fine** — the existing wildcard pattern covers them. No new allowlist entry needed.
+- **The `||` / `&&` idempotency idiom needs the trailing literal allowlisted.** If you write `<cmd> || true`, allowlist `Bash(true)`. If you write `<cmd1> && <cmd2>`, allowlist both `<cmd1>` and `<cmd2>` patterns.
+
+#### `git -C <path>` is anchored separately
+
+`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/coreapp-default *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
+
+Path-narrowed `git -C` patterns are officially flagged as "fragile" by Claude Code docs (quoted args, variables, extra spaces, and trailing redirects can all cause the pattern to miss). They work here because the workflow controls the exact form. Don't propagate this pattern style outside proto-kit's known call sites.
+
 ### settings.json vs settings.local.json
 
 Claude Code's project settings split is the reason `settings.json` can stay committed without per-user drift. The split works as follows:
