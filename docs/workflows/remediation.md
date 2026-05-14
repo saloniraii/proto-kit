@@ -13,6 +13,7 @@ When `machine_ready.*.status` is `missing`, cite the canonical Salesforce setup 
 | `aisuite` missing | Slack canvas F0AU7D41HSL "Install AI Suite" section | `devbar tools install aisuite` or DevBar UI |
 | Claude Code not installed | Slack canvas F0AU7D41HSL "Install Claude Code via DevBar" | `devbar tools install claude-code` |
 | npm registry not routed through Salesforce nexus (`npm_registry.status: not_salesforce`) | Salesforce internal nexus-proxy mirrors public npm | `npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` (user-global; reversible with `npm config delete registry`) |
+| Nexus npm credentials missing or rejected (`npm_nexus.status` is not `ready`) | `~/.npmrc` lacks `_auth=` lines for Nexus, or token is expired/wrong | Run guided one-time setup: see [setup-nexus-npm.md](setup-nexus-npm.md). Helper opens the Nexus user-token page in the browser and walks through the paste step. |
 
 ## npm registry — longer form
 
@@ -25,6 +26,8 @@ npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/gr
 This is a per-user change (writes to `~/.npmrc`), reversible via `npm config delete registry`. It affects every npm install the user runs, not just proto-kit's.
 
 Note that even with the user's global registry set, upstream app-shell repos ship a `package-lock.json` whose `resolved` URLs are hardcoded against the public registry. npm v7+ prefers lockfile-resolved URLs over the registry config, so a global override alone is not enough — the `create-new-project.md` flow also writes a per-subtree `.npmrc` and deletes the lockfile after `git subtree add`, forcing npm to regenerate against the nexus mirror.
+
+The registry URL alone isn't enough either. The Nexus mirror requires authentication, and `npm install` will fail with `E401 BASIC realm="Sonatype Nexus Repository Manager"` unless `~/.npmrc` carries `_auth=` lines for both the `groups/npm-all/` and `repositories/npmjs-internal/` paths. The Layer 1 hook's `npm_nexus.status` field surfaces this independently from `npm_registry.status` — a registry URL set correctly but missing credentials reads as `npm_registry: ok` plus `npm_nexus: missing_npmrc` or `no_auth_lines`. Route to [setup-nexus-npm.md](setup-nexus-npm.md) when `npm_nexus.status` is anything other than `ready`.
 
 ## If many checks are missing (first-run scenario)
 

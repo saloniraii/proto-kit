@@ -56,6 +56,8 @@ Each adds 2 commits (a squashed-import and a merge). No user commit needed — s
 
 ### 5. Route app-shell npm installs through Salesforce nexus
 
+**Pre-gate: Nexus credentials.** Before writing the per-subtree `.npmrc` files, check `.claude/execute-state.yaml` `machine_ready.npm_nexus.status`. If it is anything other than `ready`, **stop this step** and route to [setup-nexus-npm.md](setup-nexus-npm.md). When that flow returns successfully (`npm_nexus.status == ready`), resume here. Without working Nexus credentials, the `.npmrc` we write below will be syntactically correct but `npm install` will still 401 — which is a confusing two-failure-modes state for users to debug.
+
 The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and remove the lockfile in each app-shell tree from our history.
 
 The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.

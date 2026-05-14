@@ -149,6 +149,46 @@ else
     NPM_REGISTRY_STATUS="missing"
 fi
 
+# Nexus npm readiness — the registry config above only checks the URL.
+# Auth is a separate concern: ~/.npmrc must carry `_auth=` lines for both the
+# `npm-all` group and the `npmjs-internal` repository, and the token has to
+# actually authenticate. Failures here are the #1 cause of "npm install hangs"
+# inside app-shells per Slack thread C0AAFBHT4FR/p1777308701289649.
+NEXUS_HOST="nexus-proxy.repo.local.sfdc.net"
+NEXUS_NPM_ALL="https://${NEXUS_HOST}/nexus/content/groups/npm-all/"
+NPM_NEXUS_DETAIL=""
+if [ ! -f "$HOME/.npmrc" ]; then
+    NPM_NEXUS_STATUS="missing_npmrc"
+    NPM_NEXUS_DETAIL="no ~/.npmrc on this machine"
+elif ! grep -q "${NEXUS_HOST}/nexus/content/groups/npm-all/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
+    NPM_NEXUS_STATUS="no_auth_lines"
+    NPM_NEXUS_DETAIL="missing _auth line for npm-all registry"
+elif ! grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
+    NPM_NEXUS_STATUS="no_auth_lines"
+    NPM_NEXUS_DETAIL="missing _auth line for npmjs-internal registry"
+elif ! command -v npm >/dev/null 2>&1; then
+    NPM_NEXUS_STATUS="missing"
+    NPM_NEXUS_DETAIL="npm not installed"
+else
+    # Have both _auth lines — verify they actually work. Use a short timeout
+    # so a Zscaler/VPN-down state doesn't stall session start.
+    if npm whoami --registry="$NEXUS_NPM_ALL" >/dev/null 2>&1; then
+        NPM_NEXUS_STATUS="ready"
+    else
+        # whoami failed — distinguish "auth rejected" from "can't reach host".
+        if curl -fsS --max-time 5 -o /dev/null "$NEXUS_NPM_ALL" 2>/dev/null \
+            || curl -fsS --max-time 5 -o /dev/null -u dummy:dummy "$NEXUS_NPM_ALL" 2>/dev/null; then
+            # Got SOME response (even a 401 from the dummy auth) — host reachable.
+            NPM_NEXUS_STATUS="auth_fails"
+            NPM_NEXUS_DETAIL="token in .npmrc rejected by Nexus (likely expired)"
+        else
+            # No response at all — network/Zscaler/VPN problem.
+            NPM_NEXUS_STATUS="unreachable"
+            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} (off VPN, or Zscaler issue)"
+        fi
+    fi
+fi
+
 # Parse "status|version" results
 parse_status() { echo "$1" | awk -F'|' '{print $1}'; }
 parse_version() { echo "$1" | awk -F'|' '{print $2}'; }
@@ -231,6 +271,10 @@ machine_ready:
   npm_registry:
     status: $NPM_REGISTRY_STATUS
     value: $(quote_or_null "$NPM_REGISTRY_VALUE")
+    checked_at: "$NOW"
+  npm_nexus:
+    status: $NPM_NEXUS_STATUS
+    detail: $(quote_or_null "$NPM_NEXUS_DETAIL")
     checked_at: "$NOW"
 
 current_project: $(quote_or_null "$CURRENT_PROJECT")

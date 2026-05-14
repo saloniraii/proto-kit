@@ -50,6 +50,7 @@ When a user's message matches one of these patterns, read the corresponding work
 
 - **Layer 2 clone readiness** — [docs/workflows/layer-2-clone-readiness.md](docs/workflows/layer-2-clone-readiness.md). Minimal "are we in a proto-kit clone" check. Does NOT initialize submodules or add remotes — that work happens inside `create-new-project.md`, on the project branch. `main` stays untouched on the user's clone.
 - **Remediation** — [docs/workflows/remediation.md](docs/workflows/remediation.md). Layer 1 failure handling; cites canonical Salesforce setup canvases.
+- **Set up Nexus npm** — [docs/workflows/setup-nexus-npm.md](docs/workflows/setup-nexus-npm.md). One-time interactive credential setup so `npm install` works inside the app-shells. Auto-invoked when `machine_ready.npm_nexus.status` is not `ready`; also invokable when a user says "npm install isn't working" or "set up nexus."
 
 ### Not yet specified (awaiting full spec)
 
