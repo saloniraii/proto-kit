@@ -35,17 +35,18 @@ export const routes = [
     navLabel: 'User',
     navPath: '/users/42',
   },
-  {
-    path: '/contacts',
-    component: 'page-contacts',
-    title: 'Contacts',
-    navPage: 'contacts',
-    navLabel: 'Contacts',
-  },
-  {
-    path: '/contacts/:id',
-    component: 'page-contact-detail',
-    title: (params) => `Contact ${params.id}`,
-    navHighlight: 'contacts',
-  },
+  // Temporarily disabled due to lightning-datatable issues
+  // {
+  //   path: '/contacts',
+  //   component: 'page-contacts',
+  //   title: 'Contacts',
+  //   navPage: 'contacts',
+  //   navLabel: 'Contacts',
+  // },
+  // {
+  //   path: '/contacts/:id',
+  //   component: 'page-contact-detail',
+  //   title: (params) => `Contact ${params.id}`,
+  //   navHighlight: 'contacts',
+  // },
 ];
