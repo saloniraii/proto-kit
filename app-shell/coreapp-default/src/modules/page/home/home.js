@@ -1,6 +1,6 @@
 import { LightningElement } from 'lwc';
-import Toast from 'lightning/toast';
-import DemoModal from 'ui/demoModal';
+// import Toast from 'lightning/toast';
+// import DemoModal from 'ui/demoModal';
 
 export default class Home extends LightningElement {
     inputValue = '';
@@ -69,29 +69,35 @@ export default class Home extends LightningElement {
     }
 
     handleButtonClick() {
-        Toast.show({ label: 'Button clicked', message: 'Base button was clicked.', variant: 'info', mode: 'dismissible' });
+        console.log('Button clicked');
+        // Toast.show({ label: 'Button clicked', message: 'Base button was clicked.', variant: 'info', mode: 'dismissible' });
     }
 
     handleSuccessButton() {
-        Toast.show({ label: 'Success', message: 'Success button was clicked.', variant: 'success', mode: 'dismissible' });
+        console.log('Success button clicked');
+        // Toast.show({ label: 'Success', message: 'Success button was clicked.', variant: 'success', mode: 'dismissible' });
     }
 
     handleNeutralButton() {
-        Toast.show({ label: 'Neutral', message: 'Neutral button was clicked.', variant: 'info', mode: 'dismissible' });
+        console.log('Neutral button clicked');
+        // Toast.show({ label: 'Neutral', message: 'Neutral button was clicked.', variant: 'info', mode: 'dismissible' });
     }
 
     handleBrandButton() {
-        Toast.show({ label: 'Brand', message: 'Brand button was clicked.', variant: 'info', mode: 'dismissible' });
+        console.log('Brand button clicked');
+        // Toast.show({ label: 'Brand', message: 'Brand button was clicked.', variant: 'info', mode: 'dismissible' });
     }
 
     handleDestructiveButton() {
-        Toast.show({ label: 'Destructive', message: 'Destructive button was clicked.', variant: 'error', mode: 'dismissible' });
+        console.log('Destructive button clicked');
+        // Toast.show({ label: 'Destructive', message: 'Destructive button was clicked.', variant: 'error', mode: 'dismissible' });
     }
 
     handleOpenModal() {
-        DemoModal.open({
-            size: 'medium',
-            label: 'Demo Modal',
-        });
+        console.log('Modal functionality temporarily disabled');
+        // DemoModal.open({
+        //     size: 'medium',
+        //     label: 'Demo Modal',
+        // });
     }
 }

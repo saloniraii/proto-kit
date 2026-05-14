@@ -1,6 +1,12 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import lwc from 'vite-plugin-lwc';
+
+/** Normalize a path to use forward slashes — required for LWC plugin on Windows. */
+function toUnixPath(p) {
+  return p.replace(/\\/g, '/');
+}
 import {
   resolveIconTemplatesPlugin,
   iconTemplateExcludeDirs,
@@ -48,7 +54,7 @@ export default defineConfig({
     lwc({
       modules: [
         {
-          dir: path.resolve('./src/modules'),
+          dir: toUnixPath(path.resolve('./src/modules')),
         },
         {
           name: '@salesforce/gate/bc.260.enableComboboxElementInternals',
