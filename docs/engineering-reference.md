@@ -30,7 +30,7 @@ On `main`: submodules pinned to each upstream's `main`. Clean pointer-only refer
 
 ```
 app-shell/
-├── coreapp-default/     ← submodule → git.soma.salesforce.com/a-guevara/design-system-2-starter-kit:main
+├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
 └── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
 ```
 
@@ -139,7 +139,7 @@ Two implications for new flow additions:
 
 #### `git -C <path>` is anchored separately
 
-`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/coreapp-default *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
+`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
 
 Path-narrowed `git -C` patterns are officially flagged as "fragile" by Claude Code docs (quoted args, variables, extra spaces, and trailing redirects can all cause the pattern to miss). They work here because the workflow controls the exact form. Don't propagate this pattern style outside proto-kit's known call sites.
 
@@ -167,17 +167,17 @@ cd proto-kit
 
 # Start a project (manual equivalent of "Work on project <name>" → Create new)
 git switch -c p/alpha
-git submodule deinit -f app-shell/coreapp-default app-shell/slack
-git rm app-shell/coreapp-default app-shell/slack
+git submodule deinit -f app-shell/lex-slds app-shell/slack
+git rm app-shell/lex-slds app-shell/slack
 rm -rf .git/modules/app-shell
 git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
 
-git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git
-git remote set-url --push coreapp-default-upstream no-push
+git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git
+git remote set-url --push lex-slds-upstream no-push
 git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
 git remote set-url --push slack-upstream no-push
 
-git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash
+git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash
 git subtree add --prefix=app-shell/slack slack-upstream main --squash
 
 cp _template/project.yaml ./project.yaml
@@ -195,7 +195,7 @@ git push -u origin rev/alpha/<user>/<rev>
 gh pr create --base p/alpha --head rev/alpha/<user>/<rev> --fill
 
 # Refresh app shell from upstream
-git subtree pull --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash
+git subtree pull --prefix=app-shell/lex-slds lex-slds-upstream main --squash
 
 # Mark ready for review
 # ... edit project.yaml → status: ready_for_review ...
@@ -213,7 +213,7 @@ Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net
 
 The gitignore rule doesn't replace the explicit `git rm` step in `create-new-project.md` — `git subtree add` commits the upstream tree verbatim and ignores local `.gitignore`, so the upstream lockfile lands in our history regardless. The gitignore handles what happens *after* that first commit, not at import time.
 
-Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `a-guevara/design-system-2-starter-kit` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
+Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `scg-design-engineering/lex-slds` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
 
 ## PR base-branch guardrails
 
@@ -237,6 +237,6 @@ Why both? `gh pr create` without `--base` consults `gh-merge-base` first, then f
 
 - **Launchpad repo** — doesn't exist yet. Cron cadence, build/run architecture, auth scheme all TBD.
 - **Branch protection rules** — currently enforced only by Claude flows + discipline. GHE-level rules for `main` and `p/*` are TODO.
-- **Slack upstream relocation** — `a-rice/slackcrm-hg` is a personal fork; needs to move into `scg-design-engineering` or equivalent before the repo is production-shape.
+- **Slack upstream relocation** — `a-rice/slackcrm-hg` is a personal fork; needs to move into `scg-design-engineering` or equivalent before the repo is production-shape. (The LEX shell already moved: `a-guevara/design-system-2-starter-kit` → `scg-design-engineering/lex-slds`.)
 - **Node version pinning** — each app-shell upstream has its own `package.json`; proto-kit should assert a consistent range once we see what the upstreams settle on.
 - **`#proto-kit` help channel** — doesn't exist yet. Create before workshop (2026-05-05) so non-engineer contributors have a clear help path.

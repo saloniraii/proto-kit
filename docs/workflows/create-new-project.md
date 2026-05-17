@@ -27,29 +27,29 @@ Everything after this point happens on the project branch. `main` is not touched
 We need the app-shell upstreams configured before we can do the subtree work. This is where remote-add and submodule init happen — **on the project branch**, not on `main`.
 
 1. Add the upstream remotes with push disabled (idempotent — `||` handles the "already exists" case):
-   - `git remote add coreapp-default-upstream git@git.soma.salesforce.com:a-guevara/design-system-2-starter-kit.git 2>/dev/null || true`
-   - `git remote set-url --push coreapp-default-upstream no-push`
+   - `git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git 2>/dev/null || true`
+   - `git remote set-url --push lex-slds-upstream no-push`
    - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git 2>/dev/null || true`
    - `git remote set-url --push slack-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`
 3. Harden each submodule's origin against accidental push:
-   - `git -C app-shell/coreapp-default remote set-url --push origin no-push`
+   - `git -C app-shell/lex-slds remote set-url --push origin no-push`
    - `git -C app-shell/slack remote set-url --push origin no-push`
 
 No commit here — this is all `.git/config` level, not tracked content.
 
 ### 3. De-submodule the app-shells
 
-1. `git submodule deinit -f app-shell/coreapp-default app-shell/slack`
-2. `git rm app-shell/coreapp-default app-shell/slack`
+1. `git submodule deinit -f app-shell/lex-slds app-shell/slack`
+2. `git rm app-shell/lex-slds app-shell/slack`
 3. `git rm -f .gitmodules` (**required** — the previous `git rm` leaves `.gitmodules` empty but still tracked, which falsely signals "this repo uses submodules")
 4. `rm -rf .git/modules/app-shell` (shell command, removes cached submodule metadata)
 5. Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
 
 ### 4. Subtree-add from upstream remotes
 
-1. `git subtree add --prefix=app-shell/coreapp-default coreapp-default-upstream main --squash`
+1. `git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash`
 2. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
 
 Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
@@ -62,7 +62,7 @@ The public `registry.npmjs.org` is intermittently unreachable from Salesforce co
 
 The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.
 
-For **each** of `app-shell/coreapp-default/` and `app-shell/slack/`:
+For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
 
 1. Write `app-shell/<shell>/.npmrc` with exactly:
    ```
@@ -75,7 +75,7 @@ For **each** of `app-shell/coreapp-default/` and `app-shell/slack/`:
 
 Then commit the two changes as one:
 ```
-git add app-shell/coreapp-default/.npmrc app-shell/slack/.npmrc
+git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc
 git commit -m "p/<name>: route app-shell npm through salesforce nexus"
 ```
 
@@ -106,7 +106,7 @@ Skip this step if root-cause PRs against the upstream repos have already landed 
 
 ## Success criteria
 
-- `app-shell/coreapp-default/` and `app-shell/slack/` contain real tree content (mode 100644 files, not 160000 gitlinks)
+- `app-shell/lex-slds/` and `app-shell/slack/` contain real tree content (mode 100644 files, not 160000 gitlinks)
 - `.gitmodules` does not exist on this branch
 - `project.yaml` is filled in (no remaining `<placeholder>` values)
 - Branch exists on both local and origin; user is on the branch

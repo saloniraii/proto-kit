@@ -8,7 +8,7 @@ App shells live as **git submodules** pinned to each upstream's `main`:
 
 ```
 app-shell/
-├── coreapp-default/     ← submodule → git.soma.salesforce.com/a-guevara/design-system-2-starter-kit:main
+├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
 └── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim — personal fork)
 ```
 

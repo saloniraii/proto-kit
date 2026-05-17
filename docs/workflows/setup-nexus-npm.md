@@ -1,6 +1,6 @@
 # Helper — Set up Nexus npm credentials
 
-A one-time setup that lets `npm install` succeed inside `app-shell/coreapp-default/` and `app-shell/slack/`. Without this, every project's first `npm install` fails with `E401 BASIC realm="Sonatype Nexus Repository Manager"` and the user is stuck.
+A one-time setup that lets `npm install` succeed inside `app-shell/lex-slds/` and `app-shell/slack/`. Without this, every project's first `npm install` fails with `E401 BASIC realm="Sonatype Nexus Repository Manager"` and the user is stuck.
 
 **User patterns that route here:**
 - "npm install isn't working"

@@ -8,7 +8,7 @@ Switches to an existing `p/<name>` branch and orients the user.
 
 1. `git switch p/<name>` (git creates a local tracking branch if it's not already local).
 2. `git pull --rebase`.
-3. **Sanity check:** `app-shell/coreapp-default/` and `app-shell/slack/` should contain real tree content (not empty, not submodule gitlinks). If either is empty or a gitlink, something's wrong with the project branch — stop, tell the user, and ask whether to inspect.
+3. **Sanity check:** `app-shell/lex-slds/` and `app-shell/slack/` should contain real tree content (not empty, not submodule gitlinks). If either is empty or a gitlink, something's wrong with the project branch — stop, tell the user, and ask whether to inspect.
 4. Read `project.yaml`. Show a summary: name, owner, status, last updated.
 5. Check `git branch -r` for any existing rev branches on this project — if so, list them (format: `rev/<project>/<user>/<rev-name>`).
 6. Ask: "What would you like to do?

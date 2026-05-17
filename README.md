@@ -19,7 +19,7 @@ Open this repo in Claude Code and say things like:
 - **"Commit and push my changes"** — save your work. Claude writes a sensible commit message and asks you to approve it.
 - **"Open a PR"** — propose your rev branch for review into its parent project.
 - **"Mark this project ready for review"** — flip the switch; leadership can see the running prototype in the launchpad app.
-- **"Refresh the coreapp-default app shell from upstream"** — pull in the latest upstream changes to the app shell you're prototyping against.
+- **"Refresh the lex-slds app shell from upstream"** — pull in the latest upstream changes to the app shell you're prototyping against.
 
 You don't need to know what a rev branch or subtree is. Claude does.
 
@@ -40,7 +40,7 @@ Once that's done, come back here, open the repo in Claude Code, and you're ready
 ```
 proto-kit/
 ├── app-shell/                  ← the actual prototype UI lives here (once you start a project)
-│   ├── coreapp-default/        ← Core app shell (for Salesforce UI prototypes)
+│   ├── lex-slds/               ← Lightning Experience app shell, SLDS design system
 │   └── slack/                  ← Slack app shell (for Slack prototypes)
 ├── project.yaml                ← info about the current project (Claude maintains this)
 ├── mock-data/                  ← fake users, orgs, records your prototype uses
@@ -63,7 +63,7 @@ This repo isn't for:
 
 - **[launchpad](#)** — review site that hosts running prototypes (in development; doesn't exist yet).
 - **App shell sources** — read-only upstreams we pull from:
-  - [a-guevara/design-system-2-starter-kit](https://git.soma.salesforce.com/a-guevara/design-system-2-starter-kit) — Core (SLDS2 Starter Kit)
+  - [scg-design-engineering/lex-slds](https://git.soma.salesforce.com/scg-design-engineering/lex-slds) — Lightning Experience, SLDS design system
   - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
 
 ## For engineers and tooling maintainers
