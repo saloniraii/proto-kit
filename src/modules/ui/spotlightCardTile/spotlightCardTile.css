@@ -1,0 +1,154 @@
+/*
+ * Inline spotlight tile — small card inside the welcome panel.
+ *
+ * Production composition (from Yukon screenshot + spotlightTile.css):
+ *   - White surface, soft shadow, 12px radius
+ *   - Top-right close × button
+ *   - Top-left colored circular icon (yellow grad-cap = education / blue
+ *     gear = settings / etc — driven by recipe.iconstyle)
+ *   - Title in accent-2 blue, weight 600
+ *   - 2-line description in on-surface-2 grey
+ *   - Card height: tile fixed-ish so all 3 align cleanly
+ */
+
+/*
+ * Spotlight suggestion tile chrome — production-verified values from live
+ * Yukon org probe (chrome-devtools TreeWalker, 2026-05-14):
+ *   .slds-card.fullHeight: 432×196px, 20px radius, white bg, NO shadow
+ *   .cardBody: padding 24px, min-height 192px
+ *   .title:    20px / weight 300 / line-height 30px / color rgb(2,80,217) [accent-2 / cloud-blue-50]
+ *   .description: 14px / weight 400 / line-height 21px / color rgb(46,46,46) [on-surface-1 / neutral-base-20]
+ *
+ * Production source:
+ *   gitcore.soma.salesforce.com/core-2206/core-260-public ::
+ *   core/ui-easy-components/modules/runtime_sales_easy/spotlightTile/spotlightTile.css
+ *   .title { font-size: var(--slds-g-font-scale-3); font-weight: var(--slds-g-font-weight-3, var(--lwc-fontWeightLight)) }
+ *   .description { font-size: var(--slds-g-font-scale-1) }
+ *
+ * Production tiles are FLAT (no shadow). Only the spotlight panel itself
+ * (parent ui-spotlightCard) has shadow.
+ */
+.stile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: 1.5rem; /* 24px — matches production cardBody padding */
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: 1.25rem; /* 20px — production .slds-card.fullHeight radius */
+    color: inherit;
+    text-decoration: none;
+    min-height: 12rem; /* 192px — production cardBody min-height */
+    box-sizing: border-box;
+}
+
+.stile:hover,
+.stile:focus-within {
+    text-decoration: none;
+}
+
+/* Iconstyle classes — applied directly to <lightning-icon>, not a wrapper div.
+ * Each class sets SLDS 2 styling hooks so lightning-icon's shadow
+ * [part="boundary"] renders the colored circle natively. The inner SVG's
+ * white fill comes from --slds-c-icon-color-foreground's default — no
+ * variant="inverse" needed.
+ *
+ * This pattern replaces the old <span class="icon-wrap"><lightning-icon
+ * variant="inverse"></span> wrapper. The wrapper double-rendered the
+ * surface and broke the foreground hook chain.
+ *
+ * Production source verified via codesearch:
+ *   gitcore.soma.salesforce.com/core-2206/core-260-public ::
+ *   core/ui-easy-components/modules/runtime_sales_easy/spotlightTile/spotlightTile.css
+ */
+/*
+ * Iconstyle classes — apply --slds-c-icon-color-background + radius hooks
+ * directly on <lightning-icon>. Production source verified via codesearch:
+ *   gitcore.soma.salesforce.com/core-2206/core-260-public ::
+ *   core/ui-easy-components/modules/runtime_sales_easy/spotlightTile/spotlightTile.css
+ *
+ * Note on SLDS 2 alpha quirk: lightning-icon's host defaults to display:flex
+ * (not inline-flex) in this build. When parent is display:flex (as in
+ * .stile), the icon host stretches to full column width and the colored bg
+ * renders as a wide oval strikethrough.
+ *
+ * Production resolution: lightning-icon in core defaults to display:inline-block
+ * on the host. Since we can't change the LBC default, we constrain the host
+ * to align-self:start on the iconstyle classes. flex-shrink:0 prevents the
+ * parent from squishing it. The width/height come naturally from
+ * lightning-icon size="medium" + the auto-applied slds-icon_container class.
+ */
+.educationIcon,
+.settingsIcon,
+.agentforceIcon,
+.salesIcon,
+.serviceIcon,
+.marketingIcon {
+    align-self: flex-start;
+    flex-shrink: 0;
+    --slds-c-icon-radius-border: 50%;
+}
+
+.educationIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-warning-base-80, #fbb430);
+}
+
+.settingsIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-brand-base-60, #1b96ff);
+}
+
+.agentforceIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-palette-blue-95, #d8e6fe);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-brand-base-40, #0250d9);
+}
+
+.salesIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-accent-2, #0b5cab);
+}
+
+.serviceIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-palette-pink-50, #e3507b);
+}
+
+.marketingIcon {
+    --slds-c-icon-color-background: var(--slds-g-color-palette-orange-60, #fe7a15);
+}
+
+.stile__body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* Title — production verified: 20px / weight 300 (light) / line-height 30px /
+ * color rgb(2, 80, 217) which is --slds-g-color-accent-2 / cloud-blue-50.
+ * Production CSS: font-size: var(--slds-g-font-scale-3); font-weight: var(--slds-g-font-weight-3). */
+.stile__title {
+    font-size: 1.25rem;
+    font-weight: var(--slds-g-font-weight-3, 300);
+    line-height: 1.5;
+    color: var(--slds-g-color-accent-2, rgb(2, 80, 217));
+}
+
+/* Description — production verified: 14px / weight 400 / line-height 21px /
+ * color rgb(46, 46, 46) which is --slds-g-color-on-surface-1 / neutral-base-20.
+ * Production CSS: font-size: var(--slds-g-font-scale-1). */
+.stile__description {
+    font-size: 0.875rem;
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.5;
+    color: var(--slds-g-color-on-surface-1, rgb(46, 46, 46));
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Top-right close × — absolute-positioned so it doesn't shift the body. */
+.stile__dismiss {
+    position: absolute;
+    top: var(--slds-g-spacing-2, 0.5rem);
+    right: var(--slds-g-spacing-2, 0.5rem);
+    --slds-c-icon-color-foreground: var(--slds-g-color-accent-1, #0176d3);
+}

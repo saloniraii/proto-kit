@@ -1,0 +1,79 @@
+<template>
+    <force-base-card class="report-card-host">
+        <div slot="title" class="report-card__header-row">
+            <div class="report-card__icon">
+                <lightning-icon icon-name={iconName} size="small" variant={iconVariant} alternative-text=""></lightning-icon>
+            </div>
+            <template lwc:if={hasListView}>
+                <lightning-combobox
+                    class="report-card__list-view"
+                    label="List view"
+                    variant="label-hidden"
+                    value={listViewValue}
+                    options={listViewOptions}
+                    dropdown-alignment="left"
+                    onchange={handleListViewChange}>
+                </lightning-combobox>
+            </template>
+            <template lwc:else>
+                <div class="report-card__list-view"></div>
+            </template>
+            <lightning-button
+                class="report-card__new"
+                label={newButtonLabel}
+                variant="brand-outline"
+                onclick={handleNew}>
+            </lightning-button>
+            <lightning-button-menu
+                alternative-text="Card options"
+                variant="border-filled"
+                icon-size="x-small"
+                menu-alignment="right"
+                onselect={handleMenuSelect}>
+                <lightning-menu-item label="Change Card" value="change-card"></lightning-menu-item>
+                <lightning-menu-item label="View Table" value="view-table"></lightning-menu-item>
+                <lightning-menu-item label="View Chart" value="view-chart"></lightning-menu-item>
+            </lightning-button-menu>
+        </div>
+
+        <div class="report-card__body">
+            <template lwc:if={hasDataTable}>
+                <lightning-datatable
+                    key-field="id"
+                    data={tableRows}
+                    columns={tableColumns}
+                    hide-checkbox-column
+                    resize-column-disabled>
+                </lightning-datatable>
+            </template>
+            <template lwc:elseif={hasIllustration}>
+                <img src={illustrationSrc} alt="" class="report-card__illustration"/>
+            </template>
+            <template lwc:if={emptyText}>
+                <p class="report-card__empty-text">{emptyText}</p>
+            </template>
+            <slot></slot>
+        </div>
+
+        <template lwc:if={hasFooter}>
+            <div slot="footer" class="report-card__footer">
+                <template lwc:if={viewReportHref}>
+                    <a class="report-card__view-report" href={viewReportHref} onclick={handleViewReport}>View Report</a>
+                </template>
+                <template lwc:else>
+                    <span></span>
+                </template>
+                <template lwc:if={asOfLabel}>
+                    <span class="report-card__as-of">{asOfLabel}</span>
+                </template>
+                <lightning-button-icon
+                    icon-name="utility:refresh"
+                    alternative-text="Refresh"
+                    variant="bare"
+                    size="small"
+                    onclick={handleRefresh}>
+                </lightning-button-icon>
+            </div>
+        </template>
+    </force-base-card>
+</template>

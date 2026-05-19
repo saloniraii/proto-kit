@@ -1,0 +1,199 @@
+<template>
+    <template lwc:if={hasContact}>
+        <article class="contact-detail">
+            <ui-highlights-panel
+                breadcrumb={breadcrumb}
+                icon-name="standard:contact"
+                title={contact.name}
+                pinned-fields={pinnedFields}
+                is-following={isFollowing}
+                onfollowtoggle={handleFollowToggle}
+                onedit={handleEdit}
+                onaction={handleAction}>
+            </ui-highlights-panel>
+
+            <div class="contact-detail__body">
+                <div class="contact-detail__main">
+                    <ui-record-tabs tabs={tabs} active-tab={activeTab}>
+                        <!-- Related tab: opportunities + cases + files as related-list cards -->
+                        <div slot="related" class="contact-detail__related">
+                            <ui-related-list-card
+                                title={opportunityCardTitle}
+                                icon-name="standard:opportunity"
+                                items={relatedOpportunityItems}
+                                show-new-button
+                                data-kind="opportunity"
+                                onitemclick={handleRelatedItemClick}
+                                onviewall={handleViewAll}>
+                            </ui-related-list-card>
+                            <ui-related-list-card
+                                title={caseCardTitle}
+                                icon-name="standard:case"
+                                items={relatedCaseItems}
+                                empty-label="No cases for this contact."
+                                data-kind="case"
+                                onitemclick={handleRelatedItemClick}
+                                onviewall={handleViewAll}>
+                            </ui-related-list-card>
+                            <ui-related-list-card
+                                title={fileCardTitle}
+                                icon-name="standard:file"
+                                items={relatedFileItems}
+                                empty-label="No files attached."
+                                data-kind="file"
+                                onitemclick={handleRelatedItemClick}
+                                onviewall={handleViewAll}>
+                            </ui-related-list-card>
+                        </div>
+
+                        <!-- Details tab: dynamic-form-style sections -->
+                        <div slot="details" class="details">
+                            <template for:each={detailsSections} for:item="section">
+                                <section key={section.key} class="details__section">
+                                    <header class="details__section-header">
+                                        <h2 class="details__section-title">{section.label}</h2>
+                                    </header>
+                                    <div class="details__grid">
+                                        <template for:each={section.fields} for:item="field">
+                                            <div key={field.key} class={field.cssClass}>
+                                                <template lwc:if={field.isTextarea}>
+                                                    <lightning-textarea
+                                                        label={field.label}
+                                                        value={field.value}
+                                                        readonly>
+                                                    </lightning-textarea>
+                                                </template>
+                                                <template lwc:else>
+                                                    <lightning-input
+                                                        label={field.label}
+                                                        value={field.value}
+                                                        type={field.inputType}
+                                                        readonly>
+                                                    </lightning-input>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </section>
+                            </template>
+                        </div>
+
+                        <!-- News tab -->
+                        <div slot="news" class="news">
+                            <template lwc:if={hasNews}>
+                                <ul class="news__list" role="list">
+                                    <template for:each={newsItems} for:item="item">
+                                        <li key={item.key} class="news__item">
+                                            <lightning-icon
+                                                icon-name="standard:news"
+                                                size="small"
+                                                alternative-text=""
+                                            ></lightning-icon>
+                                            <div class="news__body">
+                                                <a href={item.url} class="news__headline">{item.headline}</a>
+                                                <p class="news__meta">{item.source} · {item.dateLabel}</p>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="news__empty">
+                                    No recent news for {contact.company}.
+                                </p>
+                            </template>
+                        </div>
+
+                        <!-- Activity tab (same component as sidebar — two entry points) -->
+                        <div slot="activity">
+                            <ui-activity-timeline
+                                upcoming={upcomingActivity}
+                                past={pastActivity}
+                                onaction={handleActivityAction}>
+                            </ui-activity-timeline>
+                        </div>
+
+                        <!-- Chatter tab -->
+                        <div slot="chatter" class="chatter">
+                            <template lwc:if={hasChatter}>
+                                <ul class="chatter__list" role="list">
+                                    <template for:each={chatterPosts} for:item="post">
+                                        <li key={post.key} class="chatter__post">
+                                            <div class="chatter__avatar" aria-hidden="true">{post.authorInitials}</div>
+                                            <div class="chatter__body">
+                                                <p class="chatter__author">
+                                                    {post.author}
+                                                    <span class="chatter__date">· {post.dateLabel}</span>
+                                                </p>
+                                                <p class="chatter__text">{post.body}</p>
+                                                <p class="chatter__meta">
+                                                    <lightning-icon icon-name="utility:reply" size="xx-small" alternative-text=""></lightning-icon>
+                                                    <span>{post.replies} replies</span>
+                                                    <lightning-icon icon-name="utility:like" size="xx-small" alternative-text="" class="slds-m-left_small"></lightning-icon>
+                                                    <span>{post.likes} likes</span>
+                                                </p>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="chatter__empty">
+                                    No Chatter posts yet. Be the first to post!
+                                </p>
+                            </template>
+                        </div>
+                    </ui-record-tabs>
+                </div>
+
+                <aside class="contact-detail__sidebar">
+                    <ui-activity-timeline
+                        upcoming={upcomingActivity}
+                        past={pastActivity}
+                        onaction={handleActivityAction}>
+                    </ui-activity-timeline>
+
+                    <ui-related-list-card
+                        title={opportunityCardTitle}
+                        icon-name="standard:opportunity"
+                        items={relatedOpportunityItems}
+                        show-new-button
+                        data-kind="opportunity"
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+
+                    <ui-related-list-card
+                        title={caseCardTitle}
+                        icon-name="standard:case"
+                        items={relatedCaseItems}
+                        empty-label="No cases for this contact."
+                        data-kind="case"
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+
+                    <ui-related-list-card
+                        title={fileCardTitle}
+                        icon-name="standard:file"
+                        items={relatedFileItems}
+                        empty-label="No files attached."
+                        data-kind="file"
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+
+                    <ui-einstein-panel record-name={contact.name} record-type="contact"></ui-einstein-panel>
+                </aside>
+            </div>
+        </article>
+    </template>
+
+    <template lwc:else>
+        <div class="contact-detail__not-found">
+            <lightning-icon icon-name="utility:warning" size="large" alternative-text=""></lightning-icon>
+            <h2>Contact not found</h2>
+            <lightning-button label="Back to Contacts" variant="brand" onclick={handleNavigateBack}></lightning-button>
+        </div>
+    </template>
+</template>

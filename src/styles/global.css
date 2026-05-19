@@ -1,0 +1,175 @@
+/*
+ * Global body typography — mirrors Salesforce production.
+ * Base font-size is 13px (0.8125rem) and the family is the system-ui stack
+ * (Salesforce Sans is the org-themed webfont override; the SLDS2 default is
+ * system-ui per --slds-g-font-family-base). See
+ * core/ui-force-components/components/force/sldsPlusTemplate/sldsPlusTemplate.css
+ *
+ * Known linter suppressions (documented in plan Risks section):
+ *   - slds/lwc-token-to-slds-hook on --lwc-brandDark: we DEFINE the bridge
+ *     variable (consumers read it via --slds-g-color-accent-dark-1's fallback
+ *     chain). Following the linter's auto-fix would create circular reference.
+ *   - slds/no-slds-namespace-for-custom-hooks on --slds-g-color-palette-kondo-*:
+ *     real SLDS 2 hooks; linter allowlist is incomplete; production header.css
+ *     uses them with the same TODO (W-16275278).
+ */
+
+/* Pull in the production CSS vendored from core. See coreapp-canonical/_vendor-notes.md. */
+@import './coreapp-canonical/index.css';
+
+/*
+ * Salesforce Sans webfont — woff2 only (every modern browser supports it,
+ * we drop ~1.1MB by not shipping eot/woff/ttf/svg fallbacks). Files live
+ * under public/fonts/salesforce-sans/ and are copyright Salesforce, Inc.
+ *
+ * Weight mapping (production parity):
+ *   100 = Thin
+ *   300 = Light
+ *   350 = Book      (production body weight)
+ *   400 = Regular
+ *   600 = Semibold  (production heading + label weight)
+ *   700 = Bold
+ *
+ * Loaded with font-display: swap so SLDS rules using --slds-g-font-family-base
+ * fall through cleanly to system-ui until the woff2 finishes downloading.
+ */
+
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Thin.woff2') format('woff2');
+    font-weight: 100;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-ThinItalic.woff2') format('woff2');
+    font-weight: 100;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Light.woff2') format('woff2');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-LightItalic.woff2') format('woff2');
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Book.woff2') format('woff2');
+    font-weight: 350;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Semibold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Salesforce Sans';
+    src: url('/fonts/salesforce-sans/SalesforceSans-BoldItalic.woff2') format('woff2');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
+:root {
+    /* Production sets this in oneStyleManager / a top-level stylesheet; the
+     * verticalNav and oneHeader components both read it. Define it once at
+     * :root so prototype components resolve it the same way prod does. */
+    --lexVerticalNavBarWidth: 78px;
+
+    /* Bind LWC bridge variables to production-equivalent values so SLDS 2
+     * alpha tokens cascade correctly. Without these, --slds-g-color-accent-dark-1
+     * resolves to the SLDS 2 default rather than production's dark navy
+     * (--slds-g-color-palette-cloud-blue-30 / #002775). */
+    --lwc-brandDark: var(--slds-g-color-palette-cloud-blue-30, #002775);
+
+    /* Header utility-icon hover state production parity (per
+     * core/ui-global-components/components/one/header/header.css). */
+    --lwc-brandHeaderContrastWeakActive: var(--slds-g-color-palette-cloud-blue-50, #0070d2);
+    --lwc-brandHeaderContrastCool: var(--slds-g-color-palette-kondo-40, #5867e8);
+    --lwc-brandHeaderContrastCoolActive: var(--slds-g-color-palette-kondo-30, #4a3eaf);
+
+    /* Vertical-nav rail tile dimensions — production sets these on a
+     * runtime_sales_easy/verticalNav :host block, but :host inside an
+     * @import'd stylesheet only applies to its own shadow root. Hoist
+     * to :root so the vars propagate through every component that needs
+     * them (chrome-verticalNav, chrome-verticalNavItem). */
+    --appItemSquareSize: 2.25rem;        /* 36px — inner glyph */
+    --appItemSquareBoxSize: 2.75rem;     /* 44px — outer tile incl. 2px border + 2px padding */
+}
+
+/*
+ * Bind the SLDS 2 base font-family hook to Salesforce Sans, so every
+ * downstream SLDS rule resolves to the production typeface without
+ * per-component overrides. system-ui chain stays as the fallback for
+ * the moment between page load and woff2 parse.
+ */
+html {
+    font-size: 100%;
+    --slds-g-font-family-base: 'Salesforce Sans',
+        system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji",
+        "Segoe UI Emoji", "Segoe UI Symbol";
+    font-family: var(--slds-g-font-family-base);
+}
+
+body {
+    font-size: var(--slds-g-font-size-base, 0.8125rem);
+    line-height: var(--slds-g-font-line-height-base, 1.5);
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Global Header: Action Icons */
+.lightning-button-menu_custom .slds-button__icon {
+    fill: light-dark(var(--slds-g-color-palette-neutral-60), var(--slds-g-color-palette-neutral-40));
+}
+
+.lightning-button-menu_custom:hover .slds-button__icon {
+    fill: light-dark(var(--slds-g-color-palette-neutral-50), var(--slds-g-color-palette-neutral-30));
+}
+
+.lightning-button-menu_custom lightning-primitive-icon:nth-of-type(2) {
+    display: none;
+}
+
+.lightning-button-menu_custom .slds-button:first-child {
+    border-inline-end-width: var(--slds-g-border-width-1, 1px);
+}
+
+.lightning-button-menu_custom .slds-button_icon-container-more {
+    line-height: inherit;
+}
