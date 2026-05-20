@@ -1,0 +1,134 @@
+/*
+ * Spotlight (welcome) card — wide light-blue rounded panel at the top of
+ * the Suite home page. Mirrors production's runtime_sales_easy/spotlightInternal.
+ *
+ * Layout:
+ *   ┌────────────────────────────────────────────────────────────────┐
+ *   │  ⌄                                                             │
+ *   │      Welcome, Admin                  ┌──┐ ┌──┐ ┌──┐            │
+ *   │      Check out these…                │t1│ │t2│ │t3│            │
+ *   │      View All Cards                  └──┘ └──┘ └──┘            │
+ *   └────────────────────────────────────────────────────────────────┘
+ *
+ * Background: --slds-g-color-palette-cloud-blue-95 ≈ #e8f4ff
+ *             (production light-blue surface)
+ */
+
+/*
+ * Spotlight panel — production layout verified via chrome-devtools probe:
+ *   <article class="spotlight spotlightBG">  display: block; padding: 24px;
+ *     <slds-grid slds-grid_vertical-align-center slds-wrap>  flex row wrap
+ *       <leftContainer>     welcome text + titleSpacing (32px 0 padding)
+ *       <tileGrid>          flex row nowrap with 3 tile children
+ *
+ * Production uses LIGHTNING-LAYOUT primitives + SLDS grid utilities; we
+ * mirror with display:flex on .spotlight and child rules on
+ * .spotlight__welcome and .spotlight__tiles.
+ */
+.spotlight {
+    /* Fixed 3-column track mirrors the home grid's typical 3-up layout
+     * below. Welcome takes col 1; the tile group spans cols 2-3 (= 2/3
+     * of the panel) and subdivides into 3 equal tiles internally. */
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--slds-g-spacing-5, 1.5rem);
+    padding: 1.5rem; /* 24px — production .spotlight padding */
+    /* feedback/info-container-1 (palette-blue-90, #cfe9fe). The SLDS 2
+     * hook drops the "feedback-" prefix in the published token name. */
+    background-color: var(--slds-g-color-info-container-1, #cfe9fe);
+    /* Production radius 20px. */
+    border-radius: 1.25rem;
+}
+
+.spotlight_collapsed {
+    /* Collapsed state: only the chevron + a one-line summary, no tiles. */
+}
+
+.spotlight__collapse {
+    /* Chevron lives outside the grid flow — absolute-positioned at the
+     * top-left of the panel — so welcome can occupy track 1 cleanly. */
+    position: absolute;
+    top: var(--slds-g-spacing-4, 1rem);
+    left: var(--slds-g-spacing-4, 1rem);
+    --slds-c-icon-color-foreground: var(--slds-g-color-accent-1, #0176d3);
+}
+
+/* leftContainer equivalent — welcome text + titleSpacing pattern.
+ * Production uses padding 32px 0 (titleSpacing class) plus a flex column.
+ * Occupies the first auto-fill track so its width matches the leftmost
+ * column of the home grid below. */
+.spotlight__welcome {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: 2rem 0;
+    grid-column: 1 / span 1;
+    min-width: 0;
+}
+
+/* Welcome panel typography — production verified via chrome-devtools probe
+ * of live Yukon org's .spotlightTitleText / .spotlightSubtitleText / "View All Cards":
+ *   .spotlightTitleText:    32px / weight 300 / line-height 48px / color rgb(3, 35, 77)
+ *   .spotlightSubtitleText: 16px / weight 400 / line-height 24px / color rgb(46, 46, 46)
+ *   View All Cards link:    13px / weight 600 / color rgb(2, 80, 217) [accent-2 / cloud-blue-50]
+ *
+ * Production CSS source (spotlightInternal.css):
+ *   .spotlightTitleText {
+ *     font-size: var(--slds-g-font-scale-6);
+ *     font-weight: var(--slds-g-font-weight-3);  // light
+ *     color: var(--slds-g-color-on-surface-3);   // brand-base-20 / #03234D
+ *   }
+ *   .spotlightSubtitleText {
+ *     font-size: var(--slds-g-font-scale-2);     // 16px in production
+ *     color: var(--slds-g-color-on-surface-2);
+ *   }
+ *
+ * Note: SLDS 2 alpha resolves font-scale-6 to 30px (close enough to 32px).
+ * Use literal 32px to match production exactly. Subtitle uses literal 16px
+ * because font-scale-2 in our SLDS 2 alpha resolves to 14px, not 16px. */
+.spotlight__title {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: var(--slds-g-font-weight-3, 300);
+    line-height: 1.5;
+    color: var(--slds-g-color-on-surface-3, rgb(3, 35, 77));
+}
+
+.spotlight__subtitle {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.5;
+    color: var(--slds-g-color-on-surface-1, rgb(46, 46, 46));
+}
+
+.spotlight__view-all {
+    align-self: flex-start;
+    margin-top: var(--slds-g-spacing-2, 0.5rem);
+    color: var(--slds-g-color-accent-2, rgb(2, 80, 217));
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.spotlight__view-all:hover,
+.spotlight__view-all:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+/* tileGrid — spans every track after the welcome column (track 2 through
+ * the last track), then subdivides into 3 equal tiles internally. The
+ * inter-tile gap (1.5rem) matches the gap between welcome and tiles and
+ * the home grid below. */
+.spotlight__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--slds-g-spacing-5, 1.5rem);
+    grid-column: 2 / -1;
+    min-width: 0;
+}
