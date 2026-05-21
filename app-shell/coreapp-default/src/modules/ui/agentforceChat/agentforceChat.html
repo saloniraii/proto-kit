@@ -1,0 +1,111 @@
+<template>
+    <div class="agentforce-chat">
+        <div class="agentforce-chat__header">
+            <div class="agentforce-chat__header-left">
+                <h2 class="agentforce-chat__title">Agentforce</h2>
+                <lightning-button-icon
+                    icon-name="utility:info"
+                    size="small"
+                    variant="bare"
+                    alternative-text="Info">
+                </lightning-button-icon>
+            </div>
+            <div class="agentforce-chat__header-right">
+                <lightning-button-icon
+                    icon-name="utility:end_chat"
+                    size="small"
+                    variant="bare"
+                    alternative-text="End chat">
+                </lightning-button-icon>
+                <lightning-button-icon
+                    icon-name="utility:pin"
+                    size="small"
+                    variant="bare"
+                    alternative-text="Pin panel">
+                </lightning-button-icon>
+                <lightning-button-icon
+                    icon-name="utility:close"
+                    size="small"
+                    variant="bare"
+                    alternative-text="Close"
+                    onclick={handleClose}>
+                </lightning-button-icon>
+            </div>
+        </div>
+
+        <div class="agentforce-chat__body">
+            <div class="agentforce-chat__collapse">
+                <lightning-icon
+                    icon-name="utility:left"
+                    size="xx-small"
+                    alternative-text="Collapse">
+                </lightning-icon>
+            </div>
+
+            <div class="agentforce-chat__scroll">
+                <template lwc:if={showWelcome}>
+                    <div class="agentforce-chat__welcome">
+                        <div class="agentforce-chat__illustration">
+                            <img src="/images/illustrations/agentforce-astro.png" alt="" class="agentforce-chat__astro" />
+                        </div>
+
+                        <h3 class="agentforce-chat__heading">Let's Chat!</h3>
+
+                        <p class="agentforce-chat__description">
+                            Hi, I'm Agentforce! I can do things like search for information, summarize records, and draft and revise emails. What can I help you with?
+                        </p>
+                    </div>
+                </template>
+
+                <template lwc:if={showConversation}>
+                    <div class="agentforce-chat__messages">
+                        <template for:each={messages} for:item="msg">
+                            <div key={msg.id} class="agentforce-chat__msg">
+                                <template lwc:if={msg.cardData}>
+                                    <ui-contact-card
+                                        first-name={msg.cardData.firstName}
+                                        last-name={msg.cardData.lastName}
+                                        title={msg.cardData.title}
+                                        company={msg.cardData.company}
+                                        email={msg.cardData.email}
+                                        phone={msg.cardData.phone}
+                                        account={msg.cardData.account}>
+                                    </ui-contact-card>
+                                </template>
+                                <template lwc:else>
+                                    <div class="agentforce-chat__bubble" data-role={msg.role}>
+                                        {msg.text}
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template lwc:if={isTyping}>
+                            <div class="agentforce-chat__typing">
+                                <span class="agentforce-chat__dot"></span>
+                                <span class="agentforce-chat__dot"></span>
+                                <span class="agentforce-chat__dot"></span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <div class="agentforce-chat__composer">
+                <input
+                    type="text"
+                    class="agentforce-chat__input"
+                    placeholder="Describe your task or ask a question..."
+                    oninput={handleInputChange}
+                    onkeydown={handleKeyDown} />
+                <button class="agentforce-chat__send" aria-label="Send" onclick={handleSend}>
+                    <lightning-icon
+                        icon-name="utility:send"
+                        size="x-small"
+                        alternative-text="Send">
+                    </lightning-icon>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>

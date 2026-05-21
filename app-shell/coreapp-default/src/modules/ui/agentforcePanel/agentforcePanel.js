@@ -1,11 +1,18 @@
 import { LightningElement } from 'lwc';
 
 export default class AgentforcePanel extends LightningElement {
+    _agreed = false;
+
+    get showDisclaimer() {
+        return !this._agreed;
+    }
+
+    get showChat() {
+        return this._agreed;
+    }
+
     handleAgree() {
-        this.dispatchEvent(new CustomEvent('agree', {
-            bubbles: true,
-            composed: true
-        }));
+        this._agreed = true;
     }
 
     handleClose() {

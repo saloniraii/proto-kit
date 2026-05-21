@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import path from 'path';
 import lwc from 'vite-plugin-lwc';
 import {
@@ -40,7 +40,9 @@ function suppressLbcLwcLoggerNoisePlugin() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
   base: './',
   plugins: [
     suppressLbcLwcLoggerNoisePlugin(),
@@ -85,6 +87,21 @@ export default defineConfig({
   server: {
     port: 3000,
     open: false,
+    proxy: {
+      '/api/chat': {
+        target: 'https://eng-ai-model-gateway.sfproxy.devx-preprod.aws-esvc1-useast2.aws.sfdc.cl',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/chat/, '/chat/completions'),
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            const key = env.ENG_AI_MODEL_GW_KEY || '';
+            if (key) {
+              proxyReq.setHeader('Authorization', `Bearer ${key}`);
+            }
+          });
+        },
+      },
+    },
   },
   optimizeDeps: {
     exclude: ['lightning/modal', 'lightning/toast', 'lightning/toastContainer', 'lightning/showToastEvent', 'lightning/primitiveOverlay', 'lightning/overlayUtils', 'lightning/modalBase', 'lightning/utilsPrivate'],
@@ -96,4 +113,5 @@ export default defineConfig({
       ...iconTemplateAliases,
     },
   },
+};
 });
