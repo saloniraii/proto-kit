@@ -185,7 +185,7 @@ export function NavBar({
         </div>
       </div>
 
-      {/* Bottom Section - Add Button + Profile */}
+      {/* Bottom Section - Admin + Add Button + Profile */}
       <div
         style={{
           display: 'flex',
@@ -196,6 +196,27 @@ export function NavBar({
           width: '100%',
         }}
       >
+        {/* Admin / Workspace settings - opens admin web-app in a new tab */}
+        <button
+          onClick={() => window.open('/admin.html', '_blank', 'noopener')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '36px',
+            height: '36px',
+            padding: '8px',
+            backgroundColor: 'transparent',
+            borderRadius: '8px',
+            border: 'none',
+            cursor: 'pointer',
+          }}
+          aria-label="Workspace administration"
+          title="Workspace administration"
+        >
+          <Icon name="cogs" size={20} color="#ffffff" />
+        </button>
+
         {/* Add/Plus Button */}
         <button
           style={{

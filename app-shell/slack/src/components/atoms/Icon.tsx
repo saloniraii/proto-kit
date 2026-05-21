@@ -51,8 +51,32 @@ export type IconName =
   | 'share'
   | 'sf-account'
   | 'sf-lead'
+  | 'sf-cloud'
   | 'calendar'
-  | 'sidebar-left';
+  | 'sidebar-left'
+  | 'cogs'
+  | 'building'
+  | 'buildings'
+  | 'plug'
+  | 'apps'
+  | 'user-groups'
+  | 'user-add'
+  | 'user-directory'
+  | 'lock-filled'
+  | 'key'
+  | 'globe'
+  | 'credit-card'
+  | 'list-view'
+  | 'new-window'
+  | 'bolt-filled'
+  | 'home-filled'
+  | 'gauge'
+  | 'security'
+  | 'shared-channel'
+  | 'ai-summary'
+  | 'ai-huddle-summary'
+  | 'ai-workflow'
+  | 'lists';
 
 export interface IconProps {
   name: IconName;
@@ -107,8 +131,32 @@ const iconNameMap: Record<IconName, string> = {
   share: 'share',
   'sf-account': 'sf-account',
   'sf-lead': 'sf-lead',
+  'sf-cloud': 'sf-cloud',
   'calendar': 'calendar',
   'sidebar-left': 'sidebar-left',
+  cogs: 'cogs',
+  building: 'building',
+  buildings: 'buildings',
+  plug: 'plug',
+  apps: 'apps',
+  'user-groups': 'user-groups',
+  'user-add': 'user-add',
+  'user-directory': 'user-directory',
+  'lock-filled': 'lock-filled',
+  key: 'key',
+  globe: 'globe',
+  'credit-card': 'credit-card',
+  'list-view': 'list-view',
+  'new-window': 'new-window',
+  'bolt-filled': 'bolt-filled',
+  'home-filled': 'home-filled',
+  gauge: 'gauge',
+  security: 'security',
+  'shared-channel': 'shared-channel',
+  'ai-summary': 'ai-summary',
+  'ai-huddle-summary': 'ai-huddle-summary',
+  'ai-workflow': 'ai-workflow',
+  lists: 'lists',
 };
 
 export function Icon({
