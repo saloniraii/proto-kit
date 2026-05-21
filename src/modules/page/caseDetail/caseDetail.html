@@ -1,0 +1,115 @@
+<template>
+    <template lwc:if={hasCase}>
+        <article class="record-detail">
+            <ui-highlights-panel
+                breadcrumb={breadcrumb}
+                icon-name="standard:case"
+                title={headerTitle}
+                pinned-fields={pinnedFields}
+                is-following={isFollowing}
+                onfollowtoggle={handleFollowToggle}
+                onedit={handleEdit}
+                onaction={handleAction}>
+            </ui-highlights-panel>
+
+            <div class="record-detail__body">
+                <div class="record-detail__main">
+                    <ui-record-tabs tabs={tabs} active-tab={activeTab}>
+                        <div slot="related" class="record-detail__related">
+                            <ui-related-list-card
+                                title={accountCardTitle}
+                                icon-name="standard:account"
+                                items={relatedAccountItems}
+                                hide-view-all
+                                data-kind="account"
+                                onitemclick={handleRelatedItemClick}>
+                            </ui-related-list-card>
+                            <ui-related-list-card
+                                title={contactCardTitle}
+                                icon-name="standard:contact"
+                                items={relatedContactItems}
+                                hide-view-all
+                                data-kind="contact"
+                                onitemclick={handleRelatedItemClick}>
+                            </ui-related-list-card>
+
+                            <!-- Incident-management gate: Starter + Freemium don't get Incidents.
+                                 Teaser renders in those editions; in Pro Suite / full, the slot
+                                 fallback shows (which is currently empty — real Incidents list lands
+                                 alongside Incident data in a later phase). -->
+                            <ui-unlock-experience-card-teaser teaser-id="incidentsTeaser">
+                                <ui-related-list-card
+                                    title="Incidents"
+                                    icon-name="standard:incident"
+                                    items={emptyList}
+                                    hide-view-all
+                                    empty-label="No incidents linked.">
+                                </ui-related-list-card>
+                            </ui-unlock-experience-card-teaser>
+                        </div>
+
+                        <div slot="details" class="details">
+                            <template for:each={detailsSections} for:item="section">
+                                <section key={section.key} class="details__section">
+                                    <header class="details__section-header">
+                                        <h2 class="details__section-title">{section.label}</h2>
+                                    </header>
+                                    <div class="details__grid">
+                                        <template for:each={section.fields} for:item="field">
+                                            <div key={field.key} class={field.cssClass}>
+                                                <lightning-input
+                                                    label={field.label}
+                                                    value={field.value}
+                                                    type={field.inputType}
+                                                    readonly>
+                                                </lightning-input>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </section>
+                            </template>
+                        </div>
+
+                        <div slot="activity">
+                            <ui-activity-timeline
+                                upcoming={upcomingActivity}
+                                past={pastActivity}
+                                onaction={handleActivityAction}>
+                            </ui-activity-timeline>
+                        </div>
+
+                        <div slot="chatter" class="chatter">
+                            <p class="chatter__empty">No Chatter posts yet.</p>
+                        </div>
+                    </ui-record-tabs>
+                </div>
+
+                <aside class="record-detail__sidebar">
+                    <ui-activity-timeline
+                        upcoming={upcomingActivity}
+                        past={pastActivity}
+                        onaction={handleActivityAction}>
+                    </ui-activity-timeline>
+
+                    <ui-related-list-card
+                        title={accountCardTitle}
+                        icon-name="standard:account"
+                        items={relatedAccountItems}
+                        hide-view-all
+                        data-kind="account"
+                        onitemclick={handleRelatedItemClick}>
+                    </ui-related-list-card>
+
+                    <ui-einstein-panel record-name={caseRecord.caseNumber} record-type="case"></ui-einstein-panel>
+                </aside>
+            </div>
+        </article>
+    </template>
+    <template lwc:else>
+        <div class="record-detail__not-found">
+            <lightning-icon icon-name="utility:warning" size="large" alternative-text=""></lightning-icon>
+            <h2>Case not found</h2>
+            <lightning-button label="Back to Cases" variant="brand" onclick={handleNavigateBack}></lightning-button>
+        </div>
+    </template>
+</template>
