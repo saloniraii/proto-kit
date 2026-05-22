@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './styles/tokens.css';
 import { AdminLayout } from './components/admin/AdminLayout';
 import {
@@ -21,11 +21,89 @@ const subSectionToSection: Record<AdminSubSection, AdminSection> = {
   'settings-about': 'settings',
 };
 
+// Short hash aliases for deep links (e.g. admin.html#billing).
+const hashAliases: Record<string, AdminSubSection> = {
+  billing: 'settings-billing',
+  permissions: 'settings-permissions',
+  customize: 'settings-customize',
+  deprecations: 'settings-deprecations',
+  about: 'settings-about',
+  organizations: 'sf-organizations',
+  agentforce: 'sf-agentforce',
+  'data-cloud': 'sf-data-cloud',
+  mcp: 'sf-mcp',
+  subscription: 'sf-subscription',
+};
+
+const validSections = new Set<AdminSection>([
+  'home',
+  'people',
+  'profiles',
+  'integrations',
+  'channels',
+  'slack-connect',
+  'salesforce',
+  'analytics',
+  'roles',
+  'security',
+  'settings',
+]);
+
+function parseHash(hash: string): {
+  section: AdminSection;
+  sub?: AdminSubSection;
+} {
+  const raw = hash.replace(/^#/, '');
+  if (!raw) return { section: 'home' };
+  if (raw in hashAliases) {
+    const sub = hashAliases[raw];
+    return { section: subSectionToSection[sub], sub };
+  }
+  if (raw in subSectionToSection) {
+    const sub = raw as AdminSubSection;
+    return { section: subSectionToSection[sub], sub };
+  }
+  if (validSections.has(raw as AdminSection)) {
+    return { section: raw as AdminSection };
+  }
+  return { section: 'home' };
+}
+
 export function Admin() {
-  const [activeSection, setActiveSection] = useState<AdminSection>('home');
+  const initial = parseHash(
+    typeof window !== 'undefined' ? window.location.hash : '',
+  );
+  const [activeSection, setActiveSection] = useState<AdminSection>(
+    initial.section,
+  );
   const [activeSubSection, setActiveSubSection] = useState<
     AdminSubSection | undefined
-  >(undefined);
+  >(initial.sub);
+
+  // Keep state in sync with browser back/forward and external #hash changes.
+  useEffect(() => {
+    function onHashChange() {
+      const next = parseHash(window.location.hash);
+      setActiveSection(next.section);
+      setActiveSubSection(next.sub);
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Reflect current section in the URL hash so links are always shareable.
+  useEffect(() => {
+    const desiredHash = activeSubSection
+      ? `#${activeSubSection}`
+      : activeSection === 'home'
+        ? ''
+        : `#${activeSection}`;
+    if (window.location.hash !== desiredHash) {
+      const url =
+        window.location.pathname + window.location.search + desiredHash;
+      window.history.replaceState(null, '', url);
+    }
+  }, [activeSection, activeSubSection]);
 
   const workspaceName = 'Acme Inc';
   const workspaceIcon = '/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png';

@@ -222,7 +222,8 @@ function TrialHero() {
           marginTop: '24px',
         }}
       >
-        <button
+        <a
+          href="/checkout.html"
           style={{
             padding: '10px 24px',
             backgroundColor: 'var(--color-jade-50)',
@@ -233,10 +234,12 @@ function TrialHero() {
             fontSize: 'var(--text-base)',
             fontWeight: 'var(--weight-bold)',
             cursor: 'pointer',
+            textDecoration: 'none',
+            display: 'inline-block',
           }}
         >
           Upgrade To Pro
-        </button>
+        </a>
         <button
           style={{
             padding: 0,
