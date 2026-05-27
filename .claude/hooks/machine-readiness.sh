@@ -154,38 +154,68 @@ fi
 # `npm-all` group and the `npmjs-internal` repository, and the token has to
 # actually authenticate. Failures here are the #1 cause of "npm install hangs"
 # inside app-shells per Slack thread C0AAFBHT4FR/p1777308701289649.
+#
+# How we probe: we run `npm view` against a real package referenced from this
+# repo's app-shells. `npm view` performs the same authenticated metadata fetch
+# that `npm install` does on its first network round-trip, so a green probe
+# here means `npm install` will be able to resolve packages. We deliberately
+# do NOT poke the Nexus web portal (https://nexus-dev.data.sfdc.net) — the
+# portal can be down or unreachable while the npm registry endpoint is fine,
+# and vice versa. Only the npm endpoint matters here.
 NEXUS_HOST="nexus-proxy.repo.local.sfdc.net"
 NEXUS_NPM_ALL="https://${NEXUS_HOST}/nexus/content/groups/npm-all/"
+# The probe package: a Salesforce-scoped npm package this repo's app-shells
+# already depend on (see app-shell/lex-slds/package.json). Choosing a real
+# project dependency means a green probe also implies "npm install will work
+# on this app-shell" — not just "the registry is up."
+PROBE_PACKAGE="@salesforce-ux/design-system"
 NPM_NEXUS_DETAIL=""
 if [ ! -f "$HOME/.npmrc" ]; then
     NPM_NEXUS_STATUS="missing_npmrc"
     NPM_NEXUS_DETAIL="no ~/.npmrc on this machine"
 elif ! grep -q "${NEXUS_HOST}/nexus/content/groups/npm-all/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
     NPM_NEXUS_STATUS="no_auth_lines"
-    NPM_NEXUS_DETAIL="missing _auth line for npm-all registry"
+    NPM_NEXUS_DETAIL="missing _auth line for npm-all registry in ~/.npmrc"
 elif ! grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
     NPM_NEXUS_STATUS="no_auth_lines"
-    NPM_NEXUS_DETAIL="missing _auth line for npmjs-internal registry"
+    NPM_NEXUS_DETAIL="missing _auth line for npmjs-internal registry in ~/.npmrc"
 elif ! command -v npm >/dev/null 2>&1; then
     NPM_NEXUS_STATUS="missing"
     NPM_NEXUS_DETAIL="npm not installed"
 else
-    # Have both _auth lines — verify they actually work. Use a short timeout
-    # so a Zscaler/VPN-down state doesn't stall session start.
-    if npm whoami --registry="$NEXUS_NPM_ALL" >/dev/null 2>&1; then
+    # Have both _auth lines and npm is installed. Now run the real probe:
+    # fetch a package's metadata through Nexus. This exercises both the
+    # registry URL and the _auth token end-to-end. Capture stderr so we can
+    # tell "auth rejected" (E401/E403) apart from "host unreachable" (DNS,
+    # ETIMEDOUT, ENOTFOUND, ECONNREFUSED).
+    NPM_PROBE_STDERR=$(npm view "$PROBE_PACKAGE" version \
+        --registry="$NEXUS_NPM_ALL" \
+        --fetch-timeout=8000 \
+        --fetch-retries=0 \
+        2>&1 >/dev/null) || NPM_PROBE_RC=$?
+    NPM_PROBE_RC="${NPM_PROBE_RC:-0}"
+    if [ "$NPM_PROBE_RC" -eq 0 ]; then
         NPM_NEXUS_STATUS="ready"
     else
-        # whoami failed — distinguish "auth rejected" from "can't reach host".
-        if curl -fsS --max-time 5 -o /dev/null "$NEXUS_NPM_ALL" 2>/dev/null \
-            || curl -fsS --max-time 5 -o /dev/null -u dummy:dummy "$NEXUS_NPM_ALL" 2>/dev/null; then
-            # Got SOME response (even a 401 from the dummy auth) — host reachable.
-            NPM_NEXUS_STATUS="auth_fails"
-            NPM_NEXUS_DETAIL="token in .npmrc rejected by Nexus (likely expired)"
-        else
-            # No response at all — network/Zscaler/VPN problem.
-            NPM_NEXUS_STATUS="unreachable"
-            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} (off VPN, or Zscaler issue)"
-        fi
+        # Heuristic: classify by stderr keywords. npm errors carry
+        # codes (E401, E403, ENOTFOUND, ETIMEDOUT, ECONNREFUSED) in stderr.
+        case "$NPM_PROBE_STDERR" in
+            *E401*|*E403*|*"401 Unauthorized"*|*"403 Forbidden"*|*"401 BASIC realm"*)
+                NPM_NEXUS_STATUS="auth_fails"
+                NPM_NEXUS_DETAIL="Nexus rejected the token in ~/.npmrc (token likely expired or wrong)"
+                ;;
+            *ENOTFOUND*|*ETIMEDOUT*|*ECONNREFUSED*|*EAI_AGAIN*|*"network timeout"*)
+                NPM_NEXUS_STATUS="unreachable"
+                NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} (likely off VPN or Zscaler issue)"
+                ;;
+            *)
+                # Some other npm failure — e.g., proxy misconfig, npm version
+                # quirk, unexpected network condition. Surface as auth_fails
+                # since that's the most actionable next step (re-run setup).
+                NPM_NEXUS_STATUS="probe_failed"
+                NPM_NEXUS_DETAIL="npm view ${PROBE_PACKAGE} failed (rc=${NPM_PROBE_RC}); see ~/.npm/_logs for details"
+                ;;
+        esac
     fi
 fi
 

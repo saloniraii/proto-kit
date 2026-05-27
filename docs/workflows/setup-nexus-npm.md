@@ -11,11 +11,17 @@ A one-time setup that lets `npm install` succeed inside `app-shell/lex-slds/` an
 ## When to invoke
 
 This flow is invoked automatically by:
-- **Layer 1 / SessionStart hook** — sets `machine_ready.npm_nexus.status` in `.claude/execute-state.yaml`. Statuses: `ready`, `missing_npmrc`, `no_auth_lines`, `auth_fails`, `unreachable`, `missing`.
+- **Layer 1 / SessionStart hook** — sets `machine_ready.npm_nexus.status` in `.claude/execute-state.yaml`. Statuses: `ready`, `missing_npmrc`, `no_auth_lines`, `auth_fails`, `unreachable`, `probe_failed`, `missing`.
 - **`create-new-project.md` step 5** — gates on `npm_nexus.status == ready` before writing `.npmrc` for app-shells. If not ready, runs this flow first.
 - **Direct user request** — when a user says "my npm is broken" or similar.
 
 Do NOT run this every session. The setup is durable; once done, it's done until either (a) the user changes their SSO password, or (b) they manually rotate the Nexus token. The idempotent fast-path in the helper script handles the "already-set-up" case gracefully.
+
+## How readiness is actually verified
+
+The Layer 1 hook and the helper script both verify Nexus by running `npm view @salesforce-ux/design-system version --registry=<nexus npm-all URL>`. This is the same authenticated metadata fetch that `npm install` performs on its first network round-trip — so a green probe means `npm install` against the app-shells will work, not just "the registry is up."
+
+We deliberately do **not** test by hitting the Nexus *web portal* (`https://nexus-dev.data.sfdc.net`). The portal can be down or unreachable while the npm endpoint at `nexus-proxy.repo.local.sfdc.net` is fine, and vice versa. Only the npm endpoint matters for proto-kit.
 
 ## Steps
 
@@ -23,21 +29,22 @@ Do NOT run this every session. The setup is durable; once done, it's done until 
 
 2. **Explain the situation in plain language.** Sample script:
 
-   > Salesforce hosts an internal mirror of the npm registry called Nexus. Before `npm install` can pull packages from it, you need a personal "user token" — like a long password specifically for npm. You generate it once from a Salesforce web page and paste it back here. Takes about a minute.
+   > Salesforce hosts a private mirror of npm called Nexus. Before `npm install` can pull packages from it, you need a personal "user token" — like a long password specifically for npm. You generate it once from a Salesforce web page and paste it back here. Takes about a minute.
 
-3. **Run the helper.** The helper opens the Nexus UI in the user's browser, prompts for the two values, and runs the installer:
+3. **Run the helper.** The helper opens the Nexus UI in the user's browser, walks them through the click-by-click steps, prompts for the two values, runs the installer, and then verifies by fetching a real package:
 
    ```
    $CLAUDE_PROJECT_DIR/.claude/hooks/setup-nexus-npm.sh
    ```
 
    The helper handles:
-   - Opening `https://nexus.soma.salesforce.com/nexus/#user/usertoken` via `open` (macOS).
+   - Opening `https://nexus-dev.data.sfdc.net/nexus/#user/usertoken` via `open` (macOS).
+   - Showing an ASCII diagram of the modal so the user knows which two fields to copy ("Your user token name code" + "Your user token pass code") and which two to ignore (Maven settings.xml, base64).
    - Capturing `NEXUS_TOKEN_ID` and `NEXUS_TOKEN_HASH` from the user's stdin (the passcode is read with `read -s`, never echoed and never visible to Claude).
    - Downloading `installer.js` from `git.soma.salesforce.com/raw/nodeforce/nexus-npms/release/dist/installer.js` to `/tmp` and sanity-checking it before running.
    - Backing up any existing `~/.npmrc`.
    - Running installer.js with the credentials in env vars (so they don't appear in process tables or shell history).
-   - Verifying with `npm whoami` and reporting success or specific failure modes.
+   - Verifying with `npm view @salesforce-ux/design-system version` against the Nexus npm-all registry, and classifying any failure (`E401/E403` → auth issue, `ENOTFOUND/ETIMEDOUT` → network/VPN issue, anything else → see logs).
 
 4. **Re-run the SessionStart hook** (or just the npm_nexus probe) to refresh `.claude/execute-state.yaml`. The next flow that needs Nexus will now find `status: ready`.
 
@@ -51,13 +58,17 @@ Claude says "run this script and follow the prompts," then waits. Once the scrip
 
 When `npm_nexus.status` is not `ready`, surface this to the user:
 
-| Status | What it means | What to say |
-|---|---|---|
-| `missing_npmrc` | No `~/.npmrc` at all | "Your machine has never been set up for Salesforce's internal npm. Quick one-time fix — about a minute." |
-| `no_auth_lines` | `.npmrc` exists but is missing one or both `_auth=` lines for Nexus | "Your `~/.npmrc` is incomplete — likely set up partially in the past. We'll re-run the setup to fill in what's missing." |
-| `auth_fails` | `.npmrc` looks complete but `npm whoami` is rejected | "Your Nexus token has stopped working. This usually means it expired (often after an SSO password change). Re-mint and re-run." |
-| `unreachable` | Can't reach `nexus-proxy.repo.local.sfdc.net` at all | "Can't reach the Nexus host. You're likely off corporate network or VPN. Connect and we'll try again." |
-| `missing` | npm itself is missing | "npm isn't installed. Run DevBar setup first, then come back." |
+| Status | What it means | What to say to the user | Next step |
+|---|---|---|---|
+| `ready` | `~/.npmrc` is correct AND `npm view` resolved a real Salesforce-scoped package end-to-end | _(no message — silent pass)_ | None. |
+| `missing_npmrc` | No `~/.npmrc` at all | "Your machine has never been set up for Salesforce's internal npm. Quick one-time fix — about a minute." | Run `setup-nexus-npm.sh` (full mint + install). |
+| `no_auth_lines` | `.npmrc` exists but is missing one or both `_auth=` lines for Nexus | "Your `~/.npmrc` is incomplete — likely set up partially in the past. We'll re-run the setup to fill in what's missing." | Run `setup-nexus-npm.sh` (it'll back up the existing file before overwriting). |
+| `auth_fails` | `.npmrc` looks complete but `npm view` returned `E401`/`E403` from Nexus | "Your Nexus token isn't being accepted. This usually means it expired (often after an SSO password change), or the values were copy-pasted wrong. Let's re-mint." | Run `setup-nexus-npm.sh` to re-mint and re-write. |
+| `unreachable` | `npm view` failed with `ENOTFOUND`/`ETIMEDOUT`/`ECONNREFUSED` against `nexus-proxy.repo.local.sfdc.net` | "Can't reach the Nexus npm host. You're likely off corporate network or VPN, or Zscaler is unhealthy. Connect and we'll try again." | Reconnect VPN/Zscaler; re-run `machine-readiness.sh` to refresh state. Do NOT re-mint a token — the existing one is fine. |
+| `probe_failed` | `npm view` failed with an error npm didn't classify as auth-or-network | "npm couldn't talk to Nexus and the error doesn't match a known pattern. Let's look at the npm log together." | Inspect `~/.npm/_logs/<latest>.log`; common cause is corporate proxy or Zscaler interception. |
+| `missing` | npm itself is missing | "npm isn't installed. Run DevBar setup first, then come back." | Install DevBar, then re-run. |
+
+The helper (`setup-nexus-npm.sh`) is the right answer for `missing_npmrc`, `no_auth_lines`, and `auth_fails` — they're all "the user needs a working token in `~/.npmrc`," and the helper is idempotent. `unreachable` and `missing` need other work first; running the helper would be a wasted token mint.
 
 ## What the helper writes
 
@@ -84,6 +95,6 @@ The interactive paste step is unavoidable today. If the Nexus team eventually ex
 ## Success criteria
 
 - `~/.npmrc` contains valid `_auth=` lines for both `npm-all` and `npmjs-internal` registries.
-- `npm whoami --registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` returns the user's name code.
+- `npm view @salesforce-ux/design-system version --registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` succeeds (returns a version string).
 - `.claude/execute-state.yaml` `machine_ready.npm_nexus.status` updates to `ready` on next session start (or on next manual hook run).
 - The user did not see, type, or otherwise expose their pass code anywhere except the helper's read prompt.
