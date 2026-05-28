@@ -31,7 +31,7 @@ On `main`: submodules pinned to each upstream's `main`. Clean pointer-only refer
 ```
 app-shell/
 ├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+└── slack/               ← submodule → git.soma.salesforce.com/scg-design-engineering/slack:main
 ```
 
 On project branches: subtrees. The first commit on a new project branch runs `git subtree add` against each upstream to materialize real tree content, then removes `.gitmodules`. All subsequent app-shell edits are normal commits.
@@ -174,7 +174,7 @@ git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
 
 git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git
 git remote set-url --push lex-slds-upstream no-push
-git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
+git remote add slack-upstream git@git.soma.salesforce.com:scg-design-engineering/slack.git
 git remote set-url --push slack-upstream no-push
 
 git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash
@@ -213,7 +213,7 @@ Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net
 
 The gitignore rule doesn't replace the explicit `git rm` step in `create-new-project.md` — `git subtree add` commits the upstream tree verbatim and ignores local `.gitignore`, so the upstream lockfile lands in our history regardless. The gitignore handles what happens *after* that first commit, not at import time.
 
-Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `scg-design-engineering/lex-slds` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
+Long-term: root-cause PRs against `scg-design-engineering/slack` and `scg-design-engineering/lex-slds` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
 
 ## PR base-branch guardrails
 
@@ -237,6 +237,5 @@ Why both? `gh pr create` without `--base` consults `gh-merge-base` first, then f
 
 - **Launchpad repo** — doesn't exist yet. Cron cadence, build/run architecture, auth scheme all TBD.
 - **Branch protection rules** — currently enforced only by Claude flows + discipline. GHE-level rules for `main` and `p/*` are TODO.
-- **Slack upstream relocation** — `a-rice/slackcrm-hg` is a personal fork; needs to move into `scg-design-engineering` or equivalent before the repo is production-shape. (The LEX shell already moved: `a-guevara/design-system-2-starter-kit` → `scg-design-engineering/lex-slds`.)
 - **Node version pinning** — each app-shell upstream has its own `package.json`; proto-kit should assert a consistent range once we see what the upstreams settle on.
 - **`#proto-kit` help channel** — doesn't exist yet. Create before workshop (2026-05-05) so non-engineer contributors have a clear help path.

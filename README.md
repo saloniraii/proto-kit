@@ -64,7 +64,7 @@ This repo isn't for:
 - **[launchpad](#)** — review site that hosts running prototypes (in development; doesn't exist yet).
 - **App shell sources** — read-only upstreams we pull from:
   - [scg-design-engineering/lex-slds](https://git.soma.salesforce.com/scg-design-engineering/lex-slds) — Lightning Experience, SLDS design system
-  - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
+  - [scg-design-engineering/slack](https://git.soma.salesforce.com/scg-design-engineering/slack) — Slack
 
 ## For engineers and tooling maintainers
 

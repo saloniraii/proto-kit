@@ -29,7 +29,7 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
 1. Add the upstream remotes with push disabled (idempotent — `||` handles the "already exists" case):
    - `git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git 2>/dev/null || true`
    - `git remote set-url --push lex-slds-upstream no-push`
-   - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git 2>/dev/null || true`
+   - `git remote add slack-upstream git@git.soma.salesforce.com:scg-design-engineering/slack.git 2>/dev/null || true`
    - `git remote set-url --push slack-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`

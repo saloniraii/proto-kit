@@ -9,7 +9,7 @@ App shells live as **git submodules** pinned to each upstream's `main`:
 ```
 app-shell/
 ├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim — personal fork)
+└── slack/               ← submodule → git.soma.salesforce.com/scg-design-engineering/slack:main
 ```
 
 This is a pure baseline reference — no vendored code, no divergence. `main` never accumulates project-specific changes. Each submodule's local `origin` has `pushurl` set to `no-push` to harden against accidental pushes to the upstream.
