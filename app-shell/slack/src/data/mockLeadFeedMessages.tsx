@@ -137,37 +137,37 @@ const AppBadge = () => (
 
 export const leadFeedMessages: MessageEntry[] = [
   { type: 'divider', variant: 'date', label: 'Today' },
-  // Signal 1: Positive Reply
+  // Signal 1: Link Clicked (oldest)
   {
     type: 'message',
     props: {
       name: 'Salesforce',
       avatarSrc: sfAvatar,
-      timestamp: '3:22 PM',
+      timestamp: '1:12 PM',
       text: (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '15px' }}>
-              🚨 <strong>Sarah Chen replied with high intent</strong>{' '}
+              🚨 <strong>Emma Watson clicked the case study link</strong>{' '}
               <MentionPill name="Carmen Vega" />
             </span>
             <AppBadge />
           </div>
           <div style={{ fontSize: '13px', lineHeight: '18px', color: '#454447', marginTop: '4px' }}>
-            <MetadataField label="Lead" value="Sarah Chen" isLink />
+            <MetadataField label="Lead" value="Emma Watson" isLink />
             <MetadataDivider />
-            <MetadataField label="Session" value="8 min" />
+            <MetadataField label="Session" value="5 min" />
             <MetadataDivider />
-            <MetadataField label="Topic" value="Pricing Inquiry" />
+            <MetadataField label="Topic" value="Case Study" />
             <MetadataDivider />
-            <MetadataField label="Sentiment" value="Interested (1)" />
+            <MetadataField label="Sentiment" value="Curious (1)" />
           </div>
           <SummaryBlock
-            text='Sarah replied "Very interested in learning more about your pricing tiers" on the Q4 Enterprise Features campaign.'
+            text='Emma clicked "View Case Study" link in the "See how we helped similar companies" product email.'
             bullets={[
-              'Replied within 2 hours of the email send.',
-              'Explicitly asked about pricing tiers.',
-              "Insight: Reference Acme's Q4 expansion plans when proposing times.",
+              'Clicked the case study link within minutes of open.',
+              'Returned to the case study page twice this week.',
+              "Insight: Global Solutions' industry matches the case study customer — lead with that parallel.",
             ]}
           />
           <ActionRow>
@@ -175,7 +175,6 @@ export const leadFeedMessages: MessageEntry[] = [
             <ActionButton label="🤹 Ask Slackbot" />
             <ActionButton label="Pass" variant="danger" />
           </ActionRow>
-          <StateFooter text="Respond by 7:22 PM PT" />
           <StateFooter text="Generated with AI" />
         </div>
       ),
@@ -225,37 +224,37 @@ export const leadFeedMessages: MessageEntry[] = [
       reactions: [{ emoji: '👀', count: 2 }],
     },
   },
-  // Signal 3: Link Clicked
+  // Signal 3: Positive Reply (newest)
   {
     type: 'message',
     props: {
       name: 'Salesforce',
       avatarSrc: sfAvatar,
-      timestamp: '1:12 PM',
+      timestamp: '3:22 PM',
       text: (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '15px' }}>
-              🚨 <strong>Emma Watson clicked the case study link</strong>{' '}
+              🚨 <strong>Sarah Chen replied with high intent</strong>{' '}
               <MentionPill name="Carmen Vega" />
             </span>
             <AppBadge />
           </div>
           <div style={{ fontSize: '13px', lineHeight: '18px', color: '#454447', marginTop: '4px' }}>
-            <MetadataField label="Lead" value="Emma Watson" isLink />
+            <MetadataField label="Lead" value="Sarah Chen" isLink />
             <MetadataDivider />
-            <MetadataField label="Session" value="5 min" />
+            <MetadataField label="Session" value="8 min" />
             <MetadataDivider />
-            <MetadataField label="Topic" value="Case Study" />
+            <MetadataField label="Topic" value="Pricing Inquiry" />
             <MetadataDivider />
-            <MetadataField label="Sentiment" value="Curious (1)" />
+            <MetadataField label="Sentiment" value="Interested (1)" />
           </div>
           <SummaryBlock
-            text='Emma clicked "View Case Study" link in the "See how we helped similar companies" product email.'
+            text='Sarah replied "Very interested in learning more about your pricing tiers" on the Q4 Enterprise Features campaign.'
             bullets={[
-              'Clicked the case study link within minutes of open.',
-              'Returned to the case study page twice this week.',
-              "Insight: Global Solutions' industry matches the case study customer — lead with that parallel.",
+              'Replied within 2 hours of the email send.',
+              'Explicitly asked about pricing tiers.',
+              "Insight: Reference Acme's Q4 expansion plans when proposing times.",
             ]}
           />
           <ActionRow>
@@ -263,6 +262,7 @@ export const leadFeedMessages: MessageEntry[] = [
             <ActionButton label="🤹 Ask Slackbot" />
             <ActionButton label="Pass" variant="danger" />
           </ActionRow>
+          <StateFooter text="Respond by 7:22 PM PT" />
           <StateFooter text="Generated with AI" />
         </div>
       ),

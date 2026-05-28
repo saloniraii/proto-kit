@@ -142,6 +142,70 @@ export const escalationMessages: MessageEntry[] = [
     props: {
       name: 'Salesforce',
       avatarSrc: sfAvatar,
+      timestamp: '11:03 AM',
+      text: (
+        <div>
+          <div>
+            <span style={{ fontSize: '15px' }}>
+              ⌛ <strong>Escalation expired before claim</strong>{' '}
+              <span style={{ color: '#1264A3' }}>@here</span>
+            </span>
+            <AppBadge />
+          </div>
+          <div style={{ marginTop: '8px', fontSize: '15px', lineHeight: '22px' }}>
+            This conversation was not accepted and has been broadcasted. See thread for details.
+          </div>
+          <ActionRow>
+            <ActionButton label="Take Over" variant="primary" />
+            <ActionButton label="View Thread" />
+          </ActionRow>
+          <StateFooter text="Status: Expired · 11:03 AM" />
+        </div>
+      ),
+      reply: {
+        avatarSrcs: [sfAvatar],
+        count: 1,
+        lastReplyText: 'Last reply today at 11:05 AM',
+      },
+    },
+  },
+  {
+    type: 'message',
+    props: {
+      name: 'Salesforce',
+      avatarSrc: sfAvatar,
+      timestamp: '1:47 PM',
+      text: (
+        <div>
+          <div>
+            <span style={{ fontSize: '15px' }}>
+              ✅ <strong>Escalation in session with @Carmen Vega</strong>
+            </span>
+            <AppBadge />
+          </div>
+          <div style={{ marginTop: '8px', fontSize: '15px', lineHeight: '22px' }}>
+            Carmen Vega claimed this escalation. Check the thread for updates.
+          </div>
+          <ActionRow>
+            <ActionButton label="Open" />
+            <ActionButton label="🤹 Ask Slackbot" />
+          </ActionRow>
+          <StateFooter text="Status: Claimed · 1:47 PM" />
+        </div>
+      ),
+      reply: {
+        avatarSrcs: [sfAvatar],
+        count: 2,
+        lastReplyText: 'Last reply today at 1:52 PM',
+      },
+    },
+  },
+  { type: 'divider', variant: 'new' },
+  {
+    type: 'message',
+    props: {
+      name: 'Salesforce',
+      avatarSrc: sfAvatar,
       timestamp: '2:14 PM',
       text: (
         <div>
@@ -177,69 +241,6 @@ export const escalationMessages: MessageEntry[] = [
           <StateFooter text="60s remaining" />
         </div>
       ),
-    },
-  },
-  {
-    type: 'message',
-    props: {
-      name: 'Salesforce',
-      avatarSrc: sfAvatar,
-      timestamp: '1:47 PM',
-      text: (
-        <div>
-          <div>
-            <span style={{ fontSize: '15px' }}>
-              ✅ <strong>Escalation in session with @Carmen Vega</strong>
-            </span>
-            <AppBadge />
-          </div>
-          <div style={{ marginTop: '8px', fontSize: '15px', lineHeight: '22px' }}>
-            Carmen Vega claimed this escalation. Check the thread for updates.
-          </div>
-          <ActionRow>
-            <ActionButton label="Open" />
-            <ActionButton label="🤹 Ask Slackbot" />
-          </ActionRow>
-          <StateFooter text="Status: Claimed · 1:47 PM" />
-        </div>
-      ),
-      reply: {
-        avatarSrcs: [sfAvatar],
-        count: 2,
-        lastReplyText: 'Last reply today at 1:52 PM',
-      },
-    },
-  },
-  {
-    type: 'message',
-    props: {
-      name: 'Salesforce',
-      avatarSrc: sfAvatar,
-      timestamp: '11:03 AM',
-      text: (
-        <div>
-          <div>
-            <span style={{ fontSize: '15px' }}>
-              ⌛ <strong>Escalation expired before claim</strong>{' '}
-              <span style={{ color: '#1264A3' }}>@here</span>
-            </span>
-            <AppBadge />
-          </div>
-          <div style={{ marginTop: '8px', fontSize: '15px', lineHeight: '22px' }}>
-            This conversation was not accepted and has been broadcasted. See thread for details.
-          </div>
-          <ActionRow>
-            <ActionButton label="Take Over" variant="primary" />
-            <ActionButton label="View Thread" />
-          </ActionRow>
-          <StateFooter text="Status: Expired · 11:03 AM" />
-        </div>
-      ),
-      reply: {
-        avatarSrcs: [sfAvatar],
-        count: 1,
-        lastReplyText: 'Last reply today at 11:05 AM',
-      },
     },
   },
 ];
