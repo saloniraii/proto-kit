@@ -41,7 +41,7 @@ We deliberately do **not** test by hitting the Nexus *web portal* (`https://nexu
    - Opening `https://nexus-dev.data.sfdc.net/nexus/#user/usertoken` via `open` (macOS).
    - Showing an ASCII diagram of the modal so the user knows which two fields to copy ("Your user token name code" + "Your user token pass code") and which two to ignore (Maven settings.xml, base64).
    - Capturing `NEXUS_TOKEN_ID` and `NEXUS_TOKEN_HASH` from the user's stdin (the passcode is read with `read -s`, never echoed and never visible to Claude).
-   - Downloading `installer.js` from `git.soma.salesforce.com/raw/nodeforce/nexus-npms/release/dist/installer.js` to `/tmp` and sanity-checking it before running.
+   - Downloading `installer.js` from `git.soma.salesforce.com/pages/nodeforce/nexus-npms/release/dist/installer.js` to `/tmp` and sanity-checking it before running.
    - Backing up any existing `~/.npmrc`.
    - Running installer.js with the credentials in env vars (so they don't appear in process tables or shell history).
    - Verifying with `npm view @salesforce-ux/design-system version` against the Nexus npm-all registry, and classifying any failure (`E401/E403` → auth issue, `ENOTFOUND/ETIMEDOUT` → network/VPN issue, anything else → see logs).
