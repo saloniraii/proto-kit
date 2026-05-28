@@ -20,7 +20,7 @@ set -u
 NEXUS_HOST="nexus-proxy.repo.local.sfdc.net"
 NEXUS_NPM_ALL="https://${NEXUS_HOST}/nexus/content/groups/npm-all/"
 NEXUS_TOKEN_URL="https://nexus-dev.data.sfdc.net/nexus/#user/usertoken"
-INSTALLER_URL="https://git.soma.salesforce.com/raw/nodeforce/nexus-npms/release/dist/installer.js"
+INSTALLER_URL="https://git.soma.salesforce.com/pages/nodeforce/nexus-npms/dist/installer.js"
 INSTALLER_TMP="/tmp/proto-kit-nexus-installer.js"
 # Probe package: a Salesforce-scoped npm package this repo's app-shells
 # already depend on (see app-shell/lex-slds/package.json). Verifying we can
