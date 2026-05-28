@@ -1,15 +1,21 @@
 import { ConversationHeader } from '../molecules/ConversationHeader';
 import { MessageItem } from '../molecules/MessageItem';
+import type { MessageItemProps } from '../molecules/MessageItem';
 import { TimelineDivider } from '../molecules/TimelineDivider';
 import { MessageComposer } from '../molecules/MessageComposer';
 import { projectAcmeMessages } from '../../data/mockMessages.tsx';
 import type { IconName } from '../atoms/Icon';
+
+type MessageEntry =
+  | { type: 'message'; props: MessageItemProps }
+  | { type: 'divider'; variant: 'date' | 'new'; label?: string };
 
 interface ConversationViewProps {
   channelName: string;
   icon?: IconName;
   avatarSrc?: string;
   memberCount?: number;
+  messages?: MessageEntry[];
   onMembersClick?: () => void;
   onHuddleClick?: () => void;
   onSearchClick?: () => void;
@@ -20,10 +26,12 @@ export function ConversationView({
   icon,
   avatarSrc,
   memberCount = 12,
+  messages,
   onMembersClick,
   onHuddleClick,
   onSearchClick,
 }: ConversationViewProps) {
+  const feed = messages ?? projectAcmeMessages;
   return (
     <div
       style={{
@@ -71,7 +79,6 @@ export function ConversationView({
             flex: '1 0 0',
             flexDirection: 'column',
             alignItems: 'flex-start',
-            justifyContent: 'flex-end',
             minHeight: '1px',
             overflowX: 'clip',
             overflowY: 'auto',
@@ -79,7 +86,8 @@ export function ConversationView({
             width: '100%',
           }}
         >
-          {projectAcmeMessages.map((entry, i) => {
+          <div style={{ marginTop: 'auto', width: '100%' }} />
+          {feed.map((entry, i) => {
             if (entry.type === 'divider') {
               return (
                 <TimelineDivider

@@ -162,7 +162,6 @@ export function SkillsbotConversationView() {
             flex: '1 0 0',
             flexDirection: 'column',
             alignItems: 'flex-start',
-            justifyContent: 'flex-end',
             minHeight: '1px',
             width: '100%',
             overflowX: 'clip',

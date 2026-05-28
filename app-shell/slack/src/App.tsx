@@ -9,6 +9,8 @@ import {
   mockSalesforceItems,
   mockApps,
 } from './data/mockSidebarData'
+import { escalationMessages } from './data/mockEscalationMessages'
+import { leadFeedMessages } from './data/mockLeadFeedMessages'
 import type { IconName } from './components/atoms/Icon'
 
 const carmenLead: LeadDetailData = {
@@ -32,6 +34,11 @@ const PAGE_ICONS: Record<string, { icon?: IconName; avatarSrc?: string }> = {
   unreads: { icon: 'document' },
   threads: { icon: 'threads' },
   drafts: { icon: 'send' },
+};
+
+const CHANNEL_MESSAGES: Record<string, typeof escalationMessages> = {
+  'sf-escalations': escalationMessages,
+  'sf-my-lead-feed': leadFeedMessages,
 };
 
 function App() {
@@ -82,7 +89,7 @@ function App() {
             )}
 
             {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'skillsbot' && (
-              <ConversationView channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} />
+              <ConversationView channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} messages={CHANNEL_MESSAGES[activePage]} />
             )}
 
             {activeTab !== 'home' && (
