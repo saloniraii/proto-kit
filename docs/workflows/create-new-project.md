@@ -54,24 +54,11 @@ No commit here — this is all `.git/config` level, not tracked content.
 
    Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
 
-3. **Neutralize the app-shell `gh-pages` deploy scripts.** Each upstream ships a
-   `"deploy": "gh-pages -d dist …"` npm script, and the `gh-pages` package **force-pushes** the
-   branch by default — so an inattentive `npm run deploy` from inside an app-shell would wipe
-   every other prototype's preview off proto-kit's `gh-pages`. For **each** of
-   `app-shell/lex-slds/package.json` and `app-shell/slack/package.json` that has a
-   `scripts.deploy`, replace its value with exactly:
-   ```
-   echo 'Use the proto-kit publish-preview flow instead — see docs/workflows/publish-preview.md.' && exit 1
-   ```
-   Leave `dev`, `build`, and `build:gh-pages` alone — local dev and the preview build still work;
-   only `deploy` is muzzled. Then commit:
-   ```
-   git add app-shell/lex-slds/package.json app-shell/slack/package.json
-   git commit -m "p/<name>: neutralize app-shell gh-pages deploy scripts (use publish-preview)"
-   ```
-   (A later `git subtree pull` to refresh a shell re-introduces the upstream `deploy` script —
-   re-run this neutralization after any refresh. Editing vendored subtree files on a project
-   branch is allowed by hard rule #4; we are not pushing the subtree back — hard rule #3.)
+> **Publishing is proto-kit's responsibility, not the shell's.** The app-shell source repos
+> (`scg-design-engineering/{lex-slds,slack}`) ship **no `deploy` script and no `gh-pages`
+> dependency** — they only build (`npm run build:preview` → `dist/`). All publishing to the
+> `gh-pages` branch happens through [publish-preview.md](publish-preview.md), so there is
+> nothing to neutralize in the vendored subtree at add-time.
 
 ### 5. Route app-shell npm installs through Salesforce nexus
 

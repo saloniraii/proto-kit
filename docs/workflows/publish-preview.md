@@ -99,13 +99,24 @@ Two adjacent requests are **different flows** — do not run this one for them:
 ### 3. Build each enabled, preview-ready shell
 
 A shell is **preview-ready** iff its `app-shell/<shell>/package.json` defines a
-`build:gh-pages` script. (This is the durable capability signal — when the slack base-path
-fix lands in `scg-design-engineering/slack` and is pulled into the subtree, slack gains the
-script and starts building automatically. No code change here.)
+`build:preview` script. That script is the **build contract** between the shells and proto-kit:
+publishing lives only in proto-kit, so each shell exposes exactly one script that emits a
+sub-path-portable `dist/`, and proto-kit decides where it goes. (Durable capability signal —
+when the slack PR that adds `build:preview` lands and is pulled into the subtree, slack starts
+building automatically with no change here. lex-slds ships it from day one.)
+
+**Per-shell build contract — the differences are encapsulated inside each `build:preview`:**
+
+| Shell | `build:preview` runs | base | routing |
+|---|---|---|---|
+| lex-slds | `prebuild-icons` + `vite build --mode preview` | `./` | hash (`--mode preview` → `.env.preview` → `VITE_ROUTER_MODE=hash`) so deep links survive on static hosting |
+| slack | `tsc -b && vite build` | `process.env.VITE_BASE_PATH ?? './'` | none (no client-side router) |
+
+proto-kit consumes them **uniformly** — it only needs `dist/`, never how the shell produced it.
 
 For each enabled shell:
 
-- **Not preview-ready** (no `build:gh-pages`) → skip it, record `ok: false` with
+- **Not preview-ready** (no `build:preview`) → skip it, record `ok: false` with
   `reason: "not preview-ready"` in the manifest, and tell the user once at the end. Do not
   fail the publish.
 - **Preview-ready:**
@@ -113,7 +124,7 @@ For each enabled shell:
     is missing (first publish in this clone). Use `install`, **not** `ci` — we deliberately
     do not track lockfiles (see `create-new-project.md` §5 + root `.gitignore`), so `ci`
     would fail.
-  - `npm --prefix app-shell/<shell> run build:gh-pages` → output in `app-shell/<shell>/dist/`.
+  - `npm --prefix app-shell/<shell> run build:preview` → output in `app-shell/<shell>/dist/`.
   - If the build **errors** (non-zero exit, or `dist/` is empty/missing): **stop the whole
     flow and publish nothing.** Show the last ~20 lines of build output and tell the user to
     fix and re-run. Never publish a manifest that points at a missing shell.
@@ -222,7 +233,7 @@ Project- and root-level manifests are derived from these (see step 7).
     > _Salesforce-internal — needs the corp network (ZScaler) + access to git.soma. Use the
     > address-bar URL to share a specific screen; it preserves deep links._
 
-  Build: ae4d5097 · lex-slds ✓ · slack — pending base-path fix · 2026-05-29 11:42
+  Build: ae4d5097 · lex-slds ✓ · slack — not preview-ready yet · 2026-05-29 11:42
 ```
 
 - If the user's phrase named a person ("share with Eddie", "show Sona this"), start the Slack
@@ -254,8 +265,9 @@ message that matches **what was actually observed** — never guess "are you on 
 
 - Never `gh pr create` (hard rule #9).
 - Never push anywhere but `origin/gh-pages`.
-- Never run any shell's bare `npm run deploy` (it force-pushes the whole branch — that is why
-  `create-new-project.md` neutralizes those scripts at subtree-add time).
+- The app-shells ship **no `deploy` script** (publishing lives only in this flow), so there is
+  nothing inside a shell that would force-push `gh-pages`. This flow itself only ever does normal
+  fast-forward pushes to `origin/gh-pages` — never a force-push.
 - Never `rsync --delete` above `<project>/<rev>/`.
 - Never `rm -rf` a project directory whose `project.yaml` status is not `archived`.
 - Never commit to the user's `p/<project>` or `rev/...` branch (artifacts live only in the
@@ -278,6 +290,6 @@ message that matches **what was actually observed** — never guess "are you on 
   origin/gh-pages`); don't `git worktree add` a second time.
 - **`npm --prefix … run` resolves a script's relative path oddly** — if `prebuild-icons` or
   similar can't find `scripts/`, fall back to a single scoped subshell
-  `( cd app-shell/<shell> && npm run build:gh-pages )`. This is a build command, not a git op,
+  `( cd app-shell/<shell> && npm run build:preview )`. This is a build command, not a git op,
   so it does not trip hard rule #8.
 - **User is on `main`** — refuse (gate 1). Ask which project they meant.
