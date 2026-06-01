@@ -64,9 +64,9 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 **Pre-gate: Nexus credentials.** Before writing the per-subtree `.npmrc` files, check `.claude/execute-state.yaml` `machine_ready.npm_nexus.status`. If it is anything other than `ready`, **stop this step** and route to [setup-nexus-npm.md](setup-nexus-npm.md). When that flow returns successfully (`npm_nexus.status == ready`), resume here. Without working Nexus credentials, the `.npmrc` we write below will be syntactically correct but `npm install` will still 401 — which is a confusing two-failure-modes state for users to debug.
 
-The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and remove the lockfile in each app-shell tree from our history.
+The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net, so we write a per-subtree `.npmrc` pointing npm at the Salesforce nexus mirror. A committed `package-lock.json` would also hardcode `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree.
 
-The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.
+The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older app-shell snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so we remove any imported lockfile defensively.
 
 For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
 
@@ -74,9 +74,10 @@ For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
    ```
    registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
    ```
-2. Remove the upstream-imported `app-shell/<shell>/package-lock.json`:
+2. Remove any upstream-imported `app-shell/<shell>/package-lock.json` (a no-op when the
+   source shell already omits it):
    ```
-   git rm app-shell/<shell>/package-lock.json
+   git rm --ignore-unmatch app-shell/<shell>/package-lock.json
    ```
 
 Then commit the two changes as one:
