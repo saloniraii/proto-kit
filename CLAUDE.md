@@ -77,7 +77,7 @@ Fields:
 - All git ops happen inside this repo's working tree. Never `cd` elsewhere mid-flow.
 - **Commit messages are plain.** No "Generated with Claude Code" footer, no `Co-Authored-By: Claude`.
 - **PRs** are plain. No attribution footer.
-- **Preview hosting (`gh-pages`).** Interactive previews publish to proto-kit's own `gh-pages` branch and serve at `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/<project>/<rev>/<shell>/`. GHES has no per-branch Pages URLs — everything is subdirectory-namespaced under one site. The `gh-pages` branch is **append/rebase-only — never force-push it**, and **only [publish-preview.md](docs/workflows/publish-preview.md) ever writes to it** (never an app-shell's bare `npm run deploy`, which force-pushes `dist/` and would wipe every other contributor's preview). Local-run only — no SFCI/GitHub Actions auto-publish.
+- **Preview hosting (`gh-pages`).** Interactive previews publish to proto-kit's own `gh-pages` branch and serve at `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/<project>/<rev>/<shell>/`. GHES has no per-branch Pages URLs — everything is subdirectory-namespaced under one site. The `gh-pages` branch is **append/rebase-only — never force-push it**, and **only [publish-preview.md](docs/workflows/publish-preview.md) ever writes to it** (the app-shells ship no `deploy` script of their own — publishing lives only in that flow). Local-run only — no SFCI/GitHub Actions auto-publish.
 
 ## What to do when something doesn't match a named flow
 
