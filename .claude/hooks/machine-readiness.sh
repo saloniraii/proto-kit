@@ -261,7 +261,7 @@ elif grep -q "${NEXUS_HOST}/nexus/content/groups/npm-all/:_auth=" "$HOME/.npmrc"
             ;;
         000|"")
             NPM_NEXUS_STATUS="unreachable"
-            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} (likely off VPN or Zscaler issue)"
+            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} — is the Salesforce corp network up? (ZScaler connected)"
             ;;
         *)
             NPM_NEXUS_STATUS="probe_failed"
@@ -292,6 +292,49 @@ else
     # setup, custom corporate mirror, or stale state.
     NPM_NEXUS_STATUS="no_auth_lines"
     NPM_NEXUS_DETAIL="~/.npmrc exists but is neither a full Nexus setup nor the proto-kit public-only fallback"
+fi
+
+# --- proto-kit Pages reachability (two-probe diagnostic) ---
+# Feeds machine_ready.proto_kit_pages so the publish-preview flow can open a
+# session already knowing whether Pages is reachable, and render the right
+# ZScaler / git.soma / repo-access / first-run message WITHOUT re-probing on the
+# first failure. Probes short-circuit (public -> git.soma -> repo -> Pages URL),
+# each capped at 4s; a healthy machine finishes in ~2-4s and the result is cached
+# 24h alongside everything else in this hook.
+#
+# Why these four states and not a single "are you on VPN?": ZScaler can be up
+# while git.soma is mid-outage; git.soma can be up while the user lacks repo
+# access; the repo can be reachable while Pages simply isn't enabled yet (first
+# run). Each maps to a different, actionable message in publish-preview.md.
+PROTO_KIT_PUBLIC_REACHABLE="false"
+PROTO_KIT_GIT_SOMA_REACHABLE="false"
+PROTO_KIT_REPO_REACHABLE="false"
+PROTO_KIT_PAGES_URL_STATUS="null"
+PROTO_KIT_PAGES_STATUS="corp_network_down"
+
+if command -v curl >/dev/null 2>&1; then
+    if curl -fsS --max-time 4 -o /dev/null https://www.salesforce.com/ 2>/dev/null; then
+        PROTO_KIT_PUBLIC_REACHABLE="true"
+        if curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/ 2>/dev/null; then
+            PROTO_KIT_GIT_SOMA_REACHABLE="true"
+            if curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/scg-design-engineering/proto-kit 2>/dev/null; then
+                PROTO_KIT_REPO_REACHABLE="true"
+                PROTO_KIT_PAGES_URL_STATUS=$(curl -sS --max-time 4 -o /dev/null -w '%{http_code}' \
+                    https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/ 2>/dev/null)
+                [ -z "$PROTO_KIT_PAGES_URL_STATUS" ] && PROTO_KIT_PAGES_URL_STATUS="null"
+                case "$PROTO_KIT_PAGES_URL_STATUS" in
+                    2*) PROTO_KIT_PAGES_STATUS="ready" ;;
+                    *)  PROTO_KIT_PAGES_STATUS="pending_first_run" ;;
+                esac
+            else
+                PROTO_KIT_PAGES_STATUS="repo_access_denied"
+            fi
+        else
+            PROTO_KIT_PAGES_STATUS="git_soma_down"
+        fi
+    else
+        PROTO_KIT_PAGES_STATUS="corp_network_down"
+    fi
 fi
 
 # Parse "status|version" results
@@ -380,6 +423,14 @@ machine_ready:
   npm_nexus:
     status: $NPM_NEXUS_STATUS
     detail: $(quote_or_null "$NPM_NEXUS_DETAIL")
+    checked_at: "$NOW"
+  proto_kit_pages:
+    status: $PROTO_KIT_PAGES_STATUS
+    diagnostic:
+      public_reachable: $PROTO_KIT_PUBLIC_REACHABLE
+      git_soma_reachable: $PROTO_KIT_GIT_SOMA_REACHABLE
+      repo_reachable: $PROTO_KIT_REPO_REACHABLE
+      pages_url_status: $PROTO_KIT_PAGES_URL_STATUS
     checked_at: "$NOW"
 
 current_project: $(quote_or_null "$CURRENT_PROJECT")

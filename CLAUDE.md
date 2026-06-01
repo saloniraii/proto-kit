@@ -43,7 +43,10 @@ When a user's message matches one of these patterns, read the corresponding work
 | **Commit and push** | [docs/workflows/commit-and-push.md](docs/workflows/commit-and-push.md) | "commit and push", "ship this", "save my work", "check this in" |
 | **Pull latest** | [docs/workflows/pull-latest.md](docs/workflows/pull-latest.md) | "pull latest", "get the latest" |
 | **Sync rev with project branch** | [docs/workflows/sync-rev-with-project-branch.md](docs/workflows/sync-rev-with-project-branch.md) | "sync my rev", "pull in the project branch" |
+| **Sync tooling from main** | [docs/workflows/sync-tooling.md](docs/workflows/sync-tooling.md) | "sync tooling", "update the tooling", "get the latest flows", "my flows are out of date" |
 | **Open a PR** | [docs/workflows/open-pr.md](docs/workflows/open-pr.md) | "open a PR", "PR this" |
+| **Publish a preview** | [docs/workflows/publish-preview.md](docs/workflows/publish-preview.md) | "publish preview", "share this preview", "share with the team", "share with X", "give me a preview link", "deploy gh-pages", "republish", "refresh the preview" |
+| **Check preview status** | [docs/workflows/check-preview-status.md](docs/workflows/check-preview-status.md) | "is my preview live?", "what's published", "show me my preview links" |
 | **Delete a branch** *(opt-in only)* | [docs/workflows/delete-branch.md](docs/workflows/delete-branch.md) | "delete rev X", "archive project Y", "remove branch Z" |
 
 ### Helpers called by the flows above
@@ -74,6 +77,7 @@ Fields:
 - All git ops happen inside this repo's working tree. Never `cd` elsewhere mid-flow.
 - **Commit messages are plain.** No "Generated with Claude Code" footer, no `Co-Authored-By: Claude`.
 - **PRs** are plain. No attribution footer.
+- **Preview hosting (`gh-pages`).** Interactive previews publish to proto-kit's own `gh-pages` branch and serve at `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/<project>/<rev>/<shell>/`. GHES has no per-branch Pages URLs — everything is subdirectory-namespaced under one site. The `gh-pages` branch is **append/rebase-only — never force-push it**, and **only [publish-preview.md](docs/workflows/publish-preview.md) ever writes to it** (never an app-shell's bare `npm run deploy`, which force-pushes `dist/` and would wipe every other contributor's preview). Local-run only — no SFCI/GitHub Actions auto-publish.
 
 ## What to do when something doesn't match a named flow
 

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Not found — proto-kit</title>
+  <!--
+    GitHub Pages serves this file for any missing path, at ANY depth, while the
+    browser URL stays at the requested (dead) path. Relative asset paths would
+    therefore break, so this page inlines all of its own CSS + JS and computes
+    the site root from location.pathname. It tries to send a lost visitor to the
+    nearest still-existing project (e.g. after an archived project was pruned).
+  -->
+  <style>
+    :root { --accent:#0b5cab; --ink:#16191d; --soft:#5a6470; --bg:#f4f5f7; --surface:#fff; --border:#e3e6ea; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); line-height:1.5;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+    .box { max-width:560px; margin:14vh auto 0; padding:32px 28px; background:var(--surface);
+      border:1px solid var(--border); border-radius:12px; box-shadow:0 2px 10px rgba(16,25,35,.06); }
+    h1 { font-size:20px; margin:0 0 8px; letter-spacing:-0.01em; }
+    p { color:var(--soft); margin:0 0 14px; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px;
+      background:var(--bg); padding:2px 6px; border-radius:4px; color:var(--soft); word-break:break-all; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+    a.btn { display:inline-flex; align-items:center; font-weight:600; text-decoration:none;
+      border-radius:6px; padding:9px 15px; background:var(--accent); color:#fff; }
+    a.btn.ghost { background:var(--surface); color:var(--accent); border:1px solid #c9ced6; }
+    .foot { max-width:560px; margin:16px auto 0; color:#858f9c; font-size:12px; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>That preview isn't here anymore</h1>
+    <p id="msg">The prototype you were looking for isn't published at this address. It may have been
+      archived and swept, or the link may be mistyped.</p>
+    <p id="path" style="font-size:12px"></p>
+    <div class="actions" id="actions"></div>
+  </div>
+  <div class="foot">Hosted on git.soma.salesforce.com · Salesforce-internal · ZScaler required</div>
+
+  <script>
+  (function () {
+    "use strict";
+    var path = location.pathname;
+    var m = path.match(/^(.*?\/proto-kit\/)/);
+    var root = m ? m[1] : "/";
+    var remainder = path.slice(root.length).replace(/^\/+/, "");
+    var candidate = remainder.split("/")[0] || "";
+
+    document.getElementById("path").innerHTML = "Requested: <code>" + path.replace(/[&<>]/g, "") + "</code>";
+
+    function btn(href, label, ghost) {
+      var a = document.createElement("a");
+      a.className = "btn" + (ghost ? " ghost" : "");
+      a.href = href; a.textContent = label;
+      return a;
+    }
+    var actions = document.getElementById("actions");
+    var rootLink = btn(root, "All prototypes", false);
+
+    // Try to point the visitor at the project their dead link belonged to.
+    fetch(root + "manifest.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var found = data && (data.projects || []).some(function (p) { return p.name === candidate; });
+        if (found) {
+          document.getElementById("msg").textContent =
+            "The exact preview isn't here, but the “" + candidate + "” project still has published revs. Here's its page.";
+          actions.appendChild(btn(root + encodeURIComponent(candidate) + "/", "Go to " + candidate, false));
+          actions.appendChild(btn(root, "All prototypes", true));
+        } else {
+          actions.appendChild(rootLink);
+        }
+      })
+      .catch(function () { actions.appendChild(rootLink); });
+  })();
+  </script>
+</body>
+</html>
