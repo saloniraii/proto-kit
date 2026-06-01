@@ -34,13 +34,17 @@ export default class UpgradeBanner extends LightningElement {
     }
 
     get bannerClass() {
-        return this.state === 'confirmation'
-            ? 'banner banner_confirmation'
-            : 'banner banner_warning';
+        const base = 'slds-notify_alert';
+        if (this.state === 'warning') return `${base} slds-alert_warning`;
+        return base;
+    }
+
+    get assistiveText() {
+        return this.state === 'warning' ? 'Warning' : 'Info';
     }
 
     get iconName() {
-        return this.state === 'confirmation' ? 'utility:success' : 'utility:warning';
+        return this.state === 'warning' ? 'utility:warning' : 'utility:info';
     }
 
     handleDismiss() {
