@@ -31,7 +31,7 @@
       <div class="headmeta" id="meta"></div>
     </section>
 
-    <div class="filters" id="filters" hidden>
+    <div class="filters hidden" id="filters">
       <div class="search"><input type="search" id="q" placeholder="Filter revs by name or author…" autocomplete="off" /></div>
     </div>
 
@@ -84,9 +84,9 @@
       var meta = [];
       if (who) meta.push(who);
       if (r.branch) meta.push("<code>" + esc(r.branch) + "</code>");
-      if (r.last_built_at) meta.push(esc(relTime(r.last_built_at)));
+      if (r.last_built_at) meta.push("<span>" + esc(relTime(r.last_built_at)) + "</span>");
       var nShells = (r.shells || []).filter(function (s) { return s.ok; }).length;
-      if (nShells) meta.push(nShells + (nShells === 1 ? " shell" : " shells"));
+      if (nShells) meta.push("<span>" + nShells + (nShells === 1 ? " shell" : " shells") + "</span>");
 
       return '<a class="card row" href="' + esc(r.name) + '/">' +
         '<div><div class="title">' + title + "</div>" +
@@ -120,13 +120,13 @@
 
       var meta = [];
       if (m.owner) meta.push('<span class="who"><span class="avatar">' + esc(initials(m.owner)) + "</span>" + esc(m.owner) + "</span>");
-      if (m.last_published_at) meta.push("last published " + esc(relTime(m.last_published_at)));
+      if (m.last_published_at) meta.push("<span>last published " + esc(relTime(m.last_published_at)) + "</span>");
       var n = (m.revs || []).length;
-      meta.push(n + (n === 1 ? " rev" : " revs"));
+      meta.push("<span>" + n + (n === 1 ? " rev" : " revs") + "</span>");
       $("meta").innerHTML = meta.join("");
 
       ALL = m.revs || [];
-      $("filters").hidden = ALL.length <= 8;
+      $("filters").classList.toggle("hidden", ALL.length <= 8);
       $("q").addEventListener("input", draw);
       draw();
 
