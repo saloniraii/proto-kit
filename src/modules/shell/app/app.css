@@ -1,0 +1,182 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 100vh;
+    overflow: hidden;
+    background-color: var(--slds-g-color-surface-2, #f3f3f3);
+}
+
+/* Global shell stays fixed at top and stacks above the body/panel */
+:host > shell-global-shell {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+}
+
+/* Wrapper for main content + panel layout: fills remaining height. The panel
+ * uses position: fixed (see .coreapp-dockedPanel below) so it overlays without
+ * stealing flex space. Page-level chrome (sub-tab strips) therefore stays
+ * full-width when the panel opens; only regions that opt in to the
+ * .is-panel-open width-shrink rule narrow. position: relative establishes a
+ * containing block for the panel's absolute/fixed positioning. */
+.app-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Single source of truth for the docked panel's width — used by the panel
+ * itself and by any region that opts in to shrinking when the panel is pinned. */
+:host {
+    --coreapp-panel-width: 20rem; /* matches slds-size_medium */
+    /* Page-content offset: 0 by default. Only the PINNED state sets this to
+     * the panel width — unpinned/overlay leaves it at 0 so the page doesn't
+     * reflow. CSS custom properties inherit through LWC synthetic shadow, so
+     * descendant pages read the value without any cross-component selectors. */
+    --coreapp-page-content-offset: 0px;
+    /* Page chrome height = sub-tab strip / page-tab band rendered by the page
+     * itself. The docked panel offsets its top by this so it sits BELOW the
+     * page chrome rather than overlapping it (matches core LEX, where the
+     * Guidance Center panel anchors below the page-tab band). 0 default for
+     * pages without chrome; suite-edition pages override on .app-body_suite. */
+    --coreapp-page-chrome-height: 0px;
+}
+
+/* Suite shell pages render a sub-tab strip at the top (~37.5px). The panel
+ * needs to clear it. Hardcoded here because the strip is part of the suite
+ * page layout pattern; if a suite page omits the strip, this would leave a
+ * gap (acceptable trade-off for now). */
+.app-body_suite {
+    --coreapp-page-chrome-height: 2.375rem; /* ~38px */
+}
+
+/* Push mode: pinned-only. Unpinned (default open state) overlays content
+ * without reflowing it — that's why is-panel-open alone doesn't set the
+ * offset. */
+.app-body.is-panel-pinned {
+    --coreapp-page-content-offset: var(--coreapp-panel-width);
+}
+
+/* Suite rail chrome: rail on the left, main column flexes, panel pinned right. */
+.app-body_suite {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+}
+
+.app-body_suite > .app-body__main-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Docked panel: position absolute so it overlays without taking flex space.
+ * Pinned to the right edge of .app-body's containing block. coreapp-dockedPanel
+ * is a project class on the wrapper so we don't override SLDS class behavior.
+ *
+ * Horizontal shell: .app-body is column flex below shell-global-shell. Panel
+ * anchors to top:0 of .app-body and stretches to bottom:0.
+ *
+ * Suite shell: .app-body_suite is a row flex (rail + main-col). The panel is
+ * absolutely positioned against this row, with top offset by header height
+ * (50px) so it docks below the in-column global header.
+ *
+ * Slide animation: panel translates from 100% (off-screen right) to 0 when
+ * .slds-is-open is on the wrapper. Matches core's panelSlide behavior. */
+/* Two-class selector raises specificity above SLDS's .slds-panel_docked
+ * { display:none } rule without using !important. We always render the panel
+ * so the transform transition can animate; visibility is controlled by the
+ * translateX value, not display. */
+.app-body .coreapp-dockedPanel {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    /* Override SLDS .slds-panel_docked { height: 100% } so that positional
+     * top/bottom actually compute the height. Without height: auto, the
+     * panel ignores 'bottom' and overshoots its containing block. */
+    height: auto;
+    width: var(--coreapp-panel-width);
+    z-index: 3;
+    transform: translateX(100%);
+    transition: transform 200ms ease-out;
+    /* Subtle elevation so unpinned overlay reads as floating above content. */
+    box-shadow: var(--slds-g-shadow-3, 0 4px 12px rgba(0, 0, 0, 0.12));
+}
+
+/* Use a project-namespaced open state class instead of overriding .slds-is-open
+ * directly. shell-app.js applies both classes — slds-is-open keeps SLDS happy,
+ * coreapp-dockedPanel_open is what we hook our transform onto. */
+.app-body .coreapp-dockedPanel.coreapp-dockedPanel_open {
+    transform: translateX(0);
+}
+
+/* Suite shell offset: panel sits below the in-column global header AND
+ * below the page chrome (sub-tab strip). The header is 3.125rem (50px) per
+ * coreapp-globalHeader's height token. The page chrome height comes from
+ * --coreapp-page-chrome-height which defaults to the suite strip's ~38px. */
+.app-body_suite > .coreapp-dockedPanel {
+    top: calc(3.125rem + var(--coreapp-page-chrome-height, 0px));
+    bottom: 0;
+}
+
+.utility-full-height {
+    height: 100%;
+}
+
+/* Allow content cell to shrink so scroll wrapper gets a bounded height */
+.app-body__content-cell {
+    min-height: 0;
+    min-width: 0;
+}
+
+/* Wrapper that fills the layout cell and establishes flex for the scroll area */
+.app-body__scroll-wrapper {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Main content area: fills wrapper and scrolls */
+.app-main {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    position: relative;
+}
+
+.slds-section {
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.slds-section__title {
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    margin-bottom: var(--slds-g-spacing-4, 1rem);
+}
+
+.slds-button-group {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    flex-wrap: wrap;
+}
+
+lightning-badge {
+    display: inline-block;
+}
