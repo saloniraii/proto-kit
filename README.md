@@ -153,26 +153,15 @@ The project follows SLDS and LWC best practices: prefer Lightning Base Component
 
 This template is for **local development and prototyping**. Deploying to the Salesforce platform (e.g. as an LWC-based experience or in a specific product) follows standard Salesforce deployment and may require product-specific configuration; it is out of scope for this README.
 
-### GitHub Pages
+### Static hosting
 
-Publishing is **`npm run deploy`** only: a **`build:gh-pages`** production build (hash-based client routes for static hosting), then push **`dist/`** to the **`gh-pages`** branch on **`origin`** ([`gh-pages`](https://www.npmjs.com/package/gh-pages)).
-This repo does not use GitHub Actions for Pages.
+`npm run build:preview` produces a **sub-path-portable** static build — hash-based client routes (so refreshes and deep links survive on a static host) and relative asset paths (so it runs under any sub-path). Output is plain `dist/`.
 
-**One-time setup**
+This starter **builds but does not publish** — there is no `deploy` script. Publish `dist/` with whatever serves your prototype: a CI job, a hosting tool, or a quick `npx gh-pages -d dist` (after `npm run build:preview`) followed by **Settings → Pages → Deploy from a branch → `gh-pages`** on your repo.
 
-1. Configure Git so you can **`git push` to `origin`**.
-2. Run **`npm run deploy`** once so branch **`gh-pages`** exists on the remote.
-3. On GitHub: **Settings → Pages** → **Build and deployment** → **Deploy from a branch** → Branch **`gh-pages`**, folder **`/` (root)** → Save.
+**Routing:** `npm run dev` and `npm run build` use normal path URLs (`/settings`). `npm run build:preview` enables **hash URLs** (e.g. `…/#/settings`) so refreshes and deep links work on a static host. Path-only bookmarks (no hash) will 404 on a static host.
 
-**Ongoing:** run **`npm run deploy`** whenever you want to publish a new build.
-
-After GitHub finishes publishing, find your live site URL on **Settings → Pages** (the hostname depends on your GitHub plan and organization settings).
-
-**Routing:** Default **`npm run dev`** and **`npm run build`** use normal path URLs (`/settings`). **`npm run deploy`** uses **`npm run build:gh-pages`**, which enables **hash URLs** (e.g. `…/your-repo/#/settings`) so refreshes and deep links work on GitHub Pages. Path-only bookmarks like `…/your-repo/settings` (no hash) will still 404 on Pages.
-
-**Preview locally:** **`npm run build`** then **`npm run preview`** exercises path routing. To preview the GitHub Pages bundle, run **`npm run build:gh-pages`** then **`npm run preview`**.
-
-**Another remote or URL:** `npx gh-pages -d dist -o <remote-name>` or `npx gh-pages -d dist -r https://github.com/org/repo.git`.
+**Preview locally:** `npm run build:preview` then `npm run preview`.
 
 ## AI tooling
 

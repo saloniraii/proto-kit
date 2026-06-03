@@ -69,7 +69,7 @@ export default class HomeReportCard extends LightningElement {
      */
     get hasIllustration() { return !this.hasDataTable; }
     get illustrationSrc() {
-        return this.illustrationUrl || '/images/illustrations/HomeDigestEmpty.svg';
+        return this.illustrationUrl || 'images/illustrations/HomeDigestEmpty.svg';
     }
 
     handleSearchChange(event) {
