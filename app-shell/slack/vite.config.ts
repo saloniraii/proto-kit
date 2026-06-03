@@ -4,5 +4,5 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],
-  base: '/pages/a-rice/slackcrm-hg/',
+  base: '/pages/scg-design-engineering/proto-kit/',
 })

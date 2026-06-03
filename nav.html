@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proto-Kit — Environment Switcher</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 16px;
+      background: #1a1a2e;
+      color: #fff;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .nav-bar .title {
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .nav-bar select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: #2a2a4a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 10px center;
+      color: #fff;
+      border: 1px solid #3a3a5a;
+      border-radius: 6px;
+      padding: 6px 32px 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .nav-bar select:hover {
+      border-color: #5a5a8a;
+    }
+
+    .nav-bar select:focus {
+      border-color: #7a7aba;
+      box-shadow: 0 0 0 2px rgba(122, 122, 186, 0.3);
+    }
+
+    .nav-bar .status {
+      margin-left: auto;
+      font-size: 11px;
+      opacity: 0.5;
+    }
+
+    .frame-container {
+      height: calc(100% - 44px);
+      width: 100%;
+    }
+
+    .frame-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar">
+    <span class="title">Proto-Kit</span>
+    <select id="env-select">
+      <option value="slack">Slack — Seller Assist</option>
+      <option value="lex">Lex — SLDS</option>
+    </select>
+    <a href="https://git.soma.salesforce.com/pages/justin-carter/slack-seller-assist-proto/" target="_blank" style="margin-left: auto; font-size: 11px; color: #7a7aba; text-decoration: none; opacity: 0.7;">Open deployed version ↗</a>
+    <span class="status" id="status-text">localhost:5173</span>
+  </nav>
+  <div class="frame-container">
+    <iframe id="app-frame" src="http://localhost:5173/pages/scg-design-engineering/proto-kit/"></iframe>
+  </div>
+
+  <script>
+    const environments = {
+      slack: { url: 'http://localhost:5173/pages/scg-design-engineering/proto-kit/', port: '5173' },
+      lex:   { url: 'http://localhost:5174/', port: '5174' },
+    };
+
+    const select = document.getElementById('env-select');
+    const frame = document.getElementById('app-frame');
+    const status = document.getElementById('status-text');
+
+    select.addEventListener('change', () => {
+      const env = environments[select.value];
+      frame.src = env.url;
+      status.textContent = 'localhost:' + env.port;
+    });
+  </script>
+</body>
+</html>
