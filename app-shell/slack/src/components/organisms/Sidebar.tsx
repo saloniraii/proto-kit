@@ -23,7 +23,7 @@ interface App {
 interface SalesforceItem {
   id: string;
   name: string;
-  icon: 'sf-lead' | 'sf-account' | 'sf-opportunity';
+  icon: 'sf-lead' | 'sf-account' | 'sf-opportunity' | 'lock';
   isActive?: boolean;
   isBold?: boolean;
   badge?: number;
