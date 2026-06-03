@@ -4,5 +4,5 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],
-  base: '/pages/scg-design-engineering/proto-kit/',
+  base: process.env.VITE_BASE_PATH ?? '/pages/scg-design-engineering/proto-kit/',
 })
