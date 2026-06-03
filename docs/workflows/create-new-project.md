@@ -33,9 +33,24 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
    - `git remote set-url --push slack-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`
-3. Harden each submodule's origin against accidental push:
-   - `git -C app-shell/lex-slds remote set-url --push origin no-push`
-   - `git -C app-shell/slack remote set-url --push origin no-push`
+3. Harden each submodule's origin against accidental push. **Guard each command on the
+   submodule actually being its own initialized git repo.** `git -C <path>` falls back to
+   the nearest enclosing `.git`, so if a submodule failed to initialize (e.g. its target
+   directory was non-empty — leftover gitignored `node_modules/`/`dist/` aborts the clone),
+   an unguarded `git -C app-shell/<shell> remote set-url --push origin no-push` silently
+   retargets the **superproject's** `origin` and sets `remote.origin.pushurl = no-push` —
+   which then breaks the `git push -u origin p/<name>` in step 7
+   (`fatal: 'no-push' does not appear to be a git repository`).
+
+   ```bash
+   for shell in lex-slds slack; do
+     if [ "$(git -C "app-shell/$shell" rev-parse --show-toplevel 2>/dev/null)" = "$(pwd)/app-shell/$shell" ]; then
+       git -C "app-shell/$shell" remote set-url --push origin no-push
+     else
+       echo "WARN: app-shell/$shell is not an initialized submodule repo — skipping push-hardening (an unguarded git -C here would retarget the superproject's origin)"
+     fi
+   done
+   ```
 
 No commit here — this is all `.git/config` level, not tracked content.
 
@@ -126,3 +141,4 @@ Skip this step if root-cause PRs against the upstream repos have already landed 
 - **`git subtree add` says "prefix already exists"** — means step 3 didn't fully remove the submodule working tree. Check `ls app-shell/` after step 3; should only see `README.md`.
 - **`git remote add` says "remote already exists"** — from a prior project run. The `|| true` in step 2.1 handles this; the `set-url --push` that follows ensures the push URL is correct either way.
 - **`git submodule update --init` asks for credentials** — means the user's `gh` auth against `git.soma.salesforce.com` isn't set up. This should have been caught by the Layer 1 SessionStart hook; if it surfaces here, point the user at [remediation.md](remediation.md).
+- **`git push -u origin p/<name>` fails with `fatal: 'no-push' does not appear to be a git repository`** — the step-2.3 push-hardening ran against a path that wasn't an initialized submodule repo (usually leftover gitignored artifacts in `app-shell/<shell>/` aborted its clone in step 2.2), so `git -C` walked up and set the **superproject's** `remote.origin.pushurl` to `no-push`. Restore it with `git remote set-url --push origin "$(git remote get-url origin)"` (or `git config --unset remote.origin.pushurl`), then re-push. The guarded loop in step 2.3 prevents this.
