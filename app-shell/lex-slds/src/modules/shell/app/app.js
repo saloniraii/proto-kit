@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { subscribe, navigate, linkHref, setCurrentAppForLinks } from '../../../router';
+import { subscribe, navigate, getCurrentRoute, linkHref, setCurrentAppForLinks } from '../../../router';
 import { routes } from '../../../routes.config';
 import {
     apps,
@@ -30,6 +30,7 @@ import Quotes from 'page/quotes';
 import FreeQuote from 'page/freeQuote';
 import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
+import Coworker from 'page/coworker';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -54,6 +55,7 @@ const ROUTE_COMPONENTS = {
     'page-free-quote': FreeQuote,
     'page-marketing': Marketing,
     'page-commerce': Commerce,
+    'page-coworker': Coworker,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
@@ -80,6 +82,9 @@ export default class App extends LightningElement {
     _currentApp = getPersistedAppId() || DEFAULT_APP_ID;
     selectedPanel = 'agentforce_panel';
     isPanelOpen = false;
+    /** Coworker "Ask" tab state */
+    isAskTabOpen = false;
+    _askTabOriginPage = 'Home';
     /**
      * Pinned controls overlay vs push: unpinned (default on open) overlays
      * page content; pinned shrinks inner content regions to make room. Matches
@@ -300,6 +305,32 @@ export default class App extends LightningElement {
 
     handlePanelPinToggle() {
         this.isPanelPinned = !this.isPanelPinned;
+    }
+
+    // ─── Coworker "Ask" tab ────────────────────────────────────────────
+
+    /** Dynamic label: "Ask: Home", "Ask: Contacts", etc. */
+    get askTabLabel() {
+        return `Ask: ${this._askTabOriginPage}`;
+    }
+
+    /** Open the Ask tab, remembering which page the user was on. */
+    handleAskOpen() {
+        // Determine the current page label for the tab name
+        const currentRoute = getCurrentRoute();
+        const routeEntry = routes.find((r) => r.component === currentRoute?.component);
+        this._askTabOriginPage = routeEntry?.navLabel || routeEntry?.title || 'Home';
+        this.isAskTabOpen = true;
+        navigate('/ask');
+    }
+
+    /** Close the Ask tab and return to the previous page. */
+    handleAskClose() {
+        this.isAskTabOpen = false;
+        // Navigate back to the origin page
+        const originRoute = routes.find((r) => (r.navLabel || r.title) === this._askTabOriginPage);
+        const path = originRoute?.navPath || originRoute?.path || '/';
+        navigate(path);
     }
 
     get panelClasses() {

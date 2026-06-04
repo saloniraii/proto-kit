@@ -77,4 +77,12 @@ export default class GlobalHeader extends LightningElement {
             composed: true
         }));
     }
+
+    /** "Ask" button — opens the Coworker experience as a transient tab. */
+    handleAskClick() {
+        this.dispatchEvent(new CustomEvent('askopen', {
+            bubbles: true,
+            composed: true,
+        }));
+    }
 }

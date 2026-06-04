@@ -6,6 +6,8 @@ export default class GlobalShell extends LightningElement {
     @api currentAppVariant = 'standard';
     @api appItems = [];
     @api pagesInCurrentApp = [];
+    @api isAskTabOpen = false;
+    @api askTabLabel = 'Ask: Home';
 
     handleNavigate(event) {
         // Prevent the original child event from continuing to bubble, then relay once.
@@ -47,6 +49,26 @@ export default class GlobalShell extends LightningElement {
                 bubbles: true,
                 composed: true
             })
+        );
+    }
+
+    handleAskOpen(event) {
+        event?.stopPropagation?.();
+        this.dispatchEvent(
+            new CustomEvent('askopen', {
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    handleAskClose(event) {
+        event?.stopPropagation?.();
+        this.dispatchEvent(
+            new CustomEvent('askclose', {
+                bubbles: true,
+                composed: true,
+            }),
         );
     }
 }

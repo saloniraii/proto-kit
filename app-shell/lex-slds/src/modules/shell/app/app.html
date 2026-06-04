@@ -7,10 +7,14 @@
             current-app-variant={currentAppVariant}
             app-items={appItems}
             pages-in-current-app={pagesInCurrentApp}
+            is-ask-tab-open={isAskTabOpen}
+            ask-tab-label={askTabLabel}
             onnavigate={handleNavNavigate}
             onappswitch={handleAppSwitch}
             onopenapplauncher={handleOpenAppLauncher}
-            onpanelselect={handlePanelSelect}>
+            onpanelselect={handlePanelSelect}
+            onaskopen={handleAskOpen}
+            onaskclose={handleAskClose}>
         </shell-global-shell>
 
         <main class={appBodyClasses}>
@@ -47,7 +51,26 @@
             </chrome-vertical-nav>
 
             <div class="app-body__main-col">
-                <ui-global-header onpanelselect={handlePanelSelect}></ui-global-header>
+                <ui-global-header onpanelselect={handlePanelSelect} onaskopen={handleAskOpen}></ui-global-header>
+                <template lwc:if={isAskTabOpen}>
+                    <div class="coreapp-askTabStrip">
+                        <button class="coreapp-askTabStrip__tab coreapp-askTabStrip__tab_origin" onclick={handleAskClose}>
+                            <span class="slds-truncate">{_askTabOriginPage}</span>
+                        </button>
+                        <button class="coreapp-askTabStrip__tab coreapp-askTabStrip__tab_active" aria-current="page">
+                            <span class="coreapp-askTabStrip__indicator">*</span>
+                            <span class="slds-truncate">{askTabLabel}</span>
+                            <lightning-button-icon
+                                icon-name="utility:close"
+                                alternative-text="Close Ask tab"
+                                variant="bare"
+                                size="x-small"
+                                class="coreapp-askTabStrip__close"
+                                onclick={handleAskClose}>
+                            </lightning-button-icon>
+                        </button>
+                    </div>
+                </template>
                 <div class="app-body__scroll-wrapper">
                     <div class="app-main">
                         <div class="app-main__inner">

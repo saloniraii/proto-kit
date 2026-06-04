@@ -8,6 +8,8 @@ export default class GlobalNavigation extends LightningElement {
     @api appItems = [];
     @api pagesInCurrentApp = [];
     @api variant = 'standard';
+    @api isAskTabOpen = false;
+    @api askTabLabel = 'Ask: Home';
 
     isWaffleMenuOpen = false;
     isObjectSwitcherOpen = false;
@@ -88,6 +90,17 @@ export default class GlobalNavigation extends LightningElement {
         event.preventDefault();
         const page = event.currentTarget.dataset.page;
         this._dispatchNavigate(page);
+    }
+
+    handleAskTabClose(event) {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        this.dispatchEvent(
+            new CustomEvent('askclose', {
+                bubbles: true,
+                composed: true,
+            }),
+        );
     }
 
     handleWaffleOpen(event) {

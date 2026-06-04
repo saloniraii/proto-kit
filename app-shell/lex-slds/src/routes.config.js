@@ -180,4 +180,10 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/ask',
+    component: 'page-coworker',
+    title: 'Ask',
+    /* No navPage — this is a transient tab opened by the Ask button, not a permanent nav item. */
+  },
 ];
