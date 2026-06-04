@@ -1,0 +1,84 @@
+/*
+ * force-baseCard — production-lineage card primitive.
+ *
+ * Visual rules are kept lean here; the bulk of the production tile chrome
+ * (slds-card surface, padding, radius, shadow) comes from SLDS 2 utility
+ * classes and the vendored coreapp-canonical/homeDigestWrapper.css /
+ * easyHomeDesktopTemplate.css when this card is used as a home tile.
+ *
+ * This file scopes only:
+ *   - host display + relative positioning so the loading overlay anchors
+ *   - the brand spinner overlay layer
+ */
+
+:host {
+    display: block;
+    position: relative;
+}
+
+.force-baseCard {
+    position: relative;
+    height: 100%;
+    background-color: var(--slds-g-color-surface-container-1, #ffffff);
+    /* Production tiles render with 20px corner radius (verified via
+     * chrome-devtools probe of a live core org: spotlight + tile both use
+     * border-radius: 20px). SLDS 2 ships --slds-s-container-radius-border
+     * which resolves to the same value (--slds-g-radius-border-4). */
+    border-radius: var(--slds-s-container-radius-border, 1.25rem);
+    /* Production force:baseCard ships ZERO box-shadow rules (verified in
+     * core/ui-force-components/components/force/baseCard/baseCard.css).
+     * Tile chrome is fully flat. */
+    box-sizing: border-box;
+    overflow: hidden;
+    /* Column flex so consumers can pin the footer to the bottom by
+       letting the body flex-grow. */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Slot padding hooks. Suite home tiles override the SLDS defaults via
+   --bc-card-* hooks on the host so they can pin a footer and own their
+   own spacing rhythm; everything else (e.g. the /app gallery cards) gets
+   the standard SLDS card padding from the primitive's own defaults.
+     --slds-c-card-header-spacing-block / -inline
+     --slds-c-card-body-spacing-block / -inline
+     --slds-c-card-footer-spacing-block / -inline
+*/
+.slds-card__header {
+    --slds-c-card-header-spacing-block: var(--bc-card-header-spacing-block, var(--slds-g-spacing-var-block-3));
+    --slds-c-card-header-spacing-inline: var(--bc-card-header-spacing-inline, var(--slds-g-spacing-var-inline-4));
+}
+
+.slds-card__body,
+.slds-card__body_inner {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    --slds-c-card-body-spacing-block: var(--bc-card-body-spacing-block, var(--slds-g-spacing-var-block-3));
+    --slds-c-card-body-spacing-inline: var(--bc-card-body-spacing-inline, var(--slds-g-spacing-var-inline-3));
+    --slds-c-card-body-spacing-inline-start: var(--bc-card-body-spacing-inline, var(--slds-g-spacing-var-inline-3));
+    --slds-c-card-body-spacing-inline-end: var(--bc-card-body-spacing-inline, var(--slds-g-spacing-var-inline-3));
+}
+
+.slds-card__footer {
+    --slds-c-card-footer-spacing-block: var(--bc-card-footer-spacing-block, var(--slds-g-spacing-var-block-3));
+    --slds-c-card-footer-spacing-inline: var(--bc-card-footer-spacing-inline, var(--slds-g-spacing-var-inline-4));
+    margin-block-start: 0;
+}
+
+.bc-loading-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--slds-g-color-surface-container-1, rgba(255, 255, 255, 0.85));
+    z-index: 1;
+    pointer-events: none;
+}
+
+.bc-loading-overlay lightning-spinner {
+    pointer-events: auto;
+}
