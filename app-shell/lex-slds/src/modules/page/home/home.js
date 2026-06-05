@@ -77,26 +77,55 @@ export default class Home extends LightningElement {
     _edition = getCurrentEdition();
     _unsub;
     activeTab = 'home';
+    _isAskOpen = false;
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
+        this._handleAskOpenBound = this._handleAskOpenEvent.bind(this);
+        window.addEventListener('coworker-ask-open', this._handleAskOpenBound);
     }
-    disconnectedCallback() { this._unsub?.(); }
+    disconnectedCallback() {
+        this._unsub?.();
+        window.removeEventListener('coworker-ask-open', this._handleAskOpenBound);
+    }
+
+    _handleAskOpenEvent() {
+        this._isAskOpen = true;
+        this.activeTab = '__ask__';
+    }
+
+    get showAskTab() { return this._isAskOpen && this.activeTab === '__ask__'; }
+
+    handleAskClose() {
+        this._isAskOpen = false;
+        this.activeTab = 'home';
+    }
 
     get isSuiteEdition() { return this._edition !== 'full'; }
     get isGalleryEdition() { return !this.isSuiteEdition; }
     get isFreemium() { return this._edition === 'freemium'; }
 
     get tabs() {
-        return [
+        const items = [
             { name: 'home', label: 'Home' },
             { name: 'getting-started', label: 'Getting Started' },
         ];
+        if (this._isAskOpen) {
+            items.push({ name: '__ask__', label: '* Ask: Home' });
+        }
+        return items;
     }
-    get showHomeTab() { return this.activeTab === 'home'; }
-    get showGettingStartedTab() { return this.activeTab === 'getting-started'; }
+    get showHomeTab() { return !this._isAskOpen && this.activeTab === 'home'; }
+    get showGettingStartedTab() { return !this._isAskOpen && this.activeTab === 'getting-started'; }
 
-    handleTabChange(event) { this.activeTab = event.detail.name; }
+    handleTabChange(event) {
+        const name = event.detail.name;
+        this.activeTab = name;
+        // If switching away from Ask, close it
+        if (name !== '__ask__') {
+            this._isAskOpen = false;
+        }
+    }
 
     get userFirstName() { return 'Admin'; }
     get spotlightSubtitle() {

@@ -314,23 +314,18 @@ export default class App extends LightningElement {
         return `Ask: ${this._askTabOriginPage}`;
     }
 
-    /** Open the Ask tab, remembering which page the user was on. */
+    /** Open the Ask tab — dispatches a window event so the current page can show it inline. */
     handleAskOpen() {
-        // Determine the current page label for the tab name
         const currentRoute = getCurrentRoute();
         const routeEntry = routes.find((r) => r.component === currentRoute?.component);
         this._askTabOriginPage = routeEntry?.navLabel || routeEntry?.title || 'Home';
         this.isAskTabOpen = true;
-        navigate('/ask');
+        window.dispatchEvent(new CustomEvent('coworker-ask-open'));
     }
 
-    /** Close the Ask tab and return to the previous page. */
+    /** Close the Ask tab. */
     handleAskClose() {
         this.isAskTabOpen = false;
-        // Navigate back to the origin page
-        const originRoute = routes.find((r) => (r.navLabel || r.title) === this._askTabOriginPage);
-        const path = originRoute?.navPath || originRoute?.path || '/';
-        navigate(path);
     }
 
     get panelClasses() {

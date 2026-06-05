@@ -3,13 +3,34 @@ import { LightningElement } from 'lwc';
 /**
  * Agentforce Coworker landing page — the "Ask" experience.
  *
- * Displays a personalised greeting, a large prompt input, and three action-pill
- * dropdowns (Find, Catch Up, Plan) with suggested prompts.
+ * Displays a personalised greeting (rotating), a large prompt textarea,
+ * disclaimer row, and three action-pill dropdowns (Find, Catch Up, Plan)
+ * with suggested prompts.
+ *
+ * Matches production Agentforce Coworker at:
+ * /lightning/search/agent
  */
+
+/** Greeting/subtitle pairs that rotate on each visit. */
+const GREETINGS = [
+    { greeting: 'What\'s on your radar?', subtitle: 'Ask a question. See the big picture.' },
+    { greeting: 'Let\'s dive in.', subtitle: 'Just ask. We\'re on it.' },
+    { greeting: 'What are you working on?', subtitle: 'Let\'s tackle it together. Ask away.' },
+];
+
+/** Placeholder text options that rotate. */
+const PLACEHOLDERS = [
+    'Try "What do I need to know about Acme Corp. before tomorrow\'s meeting?"',
+    'Try "What\'s changed with my enterprise accounts since last Wednesday?"',
+    'Try "What\'s changed with my top accounts this week?"',
+];
+
 export default class Coworker extends LightningElement {
     isFindOpen = false;
     isCatchUpOpen = false;
     isPlanOpen = false;
+
+    _greetingIndex = Math.floor(Math.random() * GREETINGS.length);
 
     /** User first name — pulled from the mock profile in localStorage or defaults. */
     get firstName() {
@@ -21,8 +42,16 @@ export default class Coworker extends LightningElement {
         }
     }
 
+    get greetingText() {
+        return `Hi, ${this.firstName}. ${GREETINGS[this._greetingIndex].greeting}`;
+    }
+
+    get subtitleText() {
+        return GREETINGS[this._greetingIndex].subtitle;
+    }
+
     get placeholderText() {
-        return 'Try "What do I need to know about Acme Corp. before tomorrow\'s meeting?"';
+        return PLACEHOLDERS[this._greetingIndex % PLACEHOLDERS.length];
     }
 
     // ─── Find dropdown items ───────────────────────────────────────────
@@ -115,7 +144,6 @@ export default class Coworker extends LightningElement {
     }
 
     handleSubmit() {
-        // Prototype: no-op for now. Future: dispatch event with prompt text.
         const textarea = this.template.querySelector('.coworker__textarea');
         if (textarea?.value?.trim()) {
             // eslint-disable-next-line no-console
