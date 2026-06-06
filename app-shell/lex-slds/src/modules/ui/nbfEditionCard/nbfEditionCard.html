@@ -1,0 +1,87 @@
+<template>
+    <article class={rootClass}>
+        <template lwc:if={recommended}>
+            <div class="nbf-card__ribbon">
+                <span class="nbf-card__ribbon-label">Recommended</span>
+            </div>
+        </template>
+
+        <header class="nbf-card__header">
+            <h2 class="nbf-card__name">{edition.name}</h2>
+
+            <div class="nbf-card__price-block">
+                <p class="nbf-card__price">{edition.priceLabel}</p>
+                <p class="nbf-card__price-period">per user per month</p>
+
+                <template lwc:if={billedAnnuallyText}>
+                    <p class="nbf-card__billed-annually">{billedAnnuallyText}</p>
+                </template>
+
+                <template lwc:if={edition.discountBadge}>
+                    <div class="nbf-card__discount">
+                        <span class="nbf-card__discount-text">{edition.discountBadge}</span>
+                        <lightning-icon
+                            icon-name="utility:info"
+                            size="xx-small"
+                            alternative-text="More info about discount code"
+                            class="nbf-card__discount-info"
+                        ></lightning-icon>
+                    </div>
+                </template>
+
+                <template lwc:if={showAnnualToggle}>
+                    <div class="nbf-toggle" role="group" aria-label="Billing cycle">
+                        <button
+                            type="button"
+                            class={annualToggleClass}
+                            onclick={handleAnnual}
+                        >
+                            Pay Annually
+                        </button>
+                        <button
+                            type="button"
+                            class={monthlyToggleClass}
+                            onclick={handleMonthly}
+                        >
+                            Pay Monthly
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </header>
+
+        <p class="nbf-card__description">{edition.description}</p>
+
+        <ul class="nbf-card__features" role="list">
+            <template for:each={features} for:item="feature">
+                <li key={feature} class="nbf-card__feature">
+                    <lightning-icon
+                        icon-name="utility:check"
+                        size="xx-small"
+                        alternative-text=""
+                        class="nbf-card__feature-icon"
+                    ></lightning-icon>
+                    <span class="nbf-card__feature-text">{feature}</span>
+                </li>
+            </template>
+        </ul>
+
+        <footer class="nbf-card__footer">
+            <lightning-input
+                type="number"
+                label="Number of Users"
+                field-level-help="Tip: choose how many seats you want to purchase."
+                min="1"
+                value={userCount}
+                onchange={handleUserCountChange}
+                class="nbf-card__qty-input"
+            ></lightning-input>
+            <lightning-button
+                variant="brand"
+                label="Purchase Now"
+                onclick={handlePurchase}
+                class="nbf-card__purchase-btn"
+            ></lightning-button>
+        </footer>
+    </article>
+</template>

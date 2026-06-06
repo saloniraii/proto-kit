@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { getCurrentRoute } from '../../../router';
+import { getCurrentRoute, navigate } from '../../../router';
 
 export default class User extends LightningElement {
     get route() {
@@ -8,5 +8,9 @@ export default class User extends LightningElement {
 
     get userId() {
         return this.route?.params?.id ?? '—';
+    }
+
+    handleUpgrade() {
+        navigate(`/users/${this.userId}/nbf`);
     }
 }

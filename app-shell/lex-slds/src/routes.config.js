@@ -46,6 +46,30 @@ export const routes = [
     navDescription: 'Dynamic-route example with path params.',
   },
   {
+    path: '/users/:id/nbf',
+    component: 'page-nbf-select-edition',
+    title: 'Select Edition',
+    navHighlight: 'user',
+  },
+  {
+    path: '/users/:id/nbf/payment',
+    component: 'page-nbf-payment',
+    title: 'Enter Payment Info',
+    navHighlight: 'user',
+  },
+  {
+    path: '/users/:id/nbf/review',
+    component: 'page-nbf-review',
+    title: 'Review Order',
+    navHighlight: 'user',
+  },
+  {
+    path: '/users/:id/nbf/confirmation',
+    component: 'page-nbf-confirmation',
+    title: 'Order Confirmed',
+    navHighlight: 'user',
+  },
+  {
     path: '/contacts',
     component: 'page-contacts',
     title: 'Contacts',
