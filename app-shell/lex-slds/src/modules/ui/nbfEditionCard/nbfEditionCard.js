@@ -19,36 +19,21 @@ export default class NbfEditionCard extends LightningElement {
         return Boolean(this.edition?.showAnnualToggle);
     }
 
-    get annualToggleClass() {
-        return this.edition?.billingCycle === 'annual'
-            ? 'nbf-toggle__btn nbf-toggle__btn_first nbf-toggle__btn_active'
-            : 'nbf-toggle__btn nbf-toggle__btn_first';
-    }
-
-    get monthlyToggleClass() {
-        return this.edition?.billingCycle === 'monthly'
-            ? 'nbf-toggle__btn nbf-toggle__btn_last nbf-toggle__btn_active'
-            : 'nbf-toggle__btn nbf-toggle__btn_last';
+    get billingCycleOptions() {
+        return [
+            { label: 'Pay Annually', value: 'annual' },
+            { label: 'Pay Monthly', value: 'monthly' },
+        ];
     }
 
     get billedAnnuallyText() {
         return this.edition?.billedAnnuallyText;
     }
 
-    handleAnnual() {
+    handleBillingCycleChange(event) {
         this.dispatchEvent(
             new CustomEvent('billingcyclechange', {
-                detail: { id: this.edition.id, cycle: 'annual' },
-                bubbles: true,
-                composed: true,
-            }),
-        );
-    }
-
-    handleMonthly() {
-        this.dispatchEvent(
-            new CustomEvent('billingcyclechange', {
-                detail: { id: this.edition.id, cycle: 'monthly' },
+                detail: { id: this.edition.id, cycle: event.detail.value },
                 bubbles: true,
                 composed: true,
             }),
