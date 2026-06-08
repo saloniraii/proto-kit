@@ -2,14 +2,102 @@
     <section class="nbf-step">
         <div class="nbf-step__body">
             <header class="nbf-step__title-block">
-                <h1 class="nbf-step__title">Review Order</h1>
-                <p class="nbf-step__subtitle">Step 3 of 4 — placeholder</p>
+                <h1 class="nbf-step__title">Order Details</h1>
             </header>
+
+            <article class="nbf-review__card">
+                <section class="nbf-review__line-card">
+                    <header class="nbf-review__line-header">
+                        <h2 class="nbf-review__edition">{editionLabel}</h2>
+                        <p class="nbf-review__unit-price">
+                            <span class="nbf-review__unit-price-amount">{unitPriceLabel}</span>
+                        </p>
+                    </header>
+
+                    <button
+                        type="button"
+                        class="nbf-review__details-toggle"
+                        onclick={handleToggleDetails}
+                        aria-expanded={detailsOpen}
+                    >
+                        <lightning-icon
+                            icon-name={detailsToggleIcon}
+                            size="xx-small"
+                            alternative-text=""
+                            class="nbf-review__details-icon"
+                        ></lightning-icon>
+                        <span>Details</span>
+                    </button>
+
+                    <template lwc:if={detailsOpen}>
+                        <dl class="nbf-review__details">
+                            <div class="nbf-review__details-row">
+                                <dt>Quantity:</dt>
+                                <dd>{userCount}</dd>
+                            </div>
+                            <div class="nbf-review__details-row">
+                                <dt>Term:</dt>
+                                <dd>
+                                    {termLabel}
+                                    <lightning-icon
+                                        icon-name="utility:info"
+                                        size="xx-small"
+                                        alternative-text="More info about subscription term"
+                                    ></lightning-icon>
+                                </dd>
+                            </div>
+                        </dl>
+                    </template>
+
+                    <div class="nbf-review__line-total">
+                        <span class="nbf-review__line-total-label">Item Total</span>
+                        <span class="nbf-review__line-total-value">{itemTotalLabel}</span>
+                    </div>
+                </section>
+
+                <section class="nbf-review__totals">
+                    <div class="nbf-review__totals-row">
+                        <span class="nbf-review__totals-label">Annual Subtotal</span>
+                        <span class="nbf-review__totals-value">{annualSubtotalLabel}</span>
+                    </div>
+                    <div class="nbf-review__totals-row">
+                        <span class="nbf-review__totals-label">Taxes</span>
+                        <span class="nbf-review__totals-value">{taxesLabel}</span>
+                    </div>
+                    <div class="nbf-review__totals-row nbf-review__totals-row_total">
+                        <span class="nbf-review__totals-label">Total</span>
+                        <span class="nbf-review__totals-value">{totalLabel}</span>
+                    </div>
+                </section>
+
+                <p class="nbf-review__effective-copy">
+                    Subscriptions in this order are effective from [date] through the end of your contract on [date], unless stated otherwise in the Terms and Conditions. Your contract automatically renews [monthly or annually], and you can always turn off auto-renewal by logging a case.
+                    <a href="#" class="nbf-review__inline-link">Here’s how.</a>
+                </p>
+
+                <section class="nbf-review__terms">
+                    <h3 class="nbf-review__terms-heading">Terms and Conditions</h3>
+                    <textarea
+                        class="nbf-review__terms-text"
+                        readonly
+                        aria-label="Terms and Conditions"
+                    >{termsText}</textarea>
+                </section>
+
+                <lightning-input
+                    type="checkbox"
+                    label="I agree this order is subject to the Main Services Agreement and the above Terms and Conditions."
+                    checked={agreed}
+                    onchange={handleAgreementChange}
+                    class="nbf-review__agreement"
+                ></lightning-input>
+            </article>
         </div>
 
         <ui-nbf-footer
             current-step="review"
             primary-label="Place Order"
+            primary-disabled={placeOrderDisabled}
             onback={handleBack}
             onprimary={handlePlaceOrder}
         ></ui-nbf-footer>
