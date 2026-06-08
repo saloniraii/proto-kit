@@ -25,12 +25,61 @@ const PLACEHOLDERS = [
     'Try "What\'s changed with my top accounts this week?"',
 ];
 
+const AI_ENABLED_KEY = 'proto-kit-ai-enabled';
+
 export default class Coworker extends LightningElement {
     isFindOpen = false;
     isCatchUpOpen = false;
     isPlanOpen = false;
+    _aiEnabled = false;
 
     _greetingIndex = Math.floor(Math.random() * GREETINGS.length);
+
+    connectedCallback() {
+        this._handleDocClickBound = this._handleDocClick.bind(this);
+        document.addEventListener('click', this._handleDocClickBound);
+        this._aiEnabled = localStorage.getItem(AI_ENABLED_KEY) === 'true';
+    }
+
+    disconnectedCallback() {
+        document.removeEventListener('click', this._handleDocClickBound);
+    }
+
+    /** State machine: 'turnon' → 'ontheway' → 'ready' → 'coworker' */
+    _setupState = 'turnon';
+
+    /** Whether AI/Agentforce is enabled for this org. */
+    get isAiEnabled() {
+        return this._aiEnabled;
+    }
+
+    get showTurnOn() {
+        return !this._aiEnabled && this._setupState === 'turnon';
+    }
+
+    get showOnTheWay() {
+        return !this._aiEnabled && this._setupState === 'ontheway';
+    }
+
+    get showReady() {
+        return !this._aiEnabled && this._setupState === 'ready';
+    }
+
+    /** User clicks "Agree and Enable" — show the "on the way" screen. */
+    handleTurnOn() {
+        this._setupState = 'ontheway';
+        // After 5 seconds, transition to "ready" state
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this._setupState = 'ready';
+        }, 5000);
+    }
+
+    /** User clicks "Refresh" — enable AI and show coworker. */
+    handleRefresh() {
+        localStorage.setItem(AI_ENABLED_KEY, 'true');
+        this._aiEnabled = true;
+    }
 
     /** User first name — pulled from the mock profile in localStorage or defaults. */
     get firstName() {
@@ -157,13 +206,11 @@ export default class Coworker extends LightningElement {
         console.info('[coworker] feedback link clicked');
     }
 
-    connectedCallback() {
-        this._handleDocClickBound = this._handleDocClick.bind(this);
-        document.addEventListener('click', this._handleDocClickBound);
-    }
-
-    disconnectedCallback() {
-        document.removeEventListener('click', this._handleDocClickBound);
+    // ─── Prototype menu ──────────────────────────────────────────────
+    handleRestart() {
+        localStorage.removeItem(AI_ENABLED_KEY);
+        this._aiEnabled = false;
+        this._setupState = 'turnon';
     }
 
     _handleDocClick(event) {
