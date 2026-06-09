@@ -1,0 +1,303 @@
+/*
+ * Vendored from production core monorepo.
+ *   Source:  gitcore.soma.salesforce.com/core-2206/core-260-public
+ *   Path:    core/ui-global-components/components/one/header/header.css
+ *   Ref:     p4/260-patch_at_head
+ *   Synced:  2026-05-06
+ *   Original: Copyright salesforce.com, inc. — Company Confidential
+ *
+ * Modifications applied:
+ *   - Stripped .THIS → .coreapp-oneHeader. Consuming LWC adds
+ *     class="coreapp-oneHeader" on host.
+ *   - Stripped @if(!isDesktop) { ... } block (mobile-only rules; prototype
+ *     is desktop-only).
+ *   - Stripped @if(isDesktop) { ... } wrapper, kept inner CSS.
+ *   - Stripped @if(wcagResizeReflowSC) { ... } wrapper, kept inner CSS.
+ *   - Aura t() shorthand left as deepest var() fallback.
+ *   - Original 12,743-byte file reduced to ~9KB after directive flattening.
+ *
+ * Purpose: global header layout primitives — height (50px), search width
+ * (37rem), vertical-nav-aware placeholder, utility icon button styles
+ * (trailhead, isotope alerts, einstein, helpAgent), zoom-aware media queries
+ * (980px / 1056px / 1076px stacking thresholds for accessibility).
+ */
+
+.coreapp-oneHeader.headerLayout {
+    /* the token is replaced by the styling hook recommended by master list (--slds-g-color-accent-containter-1) with noticeable change, please review with UX. */
+    background-color: var(--slds-g-color-accent-containter-1, var(--lwc-colorBackgroundChromeMobile));
+}
+
+/* For the hybrid header we need to preserve the spacing of components without actually showing them */
+.coreapp-oneHeader .hybrid-hidden {
+    visibility: hidden;
+}
+
+/* Animation delay hack for one-tmp-spinner (used by Raptor global nav drop downs).
+ * Production TODO: replace with proper SLDS solution. */
+@keyframes delayRender {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
+
+.coreapp-oneHeader .slds-context-bar .slds-spinner_container > * {
+    animation: delayRender 0s linear .3s both;
+}
+
+/* Should be in force:searchInputDesktop, but we need this sooner than they can do it. */
+.coreapp-oneHeader .forceSearchInputDesktop .contentWrapper {
+    background: var(--slds-g-color-surface-container-1, var(--lwc-globalHeaderColorBackground));
+}
+
+.coreapp-oneHeader .forceSocialPhoto {
+    /* Setting a min width & height so the user profile icon takes up the full size in the header
+       when loading. Fixes issues with placement relative to header buttons, including W-7320180. */
+    min-width: var(--lwc-squareIconMediumBoundary, 2rem);
+    min-height: var(--lwc-squareIconMediumBoundary, 2rem);
+}
+
+/* The mask is styled as 'fixed' by default and IE11 scopes it to viewport.
+   Force it scoped to the header. */
+.coreapp-oneHeader .mask {
+    position: absolute;
+}
+
+/* User-profile fallback avatar (taken from webtemplate.css). */
+.coreapp-oneHeader .userImg {
+    background: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIj8+PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MiA1MiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0ibTUwIDQzdjIuMmMwIDIuNi0yLjIgNC44LTQuOCA0LjhoLTM4LjRjLTIuNiAwLTQuOC0yLjItNC44LTQuOHYtMi4yYzAtNS44IDYuOC05LjQgMTMuMi0xMi4ybDAuNi0wLjNjMC41LTAuMiAxLTAuMiAxLjUgMC4xIDIuNiAxLjcgNS41IDIuNiA4LjYgMi42czYuMS0xIDguNi0yLjZjMC41LTAuMyAxLTAuMyAxLjUtMC4xbDAuNiAwLjNjNi42IDIuOCAxMy40IDYuMyAxMy40IDEyLjJ6IG0tMjQtNDFjNi42IDAgMTEuOSA1LjkgMTEuOSAxMy4ycy01LjMgMTMuMi0xMS45IDEzLjItMTEuOS01LjktMTEuOS0xMy4yIDUuMy0xMy4yIDExLjktMTMuMnoiIHN0eWxlPSJmaWxsOiAjZTBlNWVlOyI+PC9wYXRoPjwvc3ZnPg==') center no-repeat;
+}
+
+/* Workaround for W-5103322 because ui:tooltip has an unnecessary tooltip-invisible span */
+.coreapp-oneHeader .uiTooltip .tooltip-invisible {
+    width: 0;
+}
+
+/* Hide logo when zoom-stack layout for a11y is active */
+.coreapp-oneHeader .button-container-a11y .slds-global-header__logo {
+    display: none;
+}
+
+/* Override SLDS default flex-basis (33.5rem) to widen the search bar */
+.coreapp-oneHeader .slds-global-header__item_search {
+    flex: 0 1 37rem;
+}
+
+/* Trailhead / In-app Help / Isotope Alerts header buttons —
+ * <lightning-button-icon-stateful> doesn't have a "bare" variant and SLDS
+ * doesn't yet have rules for these icons. The selected fill color uses the
+ * same color as the selected Favorites button background.
+ *
+ * Trailhead button design ref: gus.lightning.force.com/lightning/r/0D5EE00001T2c750AB/view */
+
+.coreapp-oneHeader li.helpAgentTrigger button,
+.coreapp-oneHeader li.trailheadTrigger button,
+.coreapp-oneHeader li.isotopeAlertsTrigger button {
+    border: none;
+}
+
+.coreapp-oneHeader li.helpAgentTrigger button svg,
+.coreapp-oneHeader li.trailheadTrigger button svg,
+.coreapp-oneHeader li.isotopeAlertsTrigger button svg {
+    width: var(--lwc-squareIconUtilityMedium, 1rem);
+    height: var(--lwc-squareIconUtilityMedium, 1rem);
+}
+
+.coreapp-oneHeader li.helpAgentTrigger button:hover svg,
+.coreapp-oneHeader li.trailheadTrigger button:hover svg,
+.coreapp-oneHeader li.isotopeAlertsTrigger button:hover svg {
+    fill: var(--_slds-c-globalheader-buttonicon-color-hover, var(--lwc-brandHeaderContrastWeakActive));
+}
+
+.coreapp-oneHeader li.trailheadTrigger button[aria-expanded="true"],
+.coreapp-oneHeader li.isotopeAlertsTrigger button[aria-pressed="true"],
+.coreapp-oneHeader li.helpAgentTrigger.helpAgentPanelOpen button {
+    background: transparent;
+}
+
+/* Replace --slds-g-color-palette-kondo-* with proper class or styling hook
+ * when production W-16275278 is fixed. */
+.coreapp-oneHeader li.trailheadTrigger button[aria-expanded="true"] svg,
+.coreapp-oneHeader li.isotopeAlertsTrigger button[aria-pressed="true"] svg,
+.coreapp-oneHeader li.helpAgentTrigger.helpAgentPanelOpen button svg {
+    fill: var(--slds-g-color-palette-kondo-40, var(--lwc-brandHeaderContrastCool));
+}
+
+.coreapp-oneHeader li.trailheadTrigger button[aria-expanded="true"]:hover svg,
+.coreapp-oneHeader li.trailheadTrigger button[aria-expanded="true"]:focus svg,
+.coreapp-oneHeader li.isotopeAlertsTrigger button[aria-pressed="true"]:hover svg,
+.coreapp-oneHeader li.isotopeAlertsTrigger button[aria-pressed="true"]:focus svg,
+.coreapp-oneHeader li.helpAgentTrigger.helpAgentPanelOpen button:hover svg,
+.coreapp-oneHeader li.helpAgentTrigger.helpAgentPanelOpen button:focus svg {
+    fill: var(--slds-g-color-palette-kondo-30, var(--lwc-brandHeaderContrastCoolActive));
+}
+
+.coreapp-oneHeader li.einsteinAssistant .uiTooltip {
+    display: inline-block;
+}
+
+.coreapp-oneHeader li.einsteinAssistant button {
+    margin-left: var(--lwc-spacingXxSmall, 0.25rem);
+    margin-right: var(--lwc-spacingXxSmall, 0.25rem);
+}
+
+.coreapp-oneHeader li.einsteinAssistant button svg {
+    width: var(--lwc-squareIconUtilityLarge, 1.25rem);
+    height: var(--lwc-squareIconUtilityLarge, 1.25rem);
+}
+
+/* Zoom-stacking break points for 200% zoom layout. Step 1: tuck perf-tools
+ * out of the way so they don't overlap the profile logo. */
+@media only screen and (max-width: 1195px) {
+    .coreapp-oneHeader .perf-tools {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+    }
+}
+
+/* Step 2: shrink the logo at 1000px so we have more room before stacking. */
+@media only screen and (max-width: 1000px) {
+    .coreapp-oneHeader .slds-global-header__logo {
+        height: var(--slds-g-sizing-9, var(--lwc-squareIconMediumBoundary, 2rem));
+        width: var(--slds-g-sizing-13, 10rem);
+    }
+}
+
+/* Vertical-nav-aware logo shrink (1076px = 980px + 76px nav + 20px buffer) */
+@media only screen and (max-width: 1076px) {
+    .coreapp-oneHeader .verticalNavHeader .slds-global-header__logo {
+        height: var(--slds-g-sizing-9, var(--lwc-squareIconMediumBoundary, 2rem));
+        width: var(--slds-g-sizing-13, 10rem);
+    }
+}
+
+/* Step 3: at 980px, stack the header icons over the search bar so users
+ * zooming to 200% retain access to everything. */
+@media only screen and (max-width: 980px) {
+    .coreapp-oneHeader .slds-global-header {
+        height: calc(2 * var(--lwc-heightHeader, 3.125rem));
+        flex-direction: column-reverse;
+        justify-content: space-around;
+        align-items: center;
+    }
+
+    .coreapp-oneHeader .slds-global-header__logo {
+        display: none;
+    }
+
+    .coreapp-oneHeader .slds-global-header__item_search {
+        /* No SLDS token for the search bar */
+        width: 27.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex: unset;
+    }
+
+    .coreapp-oneHeader .button-container-a11y {
+        width: 27.5rem;
+        display: flex;
+        justify-content: space-between;
+        flex-direction: row;
+    }
+
+    .coreapp-oneHeader .button-container-a11y ul {
+        padding: 0;
+        justify-content: flex-end;
+    }
+
+    .coreapp-oneHeader .button-container-a11y .slds-global-header__logo {
+        display: inline-block;
+        height: var(--slds-g-spacing-7, 2.5rem);
+        width: 12.5rem;
+    }
+}
+
+/* WCAG 2.1 AA Resize Reflow SC media query (1.4.10): when viewport <= 42.688rem,
+ * collapse to a block layout for full-content accessibility. */
+@media only screen and (max-width: 42.688rem) {
+    .coreapp-oneHeader .slds-global-header__item_search {
+        width: unset;
+        min-width: 100%;
+        display: inline-grid !important;
+    }
+
+    .coreapp-oneHeader.slds-global-header_container {
+        position: static;
+    }
+
+    .coreapp-oneHeader .slds-global-header {
+        display: block;
+        height: 100%;
+    }
+
+    .coreapp-oneHeader .button-container-a11y {
+        width: 100%;
+    }
+}
+
+/* navHeader class is only enabled when Lightning Vertical Navigation is available */
+.coreapp-oneHeader .verticalNavHeader:before {
+    /* Leaves a placeholder for when the vertical nav renders */
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--lexVerticalNavBarWidth, 78px);
+    background-color: var(--slds-g-color-accent-dark-1, #181818);
+    content: '';
+    overflow: hidden;
+}
+
+/* Override base img properties when custom logos are applied */
+.coreapp-oneHeader .clickableLogoSize {
+    display: inline-block;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Vertical-nav-aware stacking threshold (76px nav + 980px viewport = 1056px).
+ * Keep both 980 and 1056 media queries in sync. */
+@media only screen and (max-width: 1056px) {
+    .coreapp-oneHeader .verticalNavHeader.slds-global-header {
+        height: calc(2 * var(--lwc-heightHeader, 3.125rem));
+        flex-direction: column-reverse;
+        justify-content: space-around;
+        align-items: center;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader > .slds-global-header__logo {
+        display: none;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader .slds-global-header__logo {
+        display: none;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader > .slds-global-header__item_search {
+        width: 27.5rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex: unset;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader > .button-container-a11y {
+        width: 27.5rem;
+        display: flex;
+        justify-content: space-between;
+        flex-direction: row;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader > .button-container-a11y ul {
+        padding: 0;
+        justify-content: flex-end;
+    }
+
+    .coreapp-oneHeader .verticalNavHeader > .button-container-a11y .slds-global-header__logo {
+        display: inline-block;
+        height: var(--slds-g-spacing-7, 2.5rem);
+        width: 12.5rem;
+    }
+}
