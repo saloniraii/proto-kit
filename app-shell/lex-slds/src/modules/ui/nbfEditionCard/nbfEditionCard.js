@@ -5,6 +5,8 @@ export default class NbfEditionCard extends LightningElement {
     @api recommended = false;
     @api userCount = 2;
 
+    qtyInputId = `nbf-card-qty-${Math.random().toString(36).slice(2, 9)}`;
+
     get rootClass() {
         return this.recommended
             ? 'nbf-card nbf-card_recommended'
