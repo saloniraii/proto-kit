@@ -1,0 +1,217 @@
+/*
+ * Welcome Mat — full-bleed overlay matching the Figma "Get-Started Initiative"
+ * welcome variant (file QOQn7uHMkf85Ur91U5H4aD, node 8755:107490).
+ *
+ * Composition (per the Figma metadata):
+ *   - White panel surface with two pastel "cloud" decorations at left (x=42)
+ *     and right (x=1713) — soft, low-opacity gradients
+ *   - Hero text block centered horizontally near the top: "Welcome, {name}!"
+ *     (large indigo-20 heading, weight 600) + subtitle in neutral-base-40 grey
+ *   - Pathway list — 3+ rows of icon + title + caret, stacked vertically in
+ *     a centered 600-700px column. Each row has a circular pastel icon
+ *     background, blue-50 caret on the right, and hover background tint
+ *   - Control Zone footer with right-aligned "Skip for now" button
+ *
+ * Cross-references:
+ *   - coreapp-canonical/freemiumWelcomeMat.css (background image + title sizing)
+ *   - Agentic-Onboarding-Experience visual techniques: ambient pastel wash
+ *     behind the hero (lifted from /tmp/agentic-onboarding/src/index.css)
+ */
+
+.mat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--slds-g-spacing-7, 2.5rem);
+    padding: var(--slds-g-spacing-9, 3.5rem) var(--slds-g-spacing-7, 2.5rem) var(--slds-g-spacing-7, 2.5rem);
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(216, 230, 254, 0.6), transparent 60%),
+        var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-4, 0.75rem);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Pastel cloud decorations — production renders as PNG raster assets;
+ * we use radial gradients so they scale crisply at any width. Both clouds
+ * are absolutely positioned + behind the content via z-index. */
+.mat__cloud {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.7;
+}
+
+.mat__cloud_left {
+    top: 30%;
+    left: -10%;
+    width: 32rem;
+    height: 28rem;
+    background: radial-gradient(ellipse, var(--slds-g-color-palette-cloud-blue-95, #e8f4ff) 0%, transparent 70%);
+}
+
+.mat__cloud_right {
+    top: 20%;
+    right: -10%;
+    width: 36rem;
+    height: 30rem;
+    background: radial-gradient(ellipse, var(--slds-g-color-palette-blue-95, #d8e6fe) 0%, transparent 70%);
+}
+
+/* Hero — centered title + subtitle */
+.mat__hero {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    text-align: center;
+    max-width: 50rem;
+}
+
+.mat__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-7, 2.25rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-palette-blue-20, #032d60);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+.mat__subtitle {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    color: var(--slds-g-color-on-surface-2, #444);
+    line-height: 1.5;
+    max-width: 32rem;
+}
+
+/* Pathway list — vertical stack of selectable rows, centered column. */
+.mat__pathways {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 38rem;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.mat__pathway-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mat__pathway {
+    border-bottom: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #e5e5e5);
+}
+
+.mat__pathway:last-child { border-bottom: none; }
+
+.mat__pathway-link {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--slds-g-spacing-4, 1rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    text-decoration: none;
+    transition: background-color 120ms ease-in-out;
+}
+
+.mat__pathway-link:hover,
+.mat__pathway-link:focus-visible {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #e8f4ff);
+    outline: none;
+}
+
+/* Per-pathway icon wrap — pastel circle background, white glyph inside.
+ * Variants are driven by recipe.iconstyle so different pathways can carry
+ * different palette tones (sales / service / marketing). */
+.mat__pathway-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    --slds-c-icon-color-foreground: var(--slds-g-color-on-accent-1, #ffffff);
+}
+
+.mat__pathway-icon_sales {
+    background-color: var(--slds-g-color-palette-cloud-blue-50, #0070d2);
+}
+
+.mat__pathway-icon_service {
+    background-color: var(--slds-g-color-palette-pink-50, #e3507b);
+}
+
+.mat__pathway-icon_marketing {
+    background-color: var(--slds-g-color-palette-orange-50, #fe9339);
+}
+
+.mat__pathway-icon_education {
+    background-color: var(--slds-g-color-warning-base-80, #fbb430);
+}
+
+.mat__pathway-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    min-width: 0;
+}
+
+.mat__pathway-title {
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #03234D);
+    line-height: 1.3;
+}
+
+.mat__pathway-description {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-2, #444);
+    line-height: 1.4;
+}
+
+.mat__pathway-caret {
+    --slds-c-icon-color-foreground: var(--slds-g-color-accent-1, #0176d3);
+}
+
+/* Control Zone — right-aligned "Skip for now" link, matching the Figma
+ * Control Zone composition. */
+.mat__control-zone {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 38rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mat__skip {
+    background: transparent;
+    border: none;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    font-size: var(--slds-g-font-scale-2, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-1, #0176d3);
+    cursor: pointer;
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+}
+
+.mat__skip:hover,
+.mat__skip:focus-visible {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #e8f4ff);
+    outline: none;
+}
