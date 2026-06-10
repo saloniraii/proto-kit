@@ -23,9 +23,13 @@ export default class NbfOrderSummary extends LightningElement {
         return EDITION_LABELS[this.edition] ?? 'Starter Suite';
     }
 
-    get unitPriceLabel() {
+    get unitPriceAmount() {
         const price = EDITION_PRICES[this.edition] ?? 25;
-        return `$${price.toFixed(2)}/user/month`;
+        return `$${price.toFixed(2)}`;
+    }
+
+    get unitPricePeriod() {
+        return '/user/month';
     }
 
     get itemTotalLabel() {

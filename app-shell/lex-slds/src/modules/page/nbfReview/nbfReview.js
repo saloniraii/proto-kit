@@ -57,6 +57,14 @@ export default class NbfReview extends LightningElement {
         return `${fmt(this.unitPrice)}/user/month`;
     }
 
+    get unitPriceAmount() {
+        return fmt(this.unitPrice);
+    }
+
+    get unitPricePeriod() {
+        return '/user/month';
+    }
+
     get itemTotal() {
         return this.unitPrice * this.userCount * 12;
     }

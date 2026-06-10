@@ -2,17 +2,18 @@
 
 :host {
     display: block;
-    width: 23.5rem; /* 376px Figma */
-    flex-shrink: 0;
+    /* Cart takes 1/3 of the columns row; form takes 2/3 (set on .nbf-payment__form). */
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .nbf-order-summary {
     position: sticky;
-    top: var(--slds-g-spacing-6, 1.5rem);
+    top: var(--slds-g-spacing-5, 1.5rem);
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 1rem);
-    padding: var(--slds-g-spacing-6, 1.5rem);
+    padding: var(--slds-g-spacing-5, 1.5rem);
     background-color: var(--slds-g-color-surface-container-1, #ffffff);
     border-radius: var(--slds-g-radius-border-4, 1.25rem);
     box-sizing: border-box;
@@ -24,7 +25,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--slds-g-spacing-3, 0.75rem);
-    margin: 0;
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
 }
 
 .nbf-order-summary__edition {
@@ -39,11 +40,16 @@
 .nbf-order-summary__unit-price {
     font-family: var(--slds-g-font-family-base, 'SF Pro', -apple-system, sans-serif);
     font-weight: var(--slds-g-font-weight-6, 600);
-    font-size: var(--slds-g-font-scale-1, 0.875rem);
-    line-height: 1.1875rem;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    line-height: 1.375rem;
     color: var(--slds-g-color-on-surface-3, #03234d);
     margin: 0;
     white-space: nowrap;
+}
+
+.nbf-order-summary__unit-price-period {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-weight: var(--slds-g-font-weight-4, 400);
 }
 
 .nbf-order-summary__inputs {
@@ -56,11 +62,12 @@
     display: flex;
     align-items: flex-end;
     gap: var(--slds-g-spacing-2, 0.5rem);
-    flex: 1;
 }
 
+/* No SLDS sizing hook for 6.75rem; matches the edition-card qty input
+   for visual consistency across NBF screens. */
 .nbf-order-summary__promo-input {
-    flex: 1;
+    width: 6.75rem;
 }
 
 .nbf-order-summary__apply {
@@ -81,16 +88,22 @@
 }
 
 .nbf-order-summary__qty {
-    width: var(--slds-g-sizing-12, 5rem);
+    /* Wider than the promo input so the "Number of Users" label fits on
+       a single line. Right-aligned. */
+    width: 7.25rem;
     flex-shrink: 0;
+    margin-left: auto;
 }
 
-.nbf-order-summary__totals {
+/* Nested cart-item card containing edition header, promo/qty inputs, and Item Total. */
+.nbf-order-summary__item {
     display: flex;
     flex-direction: column;
-    gap: var(--slds-g-spacing-3, 0.75rem);
-    padding-top: var(--slds-g-spacing-4, 1rem);
-    border-top: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-container-1, #ffffff);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
 }
 
 .nbf-order-summary__row {
@@ -99,13 +112,7 @@
     align-items: baseline;
 }
 
-.nbf-order-summary__row-label {
-    font-family: var(--slds-g-font-family-base, 'SF Pro', -apple-system, sans-serif);
-    font-weight: var(--slds-g-font-weight-6, 600);
-    font-size: var(--slds-g-font-scale-1, 0.875rem);
-    color: var(--slds-g-color-on-surface-3, #03234d);
-}
-
+.nbf-order-summary__row-label,
 .nbf-order-summary__row-value {
     font-family: var(--slds-g-font-family-base, 'SF Pro', -apple-system, sans-serif);
     font-weight: var(--slds-g-font-weight-6, 600);
@@ -113,18 +120,41 @@
     color: var(--slds-g-color-on-surface-3, #03234d);
 }
 
-.nbf-order-summary__row_subtotal {
-    padding-top: var(--slds-g-spacing-2, 0.5rem);
-    border-top: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+/* Divider above the Item Total row inside the nested card. Rendered as
+   its own sibling so margin-top / margin-bottom give clean breathing room
+   on either side of the line (instead of fighting align-items: baseline
+   on the row's padding). */
+.nbf-order-summary__item-divider {
+    border: 0;
+    border-top: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    margin: var(--slds-g-spacing-1, 0.25rem) 0;
+    width: 100%;
+}
+
+/* Annual Subtotal sits outside the nested card; padding aligns its left/right
+   edges with the nested card's content (which is inset by the card's 1rem
+   padding). */
+.nbf-order-summary__row_outside {
+    padding: 0 var(--slds-g-spacing-4, 1rem);
+}
+
+.nbf-order-summary__row_outside .nbf-order-summary__row-label {
+    font-weight: var(--slds-g-font-weight-4, 400);
 }
 
 .nbf-order-summary__terms {
     display: flex;
     align-items: center;
     gap: var(--slds-g-spacing-1, 0.25rem);
+    /* Match the outside-rows padding so the terms line up with Annual Subtotal. */
+    padding: 0 var(--slds-g-spacing-4, 1rem);
     font-family: var(--slds-g-font-family-base, 'SF Pro', -apple-system, sans-serif);
     font-weight: var(--slds-g-font-weight-4, 400);
     font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
-    color: var(--slds-g-color-on-surface-2, #444444);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
     margin: 0;
+}
+
+.nbf-order-summary__terms-icon {
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
 }

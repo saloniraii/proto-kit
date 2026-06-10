@@ -1,6 +1,11 @@
 import { LightningElement, api } from 'lwc';
 
-const STEP_KEYS = ['edition', 'payment', 'review', 'confirmation'];
+const STEPS = [
+    { key: 'edition', label: 'Select Edition' },
+    { key: 'payment', label: 'Payment' },
+    { key: 'review', label: 'Review' },
+    { key: 'confirmation', label: 'Confirmation' },
+];
 
 export default class NbfFooter extends LightningElement {
     @api currentStep = 'edition';
@@ -9,19 +14,7 @@ export default class NbfFooter extends LightningElement {
     @api hideBack = false;
 
     get steps() {
-        const currentIndex = STEP_KEYS.indexOf(this.currentStep);
-        return STEP_KEYS.map((key, index) => {
-            let state = 'upcoming';
-            if (index < currentIndex) state = 'complete';
-            else if (index === currentIndex) state = 'current';
-
-            return {
-                key,
-                state,
-                indicatorClass: `nbf-footer__indicator nbf-footer__indicator_${state}`,
-                isLast: index === STEP_KEYS.length - 1,
-            };
-        });
+        return STEPS;
     }
 
     get hasPrimary() {

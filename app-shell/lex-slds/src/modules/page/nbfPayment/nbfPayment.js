@@ -65,6 +65,10 @@ export default class NbfPayment extends LightningElement {
         return getCurrentRoute()?.params?.id ?? '42';
     }
 
+    get showShippingAddress() {
+        return !this.shippingSameAsBilling;
+    }
+
     handleShippingToggle(event) {
         this.shippingSameAsBilling = event.target.checked;
     }

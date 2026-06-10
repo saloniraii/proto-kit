@@ -1,54 +1,58 @@
 <template>
     <aside class="nbf-order-summary">
-        <header class="nbf-order-summary__header">
-            <h2 class="nbf-order-summary__edition">{editionLabel}</h2>
-            <p class="nbf-order-summary__unit-price">{unitPriceLabel}</p>
-        </header>
+        <div class="nbf-order-summary__item">
+            <header class="nbf-order-summary__header">
+                <h2 class="nbf-order-summary__edition">{editionLabel}</h2>
+                <p class="nbf-order-summary__unit-price">
+                    <span class="nbf-order-summary__unit-price-amount">{unitPriceAmount}</span><span class="nbf-order-summary__unit-price-period">{unitPricePeriod}</span>
+                </p>
+            </header>
 
-        <div class="nbf-order-summary__inputs">
-            <template lwc:if={hidePromoCode}></template>
-            <template lwc:else>
-                <div class="nbf-order-summary__promo">
+            <div class="nbf-order-summary__inputs">
+                <template lwc:if={hidePromoCode}></template>
+                <template lwc:else>
+                    <div class="nbf-order-summary__promo">
+                        <lightning-input
+                            type="text"
+                            label="Promo Code"
+                            placeholder="Enter code..."
+                            value={promoCodeValue}
+                            onchange={handlePromoCodeChange}
+                            class="nbf-order-summary__promo-input"
+                        ></lightning-input>
+                        <button
+                            type="button"
+                            class="nbf-order-summary__apply"
+                            onclick={handleApplyPromoCode}
+                        >
+                            Apply
+                        </button>
+                    </div>
+                </template>
+
+                <div class="nbf-order-summary__qty">
                     <lightning-input
-                        type="text"
-                        label="Promo Code"
-                        placeholder="Enter code..."
-                        value={promoCodeValue}
-                        onchange={handlePromoCodeChange}
-                        class="nbf-order-summary__promo-input"
+                        type="number"
+                        label="Number of Users"
+                        min="1"
+                        value={userCount}
+                        onchange={handleUserCountChange}
+                        disabled={qtyReadOnly}
+                        class="nbf-order-summary__qty-input"
                     ></lightning-input>
-                    <button
-                        type="button"
-                        class="nbf-order-summary__apply"
-                        onclick={handleApplyPromoCode}
-                    >
-                        Apply
-                    </button>
                 </div>
-            </template>
-
-            <div class="nbf-order-summary__qty">
-                <lightning-input
-                    type="number"
-                    label="Number of Users"
-                    min="1"
-                    value={userCount}
-                    onchange={handleUserCountChange}
-                    disabled={qtyReadOnly}
-                    class="nbf-order-summary__qty-input"
-                ></lightning-input>
             </div>
-        </div>
 
-        <div class="nbf-order-summary__totals">
+            <hr class="nbf-order-summary__item-divider" />
             <div class="nbf-order-summary__row">
                 <span class="nbf-order-summary__row-label">Item Total</span>
                 <span class="nbf-order-summary__row-value">{itemTotalLabel}</span>
             </div>
-            <div class="nbf-order-summary__row nbf-order-summary__row_subtotal">
-                <span class="nbf-order-summary__row-label">Annual Subtotal</span>
-                <span class="nbf-order-summary__row-value">{annualSubtotalLabel}</span>
-            </div>
+        </div>
+
+        <div class="nbf-order-summary__row nbf-order-summary__row_outside">
+            <span class="nbf-order-summary__row-label">Annual Subtotal</span>
+            <span class="nbf-order-summary__row-value">{annualSubtotalLabel}</span>
         </div>
 
         <p class="nbf-order-summary__terms">
@@ -57,6 +61,7 @@
                 icon-name="utility:info"
                 size="xx-small"
                 alternative-text="More info about promotion terms"
+                class="nbf-order-summary__terms-icon"
             ></lightning-icon>
         </p>
     </aside>
