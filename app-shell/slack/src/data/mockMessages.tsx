@@ -22,7 +22,7 @@ export const projectAcmeMessages: MessageEntry[] = [
       name: 'Matt Brewer',
       avatarSrc: `${avatarBase}/Matt Brewer.png`,
       timestamp: '5:17 PM',
-      text: "I like that, Lee! It aligns with the product's unique features. @Zoe, how do we plan to roll out our marketing materials?",
+      text: "I like that, Lee! It aligns with the product's unique features. @Zoe Maxwell, how do we plan to roll out our marketing materials?",
       reactions: [{ emoji: '✅', count: 1 }],
     },
   },
@@ -33,7 +33,7 @@ export const projectAcmeMessages: MessageEntry[] = [
       avatarSrc: `${avatarBase}/Zoe Maxwell.png`,
       timestamp: '5:14 PM',
       statusEmoji: '👍',
-      text: 'Great question, Matt. I think we should create a content calendar with key milestones. Carmen, can you help with that once you have some research findings?',
+      text: 'Great question, Matt. I think we should create a content calendar with key milestones. @Carmen Vega, can you help with that once you have some research findings?',
     },
   },
   {

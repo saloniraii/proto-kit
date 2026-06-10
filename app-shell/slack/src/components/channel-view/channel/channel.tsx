@@ -14,6 +14,7 @@ interface ChannelProps {
   onMembersClick?: () => void;
   onHuddleClick?: () => void;
   onSearchClick?: () => void;
+  onMentionClick?: (username: string) => void;
 }
 
 function Channel({
@@ -24,6 +25,7 @@ function Channel({
   onMembersClick,
   onHuddleClick,
   onSearchClick,
+  onMentionClick,
 }: ChannelProps) {
   const [isMessageListOverflowing, setIsMessageListOverflowing] = useState(false);
   const hideBorder = !isMessageListOverflowing;
@@ -47,6 +49,7 @@ function Channel({
         <ConnectedMessagePane
           channelName={channelName}
           onOverflow={setIsMessageListOverflowing}
+          onMentionClick={onMentionClick}
         />
       </div>
 

@@ -1,0 +1,503 @@
+/**
+ * SalesAgentSlackbotView
+ *
+ * Conversational interface for Sales Agent via Slackbot.
+ * Supports: finding prospects, assigning agents, reviewing drafts, bulk approvals.
+ */
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { ViewHeader } from '../view-header/view-header';
+import { MessageInput } from '../message-input/message-input';
+import { TypingIndicator } from '../typing-indicator/typing-indicator';
+import { AgentProgressCard, BotMessage, UserMessage } from '../slackbot-blocks/slackbot-blocks';
+import { ProspectList, DraftReviewCard, BulkDraftReview } from '../slackbot-blocks/sales-agent-blocks';
+import { useSalesAgent } from '../../contexts/SalesAgentContext';
+import { findProspects, generateOutreachEmail, parseApprovalIntent, type GeneratedProspect } from '../../services/sales-agent-ai';
+import type { ChatMessage } from '../../services/slackbot-api';
+import styles from './sales-agent-slackbot-view.module.css';
+
+const ASSIGNMENT_GUIDANCE_MESSAGE =
+  "In Slackbot, you can assign prospects to one of two agent types:\n" +
+  "• Customer Engagement Agent: autonomously engages the prospect, qualifies intent, and tries to book a meeting on your behalf.\n" +
+  "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
+  "Hunter can also run on a cadence, so Slackbot will regularly ask you to review and approve queued drafts.\n\n" +
+  "You can assign individually, or say 'assign all to customer engagement' or 'assign all to hunter'.";
+
+interface Message {
+  id: string;
+  type: 'user' | 'bot' | 'prospect-list' | 'draft-review' | 'bulk-draft-review';
+  text?: string;
+  timestamp: string;
+  data?: any;
+}
+
+interface PendingDraft {
+  id: string;
+  leadId: string;
+  leadName: string;
+  leadCompany: string;
+  subject: string;
+  body: string;
+}
+
+interface AgentProgressState {
+  phase: 'thinking' | 'reasoning' | 'planning';
+  title: string;
+  detail: string;
+}
+
+export function SalesAgentSlackbotView() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [pendingProspects, setPendingProspects] = useState<GeneratedProspect[]>([]);
+  const [pendingDrafts, setPendingDrafts] = useState<PendingDraft[]>([]);
+  const [approvedDraftIds, setApprovedDraftIds] = useState<string[]>([]);
+  const [agentProgress, setAgentProgress] = useState<AgentProgressState | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
+
+  const { addLead, assignAgentToLead, approveDraft, sendDraft } = useSalesAgent();
+  const runProgressSequence = useCallback(async (steps: AgentProgressState[]) => {
+    for (const step of steps) {
+      setAgentProgress(step);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 1000);
+      });
+    }
+  }, []);
+
+  // Auto-scroll on new messages
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isTyping]);
+
+  // Initial greeting - only add once
+  useEffect(() => {
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      addBotMessage("How can I help you?");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function formatTime(date: Date) {
+    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function addUserMessage(text: string) {
+    const msg: Message = {
+      id: `user-${Date.now()}`,
+      type: 'user',
+      text,
+      timestamp: formatTime(new Date()),
+    };
+    setMessages(prev => [...prev, msg]);
+    setChatHistory(prev => [...prev, { role: 'user', content: text }]);
+  }
+
+  const addBotMessage = useCallback((text: string, data?: any) => {
+    const msg: Message = {
+      id: `bot-${Date.now()}`,
+      type: 'bot',
+      text,
+      timestamp: formatTime(new Date()),
+      data,
+    };
+    setMessages(prev => [...prev, msg]);
+    setChatHistory(prev => [...prev, { role: 'assistant', content: text }]);
+  }, []);
+
+  function addProspectList(prospects: GeneratedProspect[]) {
+    const msg: Message = {
+      id: `prospects-${Date.now()}`,
+      type: 'prospect-list',
+      timestamp: formatTime(new Date()),
+      data: { prospects },
+    };
+    setMessages(prev => [...prev, msg]);
+  }
+
+  function addDraftReviews(drafts: PendingDraft[]) {
+    const msg: Message = {
+      id: `drafts-${Date.now()}`,
+      type: 'bulk-draft-review',
+      timestamp: formatTime(new Date()),
+      data: { drafts },
+    };
+    setMessages(prev => [...prev, msg]);
+  }
+
+  async function handleSend(text: string) {
+    addUserMessage(text);
+    setIsTyping(true);
+
+    const lowerText = text.toLowerCase();
+
+    try {
+      // Pattern 1: Find prospects
+      if (lowerText.includes('find') || lowerText.includes('search') || lowerText.includes('prospect')) {
+        await runProgressSequence([
+          {
+            phase: 'thinking',
+            title: 'Searching Slack files and messages',
+            detail:
+              "Checking recent mentions, engagement signals, and follow-ups across your sales channels to build a high-fit prospect list.",
+          },
+          {
+            phase: 'reasoning',
+            title: 'Reasoning over qualification signals',
+            detail:
+              'Comparing intent, recency, and fit to identify which prospects are most likely to convert right now.',
+          },
+          {
+            phase: 'planning',
+            title: 'Planning recommended actions',
+            detail:
+              'Preparing the next best actions in Slackbot so you can assign the right prospects to the right agent workflow.',
+          },
+        ]);
+        const { prospects } = await findProspects(text, chatHistory);
+        setPendingProspects(prospects);
+        setIsTyping(false);
+        setAgentProgress(null);
+
+        addBotMessage(`I found ${prospects.length} prospects matching your criteria:`);
+        addProspectList(prospects);
+        addBotMessage(ASSIGNMENT_GUIDANCE_MESSAGE);
+        return;
+      }
+
+      // Pattern 2: Assign agent (to specific or all)
+      if (lowerText.includes('assign')) {
+        await runProgressSequence([
+          {
+            phase: 'thinking',
+            title: 'Reviewing assignment request',
+            detail:
+              'Confirming target prospects, assignment scope, and the requested Slackbot workflow.',
+          },
+          {
+            phase: 'reasoning',
+            title: 'Reasoning through agent fit',
+            detail:
+              'Evaluating whether Customer Engagement or Hunter is the better fit for each prospect and approval path.',
+          },
+          {
+            phase: 'planning',
+            title: 'Planning assignment workflow',
+            detail:
+              'Selecting the right agent path for each prospect and preparing the next actions Slackbot will run on your behalf.',
+          },
+        ]);
+        if (pendingProspects.length === 0) {
+          setIsTyping(false);
+          setAgentProgress(null);
+          addBotMessage("I don't have any prospects loaded. Try asking me to find prospects first!");
+          return;
+        }
+
+        // Check if they want to assign all
+        if (lowerText.includes('all')) {
+          await handleAssignAll();
+          return;
+        }
+
+        // Check if they mentioned a specific name
+        const matchedProspect = pendingProspects.find(p =>
+          lowerText.includes(p.name.toLowerCase())
+        );
+
+        if (matchedProspect) {
+          await handleAssignProspect(matchedProspect);
+        } else {
+          setIsTyping(false);
+          setAgentProgress(null);
+          addBotMessage("Which prospect would you like to assign? You can say 'assign all' or mention a specific name.");
+        }
+        return;
+      }
+
+      // Pattern 3: Approval handling
+      if ((lowerText.includes('approve') || lowerText.includes('send') || lowerText.includes('looks good')) && pendingDrafts.length > 0) {
+        await runProgressSequence([
+          {
+            phase: 'thinking',
+            title: 'Reviewing approval request',
+            detail:
+              'Reading your latest Slackbot instruction and gathering the pending drafts in scope.',
+          },
+          {
+            phase: 'reasoning',
+            title: 'Reasoning through approvals',
+            detail:
+              'Reviewing your approval intent and matching it to pending drafts before anything is queued to send.',
+          },
+          {
+            phase: 'planning',
+            title: 'Planning send queue changes',
+            detail:
+              'Preparing approval updates and sequencing which messages should be sent now versus held for review.',
+          },
+        ]);
+        const intent = await parseApprovalIntent(text, pendingDrafts.map(d => ({ id: d.id, leadName: d.leadName })), chatHistory);
+
+        if (intent.action === 'approve_all') {
+          handleApproveAll();
+          return;
+        }
+
+        if (intent.action === 'approve_one' && intent.draftId) {
+          handleApproveDraft(intent.draftId);
+          return;
+        }
+
+        setIsTyping(false);
+        setAgentProgress(null);
+        addBotMessage("Which draft would you like to approve? You can say 'approve all' or mention a specific lead name.");
+        return;
+      }
+
+      // Pattern 4: Show drafts
+      if ((lowerText.includes('show') || lowerText.includes('see')) && lowerText.includes('draft')) {
+        setIsTyping(false);
+        setAgentProgress(null);
+        if (pendingDrafts.length > 0) {
+          addBotMessage("Here are the pending drafts:");
+          addDraftReviews(pendingDrafts);
+        } else {
+          addBotMessage("There are no pending drafts right now. Assign some prospects to the agent first!");
+        }
+        return;
+      }
+
+      // Default: conversational response
+      setIsTyping(false);
+      setAgentProgress(null);
+      addBotMessage(
+        "I can help you in Slackbot:\n" +
+        "• Find prospects (e.g., 'find VPs in SaaS companies')\n" +
+        "• Assign prospects to agent workflows\n" +
+        "• Review and approve drafts (e.g., 'show me the drafts' or 'approve all')\n\n" +
+        `${ASSIGNMENT_GUIDANCE_MESSAGE}`
+      );
+
+    } catch (error) {
+      console.error('Error handling message:', error);
+      setIsTyping(false);
+      setAgentProgress(null);
+      addBotMessage("Sorry, I encountered an error. Please try again.");
+    }
+  }
+
+  async function handleAssignProspect(prospect: GeneratedProspect) {
+    // Add lead to state
+    const lead = addLead({
+      name: prospect.name,
+      company: prospect.company,
+      title: prospect.title,
+      email: prospect.email,
+      status: 'unassigned',
+      owner: 'You',
+    });
+
+    // Assign to agent workflow
+    assignAgentToLead(lead.id, 'wf-1');
+
+    addBotMessage(`Got it! I'm assigning ${prospect.name} to the agent now...`);
+
+    // Generate draft email
+    const email = await generateOutreachEmail(
+      prospect.name,
+      prospect.company,
+      prospect.title || 'Decision Maker',
+      undefined,
+      chatHistory
+    );
+
+    const draft: PendingDraft = {
+      id: `draft-${Date.now()}`,
+      leadId: lead.id,
+      leadName: prospect.name,
+      leadCompany: prospect.company,
+      subject: email.subject,
+      body: email.body,
+    };
+
+    setPendingDrafts(prev => [...prev, draft]);
+    setIsTyping(false);
+    setAgentProgress(null);
+
+    addBotMessage(`I've drafted an outreach email for ${prospect.name}. Here it is:`);
+    addDraftReview(draft);
+  }
+
+  async function handleAssignAll() {
+    addBotMessage(`Assigning all ${pendingProspects.length} prospects to the agent...`);
+
+    const newDrafts: PendingDraft[] = [];
+
+    for (const prospect of pendingProspects) {
+      const lead = addLead({
+        name: prospect.name,
+        company: prospect.company,
+        title: prospect.title,
+        email: prospect.email,
+        status: 'unassigned',
+        owner: 'You',
+      });
+
+      assignAgentToLead(lead.id, 'wf-1');
+
+      const email = await generateOutreachEmail(
+        prospect.name,
+        prospect.company,
+        prospect.title || 'Decision Maker'
+      );
+
+      newDrafts.push({
+        id: `draft-${Date.now()}-${lead.id}`,
+        leadId: lead.id,
+        leadName: prospect.name,
+        leadCompany: prospect.company,
+        subject: email.subject,
+        body: email.body,
+      });
+    }
+
+    setPendingDrafts(prev => [...prev, ...newDrafts]);
+    setPendingProspects([]);
+    setIsTyping(false);
+    setAgentProgress(null);
+
+    addBotMessage(`Done! I've created ${newDrafts.length} outreach drafts. Here they are:`);
+    addDraftReviews(newDrafts);
+    addBotMessage("You can review them individually, or say 'approve all' to send them out.");
+  }
+
+  function addDraftReview(draft: PendingDraft) {
+    const msg: Message = {
+      id: `draft-${Date.now()}`,
+      type: 'draft-review',
+      timestamp: formatTime(new Date()),
+      data: { draft },
+    };
+    setMessages(prev => [...prev, msg]);
+  }
+
+  function handleApproveDraft(draftId: string) {
+    setApprovedDraftIds(prev => [...prev, draftId]);
+    const draft = pendingDrafts.find(d => d.id === draftId);
+    setIsTyping(false);
+    setAgentProgress(null);
+    if (draft) {
+      addBotMessage(`✓ Approved and queued to send to ${draft.leadName}!`);
+    }
+  }
+
+  function handleApproveAll() {
+    const unapprovedDrafts = pendingDrafts.filter(d => !approvedDraftIds.includes(d.id));
+    setApprovedDraftIds(prev => [...prev, ...unapprovedDrafts.map(d => d.id)]);
+    setIsTyping(false);
+    setAgentProgress(null);
+    addBotMessage(`✓ Approved all ${unapprovedDrafts.length} drafts! They're queued to send.`);
+  }
+
+  return (
+    <div className={styles.root}>
+      <ViewHeader channelName="Slackbot" avatarSrc="images/avatar-apps/Slackbot.png" />
+
+      <div className={styles.contentArea}>
+        <div ref={scrollRef} className={styles.scrollArea}>
+          <div className={styles.feedSpacer} />
+
+          {messages.map(msg => {
+            if (msg.type === 'user') {
+              return (
+                <UserMessage
+                  key={msg.id}
+                  name="Carmen Vega"
+                  avatarSrc="images/avatar-photo/Carmen Vega.png"
+                  text={msg.text!}
+                  timestamp={msg.timestamp}
+                />
+              );
+            }
+
+            if (msg.type === 'bot') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp}>
+                  <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{msg.text}</p>
+                </BotMessage>
+              );
+            }
+
+            if (msg.type === 'prospect-list') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <ProspectList
+                    prospects={msg.data.prospects}
+                    onAssign={(index) => handleAssignProspect(msg.data.prospects[index])}
+                    onAssignAll={handleAssignAll}
+                  />
+                </BotMessage>
+              );
+            }
+
+            if (msg.type === 'draft-review') {
+              const draft = msg.data.draft;
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <DraftReviewCard
+                    leadName={draft.leadName}
+                    leadCompany={draft.leadCompany}
+                    subject={draft.subject}
+                    body={draft.body}
+                    status={approvedDraftIds.includes(draft.id) ? 'approved' : 'pending'}
+                    onApprove={() => handleApproveDraft(draft.id)}
+                  />
+                </BotMessage>
+              );
+            }
+
+            if (msg.type === 'bulk-draft-review') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <BulkDraftReview
+                    drafts={msg.data.drafts}
+                    approvedIds={approvedDraftIds}
+                    onApproveAll={handleApproveAll}
+                    onApproveIndividual={handleApproveDraft}
+                  />
+                </BotMessage>
+              );
+            }
+
+            return null;
+          })}
+
+          {isTyping && (
+            <BotMessage timestamp={formatTime(new Date())}>
+              {agentProgress ? (
+                <AgentProgressCard
+                  phase={agentProgress.phase}
+                  title={agentProgress.title}
+                  detail={agentProgress.detail}
+                />
+              ) : (
+                <TypingIndicator />
+              )}
+            </BotMessage>
+          )}
+        </div>
+
+        <div className={styles.composer}>
+          <MessageInput placeholder="Message Slackbot" onSend={handleSend} />
+        </div>
+      </div>
+    </div>
+  );
+}
+

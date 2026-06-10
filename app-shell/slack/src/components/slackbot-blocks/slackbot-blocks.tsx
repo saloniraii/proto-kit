@@ -36,6 +36,37 @@ export function BotMessage({ timestamp, children, showAuthor = true }: BotMessag
   );
 }
 
+interface AgentProgressCardProps {
+  phase: 'thinking' | 'reasoning' | 'planning';
+  title: string;
+  detail: string;
+}
+
+export function AgentProgressCard({ phase, title, detail }: AgentProgressCardProps) {
+  const phaseLabel =
+    phase === 'thinking'
+      ? 'Thinking'
+      : phase === 'reasoning'
+        ? 'Reasoning'
+        : 'Planning';
+
+  return (
+    <div className={styles.agentProgressCard} role="status" aria-live="polite">
+      <div className={styles.agentProgressHeader}>
+        <div className={styles.agentProgressTitleWrap}>
+          <SvgIcon name="sparkles" size="16" />
+          <span className={styles.agentProgressTitle}>{title}</span>
+        </div>
+        <span className={styles.agentProgressPhase}>{phaseLabel}</span>
+      </div>
+      <div className={styles.agentProgressBody}>
+        <span className={styles.agentProgressBullet} />
+        <p className={styles.agentProgressText}>{detail}</p>
+      </div>
+    </div>
+  );
+}
+
 // ─── UserMessage ────────────────────────────────────────────────────────────
 
 interface UserMessageProps {

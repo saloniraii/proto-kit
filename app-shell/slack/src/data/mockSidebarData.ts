@@ -6,6 +6,8 @@ export const mockSalesforceItems = [
   { id: 'sf-leads', name: 'Leads', icon: 'sf-lead' as const },
   { id: 'sf-accounts', name: 'Accounts', icon: 'sf-account' as const },
   { id: 'sf-opportunities', name: 'Opportunities', icon: 'sf-opportunity' as const },
+  { id: 'sf-lead-escalations', name: 'my-lead-escalations', icon: 'sf-lead' as const },
+  { id: 'sf-lead-feed', name: 'my-lead-feed', icon: 'sf-lead' as const },
 ];
 
 export const mockChannels = [
@@ -24,6 +26,5 @@ export const mockDirectMessages = [
 ];
 
 export const mockApps = [
-  { id: 'polly', name: 'Polly' },
-  { id: 'jelly', name: 'Jelly' },
+  { id: 'slackbot', name: 'Slackbot', avatarSrc: 'images/avatar-apps/Slackbot.png' },
 ];

@@ -6,6 +6,7 @@ interface App {
   id: string;
   name: string;
   icon?: string;
+  avatarSrc?: string;
   isActive?: boolean;
   isBold?: boolean;
 }

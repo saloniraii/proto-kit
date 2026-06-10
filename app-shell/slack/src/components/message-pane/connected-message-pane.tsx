@@ -7,13 +7,14 @@ import styles from './connected-message-pane.module.css';
 interface ConnectedMessagePaneProps {
   channelName?: string;
   onOverflow?: (isOverflowing: boolean) => void;
+  onMentionClick?: (username: string) => void;
 }
 
 // `onOverflow` stays in the props interface (channel.tsx passes it) but isn't
 // destructured here: overflow detection isn't implemented yet, so binding it
 // would trip `noUnusedParameters`. Behavior is unchanged — the callback was
 // never invoked before either.
-function ConnectedMessagePane(_props: ConnectedMessagePaneProps) {
+function ConnectedMessagePane({ onMentionClick, ..._props }: ConnectedMessagePaneProps) {
   return (
     <div className={styles.root}>
       <div className={styles.messageList}>
@@ -27,7 +28,7 @@ function ConnectedMessagePane(_props: ConnectedMessagePaneProps) {
               />
             );
           }
-          return <MessageItem key={`msg-${i}`} {...entry.props} />;
+          return <MessageItem key={`msg-${i}`} {...entry.props} onMentionClick={onMentionClick} />;
         })}
       </div>
     </div>

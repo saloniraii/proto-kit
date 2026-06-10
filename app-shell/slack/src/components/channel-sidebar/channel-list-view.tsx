@@ -13,6 +13,7 @@ interface App {
   id: string;
   name: string;
   icon?: string;
+  avatarSrc?: string;
   isActive?: boolean;
   isBold?: boolean;
 }
@@ -247,6 +248,7 @@ function ChannelListView({
                     key={app.id}
                     name={app.name}
                     icon="channel"
+                    avatarSrc={app.avatarSrc}
                     isActive={activePage === app.id}
                     isBold={app.isBold}
                     onClick={() => onAppClick?.(app.id)}

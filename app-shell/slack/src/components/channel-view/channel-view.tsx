@@ -10,6 +10,7 @@ interface ChannelViewProps {
   onMembersClick?: () => void;
   onHuddleClick?: () => void;
   onSearchClick?: () => void;
+  onMentionClick?: (username: string) => void;
 }
 
 function ChannelView({
@@ -20,6 +21,7 @@ function ChannelView({
   onMembersClick,
   onHuddleClick,
   onSearchClick,
+  onMentionClick,
 }: ChannelViewProps) {
   return (
     <Channel
@@ -30,6 +32,7 @@ function ChannelView({
       onMembersClick={onMembersClick}
       onHuddleClick={onHuddleClick}
       onSearchClick={onSearchClick}
+      onMentionClick={onMentionClick}
     />
   );
 }

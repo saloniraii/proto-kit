@@ -1,0 +1,71 @@
+import type { Platform } from '../types/sales-agent';
+
+export type PrototypeInstanceId = 'engagement' | 'july-september' | 'vision';
+
+export interface PrototypeInstanceConfig {
+  id: PrototypeInstanceId;
+  name: string;
+  enabledPlatforms: Platform[];
+  slack: {
+    variant: 'engagement' | 'july-september' | 'vision';
+    featureFlags: {
+      enableEscalationFlow: boolean;
+      enableLeadFeedFlow: boolean;
+      enableWebsiteNotificationBridge: boolean;
+    };
+  };
+}
+
+export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConfig> = {
+  engagement: {
+    id: 'engagement',
+    name: 'Engagement Headless',
+    enabledPlatforms: ['website', 'slack', 'chatgpt', 'linkedin', 'teams'],
+    slack: {
+      variant: 'engagement',
+      featureFlags: {
+        enableEscalationFlow: true,
+        enableLeadFeedFlow: true,
+        enableWebsiteNotificationBridge: true,
+      },
+    },
+  },
+  'july-september': {
+    id: 'july-september',
+    name: 'Jul - Sep Slack Experience',
+    enabledPlatforms: ['website', 'slack'],
+    slack: {
+      variant: 'july-september',
+      featureFlags: {
+        enableEscalationFlow: true,
+        enableLeadFeedFlow: true,
+        enableWebsiteNotificationBridge: true,
+      },
+    },
+  },
+  vision: {
+    id: 'vision',
+    name: 'Slack Vision',
+    enabledPlatforms: ['website', 'slack'],
+    slack: {
+      variant: 'vision',
+      featureFlags: {
+        enableEscalationFlow: true,
+        enableLeadFeedFlow: true,
+        enableWebsiteNotificationBridge: true,
+      },
+    },
+  },
+};
+
+export function getInstanceFromSearch(search: string): PrototypeInstanceConfig | null {
+  const params = new URLSearchParams(search);
+  const instance = params.get('instance');
+  if (!instance) return null;
+
+  if (instance in INSTANCE_CONFIGS) {
+    return INSTANCE_CONFIGS[instance as PrototypeInstanceId];
+  }
+
+  return null;
+}

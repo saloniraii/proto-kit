@@ -1,135 +1,63 @@
 import './styles/design-tokens/global.css'
 import './styles/design-tokens/dark.css'
-import { Client } from './components/client/client'
-import ChannelView from './components/channel-view/channel-view'
-import { SlackbotConversationView } from './components/slackbot-conversation-view/slackbot-conversation-view'
-import { SkillsbotConversationView } from './components/skillsbot-conversation-view/skillsbot-conversation-view'
-import { TodayView } from './components/today-view/today-view'
-import { DetailPanel, type LeadDetailData } from './components/detail-panel/detail-panel'
-import { useState } from 'react'
-import {
-  mockSalesforceItems,
-  mockChannels,
-  mockDirectMessages,
-  mockApps,
-} from './data/mockSidebarData'
-import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon'
+import { useEffect, useMemo } from 'react'
+import { SalesAgentProvider, useSalesAgent } from './contexts/SalesAgentContext'
+import { PlatformHeader } from './components/platform-header/platform-header'
+import { SlackPlatform } from './components/platforms/SlackPlatform'
+import { WebsitePlatform } from './components/platforms/WebsitePlatform'
+import { ChatGPTPlatform } from './components/platforms/ChatGPTPlatform'
+import { LinkedInPlatform } from './components/platforms/LinkedInPlatform'
+import { TeamsPlatform } from './components/platforms/TeamsPlatform'
+import { PrototypeLauncher } from './components/prototype-launcher/prototype-launcher'
+import { getInstanceFromSearch } from './instances/config'
+import type { PrototypeInstanceConfig } from './instances/config'
 
-const carmenLead: LeadDetailData = {
-  name: 'Carmen Vega',
-  company: 'Acme Inc',
-  title: 'Senior Business Operations Manager',
-  email: 'cvega@acmeinc.com',
-  status: 'New',
-  statusColor: 'rgb(var(--dt_color-plt-ocean-50))',
-  owner: 'You',
-  createdDate: 'May 1, 2026',
-  leadSource: 'Slack CRM Onboarding',
-};
+interface AppContentProps {
+  appName: string;
+  enabledPlatforms: Array<'website' | 'slack' | 'chatgpt' | 'linkedin' | 'teams'>;
+  instanceConfig: PrototypeInstanceConfig;
+}
 
-const allSidebarItems: { id: string; name: string; icon?: IconName }[] = [
-  ...mockSalesforceItems,
-  ...mockChannels,
-  ...mockDirectMessages,
-  ...mockApps,
-];
+function AppContent({ appName, enabledPlatforms, instanceConfig }: AppContentProps) {
+  const { currentPlatform, switchPlatform } = useSalesAgent();
+  const effectivePlatform = enabledPlatforms.includes(currentPlatform)
+    ? currentPlatform
+    : enabledPlatforms[0];
 
-const PAGE_ICONS: Record<string, { icon?: IconName; avatarSrc?: string }> = {
-  unreads: { icon: 'document' },
-  threads: { icon: 'threads' },
-  drafts: { icon: 'send' },
-};
-
-function App() {
-  const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('general');
-  const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
-  const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
-
-  const activeItem = allSidebarItems.find((item) => item.id === activePage);
-  const activeChannelName = activeItem?.name ?? activePage;
-  const activePageMeta = PAGE_ICONS[activePage] ?? {};
-  const activeIcon = activePageMeta.icon ?? activeItem?.icon;
-  const activeAvatarSrc = activePageMeta.avatarSrc;
+  useEffect(() => {
+    if (!enabledPlatforms.includes(currentPlatform)) {
+      switchPlatform(enabledPlatforms[0]);
+    }
+  }, [currentPlatform, enabledPlatforms, switchPlatform]);
 
   return (
-    <div style={{
-      fontFamily: 'var(--font-family-default)',
-      fontSize: 'var(--dt_static_type-size-base)',
-      backgroundColor: 'rgb(var(--dt_color-plt-aubergine-80))',
-      minHeight: '100vh'
-    }}>
-      <Client
-        workspaceName="Acme Inc"
-        workspaceIcon="images/workspaces/workspace-04.png"
-        workspaceBadge={2}
-        userAvatar="images/avatar-photo/Carmen Vega.png"
-        userStatus="online"
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        activePage={activePage}
-        onPageClick={setActivePage}
-        channels={mockChannels}
-        directMessages={mockDirectMessages}
-        salesforceItems={mockSalesforceItems}
-        apps={mockApps}
-        onChannelClick={(id) => setActivePage(id)}
-        onDmClick={(id) => setActivePage(id)}
-        onSalesforceClick={(id) => setActivePage(id)}
-        onAppClick={(id) => setActivePage(id)}
-        isSplitViewOpen={isSplitViewOpen}
-        onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
-        splitView={<SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />}
-      >
-        {/* Main content + optional detail panel side by side */}
-        <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
+    <>
+      <PlatformHeader appName={appName} availablePlatforms={enabledPlatforms} />
+      {effectivePlatform === 'website' && <WebsitePlatform slackVariant={instanceConfig.slack.variant} />}
+      {effectivePlatform === 'slack' && <SlackPlatform slackVariant={instanceConfig.slack.variant} />}
+      {effectivePlatform === 'chatgpt' && <ChatGPTPlatform />}
+      {effectivePlatform === 'linkedin' && <LinkedInPlatform />}
+      {effectivePlatform === 'teams' && <TeamsPlatform />}
+    </>
+  );
+}
 
-          {/* Main pane — shrinks when detail panel is open */}
-          <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
-            {activeTab === 'today' && (
-              <TodayView />
-            )}
+function App() {
+  const instanceConfig = useMemo(() => getInstanceFromSearch(window.location.search), []);
 
-            {activeTab === 'home' && activePage === 'slackbot' && (
-              <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
-            )}
+  if (!instanceConfig) {
+    return <PrototypeLauncher />;
+  }
 
-            {activeTab === 'home' && activePage === 'skillsbot' && (
-              <SkillsbotConversationView />
-            )}
-
-            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'skillsbot' && (
-              <ChannelView channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} />
-            )}
-
-            {activeTab !== 'home' && activeTab !== 'today' && (
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                color: 'var(--dt_color-constants-white)',
-              }}>
-                <div style={{ textAlign: 'center' }}>
-                  <p style={{ fontSize: 'var(--dt_static_type-size-base)', color: 'var(--dt_color-content-inv-sec)' }}>
-                    Active tab: <strong>{activeTab}</strong>
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Detail panel — pushes main pane */}
-          {detailLead && (
-            <DetailPanel
-              lead={detailLead}
-              onClose={() => setDetailLead(null)}
-            />
-          )}
-        </div>
-      </Client>
-    </div>
-  )
+  return (
+    <SalesAgentProvider>
+      <AppContent
+        appName={instanceConfig.name}
+        enabledPlatforms={instanceConfig.enabledPlatforms}
+        instanceConfig={instanceConfig}
+      />
+    </SalesAgentProvider>
+  );
 }
 
 export default App

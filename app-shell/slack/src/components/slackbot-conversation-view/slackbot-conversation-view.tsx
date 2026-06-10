@@ -18,6 +18,8 @@ import { ViewHeader } from '@slack/components/view-header/view-header';
 import { AppAvatarHeader } from '@slack/components/app-avatar-header/app-avatar-header';
 import { PromptWell } from '@slack/components/prompt-well/prompt-well';
 import { MessageInput } from '@slack/components/message-input/message-input';
+import { TypingIndicator } from '@slack/components/typing-indicator/typing-indicator';
+import { sendToSlackbot, simulateTypingDelay, type ChatMessage } from '../../services/slackbot-api';
 import styles from './slackbot-conversation-view.module.css';
 import { LeadEntity } from '@slack/components/work-object-entity/work-object-entity';
 import {
@@ -751,7 +753,8 @@ Open to a quick 20-minute intro next week?
 
 type FeedItem =
   | { kind: 'user'; id: string; text: string; timestamp: string }
-  | { kind: 'bot'; id: string; turnId: string; timestamp: string; chained: boolean };
+  | { kind: 'bot'; id: string; turnId: string; timestamp: string; chained: boolean }
+  | { kind: 'llm-bot'; id: string; text: string; timestamp: string };
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
@@ -774,6 +777,10 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
   /** Tracks which choice was selected per turn (turnId -> choiceId). */
   const [selections, setSelections] = useState<Record<string, string>>({});
+
+  // LLM chat state
+  const [isTyping, setIsTyping] = useState(false);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -883,7 +890,7 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
 
   // ─── Composer send ────────────────────────────────────────────────────────
 
-  function handleSend(text: string) {
+  async function handleSend(text: string) {
     if (!conversationStarted) setConversationStarted(true);
     appendUser(text);
 
@@ -905,6 +912,38 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
       setAnswers(ctx.answers);
       const nextIds = turn?.next?.({ type: 'input', field, value: text }, ctx);
       if (nextIds) setTimeout(() => runTurns(nextIds), 350);
+      return;
+    }
+
+    // If no active scripted turn, fall back to LLM chat
+    if (!activeTurnId) {
+      setIsTyping(true);
+
+      // Simulate typing delay (1-2 seconds)
+      await simulateTypingDelay();
+
+      // Send to LLM
+      const response = await sendToSlackbot(text, chatHistory);
+
+      setIsTyping(false);
+
+      // Add LLM response to feed
+      setFeed((prev) => [
+        ...prev,
+        {
+          kind: 'llm-bot',
+          id: `llm-${prev.length}`,
+          text: response.message,
+          timestamp: formatTime(new Date()),
+        },
+      ]);
+
+      // Update chat history for next turn
+      setChatHistory((prev) => [
+        ...prev,
+        { role: 'user', content: text },
+        { role: 'assistant', content: response.message },
+      ]);
     }
   }
 
@@ -954,19 +993,28 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
           {conversationStarted ? (
             <>
               <div className={styles.feedSpacer} />
-              {feed.map((item) =>
-                item.kind === 'user' ? (
-                  <UserMessage
-                    key={item.id}
-                    name="Carmen Vega"
-                    avatarSrc="images/avatar-photo/Carmen Vega.png"
-                    text={item.text}
-                    timestamp={item.timestamp}
-                  />
-                ) : (
-                  renderBotTurn(item)
-                )
-              )}
+              {feed.map((item) => {
+                if (item.kind === 'user') {
+                  return (
+                    <UserMessage
+                      key={item.id}
+                      name="Carmen Vega"
+                      avatarSrc="images/avatar-photo/Carmen Vega.png"
+                      text={item.text}
+                      timestamp={item.timestamp}
+                    />
+                  );
+                } else if (item.kind === 'llm-bot') {
+                  return (
+                    <BotMessage key={item.id} timestamp={item.timestamp}>
+                      <p style={{ margin: 0 }}>{item.text}</p>
+                    </BotMessage>
+                  );
+                } else {
+                  return renderBotTurn(item);
+                }
+              })}
+              {isTyping && <TypingIndicator />}
             </>
           ) : (
             <div className={styles.onboarding}>
