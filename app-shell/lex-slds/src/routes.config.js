@@ -89,7 +89,7 @@ export const routes = [
     component: 'page-leads',
     title: 'Leads',
     navPage: 'leads',
-    navLabel: 'Sales',
+    navLabel: 'Leads',
     navIcon: 'cloud:sales',
     navDescription: 'Track prospects that have not yet been qualified.',
   },
