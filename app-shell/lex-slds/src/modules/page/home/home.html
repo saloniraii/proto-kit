@@ -1,4 +1,128 @@
 <template>
+    <template lwc:if={isSalesApp}>
+        <div class="sales-home">
+            <ui-page-header
+                variant="base"
+                title="Seller Home"
+                meta-text={salesGreetingLine}>
+            </ui-page-header>
+
+            <section class="sales-home__kpis">
+                <template for:each={salesKpiCards} for:item="card">
+                    <force-base-card key={card.key} title={card.title} class="sales-kpi-card">
+                        <p class="sales-kpi__subtitle">{card.subtitle}</p>
+                        <div class="sales-kpi__body">
+                            <div class="sales-kpi__donut" style={card.donutStyle}>
+                                <div class="sales-kpi__donut-hole">
+                                    <span class="sales-kpi__donut-value">{card.centerValue}</span>
+                                    <span class="sales-kpi__donut-label">{card.centerLabel}</span>
+                                </div>
+                            </div>
+                            <ul class="sales-kpi__chips" role="list">
+                                <template for:each={card.chips} for:item="chip">
+                                    <li key={chip.key} class="sales-kpi__chip">
+                                        <span class="sales-kpi__chip-dot" style={chip.dotStyle}></span>
+                                        <span class="sales-kpi__chip-label">{chip.label}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div slot="footer" class="sales-kpi__footer">
+                            <lightning-button label={card.ctaLabel} href={card.ctaHref} variant="neutral"></lightning-button>
+                        </div>
+                    </force-base-card>
+                </template>
+            </section>
+
+            <section class="sales-home__row">
+                <force-base-card title="My Goals" class="sales-goals-card">
+                    <lightning-button-icon
+                        slot="actions"
+                        icon-name="utility:settings"
+                        variant="bare"
+                        size="small"
+                        alternative-text="Goal settings">
+                    </lightning-button-icon>
+                    <p class="sales-goals__sub">Set personal weekly or monthly goals for emails, calls, and meetings.</p>
+                    <div class="sales-goals__art" aria-hidden="true">
+                        <span class="sales-goals__pill sales-goals__pill_plus">+</span>
+                        <span class="sales-goals__pill sales-goals__pill_check">✓</span>
+                        <span class="sales-goals__pill sales-goals__pill_star">★</span>
+                        <span class="sales-goals__pill sales-goals__pill_user">●</span>
+                    </div>
+                    <div slot="footer" class="sales-card__footer">
+                        <lightning-button label="Set goals" variant="brand"></lightning-button>
+                    </div>
+                </force-base-card>
+
+                <force-base-card title="Today's Events" class="sales-events-card">
+                    <div class="sales-events__empty">
+                        <div class="sales-events__art" aria-hidden="true">
+                            <div class="sales-events__sun"></div>
+                            <div class="sales-events__mountains"></div>
+                        </div>
+                        <p class="sales-events__msg">Looks like you're free and clear the rest of the day.</p>
+                    </div>
+                    <div slot="footer" class="sales-card__footer">
+                        <lightning-button label="View Calendar" variant="base"></lightning-button>
+                    </div>
+                </force-base-card>
+
+                <force-base-card title="Today's Tasks" class="sales-tasks-card">
+                    <lightning-button-icon
+                        slot="actions"
+                        icon-name="utility:down"
+                        variant="bare"
+                        size="small"
+                        alternative-text="Filter tasks">
+                    </lightning-button-icon>
+                    <ul class="sales-tasks__list" role="list">
+                        <template for:each={salesTodaysTasks} for:item="t">
+                            <li key={t.id} class="sales-task">
+                                <lightning-input type="checkbox" variant="label-hidden" label=""></lightning-input>
+                                <div class="sales-task__body">
+                                    <a class="sales-task__subject" href="#">{t.subject}</a>
+                                    <p class="sales-task__refs">
+                                        <a class="sales-task__ref" href={t.contactHref}>{t.contactName}</a>
+                                        <span class="sales-task__sep">·</span>
+                                        <a class="sales-task__ref" href={t.accountHref}>{t.accountName}</a>
+                                    </p>
+                                </div>
+                                <span class="sales-task__when">{t.when}</span>
+                            </li>
+                        </template>
+                    </ul>
+                    <div slot="footer" class="sales-card__footer">
+                        <lightning-button label="View All" variant="base"></lightning-button>
+                    </div>
+                </force-base-card>
+
+                <force-base-card title="Recent Records" class="sales-recent-card">
+                    <ul class="sales-recent__list" role="list">
+                        <template for:each={salesRecentRecords} for:item="r">
+                            <li key={r.id} class="sales-recent__item">
+                                <lightning-icon icon-name={r.icon} size="small" alternative-text=""></lightning-icon>
+                                <a class="sales-recent__link" href={r.href}>{r.primary}</a>
+                            </li>
+                        </template>
+                    </ul>
+                </force-base-card>
+            </section>
+
+            <section class="sales-home__row sales-home__row_blazer">
+                <force-base-card title="Salesblazer" class="sales-blazer-card">
+                    <div class="sales-blazer__hero" aria-hidden="true"></div>
+                    <h3 class="sales-blazer__headline">What Is SPIN Selling? A Way to Build Trust With Your Customers</h3>
+                    <p class="sales-blazer__body">Learn how to focus on asking the right questions to become a trusted advisor to your customers.</p>
+                    <p class="sales-blazer__meta">8 minute read</p>
+                    <div slot="footer" class="sales-card__footer">
+                        <lightning-button label="Join the Community" variant="neutral" icon-name="utility:new_window" icon-position="right"></lightning-button>
+                    </div>
+                </force-base-card>
+            </section>
+        </div>
+    </template>
+
     <template lwc:if={isSuiteEdition}>
         <div class="home-suite">
             <ui-sub-tab-strip

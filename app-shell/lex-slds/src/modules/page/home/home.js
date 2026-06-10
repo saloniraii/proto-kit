@@ -3,10 +3,11 @@ import Toast from 'lightning/toast';
 import DemoModal from 'ui/demoModal';
 import { getCurrentEdition, subscribe } from '../../../build/editionContext';
 import { getRecipesForEdition } from 'data/spotlightRecipes';
-import { linkHref, navigate } from '../../../router';
+import { linkHref, navigate, subscribe as subscribeRoute } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
+import { getAllLeads } from 'data/leads';
 
 /**
  * Home page — edition-aware. For Suite editions (Starter / Pro Suite /
@@ -76,15 +77,24 @@ export default class Home extends LightningElement {
 
     _edition = getCurrentEdition();
     _unsub;
+    _unsubRoute;
+    _activeAppId = '';
     activeTab = 'home';
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
+        this._unsubRoute = subscribeRoute((route) => {
+            this._activeAppId = route?.app || '';
+        });
     }
-    disconnectedCallback() { this._unsub?.(); }
+    disconnectedCallback() {
+        this._unsub?.();
+        this._unsubRoute?.();
+    }
 
-    get isSuiteEdition() { return this._edition !== 'full'; }
-    get isGalleryEdition() { return !this.isSuiteEdition; }
+    get isSalesApp() { return this._activeAppId === 'sales'; }
+    get isSuiteEdition() { return this._edition !== 'full' && !this.isSalesApp; }
+    get isGalleryEdition() { return !this.isSuiteEdition && !this.isSalesApp; }
     get isFreemium() { return this._edition === 'freemium'; }
 
     get tabs() {
@@ -268,5 +278,136 @@ export default class Home extends LightningElement {
     }
     handleOpenModal() {
         DemoModal.open({ size: 'medium', label: 'Demo Modal' });
+    }
+
+    // --- Sales app home -------------------------------------------------
+
+    get salesGreeting() {
+        const h = new Date().getHours();
+        return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    }
+    get salesGreetingLine() {
+        return `${this.salesGreeting}, ${this.userFirstName}. Let's get selling!`;
+    }
+
+    /** Build a conic-gradient string from segment ratios + colors. */
+    _donut(segments) {
+        const total = segments.reduce((s, x) => s + x.value, 0) || 1;
+        let acc = 0;
+        const stops = segments.map((s) => {
+            const start = (acc / total) * 360;
+            acc += s.value;
+            const end = (acc / total) * 360;
+            return `${s.color} ${start}deg ${end}deg`;
+        });
+        return `conic-gradient(${stops.join(', ')})`;
+    }
+
+    get _salesKpiCards() {
+        // Stylized counts off the mock data; donut breakdown is illustrative.
+        const oppCount = getAllOpportunities().length;
+        const acctCount = getAllAccounts().length;
+        const contactCount = getAllContacts().length;
+        const leadCount = getAllLeads().length;
+
+        return [
+            {
+                key: 'close-deals',
+                title: 'Close Deals',
+                subtitle: 'Opportunities owned by me and closing this quarter',
+                centerValue: '$0',
+                centerLabel: 'Total Pipeline',
+                donutStyle: `background: ${this._donut([
+                    { value: 1, color: '#e5e5e5' },
+                ])}`,
+                isEmpty: true,
+                chips: [
+                    { key: 'open', label: '$0 Open', dotStyle: 'background-color: #2e844a' },
+                    { key: 'won', label: '$0 Won', dotStyle: 'background-color: #0176d3' },
+                    { key: 'lost', label: '$0 Lost', dotStyle: 'background-color: #ea001e' },
+                ],
+                ctaLabel: 'View Opportunities',
+                ctaHref: linkHref('/opportunities'),
+            },
+            {
+                key: 'plan-accounts',
+                title: 'Plan My Accounts',
+                subtitle: 'Accounts owned by me',
+                centerValue: String(acctCount),
+                centerLabel: 'Accounts',
+                donutStyle: `background: ${this._donut([
+                    { value: 4, color: '#2e844a' },
+                    { value: 10, color: '#0176d3' },
+                    { value: 10, color: '#ea001e' },
+                ])}`,
+                chips: [
+                    { key: 'upcoming', label: '4 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
+                    { key: 'past', label: '10 Past Activity', dotStyle: 'background-color: #0176d3' },
+                    { key: 'none', label: '10 No Activity', dotStyle: 'background-color: #ea001e' },
+                ],
+                ctaLabel: 'View Accounts',
+                ctaHref: linkHref('/accounts'),
+            },
+            {
+                key: 'grow-relationships',
+                title: 'Grow Relationships',
+                subtitle: 'Contacts owned by me and created in the last 90 days',
+                centerValue: String(contactCount),
+                centerLabel: 'Contacts',
+                donutStyle: `background: ${this._donut([
+                    { value: 2, color: '#2e844a' },
+                    { value: 2, color: '#0176d3' },
+                    { value: 11, color: '#ea001e' },
+                ])}`,
+                chips: [
+                    { key: 'upcoming', label: '2 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
+                    { key: 'past', label: '2 Past Activity', dotStyle: 'background-color: #0176d3' },
+                    { key: 'none', label: '11 No Activity', dotStyle: 'background-color: #ea001e' },
+                ],
+                ctaLabel: 'View Contacts',
+                ctaHref: linkHref('/contacts'),
+            },
+            {
+                key: 'build-pipeline',
+                title: 'Build Pipeline',
+                subtitle: 'Leads owned by me and created in the last 30 days',
+                centerValue: String(leadCount),
+                centerLabel: 'Leads',
+                donutStyle: `background: ${this._donut([
+                    { value: 0, color: '#2e844a' },
+                    { value: 0, color: '#0176d3' },
+                    { value: 8, color: '#ea001e' },
+                ])}`,
+                chips: [
+                    { key: 'upcoming', label: '0 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
+                    { key: 'past', label: '0 Past Activity', dotStyle: 'background-color: #0176d3' },
+                    { key: 'none', label: '8 No Activity', dotStyle: 'background-color: #ea001e' },
+                ],
+                ctaLabel: 'View Leads',
+                ctaHref: linkHref('/leads'),
+            },
+        ];
+    }
+
+    get salesKpiCards() { return this._salesKpiCards; }
+
+    get salesTodaysTasks() {
+        const accounts = getAllAccounts();
+        const contacts = getAllContacts();
+        const acct = (i) => accounts[i % accounts.length];
+        const con = (i) => contacts[i % contacts.length];
+        return [
+            { id: 'st1', subject: 'TaskbkjqFKTJMgVEeRGeXSiA', contactName: con(0).name, contactHref: linkHref(`/contacts/${con(0).id}`), accountName: acct(0).name, accountHref: linkHref(`/accounts/${acct(0).id}`), when: 'Today' },
+            { id: 'st2', subject: 'TasktctxUdpSSiLBMGxElGcG', contactName: con(1).name, contactHref: linkHref(`/contacts/${con(1).id}`), accountName: acct(1).name, accountHref: linkHref(`/accounts/${acct(1).id}`), when: 'Today' },
+            { id: 'st3', subject: 'TaskkMJIjQWmOuROskpvAHwt', contactName: con(2).name, contactHref: linkHref(`/contacts/${con(2).id}`), accountName: acct(2).name, accountHref: linkHref(`/accounts/${acct(2).id}`), when: 'Today' },
+            { id: 'st4', subject: 'TasklmUnzsjboXfxKOsohFZm', contactName: con(3).name, contactHref: linkHref(`/contacts/${con(3).id}`), accountName: acct(3).name, accountHref: linkHref(`/accounts/${acct(3).id}`), when: 'Today' },
+            { id: 'st5', subject: 'TaskPIeCYytQACmYsfslJVoO', contactName: con(4).name, contactHref: linkHref(`/contacts/${con(4).id}`), accountName: acct(4).name, accountHref: linkHref(`/accounts/${acct(4).id}`), when: 'Today' },
+        ];
+    }
+
+    get salesRecentRecords() {
+        return [
+            { id: 'rr1', primary: 'OrgFarm EPIC', icon: 'standard:account', href: linkHref('/accounts/a1') },
+        ];
     }
 }
