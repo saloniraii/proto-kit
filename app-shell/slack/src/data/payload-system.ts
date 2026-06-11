@@ -2,6 +2,7 @@ export type SlackVariant = 'engagement' | 'july-september' | 'vision';
 
 export type NotificationUseCaseId =
   | 'live_handoff'
+  | 'single_email_escalation'
   | 'async_batch'
   | 'batched_escalations'
   | 'broadcast_escalation'
@@ -59,8 +60,9 @@ interface EscalationPrimaryContent {
 }
 
 export const SECRET_MENU_ITEMS: Record<NotificationUseCaseId, SecretMenuItemDefinition> = {
-  live_handoff: { id: 'live_handoff', labelKey: 'website.secret.buyer.live', labelFallback: 'Live notification' },
-  async_batch: { id: 'async_batch', labelKey: 'website.secret.buyer.async', labelFallback: 'Async notification batch' },
+  live_handoff: { id: 'live_handoff', labelKey: 'website.secret.buyer.live', labelFallback: 'Live Escalation' },
+  single_email_escalation: { id: 'single_email_escalation', labelKey: 'website.secret.buyer.singleEmail', labelFallback: 'Email Escalation' },
+  async_batch: { id: 'async_batch', labelKey: 'website.secret.buyer.async', labelFallback: 'Batched Email Escalation' },
   batched_escalations: { id: 'batched_escalations', labelKey: 'website.secret.buyer.batched', labelFallback: 'Batched Escalations' },
   broadcast_escalation: { id: 'broadcast_escalation', labelKey: 'website.secret.buyer.broadcast', labelFallback: 'Broadcast Escalation' },
   nearing_sla: { id: 'nearing_sla', labelKey: 'website.secret.buyer.sla', labelFallback: 'Nearing SLA' },
@@ -75,7 +77,7 @@ export const SECRET_MENU_SECTIONS: SecretMenuSectionDefinition[] = [
     id: 'buyer',
     titleKey: 'website.secret.header.buyer',
     titleFallback: 'Buyer Engagement Agent',
-    itemIds: ['live_handoff', 'async_batch', 'batched_escalations', 'broadcast_escalation', 'nearing_sla', 'meeting_booked', 'hot_qualified_lead'],
+    itemIds: ['live_handoff', 'single_email_escalation', 'async_batch', 'broadcast_escalation', 'nearing_sla', 'meeting_booked', 'hot_qualified_lead'],
   },
   {
     id: 'hunter',
@@ -97,6 +99,17 @@ export const USE_CASE_MAPPINGS: Record<NotificationUseCaseId, UseCaseMapping> = 
       defaultTargetChannelId: 'sf-lead-escalations',
     },
   },
+  single_email_escalation: {
+    id: 'single_email_escalation',
+    designId: 'escalation_primary',
+    notification: {
+      titleKey: 'website.notification.singleEmail.title',
+      titleFallback: 'Single email escalation requires response',
+      bodyKey: 'website.notification.singleEmail.body',
+      bodyFallback: 'One high-intent email reply needs seller action. Open my-lead-escalations.',
+      defaultTargetChannelId: 'sf-lead-escalations',
+    },
+  },
   async_batch: {
     id: 'async_batch',
     designId: 'escalation_primary',
@@ -104,7 +117,7 @@ export const USE_CASE_MAPPINGS: Record<NotificationUseCaseId, UseCaseMapping> = 
       titleKey: 'website.notification.async.title',
       titleFallback: 'Async notification batch ready',
       bodyKey: 'website.notification.async.body',
-      bodyFallback: 'There are 6 new campaign replies escalated for seller review.',
+      bodyFallback: 'There are 2 new campaign replies escalated for seller review.',
       defaultTargetChannelId: 'sf-lead-escalations',
     },
   },
@@ -115,7 +128,7 @@ export const USE_CASE_MAPPINGS: Record<NotificationUseCaseId, UseCaseMapping> = 
       titleKey: 'website.notification.batched.title',
       titleFallback: 'Batched escalations ready for review',
       bodyKey: 'website.notification.batched.body',
-      bodyFallback: '6 escalated email replies were grouped into a single approval batch for faster triage.',
+      bodyFallback: '2 escalated email replies were grouped into a single approval batch for faster triage.',
       defaultTargetChannelId: 'sf-lead-escalations',
     },
   },
@@ -211,7 +224,7 @@ export function resolveEscalationPrimaryContent(
   content: (key: string, fallback: string) => string
 ): EscalationPrimaryContent {
   const sourceUseCase =
-    useCaseId && ['live_handoff', 'async_batch', 'batched_escalations', 'broadcast_escalation', 'nearing_sla'].includes(useCaseId)
+    useCaseId && ['live_handoff', 'single_email_escalation', 'async_batch', 'batched_escalations', 'broadcast_escalation', 'nearing_sla'].includes(useCaseId)
       ? useCaseId
       : 'live_handoff';
 

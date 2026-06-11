@@ -23,6 +23,7 @@ interface MyLeadEscalationsMessagesProps {
   onLeadRecordClick?: () => void;
   onThreadOpen?: (scenario: 'passed' | 'claimed' | 'expired') => void;
   onActionTaken?: () => void;
+  onDraftReplyClick?: () => void;
 }
 
 function MyLeadEscalationsMessages({
@@ -33,6 +34,7 @@ function MyLeadEscalationsMessages({
   onLeadRecordClick,
   onThreadOpen,
   onActionTaken,
+  onDraftReplyClick,
 }: MyLeadEscalationsMessagesProps) {
   const { isEditMode, content } = useContentEditor();
   const [escalationState, setEscalationState] = useState<EscalationState>('active');
@@ -138,7 +140,7 @@ function MyLeadEscalationsMessages({
                               />
                             </div>
                             <div className={leadEscalationStyles.batchedCardActions}>
-                              <button type="button" className={leadEscalationStyles.claimButton}>
+                              <button type="button" className={leadEscalationStyles.claimButton} onClick={onDraftReplyClick}>
                                 <EditableText contentKey={`useCase.${sourceUseCaseId}.batched.card${card}.primary`} fallback="Draft Reply" />
                               </button>
                               <button type="button" className={leadEscalationStyles.passButton} onClick={handlePass}>

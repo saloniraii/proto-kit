@@ -58,6 +58,15 @@ interface SlackPlatformProps {
   slackVariant?: PrototypeInstanceConfig['slack']['variant'];
 }
 
+interface DraftReplyTrigger {
+  id: string;
+}
+
+interface MeetingPrepTrigger {
+  id: string;
+  useCaseId: 'meeting_booked' | 'hot_qualified_lead';
+}
+
 export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProps) {
   const { pendingSlackNavigation, clearPendingSlackNavigation } = useSalesAgent();
   const storageKey = `slack-platform-view:${slackVariant}`;
@@ -90,6 +99,8 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
   const [profileUser, setProfileUser] = useState<UserProfile | null>(null);
   const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
   const [activeUseCaseId, setActiveUseCaseId] = useState<NotificationUseCaseId | null>(null);
+  const [draftReplyTrigger, setDraftReplyTrigger] = useState<DraftReplyTrigger | null>(null);
+  const [meetingPrepTrigger, setMeetingPrepTrigger] = useState<MeetingPrepTrigger | null>(null);
 
   const activeItem = allSidebarItems.find((item) => item.id === activePage);
   const activeChannelName = activeItem?.name ?? activePage;
@@ -187,12 +198,12 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
         }}
         isSplitViewOpen={isSplitViewOpen}
         onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
-        splitView={<SalesAgentSlackbotView />}
+        splitView={<SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} />}
       >
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
             {activeTab === 'home' && activePage === 'slackbot' && (
-              <SalesAgentSlackbotView />
+              <SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} />
             )}
 
             {activeTab === 'home' && activePage === 'sales-agent' && (
@@ -245,11 +256,39 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
                     setDetailLead(null);
                   }}
                   onActionTaken={() => setHasEscalationBadge(false)}
+                  onDraftReplyClick={() => {
+                    setIsSplitViewOpen(true);
+                    setDraftReplyTrigger({ id: `draft-reply-${Date.now()}` });
+                  }}
                 />
               ) : activePage === 'sf-lead-feed' ? (
                 <MyLeadFeedView />
               ) : activePage === 'app-salesforce' ? (
-                <SalesforceAppChannelView activeUseCaseId={activeUseCaseId} />
+                <SalesforceAppChannelView
+                  activeUseCaseId={activeUseCaseId}
+                  onLeadRecordClick={() => {
+                    setLeadEscalationRecord({
+                      name: 'Jordan Miller',
+                      company: 'NonProfitCo',
+                      title: 'VP, Revenue Operations',
+                      email: 'jmiller@nonprofitco.org',
+                      status: 'Escalated',
+                      statusColor: 'rgb(var(--dt_color-plt-paprika-50))',
+                      owner: 'Tanya Patel',
+                      createdDate: 'Jun 8, 2026',
+                      leadSource: 'Web Chat',
+                      notes: 'Escalated from web chat due to pricing + human quote request.',
+                    });
+                    setProfileUser(null);
+                    setDetailLead(null);
+                    setLeadEscalationThreadScenario(null);
+                  }}
+                  onMentionClick={handleMentionClick}
+                  onMeetingPrepRequest={(useCaseId) => {
+                    setIsSplitViewOpen(true);
+                    setMeetingPrepTrigger({ id: `meeting-prep-${Date.now()}`, useCaseId });
+                  }}
+                />
               ) : (
                 <ChannelView
                   channelName={activeChannelName}

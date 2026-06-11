@@ -10,7 +10,7 @@ import { ViewHeader } from '../view-header/view-header';
 import { MessageInput } from '../message-input/message-input';
 import { TypingIndicator } from '../typing-indicator/typing-indicator';
 import { AgentProgressCard, BotMessage, UserMessage } from '../slackbot-blocks/slackbot-blocks';
-import { ProspectList, DraftReviewCard, BulkDraftReview } from '../slackbot-blocks/sales-agent-blocks';
+import { ProspectList, DraftReviewCard, BulkDraftReview, DraftedEmailPreviewCard } from '../slackbot-blocks/sales-agent-blocks';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
 import { useContentEditor } from '../../contexts/ContentEditorContext';
 import { findProspects, generateOutreachEmail, parseApprovalIntent, type GeneratedProspect } from '../../services/sales-agent-ai';
@@ -19,7 +19,7 @@ import styles from './sales-agent-slackbot-view.module.css';
 
 interface Message {
   id: string;
-  type: 'user' | 'bot' | 'prospect-list' | 'draft-review' | 'bulk-draft-review';
+  type: 'user' | 'bot' | 'prospect-list' | 'draft-review' | 'bulk-draft-review' | 'draft-email-preview';
   text?: string;
   timestamp: string;
   data?: any;
@@ -48,6 +48,20 @@ interface PendingCadenceIntent {
   prospect?: GeneratedProspect;
 }
 
+interface DraftReplyTrigger {
+  id: string;
+}
+
+interface MeetingPrepTrigger {
+  id: string;
+  useCaseId: 'meeting_booked' | 'hot_qualified_lead';
+}
+
+interface SalesAgentSlackbotViewProps {
+  draftReplyTrigger?: DraftReplyTrigger | null;
+  meetingPrepTrigger?: MeetingPrepTrigger | null;
+}
+
 const CADENCE_OPTIONS = [
   'Daily at 9:00 AM',
   'Every weekday at 10:00 AM',
@@ -68,7 +82,7 @@ function includesCadence(text: string) {
   return text.includes('cadence') || text.includes('schedule') || text.includes('recurring');
 }
 
-export function SalesAgentSlackbotView() {
+export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }: SalesAgentSlackbotViewProps) {
   const { content } = useContentEditor();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
@@ -80,6 +94,8 @@ export function SalesAgentSlackbotView() {
   const [pendingCadenceIntent, setPendingCadenceIntent] = useState<PendingCadenceIntent | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
+  const consumedDraftTriggerRef = useRef<string | null>(null);
+  const consumedMeetingPrepTriggerRef = useRef<string | null>(null);
 
   const { addLead, assignAgentToLead } = useSalesAgent();
   const assignmentGuidanceMessage = content(
@@ -168,6 +184,136 @@ export function SalesAgentSlackbotView() {
     };
     setMessages(prev => [...prev, msg]);
   }
+
+  function addDraftEmailPreview() {
+    const msg: Message = {
+      id: `draft-email-${Date.now()}`,
+      type: 'draft-email-preview',
+      timestamp: formatTime(new Date()),
+      data: {
+        subject: 'Luna Labs follow-up',
+        senderName: 'Zoe Maxwell',
+        message:
+          "Hi Carmen, I noticed you were looking at our Luna product pages today. I'd love to know what specific challenges you're trying to solve right now so I can share the most relevant resources.\nBest,\nZoe Maxwell",
+        footer: `Details as of today at ${formatTime(new Date())}`,
+      },
+    };
+    setMessages((prev) => [...prev, msg]);
+  }
+
+  const runDraftReplyFlow = useCallback(async () => {
+    setIsTyping(true);
+    await runProgressSequence([
+      {
+        phase: 'thinking',
+        title: 'Gathering lead context from feed',
+        detail: 'Reviewing recent escalation activity, page intent signals, and prior outreach history.',
+      },
+      {
+        phase: 'reasoning',
+        title: 'Reasoning over message personalization',
+        detail: 'Tailoring tone and content based on recent buyer behavior and likely objections.',
+      },
+      {
+        phase: 'planning',
+        title: 'Planning draft response payload',
+        detail: 'Preparing a seller-ready draft email card for quick review in Slackbot.',
+      },
+    ]);
+    setIsTyping(false);
+    setAgentProgress(null);
+    addBotMessage(
+      "I can! I’ll use data stored in your Salesforce org plus your Slack activity to determine who’s showing buying intent.\n\nHere’s a drafted email I can send to this prospect. I customized it for this lead."
+    );
+    addDraftEmailPreview();
+  }, [addBotMessage, runProgressSequence]);
+
+  const runMeetingPrepFlow = useCallback(async (useCaseId: 'meeting_booked' | 'hot_qualified_lead') => {
+    setIsTyping(true);
+    await runProgressSequence([
+      {
+        phase: 'thinking',
+        title: 'Collecting account and conversation context',
+        detail: 'Compiling meeting signals, prior interactions, and buyer notes from the Salesforce app thread.',
+      },
+      {
+        phase: 'reasoning',
+        title: 'Reasoning through stakeholder priorities',
+        detail: 'Identifying likely objections, decision criteria, and conversation pivots to improve call control.',
+      },
+      {
+        phase: 'planning',
+        title: 'Planning a structured meeting narrative',
+        detail: 'Generating a concise prep summary with opening talk track, risks, and a close plan.',
+      },
+    ]);
+    setIsTyping(false);
+    setAgentProgress(null);
+
+    if (useCaseId === 'meeting_booked') {
+      addBotMessage(
+        "Meeting prep summary ready.\n\n" +
+        "1) Recommended opener\n" +
+        "Start by confirming Jordan's business objective in their own language (consistency across seller workflows), then anchor the call around outcomes and implementation confidence.\n\n" +
+        "2) What matters most to this buyer\n" +
+        "Jordan is asking for packaging clarity, rollout timing realism, and confidence in onboarding/support. Keep answers concrete and avoid generic platform overviews.\n\n" +
+        "3) Risks to handle early\n" +
+        "Potential hesitation around cross-team adoption and change management. Address this with a phased activation model and explicit enablement milestones.\n\n" +
+        "4) Suggested agenda flow\n" +
+        "Outcome alignment (3 min) -> current-state constraints (5 min) -> recommended package path (7 min) -> implementation and success plan (8 min) -> commercial next steps (5 min).\n\n" +
+        "5) Strong close\n" +
+        "Propose a decision-ready follow-up: send tailored package recommendation + timeline assumptions + onboarding owners within 24 hours."
+      );
+      return;
+    }
+
+    addBotMessage(
+      "Meeting prep summary ready.\n\n" +
+      "1) Recommended opener\n" +
+      "Acknowledge Jordan's urgency and frame the conversation around reducing decision risk while accelerating time to value.\n\n" +
+      "2) What matters most to this buyer\n" +
+      "They want clear next steps, practical rollout expectations, and confidence that internal stakeholders can align quickly on the recommended path.\n\n" +
+      "3) Risks to handle early\n" +
+      "Risk of momentum loss if proposal is too broad. Keep the recommendation narrow, sequenced, and tied to measurable outcomes.\n\n" +
+      "4) Suggested agenda flow\n" +
+      "Urgency + goals (3 min) -> qualification recap (4 min) -> option comparison with tradeoffs (8 min) -> implementation and ownership plan (7 min) -> commitment and timeline (5 min).\n\n" +
+      "5) Strong close\n" +
+      "End with a single-path recommendation, confirm buying committee participants, and secure the next working session on calendar before ending."
+    );
+  }, [addBotMessage, runProgressSequence]);
+
+  useEffect(() => {
+    if (!draftReplyTrigger?.id) return;
+    if (consumedDraftTriggerRef.current === draftReplyTrigger.id) return;
+    consumedDraftTriggerRef.current = draftReplyTrigger.id;
+    void runDraftReplyFlow();
+  }, [draftReplyTrigger, runDraftReplyFlow]);
+
+  useEffect(() => {
+    if (!meetingPrepTrigger?.id) return;
+    if (consumedMeetingPrepTriggerRef.current === meetingPrepTrigger.id) return;
+    consumedMeetingPrepTriggerRef.current = meetingPrepTrigger.id;
+
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0]?.type === 'bot' && prev[0]?.text === 'How can I help you?') {
+        return [
+          {
+            ...prev[0],
+            text: 'Prep for meeting with Jordan Miller.',
+          },
+        ];
+      }
+      return prev;
+    });
+    setChatHistory((prev) => {
+      if (prev.length === 1 && prev[0]?.role === 'assistant' && prev[0]?.content === 'How can I help you?') {
+        return [{ role: 'assistant', content: 'Prep for meeting with Jordan Miller.' }];
+      }
+      return prev;
+    });
+
+    void runMeetingPrepFlow(meetingPrepTrigger.useCaseId);
+  }, [meetingPrepTrigger, runMeetingPrepFlow]);
 
   async function handleSend(text: string) {
     addUserMessage(text);
@@ -598,6 +744,19 @@ export function SalesAgentSlackbotView() {
                     approvedIds={approvedDraftIds}
                     onApproveAll={handleApproveAll}
                     onApproveIndividual={handleApproveDraft}
+                  />
+                </BotMessage>
+              );
+            }
+
+            if (msg.type === 'draft-email-preview') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <DraftedEmailPreviewCard
+                    subject={msg.data.subject}
+                    senderName={msg.data.senderName}
+                    message={msg.data.message}
+                    footer={msg.data.footer}
                   />
                 </BotMessage>
               );

@@ -22,6 +22,7 @@ interface MyLeadEscalationsSpaceProps {
   onThreadOpen?: (scenario: 'passed' | 'claimed' | 'expired') => void;
   onActionTaken?: () => void;
   activeUseCaseId?: NotificationUseCaseId | null;
+  onDraftReplyClick?: () => void;
 }
 
 function MyLeadEscalationsSpace({
@@ -37,6 +38,7 @@ function MyLeadEscalationsSpace({
   onThreadOpen,
   onActionTaken,
   activeUseCaseId,
+  onDraftReplyClick,
 }: MyLeadEscalationsSpaceProps) {
   const { isEditMode } = useContentEditor();
   const [isMessageListOverflowing, setIsMessageListOverflowing] = useState(false);
@@ -74,6 +76,7 @@ function MyLeadEscalationsSpace({
             onLeadRecordClick={onLeadRecordClick}
             onThreadOpen={onThreadOpen}
             onActionTaken={onActionTaken}
+            onDraftReplyClick={onDraftReplyClick}
           />
         )}
       </div>

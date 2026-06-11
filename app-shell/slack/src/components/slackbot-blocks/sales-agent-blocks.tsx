@@ -379,3 +379,45 @@ export function BulkDraftReview({
     </div>
   );
 }
+
+interface DraftedEmailPreviewCardProps {
+  subject: string;
+  senderName: string;
+  senderAvatarSrc?: string;
+  message: string;
+  footer: string;
+}
+
+export function DraftedEmailPreviewCard({
+  subject,
+  senderName,
+  senderAvatarSrc = 'images/avatar-photo/Zoey Maxwell.png',
+  message,
+  footer,
+}: DraftedEmailPreviewCardProps) {
+  return (
+    <div style={{ border: '1px solid var(--dt_color-otl-ter)', borderRadius: '14px', overflow: 'hidden', background: '#fff', maxWidth: '620px', boxShadow: '0 1px 0 rgba(0,0,0,0.04)' }}>
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--dt_color-otl-ter)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, rgb(var(--dt_color-plt-ocean-50)), rgb(var(--dt_color-plt-indigo-60)))', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
+          ✉
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <div style={{ fontSize: 'var(--dt_static_type-size-xlarge)', fontWeight: 700, color: 'var(--dt_color-content-pry)', lineHeight: 1.25 }}>{subject}</div>
+          <div style={{ fontSize: 'var(--dt_static_type-size-large)', color: 'var(--dt_color-content-sec)' }}>Email</div>
+        </div>
+      </div>
+      <div style={{ padding: '14px' }}>
+        <div style={{ fontSize: 'var(--dt_static_type-size-large)', color: 'var(--dt_color-content-sec)', marginBottom: '8px' }}>From</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+          <img src={senderAvatarSrc} alt="" style={{ width: '30px', height: '30px', borderRadius: '8px', objectFit: 'cover' }} />
+          <span style={{ fontSize: 'var(--dt_static_type-size-xlarge)', fontWeight: 500, color: 'var(--dt_color-content-pry)' }}>{senderName}</span>
+        </div>
+        <div style={{ fontSize: 'var(--dt_static_type-size-large)', color: 'var(--dt_color-content-sec)', marginBottom: '8px' }}>Message</div>
+        <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--dt_static_type-size-xlarge)', lineHeight: 1.42, color: 'var(--dt_color-content-pry)' }}>{message}</div>
+      </div>
+      <div style={{ borderTop: '1px solid var(--dt_color-otl-ter)', padding: '10px 14px', fontSize: 'var(--dt_static_type-size-large)', color: 'var(--dt_color-content-sec)', background: '#fcfcfd' }}>
+        {footer}
+      </div>
+    </div>
+  );
+}

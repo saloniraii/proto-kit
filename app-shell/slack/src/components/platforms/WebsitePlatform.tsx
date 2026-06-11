@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
 import { useContentEditor } from '../../contexts/ContentEditorContext';
@@ -47,6 +47,8 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
   const { content } = useContentEditor();
   const [messages, setMessages] = useState<WebsiteMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [hasChatNotification, setHasChatNotification] = useState(true);
   const [showSecretMenu, setShowSecretMenu] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [notificationContent, setNotificationContent] = useState<DesktopNotificationContent>(() => {
@@ -115,6 +117,13 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
     setShowSecretMenu(false);
   };
 
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (!isChatOpen && lastMessage?.role === 'agent') {
+      setHasChatNotification(true);
+    }
+  }, [isChatOpen, messages]);
+
   return (
     <div className={styles.root}>
       <div className={styles.hero}>
@@ -168,36 +177,57 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
         </div>
       </div>
 
-      <div className={styles.chatWidget}>
-        <div className={styles.chatHeader}>
-          <div className={styles.chatTitle}>Live Product Chat</div>
-          <div className={styles.chatStatus}>Online</div>
-        </div>
-
-        <div className={styles.chatMessages}>
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`${styles.chatBubble} ${message.role === 'visitor' ? styles.chatBubbleVisitor : styles.chatBubbleAgent}`}
-            >
-              {message.text}
+      {isChatOpen && (
+        <div className={styles.chatWidget}>
+          <div className={styles.chatHeader}>
+            <div className={styles.chatTitle}>Live Product Chat</div>
+            <div className={styles.chatHeaderActions}>
+              <div className={styles.chatStatus}>Online</div>
+              <button
+                type="button"
+                className={styles.chatMinimizeButton}
+                onClick={() => setIsChatOpen(false)}
+                aria-label="Minimize chat"
+              >
+                −
+              </button>
             </div>
-          ))}
+          </div>
+
+          <div className={styles.chatMessages}>
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`${styles.chatBubble} ${message.role === 'visitor' ? styles.chatBubbleVisitor : styles.chatBubbleAgent}`}
+              >
+                {message.text}
+              </div>
+            ))}
+          </div>
+
+          <form className={styles.chatComposer} onSubmit={sendMessage}>
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder='Ask about pricing, onboarding, or type "human"...'
+              className={styles.chatInput}
+            />
+            <button type="submit" className={styles.sendButton}>Send</button>
+          </form>
         </div>
+      )}
 
-        <form className={styles.chatComposer} onSubmit={sendMessage}>
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder='Ask about pricing, onboarding, or type "human"...'
-            className={styles.chatInput}
-          />
-          <button type="submit" className={styles.sendButton}>Send</button>
-        </form>
-      </div>
-
-      <button type="button" className={styles.promptBubble}>
-        Need help choosing a plan?
+      <button
+        type="button"
+        className={styles.chatLauncher}
+        onClick={() => {
+          setIsChatOpen(true);
+          setHasChatNotification(false);
+        }}
+        aria-label="Open live product chat"
+      >
+        <span className={styles.chatLauncherGlyph} aria-hidden="true">✦</span>
+        {hasChatNotification && <span className={styles.chatLauncherBadge} aria-hidden="true" />}
       </button>
 
       <button
