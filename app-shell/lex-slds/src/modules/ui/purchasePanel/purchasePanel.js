@@ -7,6 +7,11 @@ export default class PurchasePanel extends LightningElement {
     promoCodeValue = '';
     userCount = 15;
 
+    // Toggle to false for single-contract demos (the picker, supporting
+    // text, and divider all hide together). Flip to true when demoing a
+    // customer with multiple eligible contracts.
+    showContract = false;
+
     get contractOptions() {
         return [
             { label: 'Contract 1234567890', value: '1234567890' },
@@ -19,7 +24,10 @@ export default class PurchasePanel extends LightningElement {
     }
 
     get unitPricePeriod() {
-        return 'per 100,000 Credits';
+        // Most products need a per-unit suffix here (e.g. "/user/month").
+        // Flex Credits encodes the unit in the product name itself, so the
+        // period is left empty and the markup hides the span entirely.
+        return '';
     }
 
     handleContractChange(event) {
