@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { SvgIcon } from '@lib/slack-kit/svg-icon/svg-icon';
 import type { UserProfile } from '../../data/mockUsers';
+import { EditableText } from '../content-editor/editable-text';
 
 // ─── Field row ────────────────────────────────────────────────────────────────
 
@@ -214,7 +215,7 @@ export function UserProfilePanel({ user, onClose }: UserProfilePanelProps) {
               flexShrink: 1,
             }}
           >
-            Profile
+            <EditableText contentKey="profilePanel.header.title" fallback="Profile" />
           </span>
         </div>
 
@@ -365,8 +366,8 @@ export function UserProfilePanel({ user, onClose }: UserProfilePanelProps) {
           backgroundColor: 'var(--dt_color-constants-white)',
         }}
       >
-        <ActionButton label="Message" primary />
-        <ActionButton label="Call" />
+        <ActionButton label={<EditableText contentKey="profilePanel.footer.message" fallback="Message" />} primary />
+        <ActionButton label={<EditableText contentKey="profilePanel.footer.call" fallback="Call" />} />
       </div>
     </div>
   );
@@ -379,7 +380,7 @@ function ActionButton({
   primary,
   onClick,
 }: {
-  label: string;
+  label: React.ReactNode;
   primary?: boolean;
   onClick?: () => void;
 }) {

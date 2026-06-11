@@ -1,7 +1,15 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
+import { useContentEditor } from '../../contexts/ContentEditorContext';
 import styles from './WebsitePlatform.module.css';
 import type { PrototypeInstanceConfig } from '../../instances/config';
+import {
+  SECRET_MENU_ITEMS,
+  SECRET_MENU_SECTIONS,
+  type NotificationUseCaseId,
+  resolveUseCaseNotification,
+} from '../../data/payload-system';
 
 interface WebsiteMessage {
   id: string;
@@ -15,6 +23,7 @@ interface DesktopNotificationContent {
   title: string;
   body: string;
   targetChannelId: string;
+  useCaseId: NotificationUseCaseId;
 }
 
 const INITIAL_MESSAGES: WebsiteMessage[] = [
@@ -24,62 +33,6 @@ const INITIAL_MESSAGES: WebsiteMessage[] = [
     text: "Hi there! I'm Ava, your product advisor. Want help finding the best plan for your team?",
   },
 ];
-
-const LIVE_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Lead escalated to human handoff',
-  body: 'Jordan Miller requested a human quote. Open my-lead-escalations.',
-  targetChannelId: 'sf-lead-escalations',
-};
-
-const ASYNC_BATCH_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Async notification batch ready',
-  body: 'There are 6 new campaign replies escalated for seller review.',
-  targetChannelId: 'sf-lead-escalations',
-};
-
-const BROADCAST_ESCALATION_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Broadcast escalation triggered',
-  body: 'An escalation was broadcast to the wider seller pool for immediate coverage.',
-  targetChannelId: 'sf-lead-escalations',
-};
-
-const NEARING_SLA_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Escalation nearing SLA breach',
-  body: 'A high-priority escalation is approaching SLA and needs seller action now.',
-  targetChannelId: 'sf-lead-escalations',
-};
-
-const MEETING_BOOKED_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'New meeting booked',
-  body: 'A qualified buyer booked a meeting from your latest campaign.',
-  targetChannelId: 'app-salesforce',
-};
-
-const HOT_QUALIFIED_LEAD_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Hot qualified lead',
-  body: 'A high-intent lead crossed qualification threshold and needs seller follow-up.',
-  targetChannelId: 'app-salesforce',
-};
-
-const CALL_CADENCE_STEP_NOTIFICATION: DesktopNotificationContent = {
-  appLabel: 'Salesforce Slack',
-  timeLabel: 'now',
-  title: 'Call cadence step due',
-  body: 'Hunter Agent is ready for the next call step — review and approve the outreach.',
-  targetChannelId: 'app-salesforce',
-};
 
 function hasHumanKeyword(text: string) {
   return /\bhuman\b/i.test(text);
@@ -91,23 +44,38 @@ interface WebsitePlatformProps {
 
 export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatformProps) {
   const { navigateToSlackChannel } = useSalesAgent();
+  const { content } = useContentEditor();
   const [messages, setMessages] = useState<WebsiteMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState('');
   const [showSecretMenu, setShowSecretMenu] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
-  const [notificationContent, setNotificationContent] = useState<DesktopNotificationContent>(LIVE_NOTIFICATION);
+  const [notificationContent, setNotificationContent] = useState<DesktopNotificationContent>(() => {
+    const resolved = resolveUseCaseNotification('live_handoff', slackVariant, content);
+    return {
+      appLabel: 'Salesforce Slack',
+      timeLabel: 'now',
+      title: resolved.title,
+      body: resolved.body,
+      targetChannelId: resolved.targetChannelId,
+      useCaseId: resolved.useCaseId,
+    };
+  });
 
-  const subtitle = useMemo(
-    () => 'Headless engagement for high-intent buyers. Convert web conversations into qualified pipeline.',
-    []
-  );
-  const hunterNotification = useMemo<DesktopNotificationContent>(() => ({
-    appLabel: 'Salesforce Slack',
-    timeLabel: 'now',
-    title: 'Hunter Agent: new customer reply',
-    body: 'A target account replied and is requesting next-step details.',
-    targetChannelId: slackVariant === 'july-september' ? 'app-salesforce' : 'sf-lead-feed',
-  }), [slackVariant]);
+  const resolvedNotifications = useMemo<Record<NotificationUseCaseId, DesktopNotificationContent>>(() => {
+    const useCaseIds = Object.keys(SECRET_MENU_ITEMS) as NotificationUseCaseId[];
+    return useCaseIds.reduce((acc, useCaseId) => {
+      const resolved = resolveUseCaseNotification(useCaseId, slackVariant, content);
+      acc[useCaseId] = {
+        appLabel: 'Salesforce Slack',
+        timeLabel: 'now',
+        title: resolved.title,
+        body: resolved.body,
+        targetChannelId: resolved.targetChannelId,
+        useCaseId: resolved.useCaseId,
+      };
+      return acc;
+    }, {} as Record<NotificationUseCaseId, DesktopNotificationContent>);
+  }, [content, slackVariant]);
 
   const sendMessage = (event: FormEvent) => {
     event.preventDefault();
@@ -123,7 +91,7 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
     setDraft('');
 
     if (hasHumanKeyword(trimmed)) {
-      setNotificationContent(LIVE_NOTIFICATION);
+      setNotificationContent(resolvedNotifications.live_handoff);
       setShowNotification(true);
       return;
     }
@@ -138,11 +106,11 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
 
   const handleNotificationClick = () => {
     setShowNotification(false);
-    navigateToSlackChannel(notificationContent.targetChannelId);
+    navigateToSlackChannel(notificationContent.targetChannelId, notificationContent.useCaseId);
   };
 
-  const pushNotification = (payload: DesktopNotificationContent) => {
-    setNotificationContent(payload);
+  const pushNotification = (useCaseId: NotificationUseCaseId) => {
+    setNotificationContent(resolvedNotifications[useCaseId]);
     setShowNotification(true);
     setShowSecretMenu(false);
   };
@@ -150,9 +118,15 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
   return (
     <div className={styles.root}>
       <div className={styles.hero}>
-        <p className={styles.kicker}>Revenue Cloud for modern GTM teams</p>
-        <h1 className={styles.title}>Close enterprise deals faster with one SaaS platform.</h1>
-        <p className={styles.subtitle}>{subtitle}</p>
+        <p className={styles.kicker}>
+          Revenue Cloud for modern GTM teams
+        </p>
+        <h1 className={styles.title}>
+          Close enterprise deals faster with one SaaS platform.
+        </h1>
+        <p className={styles.subtitle}>
+          Headless engagement for high-intent buyers. Convert web conversations into qualified pipeline.
+        </p>
         <div className={styles.actions}>
           <div className={styles.secretMenuWrap}>
             <button
@@ -160,78 +134,37 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
               className={styles.primaryAction}
               onClick={() => setShowSecretMenu((prev) => !prev)}
             >
-              Start free trial
+              Use Cases
             </button>
 
             {showSecretMenu && (
               <div className={styles.secretMenu}>
-                <div className={styles.secretSection}>
-                  <div className={styles.secretSectionHeader}>Buyer Engagement Agent</div>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(LIVE_NOTIFICATION)}
-                  >
-                    Live notification
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(ASYNC_BATCH_NOTIFICATION)}
-                  >
-                    Async notification batch
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(BROADCAST_ESCALATION_NOTIFICATION)}
-                  >
-                    Broadcast Escalation
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(NEARING_SLA_NOTIFICATION)}
-                  >
-                    Nearing SLA
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(MEETING_BOOKED_NOTIFICATION)}
-                  >
-                    Meeting Booked
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(HOT_QUALIFIED_LEAD_NOTIFICATION)}
-                  >
-                    Hot Qualified Lead
-                  </button>
-                </div>
-
-                <div className={styles.secretSection}>
-                  <div className={styles.secretSectionHeader}>Hunter Agent</div>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(hunterNotification)}
-                  >
-                    New customer reply
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secretMenuItem}
-                    onClick={() => pushNotification(CALL_CADENCE_STEP_NOTIFICATION)}
-                  >
-                    Call Cadence Step
-                  </button>
-                </div>
+                {SECRET_MENU_SECTIONS.map((section) => (
+                  <div className={styles.secretSection} key={section.id}>
+                    <div className={styles.secretSectionHeader}>
+                      {content(section.titleKey, section.titleFallback)}
+                    </div>
+                    {section.itemIds.map((useCaseId) => (
+                      <button
+                        key={useCaseId}
+                        type="button"
+                        className={styles.secretMenuItem}
+                        onClick={() => pushNotification(useCaseId)}
+                      >
+                        {content(
+                          SECRET_MENU_ITEMS[useCaseId].labelKey,
+                          SECRET_MENU_ITEMS[useCaseId].labelFallback
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ))}
               </div>
             )}
           </div>
-          <button type="button" className={styles.secondaryAction}>Book demo</button>
+          <button type="button" className={styles.secondaryAction}>
+            Book demo
+          </button>
         </div>
       </div>
 

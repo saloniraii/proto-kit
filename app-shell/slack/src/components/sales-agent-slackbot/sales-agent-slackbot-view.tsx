@@ -12,16 +12,10 @@ import { TypingIndicator } from '../typing-indicator/typing-indicator';
 import { AgentProgressCard, BotMessage, UserMessage } from '../slackbot-blocks/slackbot-blocks';
 import { ProspectList, DraftReviewCard, BulkDraftReview } from '../slackbot-blocks/sales-agent-blocks';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
+import { useContentEditor } from '../../contexts/ContentEditorContext';
 import { findProspects, generateOutreachEmail, parseApprovalIntent, type GeneratedProspect } from '../../services/sales-agent-ai';
 import type { ChatMessage } from '../../services/slackbot-api';
 import styles from './sales-agent-slackbot-view.module.css';
-
-const ASSIGNMENT_GUIDANCE_MESSAGE =
-  "In Slackbot, you can assign prospects to one of two agent types:\n" +
-  "• Customer Engagement Agent: autonomously engages the prospect, qualifies intent, and tries to book a meeting on your behalf.\n" +
-  "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
-  "Hunter can also run on a cadence, so Slackbot will regularly ask you to review and approve queued drafts.\n\n" +
-  "You can assign individually, or say 'assign all to customer engagement' or 'assign all to hunter'.";
 
 interface Message {
   id: string;
@@ -75,6 +69,7 @@ function includesCadence(text: string) {
 }
 
 export function SalesAgentSlackbotView() {
+  const { content } = useContentEditor();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
@@ -87,6 +82,21 @@ export function SalesAgentSlackbotView() {
   const initializedRef = useRef(false);
 
   const { addLead, assignAgentToLead } = useSalesAgent();
+  const assignmentGuidanceMessage = content(
+    'salesAgent.assign.guidance',
+    "In Slackbot, you can assign prospects to one of two agent types:\n" +
+      "• Customer Engagement Agent: autonomously engages the prospect, qualifies intent, and tries to book a meeting on your behalf.\n" +
+      "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
+      "Hunter can also run on a cadence, so Slackbot will regularly ask you to review and approve queued drafts.\n\n" +
+      "You can assign individually, or say 'assign all to customer engagement' or 'assign all to hunter'."
+  );
+  const assignmentAmbiguousMessage = content(
+    'salesAgent.assign.ambiguous',
+    "I can assign these prospects in two ways:\n" +
+      "• Customer Engagement Agent: autonomously qualifies and tries to book meetings for you.\n" +
+      "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
+      'Which one should I use?'
+  );
   const runProgressSequence = useCallback(async (steps: AgentProgressState[]) => {
     for (const step of steps) {
       setAgentProgress(step);
@@ -209,7 +219,7 @@ export function SalesAgentSlackbotView() {
 
         addBotMessage(`I found ${prospects.length} prospects matching your criteria:`);
         addProspectList(prospects);
-        addBotMessage(ASSIGNMENT_GUIDANCE_MESSAGE);
+        addBotMessage(assignmentGuidanceMessage);
         return;
       }
 
@@ -247,12 +257,7 @@ export function SalesAgentSlackbotView() {
         if (!requestedAgentType) {
           setIsTyping(false);
           setAgentProgress(null);
-          addBotMessage(
-            "I can assign these prospects in two ways:\n" +
-            "• Customer Engagement Agent: autonomously qualifies and tries to book meetings for you.\n" +
-            "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
-            "Which one should I use?"
-          );
+          addBotMessage(assignmentAmbiguousMessage);
           return;
         }
 
@@ -368,7 +373,7 @@ export function SalesAgentSlackbotView() {
         "• Find prospects (e.g., 'find VPs in SaaS companies')\n" +
         "• Assign prospects to agent workflows\n" +
         "• Review and approve drafts (e.g., 'show me the drafts' or 'approve all')\n\n" +
-        `${ASSIGNMENT_GUIDANCE_MESSAGE}`
+        `${assignmentGuidanceMessage}`
       );
 
     } catch (error) {
@@ -558,8 +563,12 @@ export function SalesAgentSlackbotView() {
                 <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
                   <ProspectList
                     prospects={msg.data.prospects}
-                    onAssign={(index) => handleAssignProspect(msg.data.prospects[index])}
-                    onAssignAll={handleAssignAll}
+                    onAssign={(index) => {
+                      void handleAssignProspect(msg.data.prospects[index], 'hunter');
+                    }}
+                    onAssignAll={() => {
+                      void handleAssignAll('hunter');
+                    }}
                   />
                 </BotMessage>
               );

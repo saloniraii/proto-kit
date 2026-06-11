@@ -11,6 +11,7 @@ import { TeamsPlatform } from './components/platforms/TeamsPlatform'
 import { PrototypeLauncher } from './components/prototype-launcher/prototype-launcher'
 import { getInstanceFromSearch } from './instances/config'
 import type { PrototypeInstanceConfig } from './instances/config'
+import { ContentEditorProvider } from './contexts/ContentEditorContext'
 
 interface AppContentProps {
   appName: string;
@@ -29,6 +30,13 @@ function AppContent({ appName, enabledPlatforms, instanceConfig }: AppContentPro
       switchPlatform(enabledPlatforms[0]);
     }
   }, [currentPlatform, enabledPlatforms, switchPlatform]);
+
+  useEffect(() => {
+    const desiredPlatform = instanceConfig.defaultPlatform;
+    if (desiredPlatform && enabledPlatforms.includes(desiredPlatform)) {
+      switchPlatform(desiredPlatform);
+    }
+  }, [enabledPlatforms, instanceConfig.defaultPlatform, switchPlatform]);
 
   return (
     <>
@@ -51,11 +59,13 @@ function App() {
 
   return (
     <SalesAgentProvider>
-      <AppContent
-        appName={instanceConfig.name}
-        enabledPlatforms={instanceConfig.enabledPlatforms}
-        instanceConfig={instanceConfig}
-      />
+      <ContentEditorProvider>
+        <AppContent
+          appName={instanceConfig.name}
+          enabledPlatforms={instanceConfig.enabledPlatforms}
+          instanceConfig={instanceConfig}
+        />
+      </ContentEditorProvider>
     </SalesAgentProvider>
   );
 }

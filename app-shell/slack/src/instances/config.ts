@@ -6,6 +6,7 @@ export interface PrototypeInstanceConfig {
   id: PrototypeInstanceId;
   name: string;
   enabledPlatforms: Platform[];
+  defaultPlatform?: Platform;
   slack: {
     variant: 'engagement' | 'july-september' | 'vision';
     featureFlags: {
@@ -34,6 +35,7 @@ export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConf
     id: 'july-september',
     name: 'Jul - Sep Slack Experience',
     enabledPlatforms: ['website', 'slack'],
+    defaultPlatform: 'website',
     slack: {
       variant: 'july-september',
       featureFlags: {

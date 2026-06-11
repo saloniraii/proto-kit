@@ -26,6 +26,7 @@ import {
 import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
 import type { PrototypeInstanceConfig } from '../../instances/config';
+import type { NotificationUseCaseId } from '../../data/payload-system';
 
 const carmenLead: LeadDetailData = {
   name: 'Carmen Vega',
@@ -58,15 +59,37 @@ interface SlackPlatformProps {
 }
 
 export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProps) {
-  const { pendingSlackChannelId, clearPendingSlackNavigation } = useSalesAgent();
-  const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('general');
+  const { pendingSlackNavigation, clearPendingSlackNavigation } = useSalesAgent();
+  const storageKey = `slack-platform-view:${slackVariant}`;
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'home';
+    const saved = window.sessionStorage.getItem(storageKey);
+    if (!saved) return 'home';
+    try {
+      const parsed = JSON.parse(saved) as { activeTab?: string };
+      return parsed.activeTab ?? 'home';
+    } catch {
+      return 'home';
+    }
+  });
+  const [activePage, setActivePage] = useState(() => {
+    if (typeof window === 'undefined') return 'general';
+    const saved = window.sessionStorage.getItem(storageKey);
+    if (!saved) return 'general';
+    try {
+      const parsed = JSON.parse(saved) as { activePage?: string };
+      return parsed.activePage ?? 'general';
+    } catch {
+      return 'general';
+    }
+  });
   const [hasEscalationBadge, setHasEscalationBadge] = useState(true);
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
   const [leadEscalationRecord, setLeadEscalationRecord] = useState<LeadDetailData | null>(null);
   const [leadEscalationThreadScenario, setLeadEscalationThreadScenario] = useState<'passed' | 'claimed' | 'expired' | null>(null);
   const [profileUser, setProfileUser] = useState<UserProfile | null>(null);
   const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
+  const [activeUseCaseId, setActiveUseCaseId] = useState<NotificationUseCaseId | null>(null);
 
   const activeItem = allSidebarItems.find((item) => item.id === activePage);
   const activeChannelName = activeItem?.name ?? activePage;
@@ -83,15 +106,24 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
   );
 
   useEffect(() => {
-    if (!pendingSlackChannelId) return;
+    if (!pendingSlackNavigation) return;
     setActiveTab('home');
-    setActivePage(pendingSlackChannelId);
+    setActivePage(pendingSlackNavigation.channelId);
+    setActiveUseCaseId(pendingSlackNavigation.useCaseId ?? null);
     setDetailLead(null);
     setLeadEscalationRecord(null);
     setLeadEscalationThreadScenario(null);
     setProfileUser(null);
     clearPendingSlackNavigation();
-  }, [pendingSlackChannelId, clearPendingSlackNavigation]);
+  }, [pendingSlackNavigation, clearPendingSlackNavigation]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ activeTab, activePage })
+    );
+  }, [activePage, activeTab, storageKey]);
 
   // Handle @mention clicks
   const handleMentionClick = (username: string) => {
@@ -129,15 +161,30 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
         activeTab={activeTab}
         onTabChange={setActiveTab}
         activePage={activePage}
-        onPageClick={setActivePage}
+        onPageClick={(id) => {
+          setActiveUseCaseId(null);
+          setActivePage(id);
+        }}
         channels={mockChannels}
         directMessages={enhancedDirectMessages}
         salesforceItems={salesforceItems}
         apps={apps}
-        onChannelClick={(id) => setActivePage(id)}
-        onDmClick={(id) => setActivePage(id)}
-        onSalesforceClick={(id) => setActivePage(id)}
-        onAppClick={(id) => setActivePage(id)}
+        onChannelClick={(id) => {
+          setActiveUseCaseId(null);
+          setActivePage(id);
+        }}
+        onDmClick={(id) => {
+          setActiveUseCaseId(null);
+          setActivePage(id);
+        }}
+        onSalesforceClick={(id) => {
+          setActiveUseCaseId(null);
+          setActivePage(id);
+        }}
+        onAppClick={(id) => {
+          setActiveUseCaseId(null);
+          setActivePage(id);
+        }}
         isSplitViewOpen={isSplitViewOpen}
         onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
         splitView={<SalesAgentSlackbotView />}
@@ -172,6 +219,7 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
                   channelName={activeChannelName}
                   icon={activeIcon}
                   avatarSrc={activeAvatarSrc}
+                  activeUseCaseId={activeUseCaseId}
                   onMentionClick={handleMentionClick}
                   onLeadRecordClick={() => {
                     setLeadEscalationRecord({
@@ -201,7 +249,7 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
               ) : activePage === 'sf-lead-feed' ? (
                 <MyLeadFeedView />
               ) : activePage === 'app-salesforce' ? (
-                <SalesforceAppChannelView />
+                <SalesforceAppChannelView activeUseCaseId={activeUseCaseId} />
               ) : (
                 <ChannelView
                   channelName={activeChannelName}

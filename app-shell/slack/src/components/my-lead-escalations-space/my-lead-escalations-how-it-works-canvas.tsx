@@ -43,7 +43,7 @@ function MyLeadEscalationsHowItWorksCanvas() {
             </div>
             <div className={styles.actionCard}>
               <div className={styles.actionTitle}>Let timer expire</div>
-              <p className={styles.actionCopy}>If unclaimed, escalation is marked expired and broadcasted.</p>
+              <p className={styles.actionCopy}>If unclaimed, escalation is marked lead canceled and optionally breakglass-broadcasted.</p>
             </div>
           </div>
         </div>

@@ -5,7 +5,9 @@ import MyLeadEscalationsMessages from './my-lead-escalations-messages';
 import MyLeadEscalationsComposer from './my-lead-escalations-composer';
 import MyLeadEscalationsHowItWorksCanvas from './my-lead-escalations-how-it-works-canvas';
 import MyLeadEscalationsListView from './my-lead-escalations-list-view';
+import { useContentEditor } from '../../contexts/ContentEditorContext';
 import styles from './my-lead-escalations-space.module.css';
+import type { NotificationUseCaseId } from '../../data/payload-system';
 
 interface MyLeadEscalationsSpaceProps {
   channelName: string;
@@ -19,6 +21,7 @@ interface MyLeadEscalationsSpaceProps {
   onLeadRecordClick?: () => void;
   onThreadOpen?: (scenario: 'passed' | 'claimed' | 'expired') => void;
   onActionTaken?: () => void;
+  activeUseCaseId?: NotificationUseCaseId | null;
 }
 
 function MyLeadEscalationsSpace({
@@ -33,7 +36,9 @@ function MyLeadEscalationsSpace({
   onLeadRecordClick,
   onThreadOpen,
   onActionTaken,
+  activeUseCaseId,
 }: MyLeadEscalationsSpaceProps) {
+  const { isEditMode } = useContentEditor();
   const [isMessageListOverflowing, setIsMessageListOverflowing] = useState(false);
   const [activeTab, setActiveTab] = useState('messages');
   const hideBorder = !isMessageListOverflowing;
@@ -41,7 +46,7 @@ function MyLeadEscalationsSpace({
   const isEscalationsTab = activeTab === 'escalations';
 
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} ${isEditMode ? styles.editMode : ''}`.trim()}>
       <MyLeadEscalationsHeader
         channelName={channelName}
         icon={icon}
@@ -63,6 +68,7 @@ function MyLeadEscalationsSpace({
         ) : (
           <MyLeadEscalationsMessages
             channelName={channelName}
+            activeUseCaseId={activeUseCaseId}
             onOverflow={setIsMessageListOverflowing}
             onMentionClick={onMentionClick}
             onLeadRecordClick={onLeadRecordClick}

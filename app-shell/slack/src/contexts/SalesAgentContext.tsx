@@ -5,7 +5,8 @@
  * Provides a single source of truth that persists across platform switches.
  */
 
-import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import type {
   Lead,
   EmailDraft,
@@ -17,6 +18,12 @@ import type {
   DraftStatus,
   Platform,
 } from '../types/sales-agent';
+import type { NotificationUseCaseId } from '../data/payload-system';
+
+interface PendingSlackNavigation {
+  channelId: string;
+  useCaseId?: NotificationUseCaseId;
+}
 
 interface SalesAgentState {
   // Core data
@@ -29,7 +36,7 @@ interface SalesAgentState {
 
   // UI state
   currentPlatform: Platform;
-  pendingSlackChannelId: string | null;
+  pendingSlackNavigation: PendingSlackNavigation | null;
 
   // Actions - Leads
   addLead: (lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>) => Lead;
@@ -54,7 +61,7 @@ interface SalesAgentState {
 
   // Actions - Platform
   switchPlatform: (platform: Platform) => void;
-  navigateToSlackChannel: (channelId: string) => void;
+  navigateToSlackChannel: (channelId: string, useCaseId?: NotificationUseCaseId) => void;
   clearPendingSlackNavigation: () => void;
 
   // Queries
@@ -208,7 +215,7 @@ export function SalesAgentProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AgentSettings>(INITIAL_SETTINGS);
   const [dailyBatches, setDailyBatches] = useState<DailyBatch[]>([]);
   const [currentPlatform, setCurrentPlatform] = useState<Platform>('slack');
-  const [pendingSlackChannelId, setPendingSlackChannelId] = useState<string | null>(null);
+  const [pendingSlackNavigation, setPendingSlackNavigation] = useState<PendingSlackNavigation | null>(null);
 
   // Generate today's batch on mount
   useEffect(() => {
@@ -388,13 +395,13 @@ Carmen Vega`,
     setCurrentPlatform(platform);
   }, []);
 
-  const navigateToSlackChannel = useCallback((channelId: string) => {
-    setPendingSlackChannelId(channelId);
+  const navigateToSlackChannel = useCallback((channelId: string, useCaseId?: NotificationUseCaseId) => {
+    setPendingSlackNavigation({ channelId, useCaseId });
     setCurrentPlatform('slack');
   }, []);
 
   const clearPendingSlackNavigation = useCallback(() => {
-    setPendingSlackChannelId(null);
+    setPendingSlackNavigation(null);
   }, []);
 
   // Query functions
@@ -430,7 +437,7 @@ Carmen Vega`,
     settings,
     dailyBatches,
     currentPlatform,
-    pendingSlackChannelId,
+    pendingSlackNavigation,
     addLead,
     updateLead,
     updateLeadStatus,

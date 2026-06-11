@@ -6,6 +6,7 @@
  */
 
 import { SvgIcon } from '@lib/slack-kit/svg-icon/svg-icon';
+import { EditableText } from '../content-editor/editable-text';
 
 // ─── Field row ────────────────────────────────────────────────────────────────
 
@@ -266,7 +267,7 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
               flexShrink: 1,
             }}
           >
-            Lead
+            <EditableText contentKey="detailPanel.header.title" fallback="Lead" />
           </span>
           <span
             style={{
@@ -281,7 +282,7 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
               flexShrink: 1,
             }}
           >
-            Salesforce CRM
+            <EditableText contentKey="detailPanel.header.subtitle" fallback="Salesforce CRM" />
           </span>
         </div>
 
@@ -394,7 +395,7 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
                 textAlign: 'center',
               }}
             >
-              No conversations yet.
+              <EditableText contentKey="detailPanel.conversations.emptyTitle" fallback="No conversations yet." />
             </p>
             <p
               style={{
@@ -407,7 +408,11 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
                 textAlign: 'center',
               }}
             >
-              Conversations linked to this lead will appear here.
+              <EditableText
+                contentKey="detailPanel.conversations.emptyBody"
+                fallback="Conversations linked to this lead will appear here."
+                multiline
+              />
             </p>
           </div>
         )}
@@ -425,8 +430,8 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
           backgroundColor: 'var(--dt_color-constants-white)',
         }}
       >
-        <FooterButton label="Open in Browser" icon="share" />
-        <FooterButton label="Edit" icon="edit" />
+        <FooterButton label={<EditableText contentKey="detailPanel.footer.openInBrowser" fallback="Open in Browser" />} icon="share" />
+        <FooterButton label={<EditableText contentKey="detailPanel.footer.edit" fallback="Edit" />} icon="edit" />
       </div>
     </div>
   );
@@ -434,7 +439,7 @@ export function DetailPanel({ lead, onClose }: DetailPanelProps) {
 
 // ─── Footer button ────────────────────────────────────────────────────────────
 
-function FooterButton({ label, icon, onClick }: { label: string; icon: 'share' | 'edit'; onClick?: () => void }) {
+function FooterButton({ label, icon, onClick }: { label: React.ReactNode; icon: 'share' | 'edit'; onClick?: () => void }) {
   return (
     <button
       onClick={onClick}
