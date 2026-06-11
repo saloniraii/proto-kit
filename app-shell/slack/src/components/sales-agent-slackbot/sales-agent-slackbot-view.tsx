@@ -46,6 +46,34 @@ interface AgentProgressState {
   detail: string;
 }
 
+type AgentType = 'customer_engagement' | 'hunter';
+
+interface PendingCadenceIntent {
+  agentType: AgentType;
+  scope: 'all' | 'single';
+  prospect?: GeneratedProspect;
+}
+
+const CADENCE_OPTIONS = [
+  'Daily at 9:00 AM',
+  'Every weekday at 10:00 AM',
+  'Mon/Wed/Fri at 2:00 PM',
+] as const;
+
+function detectAgentType(text: string): AgentType | null {
+  if (text.includes('customer engagement') || text.includes('engagement agent')) {
+    return 'customer_engagement';
+  }
+  if (text.includes('hunter')) {
+    return 'hunter';
+  }
+  return null;
+}
+
+function includesCadence(text: string) {
+  return text.includes('cadence') || text.includes('schedule') || text.includes('recurring');
+}
+
 export function SalesAgentSlackbotView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
@@ -54,10 +82,11 @@ export function SalesAgentSlackbotView() {
   const [pendingDrafts, setPendingDrafts] = useState<PendingDraft[]>([]);
   const [approvedDraftIds, setApprovedDraftIds] = useState<string[]>([]);
   const [agentProgress, setAgentProgress] = useState<AgentProgressState | null>(null);
+  const [pendingCadenceIntent, setPendingCadenceIntent] = useState<PendingCadenceIntent | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
 
-  const { addLead, assignAgentToLead, approveDraft, sendDraft } = useSalesAgent();
+  const { addLead, assignAgentToLead } = useSalesAgent();
   const runProgressSequence = useCallback(async (steps: AgentProgressState[]) => {
     for (const step of steps) {
       setAgentProgress(step);
@@ -137,6 +166,20 @@ export function SalesAgentSlackbotView() {
     const lowerText = text.toLowerCase();
 
     try {
+      if (pendingCadenceIntent) {
+        const selectedCadence = CADENCE_OPTIONS.find((option) => lowerText.includes(option.toLowerCase()));
+        const cadenceLabel = selectedCadence ?? text.trim();
+
+        if (pendingCadenceIntent.scope === 'all') {
+          await handleAssignAll(pendingCadenceIntent.agentType, cadenceLabel);
+        } else if (pendingCadenceIntent.prospect) {
+          await handleAssignProspect(pendingCadenceIntent.prospect, pendingCadenceIntent.agentType, cadenceLabel);
+        }
+
+        setPendingCadenceIntent(null);
+        return;
+      }
+
       // Pattern 1: Find prospects
       if (lowerText.includes('find') || lowerText.includes('search') || lowerText.includes('prospect')) {
         await runProgressSequence([
@@ -199,9 +242,36 @@ export function SalesAgentSlackbotView() {
           return;
         }
 
+        const requestedAgentType = detectAgentType(lowerText);
+
+        if (!requestedAgentType) {
+          setIsTyping(false);
+          setAgentProgress(null);
+          addBotMessage(
+            "I can assign these prospects in two ways:\n" +
+            "• Customer Engagement Agent: autonomously qualifies and tries to book meetings for you.\n" +
+            "• Hunter Agent: drafts outreach emails for your review and approval before send.\n\n" +
+            "Which one should I use?"
+          );
+          return;
+        }
+
         // Check if they want to assign all
         if (lowerText.includes('all')) {
-          await handleAssignAll();
+          if (includesCadence(lowerText)) {
+            setPendingCadenceIntent({ agentType: requestedAgentType, scope: 'all' });
+            setIsTyping(false);
+            setAgentProgress(null);
+            addBotMessage(
+              `Got it — assign all to ${requestedAgentType === 'hunter' ? 'Hunter Agent' : 'Customer Engagement Agent'} on a cadence.\n` +
+              `Pick one of these or type your own cadence:\n` +
+              `• ${CADENCE_OPTIONS[0]}\n` +
+              `• ${CADENCE_OPTIONS[1]}\n` +
+              `• ${CADENCE_OPTIONS[2]}`
+            );
+            return;
+          }
+          await handleAssignAll(requestedAgentType);
           return;
         }
 
@@ -211,7 +281,24 @@ export function SalesAgentSlackbotView() {
         );
 
         if (matchedProspect) {
-          await handleAssignProspect(matchedProspect);
+          if (includesCadence(lowerText)) {
+            setPendingCadenceIntent({
+              agentType: requestedAgentType,
+              scope: 'single',
+              prospect: matchedProspect,
+            });
+            setIsTyping(false);
+            setAgentProgress(null);
+            addBotMessage(
+              `Got it — assign ${matchedProspect.name} to ${requestedAgentType === 'hunter' ? 'Hunter Agent' : 'Customer Engagement Agent'} on a cadence.\n` +
+              `Pick one of these or type your own cadence:\n` +
+              `• ${CADENCE_OPTIONS[0]}\n` +
+              `• ${CADENCE_OPTIONS[1]}\n` +
+              `• ${CADENCE_OPTIONS[2]}`
+            );
+            return;
+          }
+          await handleAssignProspect(matchedProspect, requestedAgentType);
         } else {
           setIsTyping(false);
           setAgentProgress(null);
@@ -292,7 +379,7 @@ export function SalesAgentSlackbotView() {
     }
   }
 
-  async function handleAssignProspect(prospect: GeneratedProspect) {
+  async function handleAssignProspect(prospect: GeneratedProspect, agentType: AgentType, cadence?: string) {
     // Add lead to state
     const lead = addLead({
       name: prospect.name,
@@ -304,9 +391,22 @@ export function SalesAgentSlackbotView() {
     });
 
     // Assign to agent workflow
-    assignAgentToLead(lead.id, 'wf-1');
+    assignAgentToLead(lead.id, agentType === 'hunter' ? 'wf-hunter' : 'wf-customer-engagement');
 
-    addBotMessage(`Got it! I'm assigning ${prospect.name} to the agent now...`);
+    if (agentType === 'customer_engagement') {
+      setIsTyping(false);
+      setAgentProgress(null);
+      addBotMessage(
+        `Done — ${prospect.name} is now assigned to Customer Engagement Agent${cadence ? ` on cadence (${cadence})` : ''}. ` +
+        `I’ll autonomously qualify intent and try to book a meeting on your behalf.`
+      );
+      return;
+    }
+
+    addBotMessage(
+      `Got it! I’m assigning ${prospect.name} to Hunter Agent${cadence ? ` on cadence (${cadence})` : ''}. ` +
+      `I’ll draft outreach and ask you to review/approve before send.`
+    );
 
     // Generate draft email
     const email = await generateOutreachEmail(
@@ -334,8 +434,12 @@ export function SalesAgentSlackbotView() {
     addDraftReview(draft);
   }
 
-  async function handleAssignAll() {
-    addBotMessage(`Assigning all ${pendingProspects.length} prospects to the agent...`);
+  async function handleAssignAll(agentType: AgentType, cadence?: string) {
+    addBotMessage(
+      `Assigning all ${pendingProspects.length} prospects to ` +
+      `${agentType === 'hunter' ? 'Hunter Agent' : 'Customer Engagement Agent'}` +
+      `${cadence ? ` on cadence (${cadence})` : ''}...`
+    );
 
     const newDrafts: PendingDraft[] = [];
 
@@ -349,7 +453,11 @@ export function SalesAgentSlackbotView() {
         owner: 'You',
       });
 
-      assignAgentToLead(lead.id, 'wf-1');
+      assignAgentToLead(lead.id, agentType === 'hunter' ? 'wf-hunter' : 'wf-customer-engagement');
+
+      if (agentType === 'customer_engagement') {
+        continue;
+      }
 
       const email = await generateOutreachEmail(
         prospect.name,
@@ -372,9 +480,20 @@ export function SalesAgentSlackbotView() {
     setIsTyping(false);
     setAgentProgress(null);
 
+    if (agentType === 'customer_engagement') {
+      addBotMessage(
+        `Done — all prospects are assigned to Customer Engagement Agent${cadence ? ` on cadence (${cadence})` : ''}. ` +
+        `I’ll autonomously qualify and work to book meetings on your behalf.`
+      );
+      return;
+    }
+
     addBotMessage(`Done! I've created ${newDrafts.length} outreach drafts. Here they are:`);
     addDraftReviews(newDrafts);
-    addBotMessage("You can review them individually, or say 'approve all' to send them out.");
+    addBotMessage(
+      `You can review them individually, or say 'approve all' to send them out.` +
+      (cadence ? ` I’ll keep queuing new drafts on ${cadence} and ask for approval each cycle.` : '')
+    );
   }
 
   function addDraftReview(draft: PendingDraft) {

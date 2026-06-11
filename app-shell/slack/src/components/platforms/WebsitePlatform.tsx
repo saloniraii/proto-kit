@@ -57,6 +57,30 @@ const NEARING_SLA_NOTIFICATION: DesktopNotificationContent = {
   targetChannelId: 'sf-lead-escalations',
 };
 
+const MEETING_BOOKED_NOTIFICATION: DesktopNotificationContent = {
+  appLabel: 'Salesforce Slack',
+  timeLabel: 'now',
+  title: 'New meeting booked',
+  body: 'A qualified buyer booked a meeting from your latest campaign.',
+  targetChannelId: 'app-salesforce',
+};
+
+const HOT_QUALIFIED_LEAD_NOTIFICATION: DesktopNotificationContent = {
+  appLabel: 'Salesforce Slack',
+  timeLabel: 'now',
+  title: 'Hot qualified lead',
+  body: 'A high-intent lead crossed qualification threshold and needs seller follow-up.',
+  targetChannelId: 'app-salesforce',
+};
+
+const CALL_CADENCE_STEP_NOTIFICATION: DesktopNotificationContent = {
+  appLabel: 'Salesforce Slack',
+  timeLabel: 'now',
+  title: 'Call cadence step due',
+  body: 'Hunter Agent is ready for the next call step — review and approve the outreach.',
+  targetChannelId: 'app-salesforce',
+};
+
 function hasHumanKeyword(text: string) {
   return /\bhuman\b/i.test(text);
 }
@@ -171,6 +195,20 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
                   >
                     Nearing SLA
                   </button>
+                  <button
+                    type="button"
+                    className={styles.secretMenuItem}
+                    onClick={() => pushNotification(MEETING_BOOKED_NOTIFICATION)}
+                  >
+                    Meeting Booked
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secretMenuItem}
+                    onClick={() => pushNotification(HOT_QUALIFIED_LEAD_NOTIFICATION)}
+                  >
+                    Hot Qualified Lead
+                  </button>
                 </div>
 
                 <div className={styles.secretSection}>
@@ -181,6 +219,13 @@ export function WebsitePlatform({ slackVariant = 'engagement' }: WebsitePlatform
                     onClick={() => pushNotification(hunterNotification)}
                   >
                     New customer reply
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secretMenuItem}
+                    onClick={() => pushNotification(CALL_CADENCE_STEP_NOTIFICATION)}
+                  >
+                    Call Cadence Step
                   </button>
                 </div>
               </div>
