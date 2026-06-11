@@ -29,13 +29,28 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
 1. Add the upstream remotes with push disabled (idempotent — `||` handles the "already exists" case):
    - `git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git 2>/dev/null || true`
    - `git remote set-url --push lex-slds-upstream no-push`
-   - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git 2>/dev/null || true`
+   - `git remote add slack-upstream git@git.soma.salesforce.com:scg-design-engineering/slack.git 2>/dev/null || true`
    - `git remote set-url --push slack-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`
-3. Harden each submodule's origin against accidental push:
-   - `git -C app-shell/lex-slds remote set-url --push origin no-push`
-   - `git -C app-shell/slack remote set-url --push origin no-push`
+3. Harden each submodule's origin against accidental push. **Guard each command on the
+   submodule actually being its own initialized git repo.** `git -C <path>` falls back to
+   the nearest enclosing `.git`, so if a submodule failed to initialize (e.g. its target
+   directory was non-empty — leftover gitignored `node_modules/`/`dist/` aborts the clone),
+   an unguarded `git -C app-shell/<shell> remote set-url --push origin no-push` silently
+   retargets the **superproject's** `origin` and sets `remote.origin.pushurl = no-push` —
+   which then breaks the `git push -u origin p/<name>` in step 7
+   (`fatal: 'no-push' does not appear to be a git repository`).
+
+   ```bash
+   for shell in lex-slds slack; do
+     if [ "$(git -C "app-shell/$shell" rev-parse --show-toplevel 2>/dev/null)" = "$(pwd)/app-shell/$shell" ]; then
+       git -C "app-shell/$shell" remote set-url --push origin no-push
+     else
+       echo "WARN: app-shell/$shell is not an initialized submodule repo — skipping push-hardening (an unguarded git -C here would retarget the superproject's origin)"
+     fi
+   done
+   ```
 
 No commit here — this is all `.git/config` level, not tracked content.
 
@@ -52,15 +67,21 @@ No commit here — this is all `.git/config` level, not tracked content.
 1. `git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash`
 2. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
 
-Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
+   Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
+
+> **Publishing is proto-kit's responsibility, not the shell's.** The app-shell source repos
+> (`scg-design-engineering/{lex-slds,slack}`) ship **no `deploy` script and no `gh-pages`
+> dependency** — they only build (`npm run build:preview` → `dist/`). All publishing to the
+> `gh-pages` branch happens through [publish-preview.md](publish-preview.md), so there is
+> nothing to neutralize in the vendored subtree at add-time.
 
 ### 5. Route app-shell npm installs through Salesforce nexus
 
 **Pre-gate: Nexus credentials.** Before writing the per-subtree `.npmrc` files, check `.claude/execute-state.yaml` `machine_ready.npm_nexus.status`. If it is anything other than `ready`, **stop this step** and route to [setup-nexus-npm.md](setup-nexus-npm.md). When that flow returns successfully (`npm_nexus.status == ready`), resume here. Without working Nexus credentials, the `.npmrc` we write below will be syntactically correct but `npm install` will still 401 — which is a confusing two-failure-modes state for users to debug.
 
-The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and remove the lockfile in each app-shell tree from our history.
+The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net, so we write a per-subtree `.npmrc` pointing npm at the Salesforce nexus mirror. A committed `package-lock.json` would also hardcode `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree.
 
-The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.
+The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older app-shell snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so we remove any imported lockfile defensively.
 
 For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
 
@@ -68,9 +89,10 @@ For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
    ```
    registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
    ```
-2. Remove the upstream-imported `app-shell/<shell>/package-lock.json`:
+2. Remove any upstream-imported `app-shell/<shell>/package-lock.json` (a no-op when the
+   source shell already omits it):
    ```
-   git rm app-shell/<shell>/package-lock.json
+   git rm --ignore-unmatch app-shell/<shell>/package-lock.json
    ```
 
 Then commit the two changes as one:
@@ -119,3 +141,4 @@ Skip this step if root-cause PRs against the upstream repos have already landed 
 - **`git subtree add` says "prefix already exists"** — means step 3 didn't fully remove the submodule working tree. Check `ls app-shell/` after step 3; should only see `README.md`.
 - **`git remote add` says "remote already exists"** — from a prior project run. The `|| true` in step 2.1 handles this; the `set-url --push` that follows ensures the push URL is correct either way.
 - **`git submodule update --init` asks for credentials** — means the user's `gh` auth against `git.soma.salesforce.com` isn't set up. This should have been caught by the Layer 1 SessionStart hook; if it surfaces here, point the user at [remediation.md](remediation.md).
+- **`git push -u origin p/<name>` fails with `fatal: 'no-push' does not appear to be a git repository`** — the step-2.3 push-hardening ran against a path that wasn't an initialized submodule repo (usually leftover gitignored artifacts in `app-shell/<shell>/` aborted its clone in step 2.2), so `git -C` walked up and set the **superproject's** `remote.origin.pushurl` to `no-push`. Restore it with `git remote set-url --push origin "$(git remote get-url origin)"` (or `git config --unset remote.origin.pushurl`), then re-push. The guarded loop in step 2.3 prevents this.

@@ -27,7 +27,15 @@ This is a per-user change (writes to `~/.npmrc`), reversible via `npm config del
 
 Note that even with the user's global registry set, upstream app-shell repos ship a `package-lock.json` whose `resolved` URLs are hardcoded against the public registry. npm v7+ prefers lockfile-resolved URLs over the registry config, so a global override alone is not enough — the `create-new-project.md` flow also writes a per-subtree `.npmrc` and deletes the lockfile after `git subtree add`, forcing npm to regenerate against the nexus mirror.
 
-The registry URL alone isn't enough either. The Nexus mirror requires authentication, and `npm install` will fail with `E401 BASIC realm="Sonatype Nexus Repository Manager"` unless `~/.npmrc` carries `_auth=` lines for both the `groups/npm-all/` and `repositories/npmjs-internal/` paths. The Layer 1 hook's `npm_nexus.status` field surfaces this independently from `npm_registry.status` — a registry URL set correctly but missing credentials reads as `npm_registry: ok` plus `npm_nexus: missing_npmrc` or `no_auth_lines`. Route to [setup-nexus-npm.md](setup-nexus-npm.md) when `npm_nexus.status` is anything other than `ready`.
+The registry URL alone isn't enough either. The Nexus mirror requires authentication, and `npm install` will fail with `E401 BASIC realm="Sonatype Nexus Repository Manager"` unless `~/.npmrc` carries `_auth=` lines for both the `groups/npm-all/` and `repositories/npmjs-internal/` paths. The Layer 1 hook's `npm_nexus.status` field surfaces this independently from `npm_registry.status` — a registry URL set correctly but missing credentials reads as `npm_registry: ok` plus `npm_nexus: missing_npmrc` or `no_auth_lines`.
+
+The Layer 1 probe runs `npm view @salesforce-ux/design-system version --registry=<nexus-proxy npm-all URL>`. This is a real authenticated metadata fetch — the same one `npm install` does — so a green `npm_nexus: ready` means `npm install` will succeed. We deliberately do NOT poke the Nexus web portal at `https://nexus-dev.data.sfdc.net` to determine readiness; the portal can be down or blocked while the npm endpoint is fine, and a portal liveness check tells us nothing about whether the user's `~/.npmrc` token is accepted.
+
+Status decisions:
+
+- `npm_nexus.status: missing_npmrc` / `no_auth_lines` / `auth_fails` → route to [setup-nexus-npm.md](setup-nexus-npm.md). The helper is idempotent and the right answer for all three.
+- `npm_nexus.status: unreachable` → network problem, not a credential problem. Ask the user to check VPN / Zscaler before re-running. Don't re-mint a token; the existing one is likely fine.
+- `npm_nexus.status: probe_failed` → npm errored with something neither auth nor network-shaped. Inspect `~/.npm/_logs/<latest>.log` together with the user before guessing a fix.
 
 ## If many checks are missing (first-run scenario)
 

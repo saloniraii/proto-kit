@@ -1,0 +1,295 @@
+# Flow — Publish a preview
+
+Builds the project's enabled app-shells and publishes them to proto-kit's `gh-pages`
+branch so reviewers can click through an interactive preview in the browser. This is
+**the bridge until launchpad ships** — no Heroku dyno, no third-party host, just
+GitHub Pages on `git.soma.salesforce.com`.
+
+**User says:** "publish preview," "publish a preview," "share this preview,"
+"share with the team," "share with `<name>`," "give me a preview link," "get me a
+preview URL," "deploy gh-pages," "push the preview," "republish," "update the
+preview," "refresh the preview."
+
+Two adjacent requests are **different flows** — do not run this one for them:
+
+- "is my preview live?" / "what's published for this project?" → [check-preview-status.md](check-preview-status.md).
+- "unpublish" / "take that preview down" → not built yet (see Common failures).
+
+## What this flow touches — and what it never touches
+
+- It **builds** the app-shells in your working tree, then copies the built output to a
+  **separate `gh-pages` branch** checked out in a throwaway worktree at
+  `.cache/proto-kit-pages/`. Your project/rev branch is never committed to by this flow.
+- Publishing is **not** committing your source (that's [commit-and-push.md](commit-and-push.md))
+  and is **not** opening a PR (that's [open-pr.md](open-pr.md)). Per hard rule #9 this flow
+  never calls `gh pr create` and never commits your working tree.
+- It **never force-pushes.** `gh-pages` is append/merge-only, exactly like `p/*`.
+- It only ever pushes to `origin/gh-pages` — never to a project, rev, or app-shell remote.
+
+## Environment
+
+- `GH_HOST=git.soma.salesforce.com` (export if unset).
+- Pages URL root: `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/`.
+- Worktree (gitignored): `.cache/proto-kit-pages/`. Build staging (gitignored): `.cache/publish-preview/staging/`.
+- macOS is the primary contributor platform; clipboard via `pbcopy` (Linux/WSL: `wl-copy` or `xclip`).
+
+## Pre-flight gates — refuse with a plain explanation if any fail
+
+1. **Branch shape.** `current=$(git symbolic-ref --short HEAD)`. Must be `p/<project>` or
+   `rev/<project>/<user>/<rev>`.
+   - `main` → refuse: "Previews publish from a project or rev branch, not from `main`. Say 'work on <project>' first."
+   - `u/*`, `bootstrap/*`, `feat/*`, anything else → refuse the same way.
+2. **Clean working tree.** `git status --porcelain` must be empty. If not, refuse:
+   *"You have uncommitted changes. A preview always matches a real commit, so let's commit
+   first — say 'commit and push' — then 'publish preview'."* Do **not** commit for them
+   (separate flow, separate decision — hard rule #9).
+3. **Enabled shells.** Read `project.yaml`; collect shells under `app_shells:` with
+   `enabled: true`. If none, refuse and point at `project.yaml`.
+4. **Nexus npm.** Read `.claude/execute-state.yaml` → `machine_ready.npm_nexus.status`.
+   If it is not `ready` or `public_only`, route to [setup-nexus-npm.md](setup-nexus-npm.md),
+   then resume here.
+5. **Network + Pages reachability.** Read `machine_ready.proto_kit_pages` (populated by the
+   SessionStart hook).
+   - `ready` or `pending_first_run` → proceed.
+   - `corp_network_down` / `git_soma_down` / `repo_access_denied` → re-run the
+     **two-probe diagnostic** (below) once in case the network recovered. If it still
+     fails, emit the matching row from the failure table and stop.
+
+## Resolve identity
+
+- `project` — for `p/<project>` it is the segment after `p/`; for a rev it is the 2nd
+  segment of `rev/<project>/<user>/<rev>`.
+- `rev` — `"base"` when on `p/<project>`; otherwise `"<user>-<slug(rev-name)>"`
+  (slug: lowercase, non-alphanumerics → `-`, collapse repeats).
+- `git_sha=$(git rev-parse --short HEAD)`.
+
+## Step sequence
+
+### 1. First-run check — does `gh-pages` exist on origin?
+
+`git ls-remote --exit-code --heads origin gh-pages`
+
+- **Exists** → go to step 2.
+- **Missing** → one-time first-run setup:
+  1. `git worktree add --detach .cache/proto-kit-pages`
+  2. `git -C .cache/proto-kit-pages checkout --orphan gh-pages`
+  3. `git -C .cache/proto-kit-pages rm -rf . >/dev/null 2>&1 || true` (empty the tree)
+  4. Create `.cache/proto-kit-pages/.nojekyll` (empty — stops Pages running Jekyll, so
+     `_assets/` and dot-prefixed files are served verbatim).
+  5. Copy `_template/gh-pages-wrapper/{styles.css,proto-kit-mark.svg}` into
+     `.cache/proto-kit-pages/_assets/`; copy `404.html`; write a placeholder root
+     `index.html` + `manifest.json` (zero projects).
+  6. `git -C .cache/proto-kit-pages add -A`
+     `git -C .cache/proto-kit-pages commit -m "Initialize gh-pages"`
+     `git -C .cache/proto-kit-pages push -u origin gh-pages`
+  7. **Surface the one manual step that exists in this whole system:** *"I created the
+     `gh-pages` branch and pushed it. The only thing I can't do for you: open Settings →
+     Pages on `scg-design-engineering/proto-kit`, set Source to the `gh-pages` branch, and
+     Save. Want me to open that page?"* (`gh repo view scg-design-engineering/proto-kit --web`
+     then `/settings/pages`).
+  8. Continue the publish — the site goes live the moment Pages is enabled.
+
+### 2. Prepare or refresh the worktree
+
+- Not yet a worktree → `git fetch origin gh-pages` then
+  `git worktree add .cache/proto-kit-pages gh-pages` (DWIM creates a local tracking branch).
+- Already a worktree → `git -C .cache/proto-kit-pages fetch origin gh-pages` then
+  `git -C .cache/proto-kit-pages reset --hard origin/gh-pages`.
+
+### 3. Build each enabled, preview-ready shell
+
+A shell is **preview-ready** iff its `app-shell/<shell>/package.json` defines a
+`build:preview` script. That script is the **build contract** between the shells and proto-kit:
+publishing lives only in proto-kit, so each shell exposes exactly one script that emits a
+sub-path-portable `dist/`, and proto-kit decides where it goes. (Durable capability signal —
+when the slack PR that adds `build:preview` lands and is pulled into the subtree, slack starts
+building automatically with no change here. lex-slds ships it from day one.)
+
+**Per-shell build contract — the differences are encapsulated inside each `build:preview`:**
+
+| Shell | `build:preview` runs | base | routing |
+|---|---|---|---|
+| lex-slds | `prebuild-icons` + `vite build --mode preview` | `./` | hash (`--mode preview` → `.env.preview` → `VITE_ROUTER_MODE=hash`) so deep links survive on static hosting |
+| slack | `tsc -b && vite build` | `process.env.VITE_BASE_PATH ?? './'` | none (no client-side router) |
+
+proto-kit consumes them **uniformly** — it only needs `dist/`, never how the shell produced it.
+
+For each enabled shell:
+
+- **Not preview-ready** (no `build:preview`) → skip it, record `ok: false` with
+  `reason: "not preview-ready"` in the manifest, and tell the user once at the end. Do not
+  fail the publish.
+- **Preview-ready:**
+  - `npm --prefix app-shell/<shell> install` **only if** `app-shell/<shell>/node_modules`
+    is missing (first publish in this clone). Use `install`, **not** `ci` — we deliberately
+    do not track lockfiles (see `create-new-project.md` §5 + root `.gitignore`), so `ci`
+    would fail.
+  - `npm --prefix app-shell/<shell> run build:preview` → output in `app-shell/<shell>/dist/`.
+  - If the build **errors** (non-zero exit, or `dist/` is empty/missing): **stop the whole
+    flow and publish nothing.** Show the last ~20 lines of build output and tell the user to
+    fix and re-run. Never publish a manifest that points at a missing shell.
+
+### 4. Stage built output
+
+For each shell that built OK:
+
+- `rsync -a --delete app-shell/<shell>/dist/ .cache/publish-preview/staging/<project>/<rev>/<shell>/`
+
+Then:
+
+- Copy `_template/gh-pages-wrapper/rev-index.html` →
+  `.cache/publish-preview/staging/<project>/<rev>/index.html`.
+- Write `.cache/publish-preview/staging/<project>/<rev>/manifest.json` (schema below).
+  `built_at` from `date -u +%Y-%m-%dT%H:%M:%SZ`; author name/email from `git config`;
+  `handle` from the `<user>` slug (for `base`, omit author and label it "Project base").
+
+### 5. Auto-prune sweep (archived projects)
+
+Skip if a sweep ran in the last hour (cached in `execute-state.yaml`). Otherwise:
+
+- `git fetch origin '+refs/heads/p/*:refs/remotes/origin/p/*'`
+- For each `origin/p/<x>`: `git show origin/p/<x>:project.yaml`, read `status`. Collect any
+  with `status: archived`.
+
+### 6. Rsync into the worktree, then prune
+
+- `rsync -a --delete .cache/publish-preview/staging/<project>/<rev>/ .cache/proto-kit-pages/<project>/<rev>/`
+  — **`--delete` is scoped strictly to this rev's own directory.** Never run `--delete` at a
+  path above `<project>/<rev>/`; that is the one move that could clobber another contributor's
+  preview.
+- For each archived `<x>` from step 5: `rm -rf .cache/proto-kit-pages/<x>/`.
+
+### 7. Regenerate manifests + landing pages (Claude, from the filesystem)
+
+The filesystem is the single source of truth — there is no separate database, so the index
+can never drift from what is actually deployed. After the rsync:
+
+- **Touched project:** list `<rev>/` dirs under `<project>/`, read each `<rev>/manifest.json`,
+  write `<project>/manifest.json` and `<project>/index.html` (from `project-index.html`).
+  Project `status`/`description`/`owner` come from the most recent `project.yaml` you can read
+  for it (the current branch's, or `git show origin/p/<x>:project.yaml`).
+- **Root:** list all `<project>/` dirs, read each `<project>/manifest.json`, write root
+  `manifest.json` and root `index.html` (from `root-index.html`).
+- Ensure `_assets/`, `.nojekyll`, and `404.html` exist at the root (copy from
+  `_template/gh-pages-wrapper/` if missing — keeps old gh-pages branches self-healing).
+
+### 8. Commit + push (rebase, retry once)
+
+- `git -C .cache/proto-kit-pages add -A`
+- `git -C .cache/proto-kit-pages commit -m "Publish <project>/<rev> from <git_sha>"`
+- `git -C .cache/proto-kit-pages pull --rebase origin gh-pages`
+- `git -C .cache/proto-kit-pages push`
+- Push rejected? `pull --rebase` and `push` **once more**. Because every publish writes only
+  inside its own disjoint `<project>/<rev>/` directory, a concurrent publisher's commit
+  rebases cleanly — no force-push, no stomping. Still rejected after the retry → failure-table
+  "push rejected" message.
+
+### 9. Update state + report
+
+- `.claude/execute-state.yaml`: set `projects.<project>.last_published_at`,
+  `last_published_rev`, `last_published_urls.{rev,shells.*}`; bump
+  `projects.<project>.publishes_this_session`; append a `recent_flows` entry.
+- Print the **post-deploy report** (below) and copy the rev URL to the clipboard
+  (`pbcopy`; fall back to `wl-copy`/`xclip`; missing clipboard tool is non-fatal — the URL is
+  also printed).
+
+## Per-rev `manifest.json`
+
+```json
+{
+  "schema_version": 1,
+  "project": "acme",
+  "rev": "sbutterfield-explore-nav",
+  "branch": "rev/acme/sbutterfield/explore-nav",
+  "git_sha": "ae4d5097",
+  "built_at": "2026-05-29T18:42:00Z",
+  "author": { "handle": "sbutterfield", "name": "Shawn Butterfield", "email": "..." },
+  "shells": [
+    { "id": "lex-slds", "label": "Lex (LWC + SLDS)", "path": "lex-slds/", "ok": true },
+    { "id": "slack", "label": "Slack", "path": "slack/", "ok": false, "reason": "not preview-ready" }
+  ]
+}
+```
+
+Project- and root-level manifests are derived from these (see step 7).
+
+## Post-deploy report
+
+```
+✅ Preview published — acme / sbutterfield-explore-nav
+
+  Per-rev landing page (now in your clipboard):
+    https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/acme/sbutterfield-explore-nav/
+
+  Direct shell links (deep-linkable — paste these for a specific shell):
+    • lex-slds  →  https://…/acme/sbutterfield-explore-nav/lex-slds/
+
+  Project index (all revs of acme):
+    https://…/acme/
+
+  Slack message template (say "copy slack message" to put it on your clipboard):
+    > Preview of the *acme* prototype, rev `sbutterfield-explore-nav`:
+    > https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/acme/sbutterfield-explore-nav/
+    > _Salesforce-internal — needs the corp network (ZScaler) + access to git.soma. Use the
+    > address-bar URL to share a specific screen; it preserves deep links._
+
+  Build: ae4d5097 · lex-slds ✓ · slack — not preview-ready yet · 2026-05-29 11:42
+```
+
+- If the user's phrase named a person ("share with Eddie", "show Sona this"), start the Slack
+  template with `Hey @Eddie — ` instead of the generic line.
+- If a shell was skipped (not preview-ready), say so plainly on the `Build:` line; don't hide it.
+
+## The two-probe diagnostic
+
+Used by this flow (on any `git.soma`-reaching failure) and by the SessionStart hook. Pick the
+message that matches **what was actually observed** — never guess "are you on VPN?"
+
+1. Public reachability: `curl -fsS --max-time 4 -o /dev/null https://www.salesforce.com/`
+2. `git.soma` reachability: `curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/`
+3. Only if 1+2 pass and the failure was repo-specific:
+   `curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/scg-design-engineering/proto-kit`
+
+| Observed | What Claude says |
+|---|---|
+| Both 1 + 2 fail | "I can't reach the Salesforce corp network. Check that ZScaler is running and connected — its tray icon should be solid, not red. If it looks fine, your connection may be flapping; try reconnecting ZScaler." |
+| 1 passes, 2 fails | "Your corp network is up, but `git.soma.salesforce.com` isn't responding — usually a transient outage. Wait a couple of minutes and try again; if it persists, check [status.it.salesforce.com](https://status.it.salesforce.com)." |
+| 1 + 2 pass, 3 is 404/403 | "I can reach `git.soma`, but not `scg-design-engineering/proto-kit` from here. Either your `gh` auth expired (`gh auth status --hostname git.soma.salesforce.com`) or you don't have repo access yet — ask the team owner to add you." |
+| `gh-pages` missing on origin | "This is the first publish for proto-kit — I'll create the `gh-pages` branch and walk you through the one-time Pages setting." (→ step 1 first-run) |
+| Pushed OK, URL still 404s | "Your push went through, but GitHub Pages is still building. First build can take ~5 min, re-publishes ~30s. I'll print the URL — give it a moment and reload. Still 404 after 5 min? Ping `#help-git-soma`." |
+| `npm install` 401s | (auto-route to setup-nexus-npm.md) "Your Nexus npm credentials need refreshing — let me set those up first, then I'll resume." |
+| Shell build fails | "The `<shell>` build failed — looks like an error in the prototype. I'm publishing nothing this run. Here's the tail: `<…>`. Fix it and say 'publish preview' again." |
+| Push rejected after retry | "Two people published at the same instant and my retry didn't land. Try once more — say 'publish preview'." |
+
+## Hard NOTs
+
+- Never `gh pr create` (hard rule #9).
+- Never push anywhere but `origin/gh-pages`.
+- The app-shells ship **no `deploy` script** (publishing lives only in this flow), so there is
+  nothing inside a shell that would force-push `gh-pages`. This flow itself only ever does normal
+  fast-forward pushes to `origin/gh-pages` — never a force-push.
+- Never `rsync --delete` above `<project>/<rev>/`.
+- Never `rm -rf` a project directory whose `project.yaml` status is not `archived`.
+- Never commit to the user's `p/<project>` or `rev/...` branch (artifacts live only in the
+  `.cache/proto-kit-pages/` worktree on `gh-pages`).
+
+## Success criteria
+
+- A `<project>/<rev>/` tree exists on `gh-pages` with each preview-ready shell's `dist/`
+  contents and a regenerated `index.html` + `manifest.json`.
+- Root and project landing pages list the new rev; manifests match the filesystem exactly.
+- The rev URL is printed and on the clipboard; nothing was force-pushed; no PR was opened; the
+  user's source branch has no new commits from this flow.
+
+## Common failures
+
+- **"unpublish my preview" / "take it down."** Not built for V1. Say: *"I haven't built an
+  unpublish flow yet. You can set this project's `project.yaml` to `status: archived` and the
+  next publish from any project will sweep it. Want me to flip it?"*
+- **Worktree already exists from a prior run** — reuse it (`fetch` + `reset --hard
+  origin/gh-pages`); don't `git worktree add` a second time.
+- **`npm --prefix … run` resolves a script's relative path oddly** — if `prebuild-icons` or
+  similar can't find `scripts/`, fall back to a single scoped subshell
+  `( cd app-shell/<shell> && npm run build:preview )`. This is a build command, not a git op,
+  so it does not trip hard rule #8.
+- **User is on `main`** — refuse (gate 1). Ask which project they meant.

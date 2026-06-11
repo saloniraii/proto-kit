@@ -44,13 +44,21 @@ fi
 
 # --- 24h cache check ---
 # If machine_ready_last_checked is within the TTL, skip re-running checks.
+#
+# Trade-off: Nexus tokens can be invalidated mid-cache (SSO password
+# change, admin rotation). For up to 24h after that happens, this hook
+# will still report `npm_nexus.status: ready` while npm install actually
+# returns 401. That's acceptable because the user will see the 401 from
+# npm install, route to Claude, run setup-nexus-npm.sh, and that script's
+# is_npmrc_working uses the same auth-strict probe — it'll catch the
+# stale token immediately and prompt for re-mint.
 LAST_CHECK=$(grep '^machine_ready_last_checked:' "$STATE_FILE" | awk '{print $2}')
 if [ -n "$LAST_CHECK" ] && [ "$LAST_CHECK" != "null" ]; then
     # Strip quotes if present
     LAST_CHECK="${LAST_CHECK%\"}"
     LAST_CHECK="${LAST_CHECK#\"}"
     # Compute seconds since last check (portable: use python if available,
-    # else fall back to date parsing which is non-portable but workable)
+    # else fall back to re-running every session which is harmless).
     if command -v python3 >/dev/null 2>&1; then
         AGE_SECONDS=$(python3 -c "
 import datetime
@@ -61,6 +69,9 @@ try:
 except Exception:
     print(99999999)
 " 2>/dev/null)
+        # Defensive: if python3 silently returned no stdout, treat as
+        # cache miss rather than crashing under `set -u` on the -lt test.
+        : "${AGE_SECONDS:=99999999}"
         if [ "$AGE_SECONDS" -lt 86400 ]; then
             # Cache fresh — exit silently
             exit 0
@@ -154,38 +165,175 @@ fi
 # `npm-all` group and the `npmjs-internal` repository, and the token has to
 # actually authenticate. Failures here are the #1 cause of "npm install hangs"
 # inside app-shells per Slack thread C0AAFBHT4FR/p1777308701289649.
+#
+# How we probe: we run `npm view` against a real package referenced from this
+# repo's app-shells. `npm view` performs the same authenticated metadata fetch
+# that `npm install` does on its first network round-trip, so a green probe
+# here means `npm install` will be able to resolve packages. We deliberately
+# do NOT poke the Nexus web portal (https://nexus-dev.data.sfdc.net) — the
+# portal can be down or unreachable while the npm registry endpoint is fine,
+# and vice versa. Only the npm endpoint matters here.
 NEXUS_HOST="nexus-proxy.repo.local.sfdc.net"
 NEXUS_NPM_ALL="https://${NEXUS_HOST}/nexus/content/groups/npm-all/"
+PUBLIC_REGISTRY="https://registry.npmjs.org/"
+# The probe package: a Salesforce-scoped npm package this repo's app-shells
+# already depend on (see app-shell/lex-slds/package.json). Choosing a real
+# project dependency means a green probe also implies "npm install will work
+# on this app-shell" — not just "the registry is up."
+PROBE_PACKAGE="@salesforce-ux/design-system"
 NPM_NEXUS_DETAIL=""
+
+# Probe helper. Sets $NPM_PROBE_STDERR and returns a string token:
+#   "ok" / "auth" / "network" / "other"
+classify_npm_probe() {
+    local registry="$1"
+    NPM_PROBE_STDERR=$(npm view "$PROBE_PACKAGE" version \
+        --registry="$registry" \
+        --fetch-timeout=8000 \
+        --fetch-retries=0 \
+        2>&1 >/dev/null) || local rc=$?
+    rc="${rc:-0}"
+    if [ "$rc" -eq 0 ]; then
+        echo "ok"
+        return 0
+    fi
+    case "$NPM_PROBE_STDERR" in
+        *E401*|*E403*|*"401 Unauthorized"*|*"403 Forbidden"*|*"401 BASIC realm"*)
+            echo "auth"
+            ;;
+        *ENOTFOUND*|*ETIMEDOUT*|*ECONNREFUSED*|*EAI_AGAIN*|*"network timeout"*)
+            echo "network"
+            ;;
+        *)
+            echo "other"
+            ;;
+    esac
+    return "$rc"
+}
+
 if [ ! -f "$HOME/.npmrc" ]; then
     NPM_NEXUS_STATUS="missing_npmrc"
     NPM_NEXUS_DETAIL="no ~/.npmrc on this machine"
-elif ! grep -q "${NEXUS_HOST}/nexus/content/groups/npm-all/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
-    NPM_NEXUS_STATUS="no_auth_lines"
-    NPM_NEXUS_DETAIL="missing _auth line for npm-all registry"
-elif ! grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
-    NPM_NEXUS_STATUS="no_auth_lines"
-    NPM_NEXUS_DETAIL="missing _auth line for npmjs-internal registry"
 elif ! command -v npm >/dev/null 2>&1; then
     NPM_NEXUS_STATUS="missing"
     NPM_NEXUS_DETAIL="npm not installed"
-else
-    # Have both _auth lines — verify they actually work. Use a short timeout
-    # so a Zscaler/VPN-down state doesn't stall session start.
-    if npm whoami --registry="$NEXUS_NPM_ALL" >/dev/null 2>&1; then
-        NPM_NEXUS_STATUS="ready"
+elif grep -q "${NEXUS_HOST}/nexus/content/groups/npm-all/:_auth=" "$HOME/.npmrc" 2>/dev/null \
+        && grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" "$HOME/.npmrc" 2>/dev/null; then
+    # Nexus mode — both auth lines present. Two probes:
+    #   (1) auth-strict curl against npmjs-internal (must return 200)
+    #       — npm-all serves metadata anonymously even with a bad token,
+    #       so we can't rely on `npm view` against it for auth check.
+    #   (2) `npm view` against npm-all (must resolve the probe package)
+    #       — proves the registry endpoint is up and the URL is correct.
+    NEXUS_TOKEN=$(grep -E '^//nexus-proxy\.repo\.local\.sfdc\.net/nexus/content/repositories/npmjs-internal/:_auth=' \
+        "$HOME/.npmrc" 2>/dev/null | head -1 | sed -E 's|^[^=]+=||; s|^"||; s|"$||')
+    if [ -n "$NEXUS_TOKEN" ]; then
+        # Pass auth via -K - (stdin config) so the token never appears in `ps`.
+        AUTH_HTTP=$(printf 'header = "Authorization: Basic %s"\n' "$NEXUS_TOKEN" \
+            | curl -ksS -K - --connect-timeout 4 --max-time 8 \
+                -o /dev/null -w '%{http_code}' \
+                "https://${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/" 2>/dev/null) || AUTH_HTTP="000"
+        unset NEXUS_TOKEN
     else
-        # whoami failed — distinguish "auth rejected" from "can't reach host".
-        if curl -fsS --max-time 5 -o /dev/null "$NEXUS_NPM_ALL" 2>/dev/null \
-            || curl -fsS --max-time 5 -o /dev/null -u dummy:dummy "$NEXUS_NPM_ALL" 2>/dev/null; then
-            # Got SOME response (even a 401 from the dummy auth) — host reachable.
+        AUTH_HTTP="missing"
+    fi
+    case "$AUTH_HTTP" in
+        2*)
+            # Token is good. Now confirm npm-all resolves.
+            NPM_PROBE_RESULT=$(classify_npm_probe "$NEXUS_NPM_ALL") || true
+            case "$NPM_PROBE_RESULT" in
+                ok)
+                    NPM_NEXUS_STATUS="ready"
+                    ;;
+                network)
+                    NPM_NEXUS_STATUS="unreachable"
+                    NPM_NEXUS_DETAIL="auth ok but ${NEXUS_HOST}/npm-all not resolving"
+                    ;;
+                *)
+                    NPM_NEXUS_STATUS="probe_failed"
+                    NPM_NEXUS_DETAIL="auth ok but npm view ${PROBE_PACKAGE} failed; see ~/.npm/_logs"
+                    ;;
+            esac
+            ;;
+        401|403)
             NPM_NEXUS_STATUS="auth_fails"
-            NPM_NEXUS_DETAIL="token in .npmrc rejected by Nexus (likely expired)"
-        else
-            # No response at all — network/Zscaler/VPN problem.
+            NPM_NEXUS_DETAIL="Nexus rejected the token in ~/.npmrc (HTTP $AUTH_HTTP — token likely expired)"
+            ;;
+        000|"")
             NPM_NEXUS_STATUS="unreachable"
-            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} (off VPN, or Zscaler issue)"
+            NPM_NEXUS_DETAIL="cannot reach ${NEXUS_HOST} — is the Salesforce corp network up? (ZScaler connected)"
+            ;;
+        *)
+            NPM_NEXUS_STATUS="probe_failed"
+            NPM_NEXUS_DETAIL="auth probe returned HTTP $AUTH_HTTP"
+            ;;
+    esac
+elif grep -qE '^[[:space:]]*registry[[:space:]]*=[[:space:]]*https://registry\.npmjs\.org/?[[:space:]]*$' "$HOME/.npmrc" 2>/dev/null; then
+    # Public mode — the user has explicitly opted into the public-only fallback.
+    # Treat this as a working (if degraded) state. proto-kit's current
+    # app-shells get all their deps from public npm, so npm install succeeds.
+    NPM_PROBE_RESULT=$(classify_npm_probe "$PUBLIC_REGISTRY") || true
+    case "$NPM_PROBE_RESULT" in
+        ok)
+            NPM_NEXUS_STATUS="public_only"
+            NPM_NEXUS_DETAIL="~/.npmrc points at $PUBLIC_REGISTRY (no Nexus auth, internal-only @sfdc-internal/* won't resolve)"
+            ;;
+        network)
+            NPM_NEXUS_STATUS="unreachable"
+            NPM_NEXUS_DETAIL="public-mode .npmrc but cannot reach $PUBLIC_REGISTRY (offline?)"
+            ;;
+        *)
+            NPM_NEXUS_STATUS="probe_failed"
+            NPM_NEXUS_DETAIL="public-mode .npmrc but npm view failed; see ~/.npm/_logs"
+            ;;
+    esac
+else
+    # Has an .npmrc that's neither full Nexus nor canonical public — partial
+    # setup, custom corporate mirror, or stale state.
+    NPM_NEXUS_STATUS="no_auth_lines"
+    NPM_NEXUS_DETAIL="~/.npmrc exists but is neither a full Nexus setup nor the proto-kit public-only fallback"
+fi
+
+# --- proto-kit Pages reachability (two-probe diagnostic) ---
+# Feeds machine_ready.proto_kit_pages so the publish-preview flow can open a
+# session already knowing whether Pages is reachable, and render the right
+# ZScaler / git.soma / repo-access / first-run message WITHOUT re-probing on the
+# first failure. Probes short-circuit (public -> git.soma -> repo -> Pages URL),
+# each capped at 4s; a healthy machine finishes in ~2-4s and the result is cached
+# 24h alongside everything else in this hook.
+#
+# Why these four states and not a single "are you on VPN?": ZScaler can be up
+# while git.soma is mid-outage; git.soma can be up while the user lacks repo
+# access; the repo can be reachable while Pages simply isn't enabled yet (first
+# run). Each maps to a different, actionable message in publish-preview.md.
+PROTO_KIT_PUBLIC_REACHABLE="false"
+PROTO_KIT_GIT_SOMA_REACHABLE="false"
+PROTO_KIT_REPO_REACHABLE="false"
+PROTO_KIT_PAGES_URL_STATUS="null"
+PROTO_KIT_PAGES_STATUS="corp_network_down"
+
+if command -v curl >/dev/null 2>&1; then
+    if curl -fsS --max-time 4 -o /dev/null https://www.salesforce.com/ 2>/dev/null; then
+        PROTO_KIT_PUBLIC_REACHABLE="true"
+        if curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/ 2>/dev/null; then
+            PROTO_KIT_GIT_SOMA_REACHABLE="true"
+            if curl -fsS --max-time 4 -o /dev/null https://git.soma.salesforce.com/scg-design-engineering/proto-kit 2>/dev/null; then
+                PROTO_KIT_REPO_REACHABLE="true"
+                PROTO_KIT_PAGES_URL_STATUS=$(curl -sS --max-time 4 -o /dev/null -w '%{http_code}' \
+                    https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/ 2>/dev/null)
+                [ -z "$PROTO_KIT_PAGES_URL_STATUS" ] && PROTO_KIT_PAGES_URL_STATUS="null"
+                case "$PROTO_KIT_PAGES_URL_STATUS" in
+                    2*) PROTO_KIT_PAGES_STATUS="ready" ;;
+                    *)  PROTO_KIT_PAGES_STATUS="pending_first_run" ;;
+                esac
+            else
+                PROTO_KIT_PAGES_STATUS="repo_access_denied"
+            fi
+        else
+            PROTO_KIT_PAGES_STATUS="git_soma_down"
         fi
+    else
+        PROTO_KIT_PAGES_STATUS="corp_network_down"
     fi
 fi
 
@@ -275,6 +423,14 @@ machine_ready:
   npm_nexus:
     status: $NPM_NEXUS_STATUS
     detail: $(quote_or_null "$NPM_NEXUS_DETAIL")
+    checked_at: "$NOW"
+  proto_kit_pages:
+    status: $PROTO_KIT_PAGES_STATUS
+    diagnostic:
+      public_reachable: $PROTO_KIT_PUBLIC_REACHABLE
+      git_soma_reachable: $PROTO_KIT_GIT_SOMA_REACHABLE
+      repo_reachable: $PROTO_KIT_REPO_REACHABLE
+      pages_url_status: $PROTO_KIT_PAGES_URL_STATUS
     checked_at: "$NOW"
 
 current_project: $(quote_or_null "$CURRENT_PROJECT")
