@@ -1,41 +1,52 @@
 import { INSTANCE_CONFIGS, type PrototypeInstanceId } from '../../instances/config';
-import { SvgIcon } from '@lib/slack-kit/svg-icon/svg-icon';
 import styles from './prototype-launcher.module.css';
 
 const CARD_ORDER: PrototypeInstanceId[] = ['july-september', 'vision', 'engagement'];
 
 export function PrototypeLauncher() {
   const openInstance = (instanceId: PrototypeInstanceId) => {
+    const instance = INSTANCE_CONFIGS[instanceId];
+    const storageKey = `slack-platform-view:${instance.slack.variant}`;
+    const firstVisitKey = `proto-kit:first-visit:${instance.id}`;
+    window.sessionStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(firstVisitKey);
     const url = `${window.location.origin}${window.location.pathname}?instance=${instanceId}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.location.assign(url);
+  };
+
+  const openBlockKitCode = () => {
+    const url = `${window.location.origin}${window.location.pathname}?instance=july-september&view=block-kit`;
+    window.location.assign(url);
   };
 
   return (
     <div className={styles.root}>
       <div className={styles.content}>
         <h1 className={styles.title}>Engagement Agent Surface Experience</h1>
-        <p className={styles.subtitle}>Open a prototype experience in a new window.</p>
+        <p className={styles.subtitle}>Open a prototype experience in this tab.</p>
 
         <div className={styles.grid}>
           {CARD_ORDER.map((instanceId) => {
             const instance = INSTANCE_CONFIGS[instanceId];
             return (
-              <button
+              <div
                 key={instance.id}
-                type="button"
                 className={styles.card}
                 style={{ animationDelay: `${CARD_ORDER.indexOf(instanceId) * 190}ms` }}
-                onClick={() => openInstance(instance.id)}
               >
                 <span className={styles.cardTitle}>{instance.name}</span>
-                <span className={styles.cardMeta}>
-                  Platforms: {instance.enabledPlatforms.join(', ')}
-                </span>
-                <span className={styles.cardCta}>
-                  Open
-                  <SvgIcon name="open-in-window" size="16" />
-                </span>
-              </button>
+                <span className={styles.cardMeta}>{instance.description}</span>
+                <div className={styles.cardLinks}>
+                  <button type="button" className={styles.cardCta} onClick={() => openInstance(instance.id)}>
+                    Open
+                  </button>
+                  {instance.id === 'july-september' && (
+                    <button type="button" className={styles.cardCtaAlt} onClick={openBlockKitCode}>
+                      Block Kit Code
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>

@@ -92,13 +92,23 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
       return 'general';
     }
   });
+  const [activeUseCaseId, setActiveUseCaseId] = useState<NotificationUseCaseId | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const saved = window.sessionStorage.getItem(storageKey);
+    if (!saved) return null;
+    try {
+      const parsed = JSON.parse(saved) as { activeUseCaseId?: NotificationUseCaseId | null };
+      return parsed.activeUseCaseId ?? null;
+    } catch {
+      return null;
+    }
+  });
   const [hasEscalationBadge, setHasEscalationBadge] = useState(true);
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
   const [leadEscalationRecord, setLeadEscalationRecord] = useState<LeadDetailData | null>(null);
   const [leadEscalationThreadScenario, setLeadEscalationThreadScenario] = useState<'passed' | 'claimed' | 'expired' | null>(null);
   const [profileUser, setProfileUser] = useState<UserProfile | null>(null);
   const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
-  const [activeUseCaseId, setActiveUseCaseId] = useState<NotificationUseCaseId | null>(null);
   const [draftReplyTrigger, setDraftReplyTrigger] = useState<DraftReplyTrigger | null>(null);
   const [meetingPrepTrigger, setMeetingPrepTrigger] = useState<MeetingPrepTrigger | null>(null);
 
@@ -132,9 +142,9 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
     if (typeof window === 'undefined') return;
     window.sessionStorage.setItem(
       storageKey,
-      JSON.stringify({ activeTab, activePage })
+      JSON.stringify({ activeTab, activePage, activeUseCaseId })
     );
-  }, [activePage, activeTab, storageKey]);
+  }, [activePage, activeTab, activeUseCaseId, storageKey]);
 
   // Handle @mention clicks
   const handleMentionClick = (username: string) => {

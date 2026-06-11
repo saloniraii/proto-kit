@@ -9,6 +9,7 @@ import { ChatGPTPlatform } from './components/platforms/ChatGPTPlatform'
 import { LinkedInPlatform } from './components/platforms/LinkedInPlatform'
 import { TeamsPlatform } from './components/platforms/TeamsPlatform'
 import { PrototypeLauncher } from './components/prototype-launcher/prototype-launcher'
+import { BlockKitCodePage } from './components/block-kit-code-page/block-kit-code-page'
 import { getInstanceFromSearch } from './instances/config'
 import type { PrototypeInstanceConfig } from './instances/config'
 import { ContentEditorProvider } from './contexts/ContentEditorContext'
@@ -32,11 +33,17 @@ function AppContent({ appName, enabledPlatforms, instanceConfig }: AppContentPro
   }, [currentPlatform, enabledPlatforms, switchPlatform]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const firstVisitKey = `proto-kit:first-visit:${instanceConfig.id}`;
+    const hasVisited = window.sessionStorage.getItem(firstVisitKey) === '1';
+    if (hasVisited) return;
+
     const desiredPlatform = instanceConfig.defaultPlatform;
     if (desiredPlatform && enabledPlatforms.includes(desiredPlatform)) {
       switchPlatform(desiredPlatform);
     }
-  }, [enabledPlatforms, instanceConfig.defaultPlatform, switchPlatform]);
+    window.sessionStorage.setItem(firstVisitKey, '1');
+  }, [enabledPlatforms, instanceConfig.defaultPlatform, instanceConfig.id, switchPlatform]);
 
   return (
     <>
@@ -51,7 +58,13 @@ function AppContent({ appName, enabledPlatforms, instanceConfig }: AppContentPro
 }
 
 function App() {
+  const searchParams = useMemo(() => new URLSearchParams(window.location.search), []);
+  const view = searchParams.get('view');
   const instanceConfig = useMemo(() => getInstanceFromSearch(window.location.search), []);
+
+  if (view === 'block-kit' && instanceConfig?.id === 'july-september') {
+    return <BlockKitCodePage />;
+  }
 
   if (!instanceConfig) {
     return <PrototypeLauncher />;

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { SvgIcon } from '@lib/slack-kit/svg-icon/svg-icon';
+import { SvgIcon } from '../../lib/slack-kit/svg-icon/svg-icon';
 import styles from './my-lead-escalations-list-view.module.css';
 
 interface EscalationRow {
