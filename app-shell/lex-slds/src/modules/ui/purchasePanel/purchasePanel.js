@@ -1,12 +1,11 @@
 import { LightningElement } from 'lwc';
 
-const UNIT_PRICE = 50;
+const UNIT_PRICE = 500;
 
 export default class PurchasePanel extends LightningElement {
     selectedContract = '1234567890';
     promoCodeValue = '';
-    userCount = 2;
-    quantityOwned = 10;
+    userCount = 15;
 
     get contractOptions() {
         return [
@@ -20,12 +19,7 @@ export default class PurchasePanel extends LightningElement {
     }
 
     get unitPricePeriod() {
-        return '/user/month';
-    }
-
-    get itemTotalLabel() {
-        const total = UNIT_PRICE * Number(this.userCount || 0);
-        return `$${total.toFixed(2)}/mo`;
+        return 'per 100,000 Credits';
     }
 
     handleContractChange(event) {

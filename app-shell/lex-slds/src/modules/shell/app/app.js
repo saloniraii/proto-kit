@@ -299,14 +299,24 @@ export default class App extends LightningElement {
         this.isPanelOpen = false;
     }
 
+    get isPanelOverlay() {
+        return this.selectedPanel === 'purchase_panel';
+    }
+
+    get isPanelInline() {
+        return !this.isPanelOverlay;
+    }
+
     get panelClasses() {
         // Purchase panel is wider than the standard utility panels (Agentforce,
         // Trailhead, etc.) to fit the cart-item card and footer CTA without
-        // crowding. All other panels keep slds-size_medium.
-        const sizeClass = this.selectedPanel === 'purchase_panel'
-            ? 'slds-size_x-large'
-            : 'slds-size_medium';
-        return `slds-panel ${sizeClass} slds-panel_docked slds-panel_docked-right ${this.isPanelOpen ? 'slds-is-open' : ''}`;
+        // crowding. It also overlays the page content (does not push it left)
+        // via the app-panel_overlay modifier. Other panels keep their existing
+        // pushed-layout behavior.
+        const isPurchase = this.selectedPanel === 'purchase_panel';
+        const sizeClass = isPurchase ? 'slds-size_x-large' : 'slds-size_medium';
+        const overlayClass = isPurchase ? 'app-panel_overlay' : '';
+        return `slds-panel ${sizeClass} slds-panel_docked slds-panel_docked-right ${overlayClass} ${this.isPanelOpen ? 'slds-is-open' : ''}`;
     }
 
     handleNavigateBack() {
