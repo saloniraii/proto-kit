@@ -204,4 +204,10 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/users/:id/digital-wallet',
+    component: 'page-digital-wallet',
+    title: 'Digital Wallet',
+    navHighlight: 'user',
+  },
 ];

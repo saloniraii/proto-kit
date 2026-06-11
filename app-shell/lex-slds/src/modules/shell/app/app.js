@@ -34,6 +34,7 @@ import NbfSelectEdition from 'page/nbfSelectEdition';
 import NbfPayment from 'page/nbfPayment';
 import NbfReview from 'page/nbfReview';
 import NbfConfirmation from 'page/nbfConfirmation';
+import DigitalWallet from 'page/digitalWallet';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -62,6 +63,7 @@ const ROUTE_COMPONENTS = {
     'page-nbf-payment': NbfPayment,
     'page-nbf-review': NbfReview,
     'page-nbf-confirmation': NbfConfirmation,
+    'page-digital-wallet': DigitalWallet,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
@@ -298,7 +300,13 @@ export default class App extends LightningElement {
     }
 
     get panelClasses() {
-        return `slds-panel slds-size_medium slds-panel_docked slds-panel_docked-right ${this.isPanelOpen ? 'slds-is-open' : ''}`;
+        // Purchase panel is wider than the standard utility panels (Agentforce,
+        // Trailhead, etc.) to fit the cart-item card and footer CTA without
+        // crowding. All other panels keep slds-size_medium.
+        const sizeClass = this.selectedPanel === 'purchase_panel'
+            ? 'slds-size_x-large'
+            : 'slds-size_medium';
+        return `slds-panel ${sizeClass} slds-panel_docked slds-panel_docked-right ${this.isPanelOpen ? 'slds-is-open' : ''}`;
     }
 
     handleNavigateBack() {

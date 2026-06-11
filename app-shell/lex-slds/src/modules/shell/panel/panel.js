@@ -19,12 +19,17 @@ export default class Panel extends LightningElement {
         return this.selectedPanel === 'settings_panel';
     }
 
+    get showPurchasePanel() {
+        return this.selectedPanel === 'purchase_panel';
+    }
+
     get panelTitle() {
         const titles = {
             'agentforce_panel': 'Agentforce',
             'trailhead_panel': 'Guidance Center',
             'notification_panel': 'Notifications',
-            'settings_panel': 'Setup'
+            'settings_panel': 'Setup',
+            'purchase_panel': 'Cart'
         };
         return titles[this.selectedPanel] || 'Panel Header';
     }
