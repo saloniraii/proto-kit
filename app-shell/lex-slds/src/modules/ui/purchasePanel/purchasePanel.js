@@ -1,16 +1,35 @@
 import { LightningElement } from 'lwc';
 
 const UNIT_PRICE = 500;
+const TAX_RATE = 0.1;
+const TERMS_TEXT = `Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi. Adipiscing bibendum est ultricies integer. Sapien eget mi proin sed libero enim sed. Aenean sed adipiscing diam donec adipiscing tristique risus nec feugiat. Eget gravida cum sociis natoque penatibus et. Arcu cursus euismod quis viverra nibh. Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi.`;
+
+function fmt(amount) {
+    return `$${amount.toFixed(2)}`;
+}
 
 export default class PurchasePanel extends LightningElement {
     selectedContract = '1234567890';
     promoCodeValue = '';
     userCount = 15;
 
+    panelView = 'cart'; // 'cart' | 'checkout' | 'confirmation'
+    detailsOpen = false;
+    agreed = false;
+    termsText = TERMS_TEXT;
+
     // Toggle to false for single-contract demos (the picker, supporting
     // text, and divider all hide together). Flip to true when demoing a
     // customer with multiple eligible contracts.
     showContract = false;
+
+    get isCartView() {
+        return this.panelView === 'cart';
+    }
+
+    get isCheckoutView() {
+        return this.panelView === 'checkout';
+    }
 
     get contractOptions() {
         return [
@@ -20,7 +39,7 @@ export default class PurchasePanel extends LightningElement {
     }
 
     get unitPriceAmount() {
-        return `$${UNIT_PRICE.toFixed(2)}`;
+        return fmt(UNIT_PRICE);
     }
 
     get unitPricePeriod() {
@@ -28,6 +47,38 @@ export default class PurchasePanel extends LightningElement {
         // Flex Credits encodes the unit in the product name itself, so the
         // period is left empty and the markup hides the span entirely.
         return '';
+    }
+
+    get itemTotalLabel() {
+        return fmt(UNIT_PRICE * Number(this.userCount || 0));
+    }
+
+    get subtotalLabel() {
+        return fmt(UNIT_PRICE * Number(this.userCount || 0));
+    }
+
+    get taxesLabel() {
+        return fmt(UNIT_PRICE * Number(this.userCount || 0) * TAX_RATE);
+    }
+
+    get totalLabel() {
+        return fmt(UNIT_PRICE * Number(this.userCount || 0) * (1 + TAX_RATE));
+    }
+
+    get termDateRange() {
+        return 'Aug 1, 2026 - May 31, 2027';
+    }
+
+    get detailsToggleIcon() {
+        return this.detailsOpen ? 'utility:chevrondown' : 'utility:chevronright';
+    }
+
+    get agreementLabel() {
+        return 'I agree this order is subject to the Main Services Agreement and the above Terms and Conditions.';
+    }
+
+    get placeOrderDisabled() {
+        return !this.agreed;
     }
 
     handleContractChange(event) {
@@ -51,6 +102,27 @@ export default class PurchasePanel extends LightningElement {
     }
 
     handleCheckout() {
-        // prototype: no-op (real impl would route to /users/:id/nbf/payment with the cart contents)
+        this.panelView = 'checkout';
+    }
+
+    handleBackToCart() {
+        this.panelView = 'cart';
+    }
+
+    handleToggleDetails() {
+        this.detailsOpen = !this.detailsOpen;
+    }
+
+    handleEditPayment(event) {
+        event.preventDefault();
+        // prototype: no-op
+    }
+
+    handleAgreementChange(event) {
+        this.agreed = event.target.checked;
+    }
+
+    handlePlaceOrder() {
+        // prototype: no-op (next step: switch panelView to 'confirmation')
     }
 }

@@ -1,106 +1,254 @@
 <template>
     <div class="ui-purchase-panel">
         <div class="ui-purchase-panel__body">
-            <template lwc:if={showContract}>
-                <section class="ui-purchase-panel__contract">
-                    <lightning-combobox
-                        variant="label-hidden"
-                        label="Contract"
-                        options={contractOptions}
-                        value={selectedContract}
-                        onchange={handleContractChange}
-                        class="ui-purchase-panel__contract-select"
-                    ></lightning-combobox>
-                    <p class="ui-purchase-panel__contract-help">
-                        Only contracts eligible for the products in your cart are shown here. <a href="#" class="ui-purchase-panel__inline-link">See All Contracts</a>
-                    </p>
-                </section>
-            </template>
-
-            <section class="ui-purchase-panel__items">
-                <article class="ui-purchase-panel__item">
-                    <header class="ui-purchase-panel__item-icons">
-                        <img
-                            src="/images/flex-credits-icon.svg"
-                            alt=""
-                            class="ui-purchase-panel__product-icon"
-                        />
-                        <button
-                            type="button"
-                            class="ui-purchase-panel__remove"
-                            aria-label="Remove item"
-                            onclick={handleRemoveItem}
-                        >
-                            <lightning-icon
-                                icon-name="utility:close"
-                                size="xx-small"
-                                alternative-text="Remove item"
-                                class="ui-purchase-panel__remove-icon"
-                            ></lightning-icon>
-                        </button>
-                    </header>
-
-                    <header class="ui-purchase-panel__item-header">
-                        <h3 class="ui-purchase-panel__item-title">Flex Credits (100K)</h3>
-                        <p class="ui-purchase-panel__unit-price">
-                            <span class="ui-purchase-panel__unit-price-amount">{unitPriceAmount}</span>
-                            <template lwc:if={unitPricePeriod}>
-                                <span class="ui-purchase-panel__unit-price-period">{unitPricePeriod}</span>
-                            </template>
+            <template lwc:if={isCartView}>
+                <template lwc:if={showContract}>
+                    <section class="ui-purchase-panel__contract">
+                        <lightning-combobox
+                            variant="label-hidden"
+                            label="Contract"
+                            options={contractOptions}
+                            value={selectedContract}
+                            onchange={handleContractChange}
+                            class="ui-purchase-panel__contract-select"
+                        ></lightning-combobox>
+                        <p class="ui-purchase-panel__contract-help">
+                            Only contracts eligible for the products in your cart are shown here. <a href="#" class="ui-purchase-panel__inline-link">See All Contracts</a>
                         </p>
-                    </header>
+                    </section>
+                </template>
 
-                    <div class="ui-purchase-panel__inputs">
-                        <div class="ui-purchase-panel__promo">
-                            <lightning-input
-                                type="text"
-                                label="Promo Code"
-                                placeholder="Enter code..."
-                                value={promoCodeValue}
-                                onchange={handlePromoCodeChange}
-                                class="ui-purchase-panel__promo-input"
-                            ></lightning-input>
+                <section class="ui-purchase-panel__items">
+                    <article class="ui-purchase-panel__item">
+                        <header class="ui-purchase-panel__item-icons">
+                            <img
+                                src="/images/flex-credits-icon.svg"
+                                alt=""
+                                class="ui-purchase-panel__product-icon"
+                            />
                             <button
                                 type="button"
-                                class="ui-purchase-panel__apply"
-                                onclick={handleApplyPromoCode}
+                                class="ui-purchase-panel__remove"
+                                aria-label="Remove item"
+                                onclick={handleRemoveItem}
                             >
-                                Apply
+                                <lightning-icon
+                                    icon-name="utility:close"
+                                    size="xx-small"
+                                    alternative-text="Remove item"
+                                    class="ui-purchase-panel__remove-icon"
+                                ></lightning-icon>
                             </button>
-                        </div>
+                        </header>
 
-                        <div class="ui-purchase-panel__qty">
-                            <lightning-input
-                                type="number"
-                                label="Quantity"
-                                min="1"
-                                value={userCount}
-                                onchange={handleUserCountChange}
-                                class="ui-purchase-panel__qty-input"
-                            ></lightning-input>
+                        <header class="ui-purchase-panel__item-header">
+                            <h3 class="ui-purchase-panel__item-title">Flex Credits (100K)</h3>
+                            <p class="ui-purchase-panel__unit-price">
+                                <span class="ui-purchase-panel__unit-price-amount">{unitPriceAmount}</span>
+                                <template lwc:if={unitPricePeriod}>
+                                    <span class="ui-purchase-panel__unit-price-period">{unitPricePeriod}</span>
+                                </template>
+                            </p>
+                        </header>
+
+                        <div class="ui-purchase-panel__inputs">
+                            <div class="ui-purchase-panel__promo">
+                                <lightning-input
+                                    type="text"
+                                    label="Promo Code"
+                                    placeholder="Enter code..."
+                                    value={promoCodeValue}
+                                    onchange={handlePromoCodeChange}
+                                    class="ui-purchase-panel__promo-input"
+                                ></lightning-input>
+                                <button
+                                    type="button"
+                                    class="ui-purchase-panel__apply"
+                                    onclick={handleApplyPromoCode}
+                                >
+                                    Apply
+                                </button>
+                            </div>
+
+                            <div class="ui-purchase-panel__qty">
+                                <lightning-input
+                                    type="number"
+                                    label="Quantity"
+                                    min="1"
+                                    value={userCount}
+                                    onchange={handleUserCountChange}
+                                    class="ui-purchase-panel__qty-input"
+                                ></lightning-input>
+                            </div>
                         </div>
+                    </article>
+                </section>
+
+                <p class="ui-purchase-panel__terms">
+                    Additional terms for promotions apply
+                    <lightning-icon
+                        icon-name="utility:info"
+                        size="xx-small"
+                        alternative-text="More info about promotion terms"
+                        class="ui-purchase-panel__terms-icon"
+                    ></lightning-icon>
+                </p>
+            </template>
+
+            <template lwc:if={isCheckoutView}>
+                <section class="ui-purchase-panel__items">
+                    <article class="ui-purchase-panel__item">
+                        <header class="ui-purchase-panel__item-icons">
+                            <img
+                                src="/images/flex-credits-icon.svg"
+                                alt=""
+                                class="ui-purchase-panel__product-icon"
+                            />
+                        </header>
+
+                        <header class="ui-purchase-panel__item-header">
+                            <h3 class="ui-purchase-panel__item-title">Flex Credits (100,000)</h3>
+                            <p class="ui-purchase-panel__unit-price">
+                                <span class="ui-purchase-panel__unit-price-amount">{unitPriceAmount}</span>
+                            </p>
+                        </header>
+
+                        <button
+                            type="button"
+                            class="ui-purchase-panel__details-toggle"
+                            onclick={handleToggleDetails}
+                            aria-expanded={detailsOpen}
+                        >
+                            <lightning-icon
+                                icon-name={detailsToggleIcon}
+                                size="xx-small"
+                                alternative-text=""
+                                class="ui-purchase-panel__details-icon"
+                            ></lightning-icon>
+                            <span>Details</span>
+                        </button>
+
+                        <template lwc:if={detailsOpen}>
+                            <div class="ui-purchase-panel__term-card">
+                                <div class="ui-purchase-panel__term-row ui-purchase-panel__term-row_header">
+                                    <span class="ui-purchase-panel__term-date">{termDateRange}</span>
+                                    <span class="ui-purchase-panel__term-divider" aria-hidden="true"></span>
+                                    <span class="ui-purchase-panel__term-qty">Qty: {userCount}</span>
+                                    <span class="ui-purchase-panel__term-line-total">{itemTotalLabel}</span>
+                                </div>
+                                <div class="ui-purchase-panel__usage-headers">
+                                    <span class="ui-purchase-panel__usage-h ui-purchase-panel__usage-h_type">Usage Type</span>
+                                    <span class="ui-purchase-panel__usage-h ui-purchase-panel__usage-h_qty">
+                                        <lightning-icon
+                                            icon-name="utility:info"
+                                            size="xx-small"
+                                            alternative-text="Included quantity info"
+                                            class="ui-purchase-panel__usage-h-icon"
+                                        ></lightning-icon>
+                                        Included Qty
+                                    </span>
+                                    <span class="ui-purchase-panel__usage-h ui-purchase-panel__usage-h_rate">
+                                        <lightning-icon
+                                            icon-name="utility:info"
+                                            size="xx-small"
+                                            alternative-text="Overage rate info"
+                                            class="ui-purchase-panel__usage-h-icon"
+                                        ></lightning-icon>
+                                        Overage Rate
+                                    </span>
+                                </div>
+                                <div class="ui-purchase-panel__usage-row">
+                                    <span class="ui-purchase-panel__usage-cell ui-purchase-panel__usage-cell_type">Flex Credits</span>
+                                    <span class="ui-purchase-panel__usage-cell ui-purchase-panel__usage-cell_qty">100,000</span>
+                                    <span class="ui-purchase-panel__usage-cell ui-purchase-panel__usage-cell_rate">$0.005/credit</span>
+                                </div>
+                            </div>
+                        </template>
+
+                        <hr class="ui-purchase-panel__item-divider" />
+
+                        <div class="ui-purchase-panel__item-total">
+                            <span class="ui-purchase-panel__item-total-label">Item Total</span>
+                            <span class="ui-purchase-panel__item-total-value">{itemTotalLabel}</span>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="ui-purchase-panel__totals">
+                    <div class="ui-purchase-panel__totals-row">
+                        <span class="ui-purchase-panel__totals-label">Subtotal</span>
+                        <span class="ui-purchase-panel__totals-value">{subtotalLabel}</span>
                     </div>
-                </article>
-            </section>
+                    <div class="ui-purchase-panel__totals-row">
+                        <span class="ui-purchase-panel__totals-label">Taxes</span>
+                        <span class="ui-purchase-panel__totals-value">{taxesLabel}</span>
+                    </div>
+                    <hr class="ui-purchase-panel__totals-divider" />
+                    <div class="ui-purchase-panel__totals-row ui-purchase-panel__totals-row_total">
+                        <span class="ui-purchase-panel__totals-label">Total</span>
+                        <span class="ui-purchase-panel__totals-value">{totalLabel}</span>
+                    </div>
+                </section>
 
-            <p class="ui-purchase-panel__terms">
-                Additional terms for promotions apply
-                <lightning-icon
-                    icon-name="utility:info"
-                    size="xx-small"
-                    alternative-text="More info about promotion terms"
-                    class="ui-purchase-panel__terms-icon"
-                ></lightning-icon>
-            </p>
+                <section class="ui-purchase-panel__payment">
+                    <header class="ui-purchase-panel__payment-header">
+                        <h3 class="ui-purchase-panel__payment-heading">Payment Method</h3>
+                        <a href="#" class="ui-purchase-panel__inline-link" onclick={handleEditPayment}>Edit</a>
+                    </header>
+                    <div class="ui-purchase-panel__payment-card">
+                        <img
+                            src="/images/visa-card.png"
+                            alt="Visa"
+                            class="ui-purchase-panel__cc-logo"
+                        />
+                        <p class="ui-purchase-panel__cc-meta">
+                            **** 6046<br />Exp. 12/2027
+                        </p>
+                    </div>
+                </section>
+
+                <section class="ui-purchase-panel__tc">
+                    <h3 class="ui-purchase-panel__tc-heading">Terms and Conditions</h3>
+                    <textarea
+                        class="ui-purchase-panel__tc-text"
+                        readonly
+                        aria-label="Terms and Conditions"
+                    >{termsText}</textarea>
+                    <lightning-input
+                        type="checkbox"
+                        label={agreementLabel}
+                        checked={agreed}
+                        onchange={handleAgreementChange}
+                        class="ui-purchase-panel__agreement"
+                    ></lightning-input>
+                </section>
+            </template>
         </div>
 
         <footer class="ui-purchase-panel__footer">
-            <lightning-button
-                variant="brand"
-                label="Check Out"
-                onclick={handleCheckout}
-                class="ui-purchase-panel__checkout"
-            ></lightning-button>
+            <template lwc:if={isCartView}>
+                <lightning-button
+                    variant="brand"
+                    label="Check Out"
+                    onclick={handleCheckout}
+                    class="ui-purchase-panel__cta"
+                ></lightning-button>
+            </template>
+            <template lwc:if={isCheckoutView}>
+                <lightning-button
+                    variant="neutral"
+                    label="Back"
+                    onclick={handleBackToCart}
+                    class="ui-purchase-panel__cta"
+                ></lightning-button>
+                <lightning-button
+                    variant="brand"
+                    label="Place Order"
+                    disabled={placeOrderDisabled}
+                    onclick={handlePlaceOrder}
+                    class="ui-purchase-panel__cta"
+                ></lightning-button>
+            </template>
         </footer>
     </div>
 </template>

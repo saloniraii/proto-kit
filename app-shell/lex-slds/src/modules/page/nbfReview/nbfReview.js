@@ -30,7 +30,7 @@ export default class NbfReview extends LightningElement {
     edition = 'starter';
     userCount = 1;
     cycle = 'annual';
-    detailsOpen = true;
+    detailsOpen = false;
     agreed = false;
 
     termsText = TERMS_TEXT;

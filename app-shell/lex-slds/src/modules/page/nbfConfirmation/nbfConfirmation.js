@@ -28,7 +28,7 @@ export default class NbfConfirmation extends LightningElement {
     edition = 'starter';
     userCount = 1;
     cycle = 'annual';
-    detailsOpen = true;
+    detailsOpen = false;
     customerEmail = 'email@email.com';
 
     connectedCallback() {
