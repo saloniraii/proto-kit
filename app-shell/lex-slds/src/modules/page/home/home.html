@@ -1,124 +1,181 @@
 <template>
     <template lwc:if={isSalesApp}>
-        <div class="sales-home">
-            <ui-page-header
-                variant="base"
-                title="Seller Home"
-                meta-text={salesGreetingLine}>
-            </ui-page-header>
+        <div class="sw-home">
+            <header class="sw-hero">
+                <div class="sw-hero__greeting">
+                    <h1 class="sw-hero__title">{salesGreetingLine}</h1>
+                    <p class="sw-hero__sub">{salesAttentionLine}</p>
+                </div>
+                <div class="sw-agent-pill">
+                    <span class="sw-agent-pill__dot" aria-hidden="true"></span>
+                    <span class="sw-agent-pill__label">Agent Completed:</span>
+                    <span class="sw-agent-pill__value">{salesAgentCompletedCount}</span>
+                </div>
+            </header>
 
-            <section class="sales-home__kpis">
-                <template for:each={salesKpiCards} for:item="card">
-                    <force-base-card key={card.key} title={card.title} class="sales-kpi-card">
-                        <p class="sales-kpi__subtitle">{card.subtitle}</p>
-                        <div class="sales-kpi__body">
-                            <div class="sales-kpi__donut" style={card.donutStyle}>
-                                <div class="sales-kpi__donut-hole">
-                                    <span class="sales-kpi__donut-value">{card.centerValue}</span>
-                                    <span class="sales-kpi__donut-label">{card.centerLabel}</span>
-                                </div>
+            <section class="sw-split">
+                <div class="sw-split__left">
+                    <div class="sw-kpi-rail">
+                        <template for:each={salesKpis} for:item="k">
+                            <button
+                                key={k.id}
+                                type="button"
+                                class={k.tileClass}
+                                data-id={k.id}
+                                onclick={handleKpiSelect}>
+                                <span class="sw-kpi-tile__label">{k.label}</span>
+                                <span class="sw-kpi-tile__value">{k.value}</span>
+                            </button>
+                        </template>
+                        <a class="sw-kpi-rail__edit" href="#">Edit KPIs</a>
+                    </div>
+
+                    <div class="sw-kpi-detail">
+                        <header class="sw-kpi-detail__header">
+                            <h2 class="sw-kpi-detail__title">{salesSelectedKpi.title}</h2>
+                            <lightning-button-icon
+                                icon-name="utility:down"
+                                variant="bare"
+                                size="medium"
+                                alternative-text="More options">
+                            </lightning-button-icon>
+                        </header>
+                        <div class="sw-kpi-detail__lede">
+                            <span class="sw-kpi-detail__value">{salesSelectedKpi.value}</span>
+                            <span class={salesSelectedKpi.statusVariant} data-variant={salesSelectedKpi.statusVariant}>
+                                <span class="sw-status-pill" data-variant={salesSelectedKpi.statusVariant}>{salesSelectedKpi.statusLabel}</span>
+                            </span>
+                        </div>
+                        <p class="sw-kpi-detail__progress">
+                            <span class="sw-kpi-detail__progress-label">{salesSelectedKpi.progressLabel}</span>
+                            <span class="sw-kpi-detail__progress-meta">{salesSelectedKpi.progressMeta}</span>
+                        </p>
+                        <div class="sw-kpi-chart" aria-hidden="true">
+                            <span class="sw-kpi-chart__y-top">$50k</span>
+                            <span class="sw-kpi-chart__y-bot">$20k</span>
+                            <span class="sw-kpi-chart__goal">Goal</span>
+                            <svg viewBox="0 0 600 160" preserveAspectRatio="none" class="sw-kpi-chart__svg">
+                                <line x1="30" y1="40" x2="580" y2="40" class="sw-kpi-chart__goal-line"></line>
+                                <path d={salesChartActualPath} class="sw-kpi-chart__line-actual"></path>
+                                <path d={salesChartProjectionPath} class="sw-kpi-chart__line-projection"></path>
+                            </svg>
+                            <div class="sw-kpi-chart__x-axis">
+                                <span>April</span>
+                                <span>June</span>
                             </div>
-                            <ul class="sales-kpi__chips" role="list">
-                                <template for:each={card.chips} for:item="chip">
-                                    <li key={chip.key} class="sales-kpi__chip">
-                                        <span class="sales-kpi__chip-dot" style={chip.dotStyle}></span>
-                                        <span class="sales-kpi__chip-label">{chip.label}</span>
-                                    </li>
-                                </template>
-                            </ul>
                         </div>
-                        <div slot="footer" class="sales-kpi__footer">
-                            <lightning-button label={card.ctaLabel} href={card.ctaHref} variant="neutral"></lightning-button>
-                        </div>
-                    </force-base-card>
-                </template>
+                        <p class="sw-kpi-detail__summary">{salesSelectedKpi.summary}</p>
+                    </div>
+                </div>
+
+                <aside class="sw-split__right">
+                    <div class="sw-agent-stack">
+                        <article class="sw-agent-card">
+                            <header class="sw-agent-card__header">
+                                <svg class="sw-agent-card__sparkle" viewBox="0 0 16 16" aria-hidden="true">
+                                    <path d="M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z" fill="currentColor"></path>
+                                </svg>
+                                <h3 class="sw-agent-card__title">{salesAgentSlide.title}</h3>
+                                <span class="sw-agent-card__index">{salesAgentSlide.indexLabel}</span>
+                            </header>
+                            <p class="sw-agent-card__body">{salesAgentSlide.body}</p>
+                            <footer class="sw-agent-card__footer">
+                                <lightning-button label={salesAgentSlide.ctaLabel} variant="brand"></lightning-button>
+                                <lightning-button-icon
+                                    class="sw-agent-card__dismiss"
+                                    icon-name="utility:delete"
+                                    variant="border-filled"
+                                    size="small"
+                                    alternative-text="Dismiss suggestion">
+                                </lightning-button-icon>
+                            </footer>
+                        </article>
+                        <div class="sw-agent-stack__shadow sw-agent-stack__shadow_2" aria-hidden="true"></div>
+                        <div class="sw-agent-stack__shadow sw-agent-stack__shadow_3" aria-hidden="true"></div>
+                    </div>
+                    <div class="sw-agent-pager">
+                        <lightning-button-icon
+                            icon-name="utility:up"
+                            variant="border-filled"
+                            size="medium"
+                            alternative-text="Previous suggestion"
+                            onclick={handleAgentPrev}>
+                        </lightning-button-icon>
+                        <lightning-button-icon
+                            icon-name="utility:down"
+                            variant="border-filled"
+                            size="medium"
+                            alternative-text="Next suggestion"
+                            onclick={handleAgentNext}>
+                        </lightning-button-icon>
+                    </div>
+                </aside>
             </section>
 
-            <section class="sales-home__row">
-                <force-base-card title="My Goals" class="sales-goals-card">
-                    <lightning-button-icon
-                        slot="actions"
-                        icon-name="utility:settings"
-                        variant="bare"
-                        size="small"
-                        alternative-text="Goal settings">
-                    </lightning-button-icon>
-                    <p class="sales-goals__sub">Set personal weekly or monthly goals for emails, calls, and meetings.</p>
-                    <div class="sales-goals__art" aria-hidden="true">
-                        <span class="sales-goals__pill sales-goals__pill_plus">+</span>
-                        <span class="sales-goals__pill sales-goals__pill_check">✓</span>
-                        <span class="sales-goals__pill sales-goals__pill_star">★</span>
-                        <span class="sales-goals__pill sales-goals__pill_user">●</span>
+            <section class="sw-signals">
+                <header class="sw-signals__header">
+                    <div>
+                        <h2 class="sw-signals__title">Signals for You</h2>
+                        <p class="sw-signals__sub">Discover All Signals Here</p>
                     </div>
-                    <div slot="footer" class="sales-card__footer">
-                        <lightning-button label="Set goals" variant="brand"></lightning-button>
-                    </div>
-                </force-base-card>
-
-                <force-base-card title="Today's Events" class="sales-events-card">
-                    <div class="sales-events__empty">
-                        <div class="sales-events__art" aria-hidden="true">
-                            <div class="sales-events__sun"></div>
-                            <div class="sales-events__mountains"></div>
-                        </div>
-                        <p class="sales-events__msg">Looks like you're free and clear the rest of the day.</p>
-                    </div>
-                    <div slot="footer" class="sales-card__footer">
-                        <lightning-button label="View Calendar" variant="base"></lightning-button>
-                    </div>
-                </force-base-card>
-
-                <force-base-card title="Today's Tasks" class="sales-tasks-card">
-                    <lightning-button-icon
-                        slot="actions"
-                        icon-name="utility:down"
-                        variant="bare"
-                        size="small"
-                        alternative-text="Filter tasks">
-                    </lightning-button-icon>
-                    <ul class="sales-tasks__list" role="list">
-                        <template for:each={salesTodaysTasks} for:item="t">
-                            <li key={t.id} class="sales-task">
-                                <lightning-input type="checkbox" variant="label-hidden" label=""></lightning-input>
-                                <div class="sales-task__body">
-                                    <a class="sales-task__subject" href="#">{t.subject}</a>
-                                    <p class="sales-task__refs">
-                                        <a class="sales-task__ref" href={t.contactHref}>{t.contactName}</a>
-                                        <span class="sales-task__sep">·</span>
-                                        <a class="sales-task__ref" href={t.accountHref}>{t.accountName}</a>
-                                    </p>
-                                </div>
-                                <span class="sales-task__when">{t.when}</span>
-                            </li>
+                    <div class="sw-signals__filters">
+                        <template for:each={salesSignalFilters} for:item="f">
+                            <button
+                                key={f.id}
+                                type="button"
+                                class={f.buttonClass}
+                                data-id={f.id}
+                                onclick={handleSignalFilter}>
+                                {f.label}
+                            </button>
                         </template>
-                    </ul>
-                    <div slot="footer" class="sales-card__footer">
-                        <lightning-button label="View All" variant="base"></lightning-button>
+                        <lightning-button-icon
+                            icon-name="utility:refresh"
+                            variant="bare"
+                            size="medium"
+                            alternative-text="Refresh"
+                            onclick={handleSignalsRefresh}>
+                        </lightning-button-icon>
                     </div>
-                </force-base-card>
+                </header>
 
-                <force-base-card title="Recent Records" class="sales-recent-card">
-                    <ul class="sales-recent__list" role="list">
-                        <template for:each={salesRecentRecords} for:item="r">
-                            <li key={r.id} class="sales-recent__item">
-                                <lightning-icon icon-name={r.icon} size="small" alternative-text=""></lightning-icon>
-                                <a class="sales-recent__link" href={r.href}>{r.primary}</a>
-                            </li>
-                        </template>
-                    </ul>
-                </force-base-card>
-            </section>
+                <div class="sw-signals__col-headers">
+                    <span></span>
+                    <span class="sw-signals__col-header">Suggested Action</span>
+                </div>
 
-            <section class="sales-home__row sales-home__row_blazer">
-                <force-base-card title="Salesblazer" class="sales-blazer-card">
-                    <div class="sales-blazer__hero" aria-hidden="true"></div>
-                    <h3 class="sales-blazer__headline">What Is SPIN Selling? A Way to Build Trust With Your Customers</h3>
-                    <p class="sales-blazer__body">Learn how to focus on asking the right questions to become a trusted advisor to your customers.</p>
-                    <p class="sales-blazer__meta">8 minute read</p>
-                    <div slot="footer" class="sales-card__footer">
-                        <lightning-button label="Join the Community" variant="neutral" icon-name="utility:new_window" icon-position="right"></lightning-button>
-                    </div>
-                </force-base-card>
+                <ul class="sw-signal-list" role="list">
+                    <template for:each={salesSignals} for:item="s">
+                        <li key={s.id} class="sw-signal">
+                            <span class="sw-signal__avatar" style={s.iconBgStyle}>
+                                <lightning-icon
+                                    icon-name={s.iconName}
+                                    size="small"
+                                    variant="inverse"
+                                    alternative-text="">
+                                </lightning-icon>
+                            </span>
+                            <div class="sw-signal__body">
+                                <p class="sw-signal__subject">{s.subject}</p>
+                                <p class="sw-signal__meta">
+                                    <span>{s.verb}</span>
+                                    <span class="sw-signal__sep">·</span>
+                                    <span>{s.time}</span>
+                                    <span class="sw-signal__sep">·</span>
+                                    <a class="sw-signal__entity" href={s.entityHref}>{s.entityLabel}</a>
+                                </p>
+                            </div>
+                            <span class="sw-signal__count">{s.countLabel}</span>
+                            <lightning-button
+                                class="sw-signal__action"
+                                label={s.actionLabel}
+                                icon-name={s.actionIcon}
+                                icon-position="left"
+                                variant="neutral">
+                            </lightning-button>
+                        </li>
+                    </template>
+                </ul>
             </section>
         </div>
     </template>

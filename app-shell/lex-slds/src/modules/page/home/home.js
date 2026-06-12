@@ -7,7 +7,6 @@ import { linkHref, navigate, subscribe as subscribeRoute } from '../../../router
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
-import { getAllLeads } from 'data/leads';
 
 /**
  * Home page — edition-aware. For Suite editions (Starter / Pro Suite /
@@ -280,134 +279,191 @@ export default class Home extends LightningElement {
         DemoModal.open({ size: 'medium', label: 'Demo Modal' });
     }
 
-    // --- Sales app home -------------------------------------------------
+    // --- Sales app home (Connected Agents — Sales Workspace) ----------
+
+    _selectedKpiId = 'quota';
+    _signalsFilter = 'all';
+    _agentSlide = 0;
+
+    get salesUserFirstName() { return 'MaryAnn'; }
 
     get salesGreeting() {
         const h = new Date().getHours();
-        return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+        return h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
     }
     get salesGreetingLine() {
-        return `${this.salesGreeting}, ${this.userFirstName}. Let's get selling!`;
+        return `${this.salesGreeting}, ${this.salesUserFirstName}!`;
     }
+    get salesAttentionLine() { return 'You have 5 actions requiring your attention.'; }
 
-    /** Build a conic-gradient string from segment ratios + colors. */
-    _donut(segments) {
-        const total = segments.reduce((s, x) => s + x.value, 0) || 1;
-        let acc = 0;
-        const stops = segments.map((s) => {
-            const start = (acc / total) * 360;
-            acc += s.value;
-            const end = (acc / total) * 360;
-            return `${s.color} ${start}deg ${end}deg`;
-        });
-        return `conic-gradient(${stops.join(', ')})`;
-    }
+    get salesAgentCompletedCount() { return '0000'; }
 
-    get _salesKpiCards() {
-        // Stylized counts off the mock data; donut breakdown is illustrative.
-        const oppCount = getAllOpportunities().length;
-        const acctCount = getAllAccounts().length;
-        const contactCount = getAllContacts().length;
-        const leadCount = getAllLeads().length;
-
+    // KPI rail
+    get salesKpis() {
         return [
-            {
-                key: 'close-deals',
-                title: 'Close Deals',
-                subtitle: 'Opportunities owned by me and closing this quarter',
-                centerValue: '$0',
-                centerLabel: 'Total Pipeline',
-                donutStyle: `background: ${this._donut([
-                    { value: 1, color: '#e5e5e5' },
-                ])}`,
-                isEmpty: true,
-                chips: [
-                    { key: 'open', label: '$0 Open', dotStyle: 'background-color: #2e844a' },
-                    { key: 'won', label: '$0 Won', dotStyle: 'background-color: #0176d3' },
-                    { key: 'lost', label: '$0 Lost', dotStyle: 'background-color: #ea001e' },
-                ],
-                ctaLabel: 'View Opportunities',
-                ctaHref: linkHref('/opportunities'),
-            },
-            {
-                key: 'plan-accounts',
-                title: 'Plan My Accounts',
-                subtitle: 'Accounts owned by me',
-                centerValue: String(acctCount),
-                centerLabel: 'Accounts',
-                donutStyle: `background: ${this._donut([
-                    { value: 4, color: '#2e844a' },
-                    { value: 10, color: '#0176d3' },
-                    { value: 10, color: '#ea001e' },
-                ])}`,
-                chips: [
-                    { key: 'upcoming', label: '4 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
-                    { key: 'past', label: '10 Past Activity', dotStyle: 'background-color: #0176d3' },
-                    { key: 'none', label: '10 No Activity', dotStyle: 'background-color: #ea001e' },
-                ],
-                ctaLabel: 'View Accounts',
-                ctaHref: linkHref('/accounts'),
-            },
-            {
-                key: 'grow-relationships',
-                title: 'Grow Relationships',
-                subtitle: 'Contacts owned by me and created in the last 90 days',
-                centerValue: String(contactCount),
-                centerLabel: 'Contacts',
-                donutStyle: `background: ${this._donut([
-                    { value: 2, color: '#2e844a' },
-                    { value: 2, color: '#0176d3' },
-                    { value: 11, color: '#ea001e' },
-                ])}`,
-                chips: [
-                    { key: 'upcoming', label: '2 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
-                    { key: 'past', label: '2 Past Activity', dotStyle: 'background-color: #0176d3' },
-                    { key: 'none', label: '11 No Activity', dotStyle: 'background-color: #ea001e' },
-                ],
-                ctaLabel: 'View Contacts',
-                ctaHref: linkHref('/contacts'),
-            },
-            {
-                key: 'build-pipeline',
-                title: 'Build Pipeline',
-                subtitle: 'Leads owned by me and created in the last 30 days',
-                centerValue: String(leadCount),
-                centerLabel: 'Leads',
-                donutStyle: `background: ${this._donut([
-                    { value: 0, color: '#2e844a' },
-                    { value: 0, color: '#0176d3' },
-                    { value: 8, color: '#ea001e' },
-                ])}`,
-                chips: [
-                    { key: 'upcoming', label: '0 Upcoming Activity', dotStyle: 'background-color: #2e844a' },
-                    { key: 'past', label: '0 Past Activity', dotStyle: 'background-color: #0176d3' },
-                    { key: 'none', label: '8 No Activity', dotStyle: 'background-color: #ea001e' },
-                ],
-                ctaLabel: 'View Leads',
-                ctaHref: linkHref('/leads'),
-            },
-        ];
+            { id: 'quota', label: 'Quota Attainment', value: '$32k' },
+            { id: 'pipeline', label: 'Pipeline Growth', value: '8%' },
+            { id: 'health', label: 'Account Health', value: '15%' },
+        ].map((k) => ({
+            ...k,
+            tileClass: this._selectedKpiId === k.id ? 'sw-kpi-tile sw-kpi-tile_selected' : 'sw-kpi-tile',
+        }));
     }
 
-    get salesKpiCards() { return this._salesKpiCards; }
-
-    get salesTodaysTasks() {
-        const accounts = getAllAccounts();
-        const contacts = getAllContacts();
-        const acct = (i) => accounts[i % accounts.length];
-        const con = (i) => contacts[i % contacts.length];
-        return [
-            { id: 'st1', subject: 'TaskbkjqFKTJMgVEeRGeXSiA', contactName: con(0).name, contactHref: linkHref(`/contacts/${con(0).id}`), accountName: acct(0).name, accountHref: linkHref(`/accounts/${acct(0).id}`), when: 'Today' },
-            { id: 'st2', subject: 'TasktctxUdpSSiLBMGxElGcG', contactName: con(1).name, contactHref: linkHref(`/contacts/${con(1).id}`), accountName: acct(1).name, accountHref: linkHref(`/accounts/${acct(1).id}`), when: 'Today' },
-            { id: 'st3', subject: 'TaskkMJIjQWmOuROskpvAHwt', contactName: con(2).name, contactHref: linkHref(`/contacts/${con(2).id}`), accountName: acct(2).name, accountHref: linkHref(`/accounts/${acct(2).id}`), when: 'Today' },
-            { id: 'st4', subject: 'TasklmUnzsjboXfxKOsohFZm', contactName: con(3).name, contactHref: linkHref(`/contacts/${con(3).id}`), accountName: acct(3).name, accountHref: linkHref(`/accounts/${acct(3).id}`), when: 'Today' },
-            { id: 'st5', subject: 'TaskPIeCYytQACmYsfslJVoO', contactName: con(4).name, contactHref: linkHref(`/contacts/${con(4).id}`), accountName: acct(4).name, accountHref: linkHref(`/accounts/${acct(4).id}`), when: 'Today' },
-        ];
+    handleKpiSelect(event) {
+        this._selectedKpiId = event.currentTarget.dataset.id;
     }
 
-    get salesRecentRecords() {
-        return [
-            { id: 'rr1', primary: 'OrgFarm EPIC', icon: 'standard:account', href: linkHref('/accounts/a1') },
+    get salesSelectedKpi() {
+        switch (this._selectedKpiId) {
+            case 'pipeline':
+                return {
+                    title: 'Pipeline Growth', value: '8%',
+                    statusLabel: 'On Track', statusVariant: 'on',
+                    progressLabel: '32% above plan', progressMeta: 'Q2 to date',
+                    summary: 'Pipeline is trending above plan with strong inbound this month.',
+                };
+            case 'health':
+                return {
+                    title: 'Account Health', value: '15%',
+                    statusLabel: 'At Risk', statusVariant: 'risk',
+                    progressLabel: '15% of accounts flagged', progressMeta: 'rolling 30 days',
+                    summary: 'Three top accounts have escalated cases in the last week.',
+                };
+            case 'quota':
+            default:
+                return {
+                    title: 'Quota Attainment', value: '$32k',
+                    statusLabel: 'Off Track', statusVariant: 'off',
+                    progressLabel: '75% to target', progressMeta: '15 days left',
+                    summary: "You're projected to miss your quota by $2500 in Q2.",
+                };
+        }
+    }
+
+    // Hand-tuned line chart values for the screenshot's April → June curve
+    // (solid blue actual line, dashed projection past today). Coordinates
+    // match the SVG viewBox (0 0 600 160) used in the template — Goal
+    // line sits near top (y=30); actual line stays low through April–May
+    // and the projection rises sharply to nearly meet Goal by June.
+    get salesChartActualPath() {
+        return 'M 30 130 L 150 124 L 260 120 L 360 114 L 430 110';
+    }
+    get salesChartProjectionPath() {
+        return 'M 430 110 L 510 70 L 580 45';
+    }
+
+    // Right side — AI suggestion deck
+    _agentSlides = [
+        {
+            id: 's1',
+            title: 'Boost your quota this quarter',
+            body: 'We found 10 opportunities worth $2,800 from next quarter that have a high likelihood of closing. Consider moving them into this quarter to boost your quota.',
+            ctaLabel: 'Update Close Dates',
+        },
+        {
+            id: 's2',
+            title: 'Reach out to dormant accounts',
+            body: '6 of your top accounts have not been contacted in 30+ days. Drafting an outreach plan can re-engage them before quarter end.',
+            ctaLabel: 'Plan Outreach',
+        },
+        {
+            id: 's3',
+            title: 'Close the loop on stalled deals',
+            body: '4 opportunities have been in Negotiation longer than 21 days. Sending a personalized nudge can keep momentum going.',
+            ctaLabel: 'Draft Nudge',
+        },
+    ];
+
+    get salesAgentSlide() {
+        const slide = this._agentSlides[this._agentSlide];
+        return {
+            ...slide,
+            indexLabel: `${this._agentSlide + 1}/${this._agentSlides.length}`,
+        };
+    }
+
+    handleAgentPrev() {
+        const len = this._agentSlides.length;
+        this._agentSlide = (this._agentSlide - 1 + len) % len;
+    }
+    handleAgentNext() {
+        const len = this._agentSlides.length;
+        this._agentSlide = (this._agentSlide + 1) % len;
+    }
+
+    // Signals for You
+    _signalsAll = [
+        {
+            id: 'sg1', category: 'prep',
+            iconName: 'standard:opportunity', iconBg: '#ff5d2d',
+            subject: 'Update Next Steps for Acme Deal',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Acme Deal', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Update', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg2', category: 'hunt',
+            iconName: 'standard:contact', iconBg: '#0d9ddc',
+            subject: 'Your cold contact/lead has responded',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Simon Fraser', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Send Response Email', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg3', category: 'pipe',
+            iconName: 'standard:case', iconBg: '#e3507b',
+            subject: 'Omega Systems Account Plan has an escalated case',
+            verb: 'Verb', time: 'Time',
+            entityLabel: '[Case Number]', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Create Case Comment', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg4', category: 'pipe',
+            iconName: 'standard:lead', iconBg: '#5867e8',
+            subject: 'New lead assigned from Marketing',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Yusuf Patel', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Qualify Lead', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg5', category: 'prep',
+            iconName: 'standard:event', iconBg: '#2e844a',
+            subject: 'Q2 business review prep due today',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Lewis Mansell', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Open Brief', actionIcon: 'utility:einstein',
+        },
+    ];
+
+    get salesSignalFilters() {
+        // Labels match the Figma source ("Perpare" is the spelling in the design).
+        const filters = [
+            { id: 'all', label: 'All' },
+            { id: 'prep', label: 'Perpare' },
+            { id: 'hunt', label: 'Prospect' },
+            { id: 'pipe', label: 'Pipe' },
         ];
+        return filters.map((f) => ({
+            ...f,
+            buttonClass: this._signalsFilter === f.id ? 'sw-signal-pill sw-signal-pill_selected' : 'sw-signal-pill',
+        }));
+    }
+
+    handleSignalFilter(event) {
+        this._signalsFilter = event.currentTarget.dataset.id;
+    }
+    handleSignalsRefresh() { /* prototype */ }
+
+    get salesSignals() {
+        const list = this._signalsFilter === 'all'
+            ? this._signalsAll
+            : this._signalsAll.filter((s) => s.category === this._signalsFilter);
+        return list.map((s) => ({ ...s, iconBgStyle: `background-color: ${s.iconBg}` }));
     }
 }
