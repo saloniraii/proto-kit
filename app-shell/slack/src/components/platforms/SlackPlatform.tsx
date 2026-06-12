@@ -10,6 +10,7 @@ import ChannelView from '../channel-view/channel-view';
 import { SalesAgentSlackbotView } from '../sales-agent-slackbot/sales-agent-slackbot-view';
 import { SalesAgentDMView } from '../sales-agent-dm/sales-agent-dm-view';
 import MyLeadEscalationsSpace from '../my-lead-escalations-space/my-lead-escalations-space';
+import LiveConversationWorkspace from '../my-lead-escalations-space/live-conversation-workspace';
 import MyLeadFeedView from '../my-lead-feed/my-lead-feed-view';
 import SalesforceAppChannelView from '../salesforce-app-channel/salesforce-app-channel-view';
 import MyLeadEscalationsLeadPanel from '../my-lead-escalations-space/my-lead-escalations-lead-panel';
@@ -111,6 +112,7 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
   const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
   const [draftReplyTrigger, setDraftReplyTrigger] = useState<DraftReplyTrigger | null>(null);
   const [meetingPrepTrigger, setMeetingPrepTrigger] = useState<MeetingPrepTrigger | null>(null);
+  const [isLiveConversationOpen, setIsLiveConversationOpen] = useState(false);
 
   const activeItem = allSidebarItems.find((item) => item.id === activePage);
   const activeChannelName = activeItem?.name ?? activePage;
@@ -135,6 +137,7 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
     setLeadEscalationRecord(null);
     setLeadEscalationThreadScenario(null);
     setProfileUser(null);
+    setIsLiveConversationOpen(false);
     clearPendingSlackNavigation();
   }, [pendingSlackNavigation, clearPendingSlackNavigation]);
 
@@ -236,41 +239,53 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
 
             {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'sales-agent' && (
               activePage === 'sf-lead-escalations' ? (
-                <MyLeadEscalationsSpace
-                  channelName={activeChannelName}
-                  icon={activeIcon}
-                  avatarSrc={activeAvatarSrc}
-                  activeUseCaseId={activeUseCaseId}
-                  onMentionClick={handleMentionClick}
-                  onLeadRecordClick={() => {
-                    setLeadEscalationRecord({
-                      name: 'Jordan Miller',
-                      company: 'NonProfitCo',
-                      title: 'VP, Revenue Operations',
-                      email: 'jmiller@nonprofitco.org',
-                      status: 'Escalated',
-                      statusColor: 'rgb(var(--dt_color-plt-paprika-50))',
-                      owner: 'Tanya Patel',
-                      createdDate: 'Jun 8, 2026',
-                      leadSource: 'Web Chat',
-                      notes: 'Escalated from web chat due to pricing + human quote request.',
-                    });
-                    setProfileUser(null);
-                    setDetailLead(null);
-                    setLeadEscalationThreadScenario(null);
-                  }}
-                  onThreadOpen={(scenario) => {
-                    setLeadEscalationThreadScenario(scenario);
-                    setLeadEscalationRecord(null);
-                    setProfileUser(null);
-                    setDetailLead(null);
-                  }}
-                  onActionTaken={() => setHasEscalationBadge(false)}
-                  onDraftReplyClick={() => {
-                    setIsSplitViewOpen(true);
-                    setDraftReplyTrigger({ id: `draft-reply-${Date.now()}` });
-                  }}
-                />
+                isLiveConversationOpen ? (
+                  <LiveConversationWorkspace onClose={() => setIsLiveConversationOpen(false)} />
+                ) : (
+                  <MyLeadEscalationsSpace
+                    channelName={activeChannelName}
+                    icon={activeIcon}
+                    avatarSrc={activeAvatarSrc}
+                    activeUseCaseId={activeUseCaseId}
+                    enableLiveConversationWorkspace={slackVariant === 'vision'}
+                    onMentionClick={handleMentionClick}
+                    onLeadRecordClick={() => {
+                      setLeadEscalationRecord({
+                        name: 'Jordan Miller',
+                        company: 'NonProfitCo',
+                        title: 'VP, Revenue Operations',
+                        email: 'jmiller@nonprofitco.org',
+                        status: 'Escalated',
+                        statusColor: 'rgb(var(--dt_color-plt-paprika-50))',
+                        owner: 'Tanya Patel',
+                        createdDate: 'Jun 8, 2026',
+                        leadSource: 'Web Chat',
+                        notes: 'Escalated from web chat due to pricing + human quote request.',
+                      });
+                      setProfileUser(null);
+                      setDetailLead(null);
+                      setLeadEscalationThreadScenario(null);
+                    }}
+                    onThreadOpen={(scenario) => {
+                      setLeadEscalationThreadScenario(scenario);
+                      setLeadEscalationRecord(null);
+                      setProfileUser(null);
+                      setDetailLead(null);
+                    }}
+                    onActionTaken={() => setHasEscalationBadge(false)}
+                    onDraftReplyClick={() => {
+                      setIsSplitViewOpen(true);
+                      setDraftReplyTrigger({ id: `draft-reply-${Date.now()}` });
+                    }}
+                    onLiveConversationClaim={() => {
+                      setIsLiveConversationOpen(true);
+                      setLeadEscalationRecord(null);
+                      setLeadEscalationThreadScenario(null);
+                      setProfileUser(null);
+                      setDetailLead(null);
+                    }}
+                  />
+                )
               ) : activePage === 'sf-lead-feed' ? (
                 <MyLeadFeedView />
               ) : activePage === 'app-salesforce' ? (

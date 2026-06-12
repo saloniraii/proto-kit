@@ -18,26 +18,32 @@ import {
 interface MyLeadEscalationsMessagesProps {
   channelName: string;
   activeUseCaseId?: NotificationUseCaseId | null;
+  enableLiveConversationWorkspace?: boolean;
   onOverflow: (isOverflowing: boolean) => void;
   onMentionClick?: (username: string) => void;
   onLeadRecordClick?: () => void;
   onThreadOpen?: (scenario: 'passed' | 'claimed' | 'expired') => void;
   onActionTaken?: () => void;
   onDraftReplyClick?: () => void;
+  onLiveConversationClaim?: () => void;
 }
 
 function MyLeadEscalationsMessages({
   channelName: _channelName,
   activeUseCaseId,
+  enableLiveConversationWorkspace,
   onOverflow,
   onMentionClick,
   onLeadRecordClick,
   onThreadOpen,
   onActionTaken,
   onDraftReplyClick,
+  onLiveConversationClaim,
 }: MyLeadEscalationsMessagesProps) {
   const { isEditMode, content } = useContentEditor();
   const [escalationState, setEscalationState] = useState<EscalationState>('active');
+  const sourceUseCaseId =
+    activeUseCaseId && activeUseCaseId in USE_CASE_MAPPINGS ? activeUseCaseId : 'live_handoff';
 
   useEffect(() => {
     // This channel intentionally renders one message, so overflow stays false.
@@ -53,6 +59,10 @@ function MyLeadEscalationsMessages({
   const handleClaim = () => {
     setEscalationState(ESCALATION_ACTION_TRANSITIONS.claim);
     onActionTaken?.();
+    if (enableLiveConversationWorkspace && sourceUseCaseId === 'live_handoff') {
+      onLiveConversationClaim?.();
+      return;
+    }
     window.open('https://salesforce.com', '_blank', 'noopener,noreferrer');
   };
 
@@ -66,12 +76,11 @@ function MyLeadEscalationsMessages({
     onThreadOpen?.(escalationState);
   };
   const handledState = isHandledState ? (escalationState as Exclude<EscalationState, 'active'>) : null;
-  const sourceUseCaseId =
-    activeUseCaseId && activeUseCaseId in USE_CASE_MAPPINGS ? activeUseCaseId : 'live_handoff';
   const activeDesignId = USE_CASE_MAPPINGS[sourceUseCaseId].designId;
   const activeEscalation = resolveEscalationPrimaryContent(sourceUseCaseId, content);
   const isSummarySignalDesign = activeDesignId === 'summary_signal';
   const isBatchedAsyncPayload = sourceUseCaseId === 'async_batch' || sourceUseCaseId === 'batched_escalations';
+  const isSingleEmailEscalation = sourceUseCaseId === 'single_email_escalation';
 
   return (
     <div className={`${styles.root} ${leadEscalationStyles.messageRoot}`}>
@@ -229,6 +238,15 @@ function MyLeadEscalationsMessages({
                             <button type="button" className={leadEscalationStyles.claimButton} onClick={handleClaim}>
                               <EditableText contentKey={`useCase.${sourceUseCaseId}.escalation.actions.claim`} fallback={activeEscalation.claimLabel} />
                             </button>
+                            {isSingleEmailEscalation && (
+                              <button type="button" className={leadEscalationStyles.draftReplyButton} onClick={onDraftReplyClick}>
+                                <img src="images/avatar-apps/Slackbot.png" alt="" className={leadEscalationStyles.draftReplyIcon} />
+                                <EditableText
+                                  contentKey="useCase.single_email_escalation.escalation.actions.draftReply"
+                                  fallback="Draft Reply"
+                                />
+                              </button>
+                            )}
                             <button type="button" className={leadEscalationStyles.passButton} onClick={handlePass}>
                               <EditableText contentKey={`useCase.${sourceUseCaseId}.escalation.actions.pass`} fallback={activeEscalation.passLabel} />
                             </button>

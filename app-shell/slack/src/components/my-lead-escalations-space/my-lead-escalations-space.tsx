@@ -23,6 +23,8 @@ interface MyLeadEscalationsSpaceProps {
   onActionTaken?: () => void;
   activeUseCaseId?: NotificationUseCaseId | null;
   onDraftReplyClick?: () => void;
+  enableLiveConversationWorkspace?: boolean;
+  onLiveConversationClaim?: () => void;
 }
 
 function MyLeadEscalationsSpace({
@@ -39,6 +41,8 @@ function MyLeadEscalationsSpace({
   onActionTaken,
   activeUseCaseId,
   onDraftReplyClick,
+  enableLiveConversationWorkspace,
+  onLiveConversationClaim,
 }: MyLeadEscalationsSpaceProps) {
   const { isEditMode } = useContentEditor();
   const [isMessageListOverflowing, setIsMessageListOverflowing] = useState(false);
@@ -71,12 +75,14 @@ function MyLeadEscalationsSpace({
           <MyLeadEscalationsMessages
             channelName={channelName}
             activeUseCaseId={activeUseCaseId}
+            enableLiveConversationWorkspace={enableLiveConversationWorkspace}
             onOverflow={setIsMessageListOverflowing}
             onMentionClick={onMentionClick}
             onLeadRecordClick={onLeadRecordClick}
             onThreadOpen={onThreadOpen}
             onActionTaken={onActionTaken}
             onDraftReplyClick={onDraftReplyClick}
+            onLiveConversationClaim={onLiveConversationClaim}
           />
         )}
       </div>
