@@ -3,7 +3,7 @@ import Toast from 'lightning/toast';
 import DemoModal from 'ui/demoModal';
 import { getCurrentEdition, subscribe } from '../../../build/editionContext';
 import { getRecipesForEdition } from 'data/spotlightRecipes';
-import { linkHref, navigate } from '../../../router';
+import { linkHref, navigate, subscribe as subscribeRoute } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
@@ -76,15 +76,24 @@ export default class Home extends LightningElement {
 
     _edition = getCurrentEdition();
     _unsub;
+    _unsubRoute;
+    _activeAppId = '';
     activeTab = 'home';
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
+        this._unsubRoute = subscribeRoute((route) => {
+            this._activeAppId = route?.app || '';
+        });
     }
-    disconnectedCallback() { this._unsub?.(); }
+    disconnectedCallback() {
+        this._unsub?.();
+        this._unsubRoute?.();
+    }
 
-    get isSuiteEdition() { return this._edition !== 'full'; }
-    get isGalleryEdition() { return !this.isSuiteEdition; }
+    get isSalesApp() { return this._activeAppId === 'sales'; }
+    get isSuiteEdition() { return this._edition !== 'full' && !this.isSalesApp; }
+    get isGalleryEdition() { return !this.isSuiteEdition && !this.isSalesApp; }
     get isFreemium() { return this._edition === 'freemium'; }
 
     get tabs() {
@@ -268,5 +277,193 @@ export default class Home extends LightningElement {
     }
     handleOpenModal() {
         DemoModal.open({ size: 'medium', label: 'Demo Modal' });
+    }
+
+    // --- Sales app home (Connected Agents — Sales Workspace) ----------
+
+    _selectedKpiId = 'quota';
+    _signalsFilter = 'all';
+    _agentSlide = 0;
+
+    get salesUserFirstName() { return 'MaryAnn'; }
+
+    get salesGreeting() {
+        const h = new Date().getHours();
+        return h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
+    }
+    get salesGreetingLine() {
+        return `${this.salesGreeting}, ${this.salesUserFirstName}!`;
+    }
+    get salesAttentionLine() { return 'You have 5 actions requiring your attention.'; }
+
+    get salesAgentCompletedCount() { return '0000'; }
+
+    // KPI rail
+    get salesKpis() {
+        return [
+            { id: 'quota', label: 'Quota Attainment', value: '$32k' },
+            { id: 'pipeline', label: 'Pipeline Growth', value: '8%' },
+            { id: 'health', label: 'Account Health', value: '15%' },
+        ].map((k) => ({
+            ...k,
+            tileClass: this._selectedKpiId === k.id ? 'sw-kpi-tile sw-kpi-tile_selected' : 'sw-kpi-tile',
+        }));
+    }
+
+    handleKpiSelect(event) {
+        this._selectedKpiId = event.currentTarget.dataset.id;
+    }
+
+    get salesSelectedKpi() {
+        switch (this._selectedKpiId) {
+            case 'pipeline':
+                return {
+                    title: 'Pipeline Growth', value: '8%',
+                    statusLabel: 'On Track', statusVariant: 'on',
+                    progressLabel: '32% above plan', progressMeta: 'Q2 to date',
+                    summary: 'Pipeline is trending above plan with strong inbound this month.',
+                };
+            case 'health':
+                return {
+                    title: 'Account Health', value: '15%',
+                    statusLabel: 'At Risk', statusVariant: 'risk',
+                    progressLabel: '15% of accounts flagged', progressMeta: 'rolling 30 days',
+                    summary: 'Three top accounts have escalated cases in the last week.',
+                };
+            case 'quota':
+            default:
+                return {
+                    title: 'Quota Attainment', value: '$32k',
+                    statusLabel: 'Off Track', statusVariant: 'off',
+                    progressLabel: '75% to target', progressMeta: '15 days left',
+                    summary: "You're projected to miss your quota by $2500 in Q2.",
+                };
+        }
+    }
+
+    // Hand-tuned line chart values for the screenshot's April → June curve
+    // (solid blue actual line, dashed projection past today). Coordinates
+    // match the SVG viewBox (0 0 600 160) used in the template — Goal
+    // line sits near top (y=30); actual line stays low through April–May
+    // and the projection rises sharply to nearly meet Goal by June.
+    get salesChartActualPath() {
+        return 'M 30 130 L 150 124 L 260 120 L 360 114 L 430 110';
+    }
+    get salesChartProjectionPath() {
+        return 'M 430 110 L 510 70 L 580 45';
+    }
+
+    // Right side — AI suggestion deck
+    _agentSlides = [
+        {
+            id: 's1',
+            title: 'Boost your quota this quarter',
+            body: 'We found 10 opportunities worth $2,800 from next quarter that have a high likelihood of closing. Consider moving them into this quarter to boost your quota.',
+            ctaLabel: 'Update Close Dates',
+        },
+        {
+            id: 's2',
+            title: 'Reach out to dormant accounts',
+            body: '6 of your top accounts have not been contacted in 30+ days. Drafting an outreach plan can re-engage them before quarter end.',
+            ctaLabel: 'Plan Outreach',
+        },
+        {
+            id: 's3',
+            title: 'Close the loop on stalled deals',
+            body: '4 opportunities have been in Negotiation longer than 21 days. Sending a personalized nudge can keep momentum going.',
+            ctaLabel: 'Draft Nudge',
+        },
+    ];
+
+    get salesAgentSlide() {
+        const slide = this._agentSlides[this._agentSlide];
+        return {
+            ...slide,
+            indexLabel: `${this._agentSlide + 1}/${this._agentSlides.length}`,
+        };
+    }
+
+    handleAgentPrev() {
+        const len = this._agentSlides.length;
+        this._agentSlide = (this._agentSlide - 1 + len) % len;
+    }
+    handleAgentNext() {
+        const len = this._agentSlides.length;
+        this._agentSlide = (this._agentSlide + 1) % len;
+    }
+
+    // Signals for You
+    _signalsAll = [
+        {
+            id: 'sg1', category: 'prep',
+            iconName: 'standard:opportunity', iconBg: '#ff5d2d',
+            subject: 'Update Next Steps for Acme Deal',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Acme Deal', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Update', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg2', category: 'hunt',
+            iconName: 'standard:contact', iconBg: '#0d9ddc',
+            subject: 'Your cold contact/lead has responded',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Simon Fraser', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Send Response Email', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg3', category: 'pipe',
+            iconName: 'standard:case', iconBg: '#e3507b',
+            subject: 'Omega Systems Account Plan has an escalated case',
+            verb: 'Verb', time: 'Time',
+            entityLabel: '[Case Number]', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Create Case Comment', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg4', category: 'pipe',
+            iconName: 'standard:lead', iconBg: '#5867e8',
+            subject: 'New lead assigned from Marketing',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Yusuf Patel', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Qualify Lead', actionIcon: 'utility:einstein',
+        },
+        {
+            id: 'sg5', category: 'prep',
+            iconName: 'standard:event', iconBg: '#2e844a',
+            subject: 'Q2 business review prep due today',
+            verb: 'Verb', time: 'Time',
+            entityLabel: 'Lewis Mansell', entityHref: '#',
+            countLabel: '+00',
+            actionLabel: 'Open Brief', actionIcon: 'utility:einstein',
+        },
+    ];
+
+    get salesSignalFilters() {
+        // Labels match the Figma source ("Perpare" is the spelling in the design).
+        const filters = [
+            { id: 'all', label: 'All' },
+            { id: 'prep', label: 'Perpare' },
+            { id: 'hunt', label: 'Prospect' },
+            { id: 'pipe', label: 'Pipe' },
+        ];
+        return filters.map((f) => ({
+            ...f,
+            buttonClass: this._signalsFilter === f.id ? 'sw-signal-pill sw-signal-pill_selected' : 'sw-signal-pill',
+        }));
+    }
+
+    handleSignalFilter(event) {
+        this._signalsFilter = event.currentTarget.dataset.id;
+    }
+    handleSignalsRefresh() { /* prototype */ }
+
+    get salesSignals() {
+        const list = this._signalsFilter === 'all'
+            ? this._signalsAll
+            : this._signalsAll.filter((s) => s.category === this._signalsFilter);
+        return list.map((s) => ({ ...s, iconBgStyle: `background-color: ${s.iconBg}` }));
     }
 }
