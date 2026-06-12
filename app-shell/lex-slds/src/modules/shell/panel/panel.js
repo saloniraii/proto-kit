@@ -3,6 +3,11 @@ import { LightningElement, api } from 'lwc';
 export default class Panel extends LightningElement {
     @api selectedPanel = 'agentforce_panel';
 
+    // Optional override from a child panel view (e.g. ui-purchase-panel
+    // changing the title to "Checkout" or "Order Confirmation"). When
+    // empty, panelTitle falls back to the static map below.
+    overrideTitle = '';
+
     get showAgentforcePanel() {
         return this.selectedPanel === 'agentforce_panel';
     }
@@ -24,6 +29,7 @@ export default class Panel extends LightningElement {
     }
 
     get panelTitle() {
+        if (this.overrideTitle) return this.overrideTitle;
         const titles = {
             'agentforce_panel': 'Agentforce',
             'trailhead_panel': 'Guidance Center',
@@ -32,6 +38,10 @@ export default class Panel extends LightningElement {
             'purchase_panel': 'Cart'
         };
         return titles[this.selectedPanel] || 'Panel Header';
+    }
+
+    handlePanelTitleChange(event) {
+        this.overrideTitle = event.detail?.title ?? '';
     }
 
     get panelContent() {

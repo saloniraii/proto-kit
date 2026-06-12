@@ -11,7 +11,9 @@ function fmt(amount) {
 export default class PurchasePanel extends LightningElement {
     selectedContract = '1234567890';
     promoCodeValue = '';
-    userCount = 15;
+    userCount = 1;
+
+    qtyInputId = `purchase-panel-qty-${Math.random().toString(36).slice(2, 9)}`;
 
     panelView = 'cart'; // 'cart' | 'checkout' | 'confirmation'
     detailsOpen = false;
@@ -29,6 +31,18 @@ export default class PurchasePanel extends LightningElement {
 
     get isCheckoutView() {
         return this.panelView === 'checkout';
+    }
+
+    get isConfirmationView() {
+        return this.panelView === 'confirmation';
+    }
+
+    get rootClass() {
+        return `ui-purchase-panel ui-purchase-panel_view-${this.panelView}`;
+    }
+
+    get customerEmail() {
+        return 'email@email.com';
     }
 
     get contractOptions() {
@@ -102,11 +116,11 @@ export default class PurchasePanel extends LightningElement {
     }
 
     handleCheckout() {
-        this.panelView = 'checkout';
+        this.setPanelView('checkout');
     }
 
     handleBackToCart() {
-        this.panelView = 'cart';
+        this.setPanelView('cart');
     }
 
     handleToggleDetails() {
@@ -123,6 +137,32 @@ export default class PurchasePanel extends LightningElement {
     }
 
     handlePlaceOrder() {
-        // prototype: no-op (next step: switch panelView to 'confirmation')
+        if (this.placeOrderDisabled) return;
+        this.setPanelView('confirmation');
+    }
+
+    handleDone() {
+        // Closes the panel and resets state so the next open starts fresh.
+        this.setPanelView('cart');
+        this.agreed = false;
+        this.dispatchEvent(
+            new CustomEvent('panelclose', { bubbles: true, composed: true }),
+        );
+    }
+
+    setPanelView(view) {
+        this.panelView = view;
+        const titles = {
+            cart: 'Cart',
+            checkout: 'Checkout',
+            confirmation: 'Order Confirmation',
+        };
+        this.dispatchEvent(
+            new CustomEvent('paneltitlechange', {
+                detail: { title: titles[view] ?? 'Cart' },
+                bubbles: true,
+                composed: true,
+            }),
+        );
     }
 }

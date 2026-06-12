@@ -99,6 +99,14 @@ export default class App extends LightningElement {
     }
 
     get currentNavPage() {
+        // Prefer per-route lookup so multiple routes pointing at the same
+        // component (e.g. Digital Wallet's four nav tabs all rendering
+        // page-digital-wallet) each highlight their own nav entry.
+        if (this.route?.path) {
+            const r = routes.find((entry) => entry.path === this.route.path);
+            if (r?.navPage) return r.navPage;
+            if (r?.navHighlight) return r.navHighlight;
+        }
         const name = this.route?.component;
         return name ? (ROUTE_TO_NAV_PAGE[name] ?? 'home') : 'home';
     }
@@ -300,11 +308,15 @@ export default class App extends LightningElement {
     }
 
     get isPanelOverlay() {
-        return this.selectedPanel === 'purchase_panel';
+        // Only render the overlay container while the panel is actually
+        // open. Without this gate, our `.app-panel_overlay` styles (which
+        // override SLDS's `slds-is-open` slide-out behavior) would keep
+        // the panel visible after close.
+        return this.selectedPanel === 'purchase_panel' && this.isPanelOpen;
     }
 
     get isPanelInline() {
-        return !this.isPanelOverlay;
+        return this.selectedPanel !== 'purchase_panel';
     }
 
     get panelClasses() {

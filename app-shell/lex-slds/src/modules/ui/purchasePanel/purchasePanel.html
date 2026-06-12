@@ -1,5 +1,5 @@
 <template>
-    <div class="ui-purchase-panel">
+    <div class={rootClass}>
         <div class="ui-purchase-panel__body">
             <template lwc:if={isCartView}>
                 <template lwc:if={showContract}>
@@ -71,14 +71,18 @@
                             </div>
 
                             <div class="ui-purchase-panel__qty">
-                                <lightning-input
+                                <label
+                                    for={qtyInputId}
+                                    class="ui-purchase-panel__qty-label"
+                                >Quantity</label>
+                                <input
+                                    id={qtyInputId}
                                     type="number"
-                                    label="Quantity"
                                     min="1"
                                     value={userCount}
                                     onchange={handleUserCountChange}
                                     class="ui-purchase-panel__qty-input"
-                                ></lightning-input>
+                                />
                             </div>
                         </div>
                     </article>
@@ -223,6 +227,96 @@
                     ></lightning-input>
                 </section>
             </template>
+
+            <template lwc:if={isConfirmationView}>
+                <div class="ui-purchase-panel__hero" aria-hidden="true">
+                    <img
+                        src="/images/order-confirmation-hero.png"
+                        alt=""
+                        class="ui-purchase-panel__hero-img"
+                    />
+                </div>
+
+                <section class="ui-purchase-panel__confirmation">
+                    <h2 class="ui-purchase-panel__confirmation-title">Thanks for your order!</h2>
+                    <div class="ui-purchase-panel__confirmation-copy">
+                        <p class="ui-purchase-panel__confirmation-line">
+                            We sent your order confirmation and summary to <strong>{customerEmail}</strong>. You can also access <a href="#" class="ui-purchase-panel__inline-link">your order details</a> in Your Account.
+                        </p>
+                        <p class="ui-purchase-panel__confirmation-line">
+                            Licenses are usually available within 30 minutes. For more information, see <a href="#" class="ui-purchase-panel__inline-link">License Availability</a>.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="ui-purchase-panel__items">
+                    <article class="ui-purchase-panel__item">
+                        <header class="ui-purchase-panel__item-icons">
+                            <img
+                                src="/images/flex-credits-icon.svg"
+                                alt=""
+                                class="ui-purchase-panel__product-icon"
+                            />
+                        </header>
+
+                        <header class="ui-purchase-panel__item-header">
+                            <h3 class="ui-purchase-panel__item-title">Flex Credits (100,000)</h3>
+                            <p class="ui-purchase-panel__unit-price">
+                                <span class="ui-purchase-panel__unit-price-amount">{unitPriceAmount}</span>
+                            </p>
+                        </header>
+
+                        <button
+                            type="button"
+                            class="ui-purchase-panel__details-toggle"
+                            onclick={handleToggleDetails}
+                            aria-expanded={detailsOpen}
+                        >
+                            <lightning-icon
+                                icon-name={detailsToggleIcon}
+                                size="xx-small"
+                                alternative-text=""
+                                class="ui-purchase-panel__details-icon"
+                            ></lightning-icon>
+                            <span>Details</span>
+                        </button>
+
+                        <template lwc:if={detailsOpen}>
+                            <div class="ui-purchase-panel__term-card">
+                                <div class="ui-purchase-panel__term-row ui-purchase-panel__term-row_header">
+                                    <span class="ui-purchase-panel__term-date">{termDateRange}</span>
+                                    <span class="ui-purchase-panel__term-divider" aria-hidden="true"></span>
+                                    <span class="ui-purchase-panel__term-qty">Qty: {userCount}</span>
+                                    <span class="ui-purchase-panel__term-line-total">{itemTotalLabel}</span>
+                                </div>
+                            </div>
+                        </template>
+
+                        <hr class="ui-purchase-panel__item-divider" />
+
+                        <div class="ui-purchase-panel__item-total">
+                            <span class="ui-purchase-panel__item-total-label">Item Total</span>
+                            <span class="ui-purchase-panel__item-total-value">{itemTotalLabel}</span>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="ui-purchase-panel__totals">
+                    <div class="ui-purchase-panel__totals-row">
+                        <span class="ui-purchase-panel__totals-label">Annual Subtotal</span>
+                        <span class="ui-purchase-panel__totals-value">{subtotalLabel}</span>
+                    </div>
+                    <div class="ui-purchase-panel__totals-row">
+                        <span class="ui-purchase-panel__totals-label">Taxes</span>
+                        <span class="ui-purchase-panel__totals-value">{taxesLabel}</span>
+                    </div>
+                    <hr class="ui-purchase-panel__totals-divider" />
+                    <div class="ui-purchase-panel__totals-row ui-purchase-panel__totals-row_total">
+                        <span class="ui-purchase-panel__totals-label">Total</span>
+                        <span class="ui-purchase-panel__totals-value">{totalLabel}</span>
+                    </div>
+                </section>
+            </template>
         </div>
 
         <footer class="ui-purchase-panel__footer">
@@ -246,6 +340,14 @@
                     label="Place Order"
                     disabled={placeOrderDisabled}
                     onclick={handlePlaceOrder}
+                    class="ui-purchase-panel__cta"
+                ></lightning-button>
+            </template>
+            <template lwc:if={isConfirmationView}>
+                <lightning-button
+                    variant="brand"
+                    label="Done"
+                    onclick={handleDone}
                     class="ui-purchase-panel__cta"
                 ></lightning-button>
             </template>

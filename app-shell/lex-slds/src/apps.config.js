@@ -124,6 +124,25 @@ export const apps = [
       'user',
     ],
   },
+  {
+    id: 'digital-wallet',
+    label: 'Digital Wallet',
+    variant: 'standard',
+    shell: 'horizontal',
+    pathPrefix: '/dw',
+    defaultPath: '/dw/cards',
+    edition: 'full',
+    brandColor: 'slds-brand',
+    icon: 'utility:credit_card',
+    description:
+      'Manage your consumption-based Salesforce products: Flex Credits, agent tokens, and pay-per-use SKUs.',
+    pages: [
+      'consumptionCards',
+      'consumptionAnalytics',
+      'consumptionTags',
+      'licenseUtilization',
+    ],
+  },
 ];
 
 export const DEFAULT_APP_ID = 'standard';
