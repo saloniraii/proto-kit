@@ -13,7 +13,7 @@ export function TeamsPlatform() {
   return (
     <ExternalPlatformFrame
       title="Microsoft Teams Native Prototype"
-      src="vendor/record-list-details/index.html?surface=msteams&variant=v2&flowVersion=20260612-prospect-table-v14"
+      src="vendor/record-list-details/index.html?surface=msteams&variant=v2&flowVersion=20260612-email-review-v16"
     />
   );
 }
