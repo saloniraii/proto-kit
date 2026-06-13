@@ -24,6 +24,7 @@ export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConf
     name: 'Headless',
     description: 'Exploration of how our agent can translate across other platforms.',
     enabledPlatforms: ['website', 'slack', 'chatgpt', 'linkedin', 'teams'],
+    defaultPlatform: 'website',
     slack: {
       variant: 'engagement',
       featureFlags: {
@@ -53,6 +54,7 @@ export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConf
     name: 'Slack Vision',
     description: 'Extending beyond current capabilities to influence needs to support our engagement agent experience.',
     enabledPlatforms: ['website', 'slack'],
+    defaultPlatform: 'website',
     slack: {
       variant: 'vision',
       featureFlags: {

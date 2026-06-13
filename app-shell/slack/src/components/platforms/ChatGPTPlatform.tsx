@@ -13,7 +13,7 @@ export function ChatGPTPlatform() {
   return (
     <ExternalPlatformFrame
       title="ChatGPT Native Prototype"
-      src="vendor/record-list-details/index.html?surface=chatgpt&variant=v2&flowVersion=20260612-assign-v10"
+      src="vendor/record-list-details/index.html?surface=chatgpt&variant=v2&flowVersion=20260612-prospect-table-v14"
     />
   );
 }

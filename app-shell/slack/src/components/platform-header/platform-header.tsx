@@ -8,9 +8,17 @@
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
 import { useContentEditor } from '../../contexts/ContentEditorContext';
 import { SvgIcon } from '@lib/slack-kit/svg-icon/svg-icon';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styles from './platform-header.module.css';
 import type { Platform } from '../../types/sales-agent';
+import {
+  SECRET_MENU_ITEMS,
+  SECRET_MENU_SECTIONS,
+  resolveUseCaseNotification,
+  type NotificationUseCaseId,
+  type SlackVariant,
+} from '../../data/payload-system';
+import type { PrototypeInstanceId } from '../../instances/config';
 
 const PLATFORM_LABELS: { id: Platform; label: string }[] = [
   { id: 'website', label: 'Website' },
@@ -23,18 +31,65 @@ const PLATFORM_LABELS: { id: Platform; label: string }[] = [
 interface PlatformHeaderProps {
   appName?: string;
   availablePlatforms?: Platform[];
+  instanceId?: PrototypeInstanceId;
+  slackVariant?: SlackVariant;
 }
 
 export function PlatformHeader({
   appName = 'Headless Engagement Agent Experience',
   availablePlatforms = PLATFORM_LABELS.map((platform) => platform.id),
+  instanceId = 'engagement',
+  slackVariant = 'engagement',
 }: PlatformHeaderProps) {
-  const { currentPlatform, switchPlatform } = useSalesAgent();
-  const { isEditMode, isSaving, beginEditing, cancelEditing, saveEditing, downloadEdits } = useContentEditor();
+  const { currentPlatform, switchPlatform, navigateToSlackChannel } = useSalesAgent();
+  const { isEditMode, isSaving, beginEditing, cancelEditing, saveEditing, downloadEdits, content } = useContentEditor();
   const [toast, setToast] = useState<string | null>(null);
+  const [showUseCaseMenu, setShowUseCaseMenu] = useState(false);
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationContent, setNotificationContent] = useState(() => {
+    const resolved = resolveUseCaseNotification('live_handoff', slackVariant, content);
+    return {
+      appLabel: 'Salesforce Slack',
+      timeLabel: 'now',
+      title: resolved.title,
+      body: resolved.body,
+      targetChannelId: resolved.targetChannelId,
+      useCaseId: resolved.useCaseId,
+    };
+  });
   const visiblePlatforms = PLATFORM_LABELS.filter((platform) =>
     availablePlatforms.includes(platform.id)
   );
+  const isHeaderUseCaseEnabled = instanceId === 'engagement' && currentPlatform === 'slack';
+  const resolvedNotifications = useMemo<Record<NotificationUseCaseId, typeof notificationContent>>(() => {
+    const useCaseIds = Object.keys(SECRET_MENU_ITEMS) as NotificationUseCaseId[];
+    return useCaseIds.reduce((acc, useCaseId) => {
+      const resolved = resolveUseCaseNotification(useCaseId, slackVariant, content);
+      acc[useCaseId] = {
+        appLabel: 'Salesforce Slack',
+        timeLabel: 'now',
+        title: resolved.title,
+        body: resolved.body,
+        targetChannelId: resolved.targetChannelId,
+        useCaseId: resolved.useCaseId,
+      };
+      return acc;
+    }, {} as Record<NotificationUseCaseId, typeof notificationContent>);
+  }, [content, slackVariant]);
+
+  const pushNotification = (useCaseId: NotificationUseCaseId) => {
+    setNotificationContent(resolvedNotifications[useCaseId]);
+    setShowNotification(true);
+    setShowUseCaseMenu(false);
+  };
+
+  const handleNotificationClick = () => {
+    setShowNotification(false);
+    navigateToSlackChannel(notificationContent.targetChannelId, notificationContent.useCaseId);
+    if (currentPlatform !== 'slack') {
+      switchPlatform('slack');
+    }
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -62,6 +117,41 @@ export function PlatformHeader({
         </div>
 
         <div className={styles.spacer}></div>
+        {isHeaderUseCaseEnabled && (
+          <div className={styles.headerUseCaseWrap}>
+            <button
+              type="button"
+              className={styles.headerUseCaseButton}
+              onClick={() => setShowUseCaseMenu((prev) => !prev)}
+            >
+              Use Cases
+            </button>
+            {showUseCaseMenu && (
+              <div className={styles.headerUseCaseMenu}>
+                {SECRET_MENU_SECTIONS.map((section) => (
+                  <div className={styles.headerUseCaseSection} key={section.id}>
+                    <div className={styles.headerUseCaseSectionHeader}>
+                      {content(section.titleKey, section.titleFallback)}
+                    </div>
+                    {section.itemIds.map((useCaseId) => (
+                      <button
+                        key={useCaseId}
+                        type="button"
+                        className={styles.headerUseCaseMenuItem}
+                        onClick={() => pushNotification(useCaseId)}
+                      >
+                        {content(
+                          SECRET_MENU_ITEMS[useCaseId].labelKey,
+                          SECRET_MENU_ITEMS[useCaseId].labelFallback
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {!isEditMode && (
           <div className={styles.editorIconGroup}>
             <button
@@ -135,6 +225,27 @@ export function PlatformHeader({
           Launcher
         </button>
       </div>
+      <button
+        type="button"
+        className={`${styles.headerDesktopNotification} ${showNotification ? styles.headerDesktopNotificationVisible : ''}`}
+        onClick={handleNotificationClick}
+        aria-hidden={!showNotification}
+        tabIndex={showNotification ? 0 : -1}
+      >
+        <img
+          src="images/avatar-apps/Slack.png"
+          alt=""
+          className={styles.headerNotificationIcon}
+        />
+        <div className={styles.headerNotificationBody}>
+          <div className={styles.headerNotificationTopRow}>
+            <div className={styles.headerNotificationApp}>{notificationContent.appLabel}</div>
+            <div className={styles.headerNotificationTime}>{notificationContent.timeLabel}</div>
+          </div>
+          <div className={styles.headerNotificationTitle}>{notificationContent.title}</div>
+          <div className={styles.headerNotificationText}>{notificationContent.body}</div>
+        </div>
+      </button>
       {toast && <div className={styles.toast}>{toast}</div>}
     </div>
   );

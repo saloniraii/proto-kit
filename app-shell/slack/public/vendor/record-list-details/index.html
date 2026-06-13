@@ -795,6 +795,7 @@
       height: 32px;
       border-radius: 50%;
     }
+    .teams-thread .slds-acct-avatar--lead { background: #F88962; }
     .teams-thread .slds-acct-title {
       font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 16px;
@@ -811,7 +812,7 @@
     /* Table grid — Fluent 2 compact 4-column layout */
     .teams-thread .slds-acct-thead,
     .teams-thread .slds-acct-row {
-      grid-template-columns: minmax(0, 1.8fr) 90px 90px 110px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr);
       padding: 6px 16px;
     }
     .teams-thread .slds-acct-col-actions {
@@ -1691,7 +1692,7 @@
     /* Wider column widths when the card is presented full-chat */
     .cgpt-content-inner--wide .slds-acct-thead,
     .cgpt-content-inner--wide .slds-acct-row {
-      grid-template-columns: minmax(0, 3fr) 200px 200px 220px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1.1fr) minmax(0, 1fr);
     }
     /* Fullscreen top header — replaces ChatGPT's default topbar */
     .cgpt-topbar--fs {
@@ -1925,6 +1926,19 @@
       border: 1px solid var(--cgpt-border-soft);
       width: fit-content;
     }
+    .cgpt-loading-line {
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: 0.01em;
+      color: #7B7B7B;
+      background: linear-gradient(90deg, #8C8C8C 0%, #C5C5C5 46%, #8C8C8C 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: cgpt-loading-shimmer 1.6s linear infinite;
+    }
     .cgpt-thinking span {
       width: 6px; height: 6px; border-radius: 50%;
       background: #9A9A9A;
@@ -1939,6 +1953,10 @@
     @keyframes cgpt-fade-in {
       from { opacity: 0; transform: translateY(3px); }
       to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cgpt-loading-shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
     }
     .cgpt-msg--assistant .cgpt-assistant-body,
     .cgpt-msg--assistant .slds-acct-card,
@@ -2318,6 +2336,8 @@
       color: #fff;
       display: grid; place-items: center;
     }
+    /* Salesforce Lead object color */
+    .slds-acct-avatar--lead { background: #F88962; }
     .slds-acct-title { font-family: var(--slds-g-font-family-display); font-size: var(--slds-g-font-size-5); font-weight: var(--slds-g-font-weight-7); line-height: 1.25; letter-spacing: -0.01em; }
     .slds-acct-title__count { font-weight: 400; }
     .slds-acct-subtitle { font-size: var(--slds-g-font-size-1); color: var(--slds-g-color-on-surface-3); margin-top: var(--slds-g-spacing-1); }
@@ -2403,9 +2423,21 @@
     .slds-acct-icon-btn:hover { background: var(--slds-g-color-surface-container-3); }
     .slds-acct-thead, .slds-acct-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) 130px 130px 150px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1.1fr) minmax(0, 1fr);
       align-items: center;
       padding: var(--slds-g-spacing-2) var(--slds-g-spacing-4);
+    }
+    .slds-acct-rows .slds-acct-row { align-items: start; }
+    .slds-acct-col-why { min-width: 0; }
+    .slds-acct-why {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--slds-g-color-on-surface-2);
     }
     .slds-acct-thead {
       background: transparent;
@@ -4185,6 +4217,14 @@
     // Two solid white buildings side-by-side — matches the reference avatar.
     // Uses a single compound path with fill-rule="evenodd" so the windows punch
     // reliably through the building silhouettes in every browser.
+    const IcLead = (p) => (
+      <svg xmlns="http://www.w3.org/2000/svg"
+           width={p?.size||22} height={p?.size||22}
+           viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.6" fill="currentColor"/>
+        <path fill="currentColor" d="M5 19.2c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6c0 .55-.45 1-1 1H6c-.55 0-1-.45-1-1Z"/>
+      </svg>
+    );
     const IcBuilding = (p) => (
       <svg xmlns="http://www.w3.org/2000/svg"
            width={p?.size||22} height={p?.size||22}
@@ -4224,26 +4264,46 @@
 
     /* ======================== Accounts card ======================== */
     const DEFAULT_ACCOUNTS = [
-      { id: 1, name: "Acme Corporation",   revenue: 12_500_000, growth:  8_300_000, status: "Approved"    },
-      { id: 2, name: "Globex Industries",  revenue: 24_700_000, growth: 15_200_000, status: "In Progress" },
-      { id: 3, name: "Initech Solutions",  revenue:  8_900_000, growth: 12_400_000, status: "Not Started" },
-      { id: 4, name: "Umbrella Corp",      revenue: 45_200_000, growth: 22_800_000, status: "Approved"    },
-      { id: 5, name: "Stark Industries",   revenue: 67_300_000, growth: 31_500_000, status: "In Progress" },
-      { id: 6, name: "Wayne Enterprises",  revenue: 53_100_000, growth: 19_700_000, status: "Declined"    },
-      { id: 7, name: "Oscorp Technologies",revenue: 19_400_000, growth: 24_600_000, status: "Approved"    },
-      { id: 8, name: "Cyberdyne Systems",  revenue: 38_600_000, growth: 17_900_000, status: "Approved"    },
-      { id: 9, name: "Tyrell Corporation", revenue: 71_200_000, growth: 28_300_000, status: "In Progress" },
-      { id:10, name: "Soylent Corp",       revenue: 14_300_000, growth:  6_100_000, status: "Declined"    },
-      { id:11, name: "Weyland-Yutani",     revenue: 82_400_000, growth: 33_700_000, status: "Approved"    },
-      { id:12, name: "Massive Dynamic",    revenue: 29_800_000, growth: 11_200_000, status: "Not Started" },
-      { id:13, name: "Hooli Inc.",         revenue: 41_500_000, growth: 20_400_000, status: "In Progress" },
-      { id:14, name: "Pied Piper",         revenue:  6_700_000, growth:  4_200_000, status: "Not Started" },
-      { id:15, name: "Dunder Mifflin",     revenue:  3_400_000, growth:  1_100_000, status: "Declined"    },
-      { id:16, name: "Vandelay Industries",revenue: 11_900_000, growth:  5_800_000, status: "Approved"    },
-      { id:17, name: "Sterling Cooper",    revenue: 27_600_000, growth: 13_300_000, status: "In Progress" },
-      { id:18, name: "Los Pollos Hermanos",revenue:  9_800_000, growth:  3_900_000, status: "Approved"    },
-      { id:19, name: "Gringotts Bank",     revenue: 95_100_000, growth: 42_600_000, status: "Approved"    },
-      { id:20, name: "Monsters Inc.",      revenue: 16_300_000, growth:  7_700_000, status: "In Progress" },
+      {
+        id: 1,
+        name: "Mark Jameson",
+        company: "Fastsigns",
+        industry: "Signage & Printing",
+        why: "Mark Jameson at Fastsigns 1 email thread. They showed very strong interest in engaging with bluebird2@sdb15.ee and requested a follow-up in one month. After Admin User sent multiple follow-up emails (including Oracle-related materials) to schedule a quick call, the conversation did not progress beyond the requested window. Interest appears genuine but momentum stalled, suggesting timing and scheduling were the primary blockers rather than fit or value.",
+        revenue: 12_500_000, growth: 8_300_000, status: "Approved",
+      },
+      {
+        id: 2,
+        name: "Priya Raman",
+        company: "Northwind Logistics",
+        industry: "Freight & Supply Chain",
+        why: "Priya Raman at Northwind Logistics opened 4 of the last 5 emails and clicked the ROI calculator twice. She forwarded the supply-chain automation deck internally and asked about multi-site rollout pricing. Engagement is consistent and trending up, with a clear internal champion forming, though no meeting has been booked yet.",
+        revenue: 24_700_000, growth: 15_200_000, status: "In Progress",
+      },
+      {
+        id: 3,
+        name: "Diego Alvarez",
+        company: "Brightline Health",
+        industry: "Healthcare Technology",
+        why: "Diego Alvarez at Brightline Health replied to the security and compliance thread and requested a HIPAA overview. He looped in his IT director on the last message and confirmed budget exists for this fiscal year. Strong technical fit and active buying signals, though procurement review may slow the next steps.",
+        revenue: 8_900_000, growth: 12_400_000, status: "Not Started",
+      },
+      {
+        id: 4,
+        name: "Sara Whitfield",
+        company: "Cobalt Financial",
+        industry: "Financial Services",
+        why: "Sara Whitfield at Cobalt Financial attended the webinar and downloaded two case studies on reporting automation. She replied that timing is good and asked for references from similar mid-market firms. Intent looks genuine and well-qualified, though she flagged that a competing vendor is also in the evaluation.",
+        revenue: 45_200_000, growth: 22_800_000, status: "Approved",
+      },
+      {
+        id: 5,
+        name: "Tomas Becker",
+        company: "Greenfield Robotics",
+        industry: "Industrial Automation",
+        why: "Tomas Becker at Greenfield Robotics booked and then rescheduled an intro call twice due to a product launch. He continues to engage with nurture content and recently asked about API and integration capabilities. Interest is real and technically driven, but his bandwidth is limited until the launch wraps next quarter.",
+        revenue: 67_300_000, growth: 31_500_000, status: "In Progress",
+      },
     ];
     const fmtMillions = (n) => `$${(n / 1_000_000).toFixed(1)}M`;
     const STATUS_VARIANT = {"Approved":"success","In Progress":"info","Not Started":"neutral","Declined":"error"};
@@ -4783,7 +4843,7 @@
         <div className="slds-acct-card" role="region" aria-label="Prospects table">
           <div className="slds-acct-header">
             <div className="slds-acct-header__left">
-              <div className="slds-acct-avatar"><IcBuilding /></div>
+              <div className="slds-acct-avatar slds-acct-avatar--lead"><IcLead /></div>
               <div>
                 <div className="slds-acct-title">
                   Prospects <span className="slds-acct-title__count">({variant === "v2" ? pageSize : (activeFilterCount > 0 ? `${filtered.length} of ${accounts.length}` : accounts.length)})</span>
@@ -4836,21 +4896,10 @@
           {/* Table header — hidden when no results */}
           {sorted.length > 0 && (
             <div className="slds-acct-thead">
-              {variant === "v2" ? (
-                <>
-                  <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Prospect</span></div>
-                  <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Revenue</span></div>
-                  <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Growth</span></div>
-                  <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Status</span></div>
-                </>
-              ) : (
-                <>
-                  <div className="slds-acct-th"><SortHeader label="Prospect" sortKey="account" sortState={sortState} onSort={handleSort} /></div>
-                  <div className="slds-acct-th"><SortHeader label="Revenue" sortKey="revenue" sortState={sortState} onSort={handleSort} /></div>
-                  <div className="slds-acct-th"><SortHeader label="Growth"  sortKey="growth"  sortState={sortState} onSort={handleSort} /></div>
-                  <div className="slds-acct-th"><SortHeader label="Status"  sortKey="status"  sortState={sortState} onSort={handleSort} /></div>
-                </>
-              )}
+              <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Prospect Name</span></div>
+              <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Why this Prospect</span></div>
+              <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Company Name</span></div>
+              <div className="slds-acct-th"><span style={{ fontWeight: 600 }}>Industry</span></div>
             </div>
           )}
           {sorted.length === 0 ? (
@@ -4869,8 +4918,6 @@
             <>
               <div className="slds-acct-rows">
                 {rows.map((row, idx) => {
-                  const revenueCommitted = row.revenueDisplay || fmtMillions(row.revenue);
-                  const growthCommitted  = row.growthDisplay  || fmtMillions(row.growth);
                   return (
                     <div className="slds-acct-row"
                          key={row.id}
@@ -4880,7 +4927,7 @@
                            if (e.target.closest("a")) return;
                            onOpenAccount && onOpenAccount(row);
                          }}>
-                      <div className="slds-acct-cell slds-acct-col-account" data-label="Account">
+                      <div className="slds-acct-cell slds-acct-col-account" data-label="Prospect Name">
                         {variant === "v2" ? (
                           <span>{row.name}</span>
                         ) : (
@@ -4890,14 +4937,14 @@
                           </a>
                         )}
                       </div>
-                      <div className="slds-acct-cell slds-acct-col-num" data-label="Revenue">
-                        {revenueCommitted}
+                      <div className="slds-acct-cell slds-acct-col-why" data-label="Why this Prospect">
+                        <span className="slds-acct-why">{row.why}</span>
                       </div>
-                      <div className="slds-acct-cell slds-acct-col-num" data-label="Growth">
-                        {growthCommitted}
+                      <div className="slds-acct-cell" data-label="Company Name">
+                        {row.company}
                       </div>
-                      <div className="slds-acct-cell" data-label="Status">
-                        <StatusPill value={row.status}/>
+                      <div className="slds-acct-cell" data-label="Industry">
+                        {row.industry}
                       </div>
                     </div>
                   );
@@ -4924,7 +4971,7 @@
           )}
           {sorted.length > 0 && (
             <div className="slds-acct-footer">
-              <div>Data provided by <span className="slds-acct-footer__brand">Salesforce</span></div>
+              <div>Data provided by <span className="slds-acct-footer__brand">ZoomInfo and Salesforce</span></div>
             </div>
           )}
         </div>
@@ -5203,11 +5250,15 @@
     }
 
     /* ======================== Assistant reply ======================== */
-    function AssistantReply({ stage, accounts, onOpenAccount, onExpand, onInlineEdit }) {
+    function AssistantReply({ stage, accounts, onOpenAccount, onExpand, onInlineEdit, loadingMessage }) {
       // stage: "thinking" | "tool" | "done"
       return (
         <div className="cgpt-msg cgpt-msg--assistant">
-          {stage === "thinking" && <ThinkingDots />}
+          {stage === "thinking" && (
+            <div className="cgpt-loading-line" aria-live="polite">
+              {loadingMessage || "Researching ideal prospects via ZoomInfo..."}
+            </div>
+          )}
 
           {stage !== "thinking" && (
             <div className="cgpt-tool-line-plain">
@@ -5478,7 +5529,7 @@
               </div>
             </div>
             <div className="cgpt-update-card__footer">
-              <span>Data provided by <strong>Salesforce</strong></span>
+              <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
               <a href="#">Open in Salesforce <IcExternal size={14}/></a>
             </div>
           </div>
@@ -5677,7 +5728,7 @@
               </div>
             </div>
             <div className="cgpt-update-card__footer">
-              <span>Data provided by <strong>Salesforce</strong></span>
+              <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
               <a href="#">Open in Salesforce <IcExternal size={14}/></a>
             </div>
           </div>
@@ -5863,7 +5914,7 @@
           </div>
 
           <div className="cgpt-update-card__footer">
-            <span>Data provided by <strong>Salesforce</strong></span>
+            <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
             <a href="#">Open in Salesforce <IcExternal size={14}/></a>
           </div>
         </div>
@@ -6399,7 +6450,7 @@
                   </div>
                 </div>
                 <div className="teams-detail-card__footer">
-                  <span>Data provided by <strong>Salesforce</strong></span>
+                  <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
                   <a href="#" className="teams-detail-card__footer-link">
                     Open in Salesforce
                     <svg width="11" height="11" viewBox="0 0 14 14" fill="currentColor">
@@ -6572,7 +6623,7 @@
                   </div>
                 </div>
                 <div className="teams-detail-card__footer">
-                  <span>Data provided by <strong>Salesforce</strong></span>
+                  <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
                   <a href="#" className="teams-detail-card__footer-link">
                     Open in Salesforce
                     <svg width="11" height="11" viewBox="0 0 14 14" fill="currentColor">
@@ -6952,7 +7003,7 @@
                   </div>
                 </div>
                 <div className="teams-detail-card__footer">
-                  <span>Data provided by <strong>Salesforce</strong></span>
+                  <span>Data provided by <strong>ZoomInfo and Salesforce</strong></span>
                   <a href="#" className="teams-detail-card__footer-link">
                     Open in Salesforce
                     <svg width="11" height="11" viewBox="0 0 14 14" fill="currentColor">
@@ -7026,7 +7077,7 @@
       React.useEffect(() => {
         if (phase !== "done" || openAccount || assignmentFlow !== null || assignmentRequest) return;
         const timer = setTimeout(() => {
-          setPromptText("Assign to agent");
+          setPromptText("reach out to them");
         }, 700);
         return () => clearTimeout(timer);
       }, [phase, openAccount, assignmentFlow, assignmentRequest]);
@@ -7064,14 +7115,14 @@
           !updateFlow &&
           !createFlow &&
           assignmentFlow === null &&
-          /\bassign\b/i.test(text)
+          /\b(reach out|outreach|contact|action)\b/i.test(text)
         ) {
           setAssignmentRequest(text);
           setIsThinking(true);
           setTimeout(() => {
             setIsThinking(false);
             setAssignmentFlow("agent_choice");
-            setPromptText("Hunter");
+            setPromptText("assistively");
           }, 900);
           return;
         }
@@ -7082,7 +7133,7 @@
           setTimeout(() => {
             setIsThinking(false);
             setAssignmentFlow("scope_choice");
-            setPromptText("All");
+            setPromptText("3-touch / 7-day value-first sequence");
           }, 900);
           return;
         }
@@ -7398,7 +7449,7 @@
                             <span className="teams-msg__meta-time">9:16 AM</span>
                           </div>
                           <div className="teams-msg__text">
-                            Would you like to assign these 12 prospects to one of your agents as a next step?
+                            How would you like to take action on these prospects?
                           </div>
                         </div>
                       </div>
@@ -7426,7 +7477,7 @@
                             <span className="teams-msg__meta-time">9:17 AM</span>
                           </div>
                           <div className="teams-msg__text">
-                            You can assign to two agents: Hunter (prospecting + qualification) or Closer (late-stage conversion + deal progress). Which should I use?
+                            No problem! Would you like me to do that autonomously or assistively? I can explain these more if you would like.
                           </div>
                         </div>
                       </div>
@@ -7454,8 +7505,13 @@
                             <span className="teams-msg__meta-time">9:18 AM</span>
                           </div>
                           <div className="teams-msg__text">
-                            Should I assign Hunter to all 12 prospects or only specific ones?
+                            You got it. Here are a few cadences you have used recently. Which one would you like to use?
                           </div>
+                          <ul className="teams-msg__text" style={{ margin: "6px 0 0 18px", padding: 0 }}>
+                            <li><strong>3-touch / 7-day value-first sequence</strong> — intro value note, customer proof point, calendar CTA.</li>
+                            <li><strong>2-touch / 48-hour urgency sequence</strong> — short pain-point opener, tight follow-up with clear next step.</li>
+                            <li><strong>4-touch / multi-channel sequence</strong> — email opener, LinkedIn nudge, reply bump, final close-loop note.</li>
+                          </ul>
                         </div>
                       </div>
                     )}
@@ -7482,10 +7538,7 @@
                             <span className="teams-msg__meta-time">9:18 AM</span>
                           </div>
                           <div className="teams-msg__text">
-                            Success — all 12 prospects are assigned to Hunter. Next, Hunter will run qualification outreach and post a summary with recommended seller follow-ups.
-                          </div>
-                          <div className="teams-msg__text" style={{ marginTop: "8px" }}>
-                            It is now time to review the generated emails to be sent out for those prospects.
+                            You got it. Here's pre-drafted messages for you to review.
                           </div>
                           <GeneratedEmailReviewList surface="teams" />
                         </div>
@@ -7783,6 +7836,16 @@
       const [assignmentRequest, setAssignmentRequest] = useState("");
       const [assignmentAgentChoice, setAssignmentAgentChoice] = useState("");
       const [assignmentScopeChoice, setAssignmentScopeChoice] = useState("");
+      const CHATGPT_LOADING_STATES = React.useMemo(
+        () => [
+          "Researching ideal prospects via ZoomInfo...",
+          "Looking at demographic ICP data in ZoomInfo...",
+          "Checking ZoomInfo intent and engagement signals...",
+          "Ranking prospects by fit and urgency from ZoomInfo...",
+        ],
+        []
+      );
+      const [cgptLoadingMessage, setCgptLoadingMessage] = useState(CHATGPT_LOADING_STATES[0]);
 
       // Detect the popup-mode flag (?mobile=1) so this window auto-renders mobile
       const isMobilePopup = typeof window !== "undefined"
@@ -7866,10 +7929,24 @@
       React.useEffect(() => {
         if (phase !== "done" || openAccount || assignmentFlow !== null || assignmentRequest) return;
         const timer = setTimeout(() => {
-          setPromptText("Assign to agent");
+          setPromptText("reach out to them");
         }, 700);
         return () => clearTimeout(timer);
       }, [phase, openAccount, assignmentFlow, assignmentRequest]);
+
+      React.useEffect(() => {
+        if (phase !== "thinking") return undefined;
+
+        let messageIndex = 0;
+        setCgptLoadingMessage(CHATGPT_LOADING_STATES[messageIndex]);
+
+        const rotateTimer = setInterval(() => {
+          messageIndex = (messageIndex + 1) % CHATGPT_LOADING_STATES.length;
+          setCgptLoadingMessage(CHATGPT_LOADING_STATES[messageIndex]);
+        }, 1300);
+
+        return () => clearInterval(rotateTimer);
+      }, [phase, CHATGPT_LOADING_STATES]);
 
       // auto-scroll: when the conversation first renders (phase becomes "done"),
       // scroll to the first card (not the bottom). For subsequent updates, scroll to bottom.
@@ -7936,7 +8013,7 @@
           !cgptUpdateFlow &&
           !cgptCreateFlow &&
           assignmentFlow === null &&
-          /\bassign\b/i.test(text)
+          /\b(reach out|outreach|contact|action)\b/i.test(text)
         ) {
           setAssignmentRequest(text);
           setPromptText("");
@@ -7944,7 +8021,7 @@
           setTimeout(() => {
             setCgptIsThinking(false);
             setAssignmentFlow("agent_choice");
-            setPromptText("Hunter");
+            setPromptText("assistively");
           }, 900);
           return;
         }
@@ -7956,7 +8033,7 @@
           setTimeout(() => {
             setCgptIsThinking(false);
             setAssignmentFlow("scope_choice");
-            setPromptText("All");
+            setPromptText("3-touch / 7-day value-first sequence");
           }, 900);
           return;
         }
@@ -8056,8 +8133,10 @@
         setSubmittedApps(salesforceAdded ? ["salesforce"] : []);
         setPromptText("");
         setPhase("thinking");
-        setTimeout(() => setPhase("tool"), 700);
-        setTimeout(() => setPhase("done"), 1500);
+        const thinkingDurationMs = 3400 + Math.floor(Math.random() * 2201);
+        const toolStageMs = 260;
+        setTimeout(() => setPhase("tool"), thinkingDurationMs);
+        setTimeout(() => setPhase("done"), thinkingDurationMs + toolStageMs);
       };
 
       const handleCgptConfirmUpdate = () => {
@@ -8304,6 +8383,7 @@
                       <AssistantReply
                         stage={phase}
                         accounts={accounts}
+                        loadingMessage={cgptLoadingMessage}
                         onOpenAccount={(row) => setOpenAccountId(row.id)}
                         onInlineEdit={(id, patch) => updateAccount(id, patch)}
                       />
@@ -8314,7 +8394,7 @@
                             <span>Salesforce</span>
                           </div>
                           <div className="cgpt-assistant-body">
-                            <p>Would you like to assign these 12 prospects to one of your agents as a next step?</p>
+                            <p>How would you like to take action on these prospects?</p>
                           </div>
                         </div>
                       )}
@@ -8330,12 +8410,7 @@
                             <span>Salesforce</span>
                           </div>
                           <div className="cgpt-assistant-body">
-                            <p>You can assign these prospects to one of two agents:</p>
-                            <ul style={{margin: "0 0 12px 18px", padding: 0}}>
-                              <li><strong>Hunter</strong> — prioritizes outbound engagement, qualification, and first-response follow-up.</li>
-                              <li><strong>Closer</strong> — focuses on active deals, pricing alignment, and next-step conversion.</li>
-                            </ul>
-                            <p>Which agent should I use?</p>
+                            <p>No problem! Would you like me to do that autonomously or assistively? I can explain these more if you would like.</p>
                           </div>
                         </div>
                       )}
@@ -8351,7 +8426,12 @@
                             <span>Salesforce</span>
                           </div>
                           <div className="cgpt-assistant-body">
-                            <p>Great choice. Should I assign <strong>all 12 prospects</strong> or only specific ones?</p>
+                            <p>You got it. Here are a few cadences you have used recently. Which one would you like to use?</p>
+                            <ul style={{margin: "0 0 12px 18px", padding: 0}}>
+                              <li><strong>3-touch / 7-day value-first sequence</strong> — intro value note, customer proof point, calendar CTA.</li>
+                              <li><strong>2-touch / 48-hour urgency sequence</strong> — short pain-point opener, tight follow-up with clear next step.</li>
+                              <li><strong>4-touch / multi-channel sequence</strong> — email opener, LinkedIn nudge, reply bump, final close-loop note.</li>
+                            </ul>
                           </div>
                         </div>
                       )}
@@ -8367,9 +8447,7 @@
                             <span>Salesforce</span>
                           </div>
                           <div className="cgpt-assistant-body">
-                            <p>Done — all 12 prospects are now assigned to <strong>Hunter</strong>.</p>
-                            <p>Next, Hunter will sequence outreach, prioritize by engagement signals, and post a progress summary with recommended seller handoffs.</p>
-                            <p>It is now time to review the generated emails to be sent out for those prospects.</p>
+                            <p>You got it. Here's pre-drafted messages for you to review.</p>
                             <GeneratedEmailReviewList surface="chatgpt" />
                           </div>
                         </div>

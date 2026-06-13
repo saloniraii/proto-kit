@@ -47,7 +47,12 @@ function AppContent({ appName, enabledPlatforms, instanceConfig }: AppContentPro
 
   return (
     <>
-      <PlatformHeader appName={appName} availablePlatforms={enabledPlatforms} />
+      <PlatformHeader
+        appName={appName}
+        availablePlatforms={enabledPlatforms}
+        instanceId={instanceConfig.id}
+        slackVariant={instanceConfig.slack.variant}
+      />
       {effectivePlatform === 'website' && <WebsitePlatform slackVariant={instanceConfig.slack.variant} />}
       {effectivePlatform === 'slack' && <SlackPlatform slackVariant={instanceConfig.slack.variant} />}
       {effectivePlatform === 'chatgpt' && <ChatGPTPlatform />}
