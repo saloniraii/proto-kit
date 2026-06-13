@@ -185,9 +185,6 @@ export const USE_CASE_MAPPINGS: Record<NotificationUseCaseId, UseCaseMapping> = 
       bodyKey: 'website.notification.hunterReply.body',
       bodyFallback: 'A target account replied and is requesting next-step details.',
       defaultTargetChannelId: 'sf-lead-feed',
-      targetByVariant: {
-        'july-september': 'app-salesforce',
-      },
     },
   },
   call_cadence_step: {

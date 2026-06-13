@@ -6,6 +6,7 @@ export interface PrototypeInstanceConfig {
   id: PrototypeInstanceId;
   name: string;
   description: string;
+  badge?: string;
   enabledPlatforms: Platform[];
   defaultPlatform?: Platform;
   slack: {
@@ -21,8 +22,9 @@ export interface PrototypeInstanceConfig {
 export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConfig> = {
   engagement: {
     id: 'engagement',
-    name: 'Headless',
+    name: 'Headless Hunter',
     description: 'Exploration of how our agent can translate across other platforms.',
+    badge: 'Exploration',
     enabledPlatforms: ['website', 'slack', 'chatgpt', 'linkedin', 'teams'],
     defaultPlatform: 'website',
     slack: {
@@ -37,7 +39,7 @@ export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConf
   'july-september': {
     id: 'july-september',
     name: 'Jul - Sep Slack Experience',
-    description: 'Notification experience for Hunter in near term.',
+    description: 'Slack experience for customer engagement agent and hunter.',
     enabledPlatforms: ['website', 'slack'],
     defaultPlatform: 'website',
     slack: {
@@ -53,6 +55,7 @@ export const INSTANCE_CONFIGS: Record<PrototypeInstanceId, PrototypeInstanceConf
     id: 'vision',
     name: 'Slack Vision',
     description: 'Extending beyond current capabilities to influence needs to support our engagement agent experience.',
+    badge: 'Not Started',
     enabledPlatforms: ['website', 'slack'],
     defaultPlatform: 'website',
     slack: {

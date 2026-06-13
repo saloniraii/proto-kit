@@ -6,9 +6,13 @@ interface MessageInputProps {
   channelName?: string;
   placeholder?: string;
   onSend?: (message: string) => void;
+  /** Programmatically prefill the composer. Whenever `prefillKey` changes,
+   *  the composer text is replaced with `prefillValue` (user still hits send). */
+  prefillValue?: string;
+  prefillKey?: number;
 }
 
-export function MessageInput({ channelName, placeholder, onSend }: MessageInputProps) {
+export function MessageInput({ channelName, placeholder, onSend, prefillValue, prefillKey }: MessageInputProps) {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasContent = value.trim().length > 0;
@@ -19,6 +23,20 @@ export function MessageInput({ channelName, placeholder, onSend }: MessageInputP
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
+
+  // Sync external prefill requests into the composer.
+  useEffect(() => {
+    if (prefillKey === undefined) return;
+    setValue(prefillValue ?? '');
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
+    });
+  }, [prefillKey]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {

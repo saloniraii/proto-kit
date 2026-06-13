@@ -60,7 +60,8 @@ export function PlatformHeader({
   const visiblePlatforms = PLATFORM_LABELS.filter((platform) =>
     availablePlatforms.includes(platform.id)
   );
-  const isHeaderUseCaseEnabled = instanceId === 'engagement' && currentPlatform === 'slack';
+  const isHeaderUseCaseEnabled =
+    (instanceId === 'engagement' || instanceId === 'july-september') && currentPlatform === 'slack';
   const resolvedNotifications = useMemo<Record<NotificationUseCaseId, typeof notificationContent>>(() => {
     const useCaseIds = Object.keys(SECRET_MENU_ITEMS) as NotificationUseCaseId[];
     return useCaseIds.reduce((acc, useCaseId) => {

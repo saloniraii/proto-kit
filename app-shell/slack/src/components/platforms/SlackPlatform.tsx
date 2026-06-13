@@ -211,12 +211,12 @@ export function SlackPlatform({ slackVariant = 'engagement' }: SlackPlatformProp
         }}
         isSplitViewOpen={isSplitViewOpen}
         onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
-        splitView={<SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} />}
+        splitView={<SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} slackVariant={slackVariant} />}
       >
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
             {activeTab === 'home' && activePage === 'slackbot' && (
-              <SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} />
+              <SalesAgentSlackbotView draftReplyTrigger={draftReplyTrigger} meetingPrepTrigger={meetingPrepTrigger} slackVariant={slackVariant} />
             )}
 
             {activeTab === 'home' && activePage === 'sales-agent' && (

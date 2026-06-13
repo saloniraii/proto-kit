@@ -380,6 +380,237 @@ export function BulkDraftReview({
   );
 }
 
+// ─── ProspectTable (native Slack table block) ───────────────────────────────
+
+interface ProspectTableRow {
+  name: string;
+  company: string;
+  industry: string;
+}
+
+interface ProspectTableProps {
+  title?: string;
+  rows: ProspectTableRow[];
+}
+
+export function ProspectTable({ title = 'Prospect list', rows }: ProspectTableProps) {
+  const GRID = '1.2fr 1.1fr 1fr';
+  return (
+    <div
+      style={{
+        backgroundColor: 'var(--dt_color-constants-white)',
+        border: '1px solid var(--dt_color-otl-ter)',
+        borderRadius: '12px',
+        overflow: 'hidden',
+        maxWidth: '620px',
+        boxShadow: '0 1px 0 rgba(0,0,0,0.04)',
+      }}
+    >
+      <div style={{ padding: '12px 16px 8px', fontSize: '13px', color: 'var(--dt_color-content-sec)' }}>
+        {title} <span style={{ color: 'var(--dt_color-content-ter)' }}>({rows.length})</span>
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: GRID,
+          gap: '12px',
+          padding: '8px 16px',
+          borderBottom: '1px solid var(--dt_color-otl-ter)',
+          fontSize: '13px',
+          fontWeight: 700,
+          color: 'var(--dt_color-content-pry)',
+        }}
+      >
+        <div>Prospect Name</div>
+        <div>Company Name</div>
+        <div>Industry</div>
+      </div>
+      {rows.map((row, index) => (
+        <div
+          key={row.name}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: GRID,
+            gap: '12px',
+            alignItems: 'center',
+            padding: '12px 16px',
+            borderBottom: index < rows.length - 1 ? '1px solid var(--dt_color-otl-ter)' : 'none',
+            fontSize: '14px',
+          }}
+        >
+          <a
+            href="#"
+            onClick={(e) => e.preventDefault()}
+            style={{ color: 'rgb(var(--dt_color-plt-ocean-60))', fontWeight: 600, textDecoration: 'none' }}
+          >
+            {row.name}
+          </a>
+          <div style={{ color: 'var(--dt_color-content-pry)' }}>{row.company}</div>
+          <div style={{ color: 'var(--dt_color-content-sec)' }}>{row.industry}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── EmailReviewTable (native Slack drafted-email review) ────────────────────
+
+interface EmailReviewRow {
+  id: string;
+  prospect: string;
+  email: string;
+}
+
+interface EmailReviewTableProps {
+  rows: EmailReviewRow[];
+  approvedIds?: string[];
+  onApprove?: (id: string) => void;
+  onRegenerate?: (id: string) => void;
+  onApproveAll?: () => void;
+}
+
+export function EmailReviewTable({
+  rows,
+  approvedIds = [],
+  onApprove,
+  onRegenerate,
+  onApproveAll,
+}: EmailReviewTableProps) {
+  const GRID = '1fr 2.2fr 0.9fr auto';
+  const clampStyle: React.CSSProperties = {
+    display: '-webkit-box',
+    WebkitLineClamp: 3,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+    fontSize: '13px',
+    color: 'var(--dt_color-content-sec)',
+    lineHeight: 1.45,
+  };
+  return (
+    <div style={{ maxWidth: '640px' }}>
+      <div
+        style={{
+          border: '1px solid var(--dt_color-otl-ter)',
+          borderRadius: '12px',
+          overflow: 'hidden',
+          background: 'var(--dt_color-constants-white)',
+        }}
+      >
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: GRID,
+            gap: '12px',
+            padding: '10px 14px',
+            fontSize: '12px',
+            fontWeight: 700,
+            color: 'var(--dt_color-content-sec)',
+            borderBottom: '1px solid var(--dt_color-otl-ter)',
+          }}
+        >
+          <div>Prospect Name</div>
+          <div>First Email</div>
+          <div>Status</div>
+          <div style={{ textAlign: 'right' }}>Actions</div>
+        </div>
+        {rows.map((row, index) => {
+          const approved = approvedIds.includes(row.id);
+          return (
+            <div
+              key={row.id}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: GRID,
+                gap: '12px',
+                alignItems: 'start',
+                padding: '12px 14px',
+                borderBottom: index < rows.length - 1 ? '1px solid var(--dt_color-otl-ter)' : 'none',
+              }}
+            >
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                style={{ color: 'rgb(var(--dt_color-plt-ocean-60))', fontWeight: 600, textDecoration: 'none', fontSize: '13px' }}
+              >
+                {row.prospect}
+              </a>
+              <div style={clampStyle}>{row.email}</div>
+              <div>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '3px 8px',
+                    borderRadius: '999px',
+                    whiteSpace: 'nowrap',
+                    background: approved ? 'rgb(var(--dt_color-plt-grass-95))' : '#FEF3C7',
+                    color: approved ? 'rgb(var(--dt_color-plt-grass-50))' : '#92400E',
+                  }}
+                >
+                  {approved ? 'Approved' : 'Needs Approval'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => onRegenerate?.(row.id)}
+                  style={{
+                    border: '1px solid var(--dt_color-otl-sec)',
+                    background: 'transparent',
+                    borderRadius: '8px',
+                    padding: '5px 10px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    color: 'var(--dt_color-content-pry)',
+                  }}
+                >
+                  Regenerate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onApprove?.(row.id)}
+                  disabled={approved}
+                  style={{
+                    border: 'none',
+                    background: approved ? 'rgb(var(--dt_color-plt-grass-50))' : 'rgb(var(--dt_color-plt-ocean-60))',
+                    color: '#fff',
+                    borderRadius: '8px',
+                    padding: '5px 12px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: approved ? 'default' : 'pointer',
+                    opacity: approved ? 0.8 : 1,
+                  }}
+                >
+                  {approved ? 'Approved' : 'Approve'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={onApproveAll}
+        style={{
+          border: 'none',
+          background: 'rgb(var(--dt_color-plt-ocean-60))',
+          color: '#fff',
+          borderRadius: '999px',
+          padding: '10px 20px',
+          fontSize: '13px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          marginTop: '12px',
+        }}
+      >
+        Approve &amp; Send All
+      </button>
+    </div>
+  );
+}
+
 interface DraftedEmailPreviewCardProps {
   subject: string;
   senderName: string;

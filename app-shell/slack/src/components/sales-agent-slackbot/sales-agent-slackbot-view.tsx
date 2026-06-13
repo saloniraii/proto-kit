@@ -10,7 +10,7 @@ import { ViewHeader } from '../view-header/view-header';
 import { MessageInput } from '../message-input/message-input';
 import { TypingIndicator } from '../typing-indicator/typing-indicator';
 import { AgentProgressCard, BotMessage, UserMessage } from '../slackbot-blocks/slackbot-blocks';
-import { ProspectList, DraftReviewCard, BulkDraftReview, DraftedEmailPreviewCard } from '../slackbot-blocks/sales-agent-blocks';
+import { ProspectList, DraftReviewCard, BulkDraftReview, DraftedEmailPreviewCard, ProspectTable, EmailReviewTable } from '../slackbot-blocks/sales-agent-blocks';
 import { useSalesAgent } from '../../contexts/SalesAgentContext';
 import { useContentEditor } from '../../contexts/ContentEditorContext';
 import { findProspects, generateOutreachEmail, parseApprovalIntent, type GeneratedProspect } from '../../services/sales-agent-ai';
@@ -19,11 +19,46 @@ import styles from './sales-agent-slackbot-view.module.css';
 
 interface Message {
   id: string;
-  type: 'user' | 'bot' | 'prospect-list' | 'draft-review' | 'bulk-draft-review' | 'draft-email-preview';
+  type: 'user' | 'bot' | 'prospect-list' | 'draft-review' | 'bulk-draft-review' | 'draft-email-preview' | 'prospect-table' | 'email-review-table';
   text?: string;
   timestamp: string;
   data?: any;
 }
+
+// ─── Headless flow data (mirrors the ChatGPT / Teams prototype) ──────────────
+
+const HEADLESS_PROSPECTS = [
+  { name: 'Mark Jameson', company: 'Fastsigns', industry: 'Signage & Printing' },
+  { name: 'Priya Raman', company: 'Northwind Logistics', industry: 'Freight & Supply Chain' },
+  { name: 'Diego Alvarez', company: 'Brightline Health', industry: 'Healthcare Technology' },
+  { name: 'Sara Whitfield', company: 'Cobalt Financial', industry: 'Financial Services' },
+  { name: 'Tomas Becker', company: 'Greenfield Robotics', industry: 'Industrial Automation' },
+];
+
+const HEADLESS_EMAIL_ROWS = [
+  {
+    id: 'e1',
+    prospect: 'Mark Jameson',
+    email:
+      'Hi Mark, thanks again for your interest in streamlining the signage workflow at Fastsigns. I pulled together a quick recap of the pricing and implementation plan we discussed, plus a couple of rollout options that could fit your timeline. Would a short call next week work to walk through the details and answer any questions from your team?',
+  },
+  {
+    id: 'e2',
+    prospect: 'Priya Raman',
+    email:
+      'Hi Priya, following up on the supply-chain automation deck you shared internally at Northwind Logistics. I put together multi-site rollout pricing and a phased plan so you can see how it scales across locations. Happy to grab 20 minutes to align on next steps and bring in anyone else who should weigh in.',
+  },
+  {
+    id: 'e3',
+    prospect: 'Diego Alvarez',
+    email:
+      "Hi Diego, as requested, here's a short HIPAA and security overview for Brightline Health, along with how we handle compliance during onboarding. I also included a summary you can forward to your IT director. Let me know if a quick technical review before procurement would be helpful.",
+  },
+];
+
+const HEADLESS_FIRST_PREFILL = 'Find me prospects based on website pricing requests this week';
+
+type HeadlessStep = 'idle' | 'awaiting_action' | 'awaiting_series' | 'awaiting_cadence' | 'done';
 
 interface PendingDraft {
   id: string;
@@ -60,6 +95,7 @@ interface MeetingPrepTrigger {
 interface SalesAgentSlackbotViewProps {
   draftReplyTrigger?: DraftReplyTrigger | null;
   meetingPrepTrigger?: MeetingPrepTrigger | null;
+  slackVariant?: 'engagement' | 'july-september' | 'vision';
 }
 
 const CADENCE_OPTIONS = [
@@ -82,7 +118,8 @@ function includesCadence(text: string) {
   return text.includes('cadence') || text.includes('schedule') || text.includes('recurring');
 }
 
-export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }: SalesAgentSlackbotViewProps) {
+export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger, slackVariant = 'engagement' }: SalesAgentSlackbotViewProps) {
+  const isHeadless = slackVariant === 'engagement';
   const { content } = useContentEditor();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
@@ -92,6 +129,9 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
   const [approvedDraftIds, setApprovedDraftIds] = useState<string[]>([]);
   const [agentProgress, setAgentProgress] = useState<AgentProgressState | null>(null);
   const [pendingCadenceIntent, setPendingCadenceIntent] = useState<PendingCadenceIntent | null>(null);
+  const [headlessStep, setHeadlessStep] = useState<HeadlessStep>('idle');
+  const [approvedEmailIds, setApprovedEmailIds] = useState<string[]>([]);
+  const [composerPrefill, setComposerPrefill] = useState<{ value: string; key: number }>({ value: '', key: 0 });
   const scrollRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
   const consumedDraftTriggerRef = useRef<string | null>(null);
@@ -129,11 +169,19 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
     }
   }, [messages, isTyping]);
 
+  const prefillComposer = useCallback((value: string) => {
+    setComposerPrefill((prev) => ({ value, key: prev.key + 1 }));
+  }, []);
+
   // Initial greeting - only add once
   useEffect(() => {
     if (!initializedRef.current) {
       initializedRef.current = true;
       addBotMessage("How can I help you?");
+      if (isHeadless) {
+        // Prime the composer with the opening request — the user just hits send.
+        prefillComposer(HEADLESS_FIRST_PREFILL);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -173,6 +221,24 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
       data: { prospects },
     };
     setMessages(prev => [...prev, msg]);
+  }
+
+  function addProspectTable() {
+    const msg: Message = {
+      id: `prospect-table-${Date.now()}`,
+      type: 'prospect-table',
+      timestamp: formatTime(new Date()),
+    };
+    setMessages((prev) => [...prev, msg]);
+  }
+
+  function addEmailReviewTable() {
+    const msg: Message = {
+      id: `email-review-${Date.now()}`,
+      type: 'email-review-table',
+      timestamp: formatTime(new Date()),
+    };
+    setMessages((prev) => [...prev, msg]);
   }
 
   function addDraftReviews(drafts: PendingDraft[]) {
@@ -315,7 +381,103 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
     void runMeetingPrepFlow(meetingPrepTrigger.useCaseId);
   }, [meetingPrepTrigger, runMeetingPrepFlow]);
 
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Scripted headless flow — mirrors the ChatGPT / Teams prototype, rendered
+  // with native Slack message + table components.
+  async function handleHeadlessSend(text: string) {
+    addUserMessage(text);
+
+    if (headlessStep === 'idle') {
+      setIsTyping(true);
+      await runProgressSequence([
+        {
+          phase: 'thinking',
+          title: 'Researching ideal prospects via ZoomInfo',
+          detail: 'Scanning recent website pricing requests and matching them against your ICP and firmographic filters.',
+        },
+        {
+          phase: 'reasoning',
+          title: 'Looking at demographic and ICP data',
+          detail: 'Comparing intent, company fit, and recency to rank the highest-fit prospects from ZoomInfo and Salesforce.',
+        },
+        {
+          phase: 'planning',
+          title: 'Assembling your prospect list',
+          detail: 'Preparing a prioritized list so you can decide how to take action next.',
+        },
+      ]);
+      setIsTyping(false);
+      setAgentProgress(null);
+      addBotMessage(`I found ${HEADLESS_PROSPECTS.length} prospects based on your criteria. Data provided by ZoomInfo and Salesforce.`);
+      addProspectTable();
+      addBotMessage('How would you like to take action on these prospects?');
+      setHeadlessStep('awaiting_action');
+      prefillComposer('reach out to them');
+      return;
+    }
+
+    if (headlessStep === 'awaiting_action') {
+      setIsTyping(true);
+      await pause(800);
+      setIsTyping(false);
+      addBotMessage(
+        'No problem. Would you like me to do it for you and pass off the prospect once I book a meeting with them, or set a series of touchpoints and have you review them each time?'
+      );
+      setHeadlessStep('awaiting_series');
+      prefillComposer("let's set a series so I can test how well you can create emails first");
+      return;
+    }
+
+    if (headlessStep === 'awaiting_series') {
+      setIsTyping(true);
+      await pause(800);
+      setIsTyping(false);
+      addBotMessage(
+        "You got it. I'll start with a common series of emails and nudges if they don't reply. Let me know if you have a specific cadence in mind."
+      );
+      setHeadlessStep('awaiting_cadence');
+      prefillComposer('sounds good');
+      return;
+    }
+
+    if (headlessStep === 'awaiting_cadence') {
+      setIsTyping(true);
+      await runProgressSequence([
+        {
+          phase: 'reasoning',
+          title: 'Drafting the first email for each prospect',
+          detail: 'Personalizing the opener using their intent signals, company context, and recent activity.',
+        },
+        {
+          phase: 'planning',
+          title: 'Preparing your review queue',
+          detail: 'Assembling drafts so you can approve, regenerate, or send them all at once.',
+        },
+      ]);
+      setIsTyping(false);
+      setAgentProgress(null);
+      addBotMessage("You got it. Here's pre-drafted messages for you to review.");
+      addEmailReviewTable();
+      setHeadlessStep('done');
+      return;
+    }
+
+    // done — light conversational fallback
+    setIsTyping(true);
+    await pause(700);
+    setIsTyping(false);
+    addBotMessage(
+      "You're all set — I'll send the approved emails and nudge anyone who doesn't reply. Let me know if you'd like to adjust the sequence or add more prospects."
+    );
+  }
+
   async function handleSend(text: string) {
+    if (isHeadless) {
+      await handleHeadlessSend(text);
+      return;
+    }
+
     addUserMessage(text);
     setIsTyping(true);
 
@@ -675,6 +837,15 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
     addBotMessage(`✓ Approved all ${unapprovedDrafts.length} drafts! They're queued to send.`);
   }
 
+  function handleApproveEmail(id: string) {
+    setApprovedEmailIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }
+
+  function handleApproveAllEmails() {
+    setApprovedEmailIds(HEADLESS_EMAIL_ROWS.map((r) => r.id));
+    addBotMessage(`✓ Approved all ${HEADLESS_EMAIL_ROWS.length} emails — they're queued to send. I'll let you know as prospects reply.`);
+  }
+
   return (
     <div className={styles.root}>
       <ViewHeader channelName="Slackbot" avatarSrc="images/avatar-apps/Slackbot.png" />
@@ -749,6 +920,28 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
               );
             }
 
+            if (msg.type === 'prospect-table') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <ProspectTable rows={HEADLESS_PROSPECTS} />
+                </BotMessage>
+              );
+            }
+
+            if (msg.type === 'email-review-table') {
+              return (
+                <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
+                  <EmailReviewTable
+                    rows={HEADLESS_EMAIL_ROWS}
+                    approvedIds={approvedEmailIds}
+                    onApprove={handleApproveEmail}
+                    onRegenerate={() => { /* demo: regenerate is a no-op */ }}
+                    onApproveAll={handleApproveAllEmails}
+                  />
+                </BotMessage>
+              );
+            }
+
             if (msg.type === 'draft-email-preview') {
               return (
                 <BotMessage key={msg.id} timestamp={msg.timestamp} showAuthor={false}>
@@ -781,7 +974,12 @@ export function SalesAgentSlackbotView({ draftReplyTrigger, meetingPrepTrigger }
         </div>
 
         <div className={styles.composer}>
-          <MessageInput placeholder="Message Slackbot" onSend={handleSend} />
+          <MessageInput
+            placeholder="Message Slackbot"
+            onSend={handleSend}
+            prefillValue={composerPrefill.value}
+            prefillKey={composerPrefill.key}
+          />
         </div>
       </div>
     </div>

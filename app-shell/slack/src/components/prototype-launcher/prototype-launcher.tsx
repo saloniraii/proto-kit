@@ -34,7 +34,10 @@ export function PrototypeLauncher() {
                 className={styles.card}
                 style={{ animationDelay: `${CARD_ORDER.indexOf(instanceId) * 190}ms` }}
               >
-                <span className={styles.cardTitle}>{instance.name}</span>
+                <span className={styles.cardTitleRow}>
+                  <span className={styles.cardTitle}>{instance.name}</span>
+                  {instance.badge && <span className={styles.cardBadge}>{instance.badge}</span>}
+                </span>
                 <span className={styles.cardMeta}>{instance.description}</span>
                 <div className={styles.cardLinks}>
                   <button type="button" className={styles.cardCta} onClick={() => openInstance(instance.id)}>
@@ -50,6 +53,17 @@ export function PrototypeLauncher() {
             );
           })}
         </div>
+
+        <footer className={styles.footer}>
+          <a
+            className={styles.footerLink}
+            href="https://www.figma.com/board/WtyPzPBDttd9XhFsgDBUVn/Slack-Alignment-on-JTBD?node-id=0-1&t=TeMu37oZOOiBVioF-1"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Slack JTBD Map
+          </a>
+        </footer>
       </div>
     </div>
   );
