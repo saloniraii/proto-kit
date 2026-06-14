@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Concept 3 — Guided Email Review (throwaway)</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1d1c1d;
+    --ink-2: #616061;
+    --ink-3: #868686;
+    --line: #e4e6ea;
+    --accent: #1264a3;
+    --accent-ink: #ffffff;
+    --green: #2bac76;
+    --green-bg: #e8f7f0;
+    --amber-bg: #fef3c7;
+    --amber-ink: #92400e;
+    --skip-bg: #eef1f4;
+    --skip-ink: #5b6779;
+    --shadow: 0 10px 30px rgba(20, 28, 43, 0.10);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(900px 500px at 12% 0%, #eef2fb, transparent), var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Slack-Lato", Lato, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px 80px;
+    min-height: 100%;
+  }
+  .wrap { width: 100%; max-width: 760px; }
+
+  .topline { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .botmark {
+    width: 28px; height: 28px; border-radius: 7px; flex: none;
+    background: linear-gradient(135deg, #4a154b, #1264a3);
+    color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+  }
+  .eyebrow { font-size: 13px; color: var(--ink-2); }
+  h1 { font-size: 22px; margin: 2px 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 14px; color: var(--ink-2); margin: 0 0 18px; }
+  .throwaway {
+    display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; color: #8a5a00; background: #fff3d6; border: 1px solid #f4dca0;
+    padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: middle;
+  }
+
+  /* Control bar */
+  .bar {
+    display: flex; align-items: center; gap: 14px; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .bar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .counter { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  .counter b { color: var(--ink); }
+  .tally { display: flex; gap: 10px; font-size: 12px; color: var(--ink-2); }
+  .tally .dot { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .swatch.g { background: var(--green); }
+  .swatch.s { background: var(--skip-ink); }
+  .swatch.p { background: #c9ced6; }
+
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 600; border-radius: 9px; cursor: pointer;
+    padding: 8px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    transition: background .12s ease, border-color .12s ease, transform .04s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f3f5f8; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { background: #0f527f; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-green:hover { background: #239765; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--accent); }
+  .btn-ghost:hover { background: #eef4f9; }
+  .btn-pill { border-radius: 999px; }
+  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+
+  /* Stepper */
+  .stepper { display: flex; gap: 8px; align-items: center; margin: 0 0 16px; flex-wrap: wrap; }
+  .step {
+    width: 26px; height: 8px; border-radius: 999px; background: #d7dbe2; border: none; cursor: pointer;
+    padding: 0; transition: background .15s ease, transform .1s ease;
+  }
+  .step:hover { transform: scaleY(1.4); }
+  .step.approved { background: var(--green); }
+  .step.skipped { background: var(--skip-ink); }
+  .step.current { background: var(--accent); }
+
+  /* Card */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; position: relative;
+  }
+  .card-anim { animation: cardIn .26s cubic-bezier(.2,.7,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .card-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center;
+    background: #f88962; color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .who { min-width: 0; }
+  .who .name { font-weight: 700; font-size: 15px; }
+  .who .meta { font-size: 13px; color: var(--ink-2); }
+  .status {
+    margin-left: auto; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--amber-bg); color: var(--amber-ink); white-space: nowrap;
+  }
+  .status.approved { background: var(--green-bg); color: var(--green); }
+  .status.skipped { background: var(--skip-bg); color: var(--skip-ink); }
+  .status.edited { background: #e7eefc; color: #1f47b8; }
+
+  .card-body { padding: 18px; }
+  .field-label { font-size: 12px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+  .subject { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+  .email { font-size: 15px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
+  textarea {
+    width: 100%; min-height: 190px; font: inherit; font-size: 15px; line-height: 1.55; color: var(--ink);
+    border: 1px solid #c9ced6; border-radius: 10px; padding: 12px 14px; resize: vertical;
+  }
+  textarea:focus { outline: 2px solid #bcd4ec; border-color: var(--accent); }
+
+  .regenerating { color: var(--ink-3); }
+  .shim { position: relative; overflow: hidden; border-radius: 6px; background: #eef1f4; height: 14px; margin: 8px 0; }
+  .shim::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent);
+    animation: shimmer 1.1s infinite;
+  }
+  .shim.w1 { width: 92%; } .shim.w2 { width: 80%; } .shim.w3 { width: 96%; } .shim.w4 { width: 60%; }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+  .card-foot { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); background: #fbfcfd; flex-wrap: wrap; }
+  .foot-spacer { flex: 1; }
+  .nav { display: flex; gap: 6px; }
+  .navbtn { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; padding: 0; }
+
+  /* Summary */
+  .summary { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; }
+  .summary h2 { margin: 0 0 4px; font-size: 20px; }
+  .summary .lead { color: var(--ink-2); margin: 0 0 18px; font-size: 14px; }
+  .sumrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .sumrow:last-of-type { border-bottom: none; }
+  .sum-name { font-weight: 600; }
+  .sum-meta { font-size: 13px; color: var(--ink-2); }
+  .sum-actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .sent { text-align: center; padding: 40px 22px; }
+  .sent .check { width: 64px; height: 64px; border-radius: 50%; background: var(--green-bg); color: var(--green); display: grid; place-items: center; font-size: 30px; margin: 0 auto 14px; }
+  .hint { font-size: 12px; color: var(--ink-3); margin-top: 14px; text-align: center; }
+  kbd { background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 11px; font-family: ui-monospace, monospace; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-anim { animation: none; }
+    .shim::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topline">
+      <div class="botmark">✦</div>
+      <span class="eyebrow">Slackbot · Sales Agent</span>
+    </div>
+    <h1>Review your drafted emails <span class="throwaway">Throwaway experiment · Concept 3</span></h1>
+    <p class="sub">Guided focus mode — one draft at a time, with an approve-all shortcut. Nothing here touches the main prototype.</p>
+
+    <div id="app"></div>
+
+    <p class="hint">
+      Shortcuts: <kbd>A</kbd> approve &amp; next · <kbd>S</kbd> skip · <kbd>E</kbd> edit · <kbd>R</kbd> regenerate · <kbd>←</kbd>/<kbd>→</kbd> navigate
+    </p>
+  </div>
+
+<script>
+(function () {
+  // ── Data ───────────────────────────────────────────────────────────────
+  const EMAILS = [
+    {
+      prospect: "Mark Jameson", company: "Fastsigns", initials: "MJ",
+      subject: "Streamlining the signage workflow at Fastsigns",
+      bodies: [
+        "Hi Mark, thanks again for your interest in streamlining the signage workflow at Fastsigns. I pulled together a quick recap of the pricing and implementation plan we discussed, plus a couple of rollout options that could fit your timeline. Would a short call next week work to walk through the details and answer any questions from your team?",
+        "Hi Mark — following up with a tighter plan for Fastsigns. I mapped the pricing to a phased rollout so you can start small and expand once the team is comfortable. Open to 15 minutes Thursday to lock the first phase?"
+      ]
+    },
+    {
+      prospect: "Priya Raman", company: "Northwind Logistics", initials: "PR",
+      subject: "Multi-site rollout pricing for Northwind",
+      bodies: [
+        "Hi Priya, following up on the supply-chain automation deck you shared internally at Northwind Logistics. I put together multi-site rollout pricing and a phased plan so you can see how it scales across locations. Happy to grab 20 minutes to align on next steps and bring in anyone else who should weigh in.",
+        "Hi Priya — since the deck is circulating internally, I built a per-site cost breakdown plus a 3-location pilot proposal for Northwind. Want me to walk your team through it next week?"
+      ]
+    },
+    {
+      prospect: "Diego Alvarez", company: "Brightline Health", initials: "DA",
+      subject: "HIPAA & security overview for Brightline Health",
+      bodies: [
+        "Hi Diego, as requested, here's a short HIPAA and security overview for Brightline Health, along with how we handle compliance during onboarding. I also included a summary you can forward to your IT director. Let me know if a quick technical review before procurement would be helpful.",
+        "Hi Diego — attaching the HIPAA overview and our SOC 2 summary for Brightline Health. I kept the forwardable version to one page for your IT director. Happy to do a 30-minute technical review before procurement if useful."
+      ]
+    },
+    {
+      prospect: "Sara Whitfield", company: "Cobalt Financial", initials: "SW",
+      subject: "Reporting automation references for Cobalt",
+      bodies: [
+        "Hi Sara, great connecting after the webinar. You asked for references from similar mid-market firms — I've lined up two in financial services who automated reporting with us last year. I can also send the case studies you downloaded in a single recap. When's a good time this week?",
+        "Hi Sara — as promised, here are two mid-market finance references plus a one-page recap of the reporting-automation results. Would a quick call help you compare us against the other vendor you're evaluating?"
+      ]
+    },
+    {
+      prospect: "Tomas Becker", company: "Greenfield Robotics", initials: "TB",
+      subject: "API & integration details for Greenfield",
+      bodies: [
+        "Hi Tomas, I know the product launch has your calendar packed, so I'll keep this short. You asked about API and integration capabilities — here's a quick overview plus example endpoints relevant to Greenfield Robotics. No rush; happy to pick back up after your launch wraps.",
+        "Hi Tomas — sending the API overview and integration examples for Greenfield. Totally understand the launch comes first; want me to follow up the week after so we can scope the integration properly?"
+      ]
+    },
+    {
+      prospect: "Lena Fischer", company: "Atlas Renewables", initials: "LF",
+      subject: "Next steps for Atlas Renewables",
+      bodies: [
+        "Hi Lena, thanks for the time today. To recap, you're evaluating how to centralize project reporting across your renewables sites. I've outlined a starting configuration and the data sources we'd connect first. Could we get 20 minutes with your ops lead to validate the approach?",
+        "Hi Lena — recapping our chat: a single reporting layer across Atlas's sites, starting with the two highest-volume ones. I sketched the first integrations; want me to bring your ops lead in to confirm priorities?"
+      ]
+    }
+  ];
+
+  // ── State ──────────────────────────────────────────────────────────────
+  const state = {
+    items: EMAILS.map((e, i) => ({
+      id: "e" + (i + 1),
+      prospect: e.prospect, company: e.company, initials: e.initials, subject: e.subject,
+      bodies: e.bodies, variant: 0,
+      body: e.bodies[0],
+      status: "pending", // pending | approved | skipped
+      edited: false
+    })),
+    index: 0,
+    editing: false,
+    regenerating: false,
+    view: "review", // review | summary | sent
+    sentCount: 0
+  };
+
+  const app = document.getElementById("app");
+
+  function counts() {
+    let approved = 0, skipped = 0, pending = 0;
+    state.items.forEach(it => {
+      if (it.status === "approved") approved++;
+      else if (it.status === "skipped") skipped++;
+      else pending++;
+    });
+    return { approved, skipped, pending };
+  }
+
+  function nextUnresolved(from) {
+    const n = state.items.length;
+    for (let k = 1; k <= n; k++) {
+      const i = (from + k) % n;
+      if (state.items[i].status === "pending") return i;
+    }
+    return -1;
+  }
+
+  function go(i) {
+    if (i < 0 || i >= state.items.length) return;
+    state.index = i; state.editing = false; state.regenerating = false; render(true);
+  }
+
+  function advance() {
+    const nxt = nextUnresolved(state.index);
+    if (nxt === -1) { state.view = "summary"; render(); }
+    else go(nxt);
+  }
+
+  function approve() {
+    const it = state.items[state.index];
+    it.status = "approved";
+    advance();
+  }
+  function skip() {
+    state.items[state.index].status = "skipped";
+    advance();
+  }
+  function approveAll() {
+    state.items.forEach(it => { if (it.status !== "approved") it.status = "approved"; });
+    state.view = "summary"; render();
+  }
+  function regenerate() {
+    const it = state.items[state.index];
+    state.regenerating = true; render();
+    setTimeout(() => {
+      it.variant = (it.variant + 1) % it.bodies.length;
+      it.body = it.bodies[it.variant];
+      it.edited = false;
+      if (it.status === "skipped") it.status = "pending";
+      state.regenerating = false; render(true);
+    }, 1200);
+  }
+  function startEdit() { state.editing = true; render(); }
+  function cancelEdit() { state.editing = false; render(); }
+  function saveEdit(approveAfter) {
+    const ta = document.getElementById("editor");
+    const it = state.items[state.index];
+    it.body = ta.value;
+    it.edited = true;
+    state.editing = false;
+    if (approveAfter) approve(); else render(true);
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────
+  function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+  function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function statusPill(it) {
+    if (it.status === "approved") return '<span class="status approved">Approved</span>';
+    if (it.status === "skipped") return '<span class="status skipped">Skipped</span>';
+    if (it.edited) return '<span class="status edited">Edited · needs approval</span>';
+    return '<span class="status">Needs approval</span>';
+  }
+
+  function renderReview(animate) {
+    const it = state.items[state.index];
+    const c = counts();
+    const n = state.items.length;
+
+    const steps = state.items.map((s, i) => {
+      let cls = "step";
+      if (i === state.index) cls += " current";
+      else if (s.status === "approved") cls += " approved";
+      else if (s.status === "skipped") cls += " skipped";
+      return '<button class="' + cls + '" data-step="' + i + '" title="Draft ' + (i+1) + ' · ' + s.prospect + '"></button>';
+    }).join("");
+
+    let bodyHtml;
+    if (state.regenerating) {
+      bodyHtml =
+        '<div class="field-label">Email</div>' +
+        '<div class="regenerating">Regenerating a fresh draft…</div>' +
+        '<div class="shim w3"></div><div class="shim w1"></div><div class="shim w2"></div><div class="shim w4"></div>';
+    } else if (state.editing) {
+      bodyHtml =
+        '<div class="field-label">Edit email</div>' +
+        '<textarea id="editor">' + esc(it.body) + '</textarea>';
+    } else {
+      bodyHtml =
+        '<div class="field-label">Email to ' + esc(it.prospect) + '</div>' +
+        '<p class="subject">' + esc(it.subject) + '</p>' +
+        '<div class="email">' + esc(it.body) + '</div>';
+    }
+
+    let footHtml;
+    if (state.editing) {
+      footHtml =
+        '<button class="btn btn-green" data-act="save-approve">Save &amp; approve</button>' +
+        '<button class="btn" data-act="save">Save</button>' +
+        '<button class="btn btn-ghost" data-act="cancel">Cancel</button>';
+    } else {
+      footHtml =
+        '<button class="btn btn-green" data-act="approve" ' + (state.regenerating?'disabled':'') + '>Approve &amp; next</button>' +
+        '<button class="btn" data-act="edit" ' + (state.regenerating?'disabled':'') + '>Edit</button>' +
+        '<button class="btn" data-act="regen" ' + (state.regenerating?'disabled':'') + '>Regenerate</button>' +
+        '<button class="btn btn-ghost" data-act="skip" ' + (state.regenerating?'disabled':'') + '>Skip for now</button>' +
+        '<div class="foot-spacer"></div>' +
+        '<div class="nav">' +
+          '<button class="btn navbtn" data-act="prev" ' + (state.index===0?'disabled':'') + ' title="Previous">←</button>' +
+          '<button class="btn navbtn" data-act="next" ' + (state.index===n-1?'disabled':'') + ' title="Next">→</button>' +
+        '</div>';
+    }
+
+    const node = el(
+      '<div>' +
+        '<div class="bar">' +
+          '<div class="bar-left">' +
+            '<span class="counter">Draft <b>' + (state.index+1) + '</b> of <b>' + n + '</b></span>' +
+            '<span class="tally">' +
+              '<span class="dot"><span class="swatch g"></span>' + c.approved + ' approved</span>' +
+              '<span class="dot"><span class="swatch s"></span>' + c.skipped + ' skipped</span>' +
+              '<span class="dot"><span class="swatch p"></span>' + c.pending + ' left</span>' +
+            '</span>' +
+          '</div>' +
+          '<button class="btn btn-primary btn-pill" data-act="approve-all">Approve all (' + n + ')</button>' +
+        '</div>' +
+        '<div class="stepper">' + steps + '</div>' +
+        '<div class="card ' + (animate ? 'card-anim' : '') + '">' +
+          '<div class="card-head">' +
+            '<div class="avatar">' + esc(it.initials) + '</div>' +
+            '<div class="who"><div class="name">' + esc(it.prospect) + '</div><div class="meta">' + esc(it.company) + '</div></div>' +
+            statusPill(it) +
+          '</div>' +
+          '<div class="card-body">' + bodyHtml + '</div>' +
+          '<div class="card-foot">' + footHtml + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    return node;
+  }
+
+  function renderSummary() {
+    const c = counts();
+    const approvedItems = state.items.filter(it => it.status === "approved");
+    const skippedItems = state.items.filter(it => it.status === "skipped");
+
+    const rows = state.items.map(it => {
+      const tag = it.status === "approved"
+        ? '<span class="status approved">Approved</span>'
+        : (it.status === "skipped" ? '<span class="status skipped">Skipped</span>' : '<span class="status">Needs approval</span>');
+      return '<div class="sumrow">' +
+        '<div class="avatar" style="width:32px;height:32px;border-radius:8px;font-size:13px;">' + esc(it.initials) + '</div>' +
+        '<div><div class="sum-name">' + esc(it.prospect) + '</div><div class="sum-meta">' + esc(it.company) + '</div></div>' +
+        '<div style="margin-left:auto;">' + tag + '</div>' +
+      '</div>';
+    }).join("");
+
+    const lead = c.approved
+      ? (c.approved + ' approved' + (c.skipped ? ', ' + c.skipped + ' skipped' : '') + (c.pending ? ', ' + c.pending + ' still need a look' : '') + '. Send the approved emails now?')
+      : 'Nothing approved yet — revisit the drafts to approve a few.';
+
+    const node = el(
+      '<div class="summary">' +
+        '<h2>Review summary</h2>' +
+        '<p class="lead">' + lead + '</p>' +
+        rows +
+        '<div class="sum-actions">' +
+          (c.approved ? '<button class="btn btn-green btn-pill" data-act="send">Send ' + c.approved + ' approved</button>' : '') +
+          (skippedItems.length ? '<button class="btn" data-act="revisit-skipped">Revisit skipped (' + skippedItems.length + ')</button>' : '') +
+          (c.pending ? '<button class="btn" data-act="revisit-pending">Review remaining (' + c.pending + ')</button>' : '') +
+          '<button class="btn btn-ghost" data-act="back-review">Back to drafts</button>' +
+        '</div>' +
+      '</div>'
+    );
+    return node;
+  }
+
+  function renderSent() {
+    const node = el(
+      '<div class="summary"><div class="sent">' +
+        '<div class="check">✓</div>' +
+        '<h2>' + state.sentCount + ' emails sent</h2>' +
+        '<p class="lead">I\'ll watch for replies and nudge anyone who goes quiet. You can keep working — I\'ll surface the next batch when it\'s ready.</p>' +
+        '<button class="btn btn-ghost" data-act="restart">Run it again</button>' +
+      '</div></div>'
+    );
+    return node;
+  }
+
+  function render(animate) {
+    app.innerHTML = "";
+    let node;
+    if (state.view === "summary") node = renderSummary();
+    else if (state.view === "sent") node = renderSent();
+    else node = renderReview(animate);
+    app.appendChild(node);
+
+    if (state.editing) { const ta = document.getElementById("editor"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+
+    app.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => go(parseInt(b.dataset.step, 10))));
+    app.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => handle(b.dataset.act)));
+  }
+
+  function handle(act) {
+    switch (act) {
+      case "approve": approve(); break;
+      case "skip": skip(); break;
+      case "edit": startEdit(); break;
+      case "regen": regenerate(); break;
+      case "approve-all": approveAll(); break;
+      case "prev": go(state.index - 1); break;
+      case "next": go(state.index + 1); break;
+      case "save": saveEdit(false); break;
+      case "save-approve": saveEdit(true); break;
+      case "cancel": cancelEdit(); break;
+      case "send": state.sentCount = counts().approved; state.view = "sent"; render(); break;
+      case "revisit-skipped": { const i = state.items.findIndex(it => it.status === "skipped"); if (i>=0){ state.view="review"; go(i);} break; }
+      case "revisit-pending": { const i = state.items.findIndex(it => it.status === "pending"); if (i>=0){ state.view="review"; go(i);} break; }
+      case "back-review": state.view = "review"; render(true); break;
+      case "restart": location.reload(); break;
+    }
+  }
+
+  // Keyboard shortcuts (review mode only, not while editing)
+  document.addEventListener("keydown", function (e) {
+    if (state.view !== "review" || state.editing || state.regenerating) return;
+    const k = e.key.toLowerCase();
+    if (k === "a") { e.preventDefault(); approve(); }
+    else if (k === "s") { e.preventDefault(); skip(); }
+    else if (k === "e") { e.preventDefault(); startEdit(); }
+    else if (k === "r") { e.preventDefault(); regenerate(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(state.index + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(state.index - 1); }
+  });
+
+  render(true);
+})();
+</script>
+</body>
+</html>
