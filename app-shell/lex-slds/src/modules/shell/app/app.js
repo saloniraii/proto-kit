@@ -98,6 +98,12 @@ export default class App extends LightningElement {
         return ROUTE_COMPONENTS[name] ?? NotFound;
     }
 
+    get showThemeSwitcher() {
+        // Hidden on the Digital Wallet mock so the floating switcher doesn't
+        // sit on top of the static-image host page.
+        return this.route?.component !== 'page-digital-wallet';
+    }
+
     get currentNavPage() {
         // Prefer per-route lookup so multiple routes pointing at the same
         // component (e.g. Digital Wallet's four nav tabs all rendering

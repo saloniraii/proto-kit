@@ -143,8 +143,14 @@ export default class PurchasePanel extends LightningElement {
 
     handleDone() {
         // Closes the panel and resets state so the next open starts fresh.
+        // Dispatches `purchasecomplete` first so the host page can react to a
+        // confirmed order (e.g. swap the digital-wallet mock to its "after"
+        // state), then a generic `panelclose` to dismiss the panel itself.
         this.setPanelView('cart');
         this.agreed = false;
+        this.dispatchEvent(
+            new CustomEvent('purchasecomplete', { bubbles: true, composed: true }),
+        );
         this.dispatchEvent(
             new CustomEvent('panelclose', { bubbles: true, composed: true }),
         );
