@@ -80,7 +80,7 @@ export default class PurchasePanel extends LightningElement {
     }
 
     get termDateRange() {
-        return 'Aug 1, 2026 - May 31, 2027';
+        return 'June 30, 2026 - April 30, 2027';
     }
 
     get detailsToggleIcon() {
