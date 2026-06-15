@@ -16,18 +16,20 @@ You talk to Claude. Claude handles the technical stuff.
 Open this repo in Claude Code and say things like:
 
 - **"Work on project alpha"** — if `alpha` exists, Claude picks up where you left off. If it doesn't, Claude offers to create it.
+- **"Start a revision"** — open a short-lived branch off your project to explore an idea you might throw away.
 - **"Commit and push my changes"** — save your work. Claude writes a sensible commit message and asks you to approve it.
+- **"Publish a preview"** — build the app and push it to a shareable URL on `gh-pages` so you can show it to the team.
 - **"Open a PR"** — propose your rev branch for review into its parent project.
-- **"Mark this project ready for review"** — flip the switch; leadership can see the running prototype in the launchpad app.
-- **"Refresh the lex-slds app shell from upstream"** — pull in the latest upstream changes to the app shell you're prototyping against.
 
-You don't need to know what a rev branch or subtree is. Claude does.
+You don't need to know what a rev branch, subtree, or `gh-pages` is. Claude does.
+
+**New to the repo?** Walk through your first project end to end in [docs/getting-started.md](docs/getting-started.md).
 
 ## First-time setup
 
 **Before you can use this repo**, your machine needs Claude Code, a couple of CLI tools, and access to our internal GitHub. The Salesforce AI team maintains the canonical guide:
 
-> **→ Canvas: "Getting Started with Claude Code: DevBar, Claude, AI Suite & MCP"** (Slack, canvas ID `F0AU7D41HSL`)
+> **→ [Getting Started with Claude Code: DevBar, Claude, AI Suite & MCP](https://salesforce.enterprise.slack.com/docs/T01G0063H29/F0AU7D41HSL)** (Slack canvas)
 
 Follow it end to end. It's one DevBar install, then Claude Code, then AI Suite — all via one-click tools. DevBar handles git, gh, Node, npm, and plugin installs automatically.
 
@@ -64,7 +66,7 @@ This repo isn't for:
 - **[launchpad](#)** — review site that hosts running prototypes (in development; doesn't exist yet).
 - **App shell sources** — read-only upstreams we pull from:
   - [scg-design-engineering/lex-slds](https://git.soma.salesforce.com/scg-design-engineering/lex-slds) — Lightning Experience, SLDS design system
-  - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
+  - [scg-design-engineering/slack](https://git.soma.salesforce.com/scg-design-engineering/slack) — Slack-style React shell
 
 ## For engineers and tooling maintainers
 
@@ -81,4 +83,4 @@ If you're here to work on the repo's plumbing (Claude flows, bootstrapping, the 
 
 ---
 
-*Status: early scaffolding. The workshop on 2026-05-05 is our first field test with non-engineer contributors; expect changes to land quickly in the week following.*
+*Status: in active use. Multiple projects shipping previews via `gh-pages`. The branching model and named flows are stable; the launchpad review site is still in development.*
