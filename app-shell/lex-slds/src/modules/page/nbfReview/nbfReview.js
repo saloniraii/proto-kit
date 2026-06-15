@@ -23,7 +23,7 @@ function readQueryParam(name) {
 }
 
 function fmt(amount) {
-    return `$${amount.toFixed(2)}`;
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export default class NbfReview extends LightningElement {

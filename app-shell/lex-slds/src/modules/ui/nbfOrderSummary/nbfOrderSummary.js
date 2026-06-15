@@ -10,6 +10,10 @@ const EDITION_PRICES = {
     pro: 100,
 };
 
+function fmt(amount) {
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export default class NbfOrderSummary extends LightningElement {
     @api edition = 'starter';
     @api userCount = 1;
@@ -25,7 +29,7 @@ export default class NbfOrderSummary extends LightningElement {
 
     get unitPriceAmount() {
         const price = EDITION_PRICES[this.edition] ?? 25;
-        return `$${price.toFixed(2)}`;
+        return fmt(price);
     }
 
     get unitPricePeriod() {
@@ -35,13 +39,13 @@ export default class NbfOrderSummary extends LightningElement {
     get itemTotalLabel() {
         const price = EDITION_PRICES[this.edition] ?? 25;
         const total = price * Number(this.userCount || 0);
-        return `$${total.toFixed(2)}/mo`;
+        return `${fmt(total)}/mo`;
     }
 
     get annualSubtotalLabel() {
         const price = EDITION_PRICES[this.edition] ?? 25;
         const annual = price * Number(this.userCount || 0) * 12;
-        return `$${annual.toFixed(2)}`;
+        return fmt(annual);
     }
 
     get qtyReadOnly() {

@@ -5,7 +5,7 @@ const TAX_RATE = 0.1;
 const TERMS_TEXT = `Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi. Adipiscing bibendum est ultricies integer. Sapien eget mi proin sed libero enim sed. Aenean sed adipiscing diam donec adipiscing tristique risus nec feugiat. Eget gravida cum sociis natoque penatibus et. Arcu cursus euismod quis viverra nibh. Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi.`;
 
 function fmt(amount) {
-    return `$${amount.toFixed(2)}`;
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export default class PurchasePanel extends LightningElement {
