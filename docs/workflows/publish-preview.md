@@ -45,9 +45,14 @@ Two adjacent requests are **different flows** — do not run this one for them:
    (separate flow, separate decision — hard rule #9).
 3. **Enabled shells.** Read `project.yaml`; collect shells under `app_shells:` with
    `enabled: true`. If none, refuse and point at `project.yaml`.
-4. **Nexus npm.** Read `.claude/execute-state.yaml` → `machine_ready.npm_nexus.status`.
-   If it is not `ready` or `public_only`, route to [setup-nexus-npm.md](setup-nexus-npm.md),
-   then resume here.
+4. **npm packages.** Read `.claude/execute-state.yaml` → `machine_ready.npm_packages.status`.
+   The preview build (`npm run build:preview`) only pulls public-scope packages, so:
+   - `ready` → proceed.
+   - `nexus_broken` → the user's Nexus token is dead, but proto-kit needs only public
+     packages. Offer the project-scoped public fallback (write `app-shell/<shell>/.npmrc`
+     → public npm) or route to [setup-nexus-npm.md](setup-nexus-npm.md), then resume.
+   - `unreachable` / `probe_failed` / `missing` → route to
+     [setup-nexus-npm.md](setup-nexus-npm.md), then resume here.
 5. **Network + Pages reachability.** Read `machine_ready.proto_kit_pages` (populated by the
    SessionStart hook).
    - `ready` or `pending_first_run` → proceed.

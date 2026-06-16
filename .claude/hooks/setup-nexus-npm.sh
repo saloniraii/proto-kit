@@ -1,33 +1,43 @@
 #!/usr/bin/env bash
-# Guided one-time npm credential setup for proto-kit.
+# Guided one-time npm setup for proto-kit.
 #
-# Default flow: try Nexus first, auto-fall-back to public npm if Nexus
-# can't be reached.
+# proto-kit is PUBLIC-NPM-FIRST. The app-shells depend only on public-scope
+# packages (@salesforce-ux/*, @lwc/*), all dual-published to public npm, so
+# no Salesforce-internal registry or credentials are required to prototype.
+# See docs/engineering-reference.md § "npm registry policy" for why, and for
+# the exact trigger that would flip proto-kit back to Nexus-required.
 #
-#   1. (default — "nexus first")
-#      Pre-flight check that nexus-proxy.repo.local.sfdc.net is reachable.
-#      If yes: walk the user through minting a Nexus user token, write
-#              ~/.npmrc with auth + CA bundle + NODE_EXTRA_CA_CERTS export
-#              (same shape as upstream installer.js).
-#      If no:  silently fall back to public mode (see below).
+#   1. (default — "public")
+#      Ensure ~/.npmrc resolves packages against public npm. If npm already
+#      resolves the probe package (fresh machine on npm's built-in default,
+#      or any working config), do nothing. Otherwise write a minimal
+#      ~/.npmrc → registry.npmjs.org. No SSO, no VPN, no token mint.
 #
-#   2. --public (forced public, or auto-fall-back target)
-#      Write a minimal ~/.npmrc that points at registry.npmjs.org. No
-#      token mint, no SSO, no VPN required. Sufficient for every dep
-#      proto-kit's current app-shells use (every package in
-#      app-shell/lex-slds/package.json is dual-published to public npm).
-#      Internal-only @sfdc-internal/* packages won't resolve in this mode.
+#   2. --nexus (opt-in — full Salesforce Nexus setup)
+#      For the future case where an app-shell takes a dependency on an
+#      internal-only @sfdc-internal/* package. Pre-flight that
+#      nexus-proxy.repo.local.sfdc.net is reachable; if so, walk the user
+#      through minting a Nexus user token and write ~/.npmrc with auth +
+#      CA bundle + NODE_EXTRA_CA_CERTS export (same shape as upstream
+#      installer.js). Auto-falls-back to public if Nexus is unreachable.
+#
+#   3. --public (explicit public — same as the default)
+#      Kept as an explicit alias so callers (and the fallback path) can
+#      force public unambiguously.
 #
 # Idempotent: if ~/.npmrc already resolves the probe package, the script
-# exits 0 without prompting — no matter what shape that .npmrc is. We
+# exits 0 without prompting — no matter what shape that .npmrc is (or even
+# if there is no ~/.npmrc and npm's built-in default already works). We
 # verify by behavior ("npm view succeeds"), not by structure ("has these
-# specific _auth lines"). That respects hand-tuned configs.
+# specific _auth lines"). That respects hand-tuned configs and means a
+# machine that already works is never touched.
 #
-# Why this script exists at all: there is no Salesforce-internal API that
+# Why the Nexus path exists at all: there is no Salesforce-internal API that
 # mints a Nexus user token without admin privileges. The user-self-serve
 # path is interactive (Nexus UI shows a one-time-reveal modal). So this
 # script bridges the gap with one interactive paste step, then handles
-# everything else non-interactively.
+# everything else non-interactively. It is retained but no longer the
+# default, ready for the day an internal-only dependency lands.
 #
 # Trust model: Claude Code does NOT see the token values. The user pastes
 # them directly into this script's stdin (read -rs, no echo, never logged).
@@ -69,31 +79,37 @@ DEST_PEM="${DEST_PEM_DIR}/npm-sfdc-certs.pem"
 
 # ─── mode parsing ───────────────────────────────────────────────────────
 
-MODE="nexus"
+MODE="public"
 case "${1:-}" in
     --public|--public-only)
         MODE="public"
         ;;
+    --nexus)
+        MODE="nexus"
+        ;;
     -h|--help)
         cat <<'EOF'
-Usage: setup-nexus-npm.sh [--public]
+Usage: setup-nexus-npm.sh [--nexus | --public]
 
-  (no flag)   Default. Try Nexus first; auto-fall-back to public npm
-              if Nexus is unreachable. Sets up ~/.npmrc to authenticate
-              against Salesforce's private Nexus mirror. If you're off
-              VPN, you'll silently end up in public mode — re-run when
-              connected to upgrade to Nexus.
+  (no flag)   Default. PUBLIC npm. Ensures ~/.npmrc resolves packages from
+              registry.npmjs.org. No SSO, no VPN, no token mint. This is
+              all proto-kit needs today — the app-shells depend only on
+              public-scope packages.
 
-  --public    Skip the Nexus attempt entirely. Write a minimal ~/.npmrc
-              pointing at registry.npmjs.org. No SSO, no VPN required.
-              Internal-only @sfdc-internal/* packages won't resolve, but
-              every dependency proto-kit's app-shells use today is on
-              public npm.
+  --nexus     Opt into full Salesforce Nexus setup. Mints a Nexus user
+              token and writes an authenticated ~/.npmrc. Only needed if an
+              app-shell takes a dependency on an internal-only
+              @sfdc-internal/* package (none do today — see
+              docs/engineering-reference.md § "npm registry policy").
+              Auto-falls-back to public if Nexus is unreachable.
+
+  --public    Explicitly request public mode (identical to the default).
 
   -h/--help   Show this help and exit.
 
-The script is idempotent: if ~/.npmrc already resolves test packages,
-nothing happens. To switch modes, delete ~/.npmrc and re-run.
+The script is idempotent: if your current setup already resolves test
+packages, nothing happens. To switch modes, delete ~/.npmrc and re-run
+with the flag you want.
 EOF
         exit 0
         ;;
@@ -250,35 +266,38 @@ probe_nexus_auth() {
 #       valid, not just that the user is hitting an anonymous metadata
 #       endpoint).
 is_npmrc_working() {
-    [ -f "$HOME/.npmrc" ] || return 1
     command -v npm >/dev/null 2>&1 || return 1
-    # Extract the user's registry= line from ~/.npmrc. Strip leading
-    # whitespace and surrounding quotes.
-    local user_registry
-    user_registry=$(grep -E '^[[:space:]]*registry[[:space:]]*=' "$HOME/.npmrc" 2>/dev/null \
-        | head -1 \
-        | sed -E 's|^[[:space:]]*registry[[:space:]]*=[[:space:]]*||; s|[[:space:]]*$||; s|^"||; s|"$||')
-    if [ -z "$user_registry" ]; then
-        # No explicit registry= line. npm will fall back to its built-in
-        # default (registry.npmjs.org), which is what public-mode users
-        # rely on. Run npm view without --registry to mirror that.
-        npm view "$PROBE_PACKAGE" version \
-            --fetch-timeout=8000 \
-            --fetch-retries=0 \
-            >/dev/null 2>&1 || return 1
-    else
-        npm view "$PROBE_PACKAGE" version \
-            --registry="$user_registry" \
-            --fetch-timeout=8000 \
-            --fetch-retries=0 \
-            >/dev/null 2>&1 || return 1
-    fi
-    if grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" \
-            "$HOME/.npmrc" 2>/dev/null; then
-        local result
-        result=$(probe_nexus_auth) || true
-        [ "$result" = "ok" ] || return 1
-    fi
+    # Probe the EFFECTIVE registry — what npm actually resolves after the
+    # full precedence chain. We do NOT require a ~/.npmrc to exist: under
+    # public-first, a fresh machine with no ~/.npmrc uses npm's built-in
+    # default (registry.npmjs.org), which already resolves the app-shells'
+    # public-scope deps. So "no ~/.npmrc but npm view succeeds" is a
+    # legitimate already-working state — leave it untouched.
+    npm view "$PROBE_PACKAGE" version \
+        --fetch-timeout=8000 \
+        --fetch-retries=0 \
+        >/dev/null 2>&1 || return 1
+    # Auth-strict Nexus check — gated on the EFFECTIVE registry, not on the
+    # mere presence of auth lines. Rationale: if npm resolves via public (or
+    # its built-in default), a dormant/dead Nexus token in ~/.npmrc is
+    # irrelevant — the user is working fine and we must not "fix" them. We
+    # only run the curl probe when npm is actually pointed at Nexus, because
+    # there the npm view above could have passed via Nexus's anonymous
+    # public-metadata path while a stale token would still break installs of
+    # any internal-scope package.
+    local eff_registry
+    eff_registry=$(npm config get registry 2>/dev/null | tr -d '\r\n' | tr -d '"')
+    case "$eff_registry" in
+        *nexus-proxy.repo.local.sfdc.net*)
+            if [ -f "$HOME/.npmrc" ] \
+                    && grep -q "${NEXUS_HOST}/nexus/content/repositories/npmjs-internal/:_auth=" \
+                        "$HOME/.npmrc" 2>/dev/null; then
+                local result
+                result=$(probe_nexus_auth) || true
+                [ "$result" = "ok" ] || return 1
+            fi
+            ;;
+    esac
     return 0
 }
 
@@ -417,12 +436,14 @@ do_nexus_setup() {
     cat <<'INTRO'
 
 ────────────────────────────────────────────────────────────────────────
-  Nexus npm setup
+  Nexus npm setup (opt-in)
 ────────────────────────────────────────────────────────────────────────
 
-Salesforce hosts a private mirror of npm called Nexus. We'll try it first;
-if it can't be reached, we'll silently fall back to public npm — which
-works for everything proto-kit's current app-shells need.
+You asked for the Salesforce private npm mirror (Nexus). proto-kit doesn't
+require this today — its app-shells only use public-scope packages — but
+this path exists for when an app-shell needs an internal-only
+@sfdc-internal/* package. If Nexus can't be reached, we fall back to public
+npm so you're not left blocked.
 
 Your token values are NEVER visible to Claude. You type them directly
 into this script (the pass code is hidden as you type).
@@ -639,33 +660,48 @@ if ! command -v npm >/dev/null 2>&1; then
     exit 2
 fi
 
-# Behavioral idempotency: if the existing ~/.npmrc resolves the probe,
-# their setup works — leave it alone. Honors hand-tuned configs and
-# avoids re-prompting on every session start.
+# Behavioral idempotency: if npm already resolves the probe with the
+# current config, the setup works — leave it alone. Honors hand-tuned
+# configs, recognizes a fresh machine whose built-in default already works,
+# and avoids re-prompting on every session start.
 if is_npmrc_working; then
-    say "Your ~/.npmrc is already set up — '$PROBE_PACKAGE' resolves through"
-    say "your current registry. Nothing to do."
-    say ""
-    say "(To switch modes, delete ~/.npmrc and re-run.)"
+    if [ -f "$HOME/.npmrc" ]; then
+        say "Your npm is already set up — '$PROBE_PACKAGE' resolves through"
+        say "your current ~/.npmrc registry. Nothing to do."
+        say ""
+        say "(To switch modes, delete ~/.npmrc and re-run.)"
+    else
+        say "Your npm is already working — '$PROBE_PACKAGE' resolves through"
+        say "npm's built-in default (public) registry. No ~/.npmrc needed."
+        say ""
+        say "(To pin Salesforce Nexus instead, run: $0 --nexus)"
+    fi
     exit 0
 fi
 
-# Mode dispatch.
-if [ "$MODE" = "public" ]; then
-    cat <<'INTRO'
-
-────────────────────────────────────────────────────────────────────────
-  npm setup — public mode (forced)
-────────────────────────────────────────────────────────────────────────
-
-Writing ~/.npmrc to use the public npm registry (registry.npmjs.org).
-No Salesforce SSO, no VPN required.
-
-INTRO
-    do_public_setup
+# Mode dispatch. Public is the default; Nexus is opt-in via --nexus.
+if [ "$MODE" = "nexus" ]; then
+    # Opt-in Salesforce Nexus path. do_nexus_setup handles its own
+    # public auto-fallback if Nexus turns out to be unreachable.
+    do_nexus_setup
     exit $?
 fi
 
-# Default: nexus first, public auto-fallback handled inside do_nexus_setup.
-do_nexus_setup
+# Default path: public npm.
+cat <<'INTRO'
+
+────────────────────────────────────────────────────────────────────────
+  npm setup — public npm (proto-kit default)
+────────────────────────────────────────────────────────────────────────
+
+Pointing ~/.npmrc at the public npm registry (registry.npmjs.org).
+No Salesforce SSO, no VPN, no token required — this is all proto-kit's
+app-shells need today.
+
+(If a future app-shell needs internal-only @sfdc-internal/* packages,
+re-run with --nexus. See docs/engineering-reference.md § "npm registry
+policy".)
+
+INTRO
+do_public_setup
 exit $?
