@@ -334,6 +334,14 @@ export default class App extends LightningElement {
         return this.selectedPanel === 'purchase_panel' && this.isPanelOpen;
     }
 
+    get showUtilityBar() {
+        // Hidden on the Digital Wallet route. The utility bar is fixed-position
+        // bottom of viewport and would otherwise overlap the static-image
+        // wallet mock and cover the purchase panel's sticky footer when the
+        // cart opens.
+        return this.route?.component !== 'page-digital-wallet';
+    }
+
     get isPanelInline() {
         return this.selectedPanel !== 'purchase_panel';
     }

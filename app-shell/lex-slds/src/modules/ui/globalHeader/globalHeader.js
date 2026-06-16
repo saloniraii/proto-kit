@@ -4,6 +4,15 @@ export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
 
+    /**
+     * Logo src that resolves correctly in dev (BASE_URL=/) and in the
+     * preview/prod build (BASE_URL=./). Vite injects BASE_URL based on
+     * the `base` option in vite.config.js.
+     */
+    get salesforceLogoSrc() {
+        return `${import.meta.env.BASE_URL}images/salesforce.svg`;
+    }
+
     get isGlobalActionsOpen() {
         return this._globalActionsOpen;
     }

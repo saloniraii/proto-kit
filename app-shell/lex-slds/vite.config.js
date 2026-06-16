@@ -40,8 +40,14 @@ function suppressLbcLwcLoggerNoisePlugin() {
   };
 }
 
-export default defineConfig({
-  base: './',
+export default defineConfig(({ command }) => ({
+  // Dev server is served from the host root, so absolute paths resolve
+  // correctly across sub-routes. Builds (preview/prod) emit relative paths so
+  // the bundle works under any sub-path host (e.g. proto-kit's gh-pages
+  // preview URL). `import.meta.env.BASE_URL` reflects this at runtime — `/`
+  // in dev, `./` in the build — so templates that prepend it Just Work in
+  // both modes.
+  base: command === 'serve' ? '/' : './',
   plugins: [
     suppressLbcLwcLoggerNoisePlugin(),
     resolveIconTemplatesPlugin(),
@@ -98,4 +104,4 @@ export default defineConfig({
       ...iconTemplateAliases,
     },
   },
-});
+}));

@@ -37,6 +37,14 @@ export default class Panel extends LightningElement {
         return this.selectedPanel === 'purchase_panel';
     }
 
+    get showPinButton() {
+        // Pinning the cart panel doesn't make sense — the purchase flow is a
+        // modal-style transaction, not an ambient utility. Hide the pin icon
+        // when this is the cart so users don't see an action that has no
+        // useful effect for that surface.
+        return !this.showPurchasePanel;
+    }
+
     get panelTitle() {
         if (this.overrideTitle) return this.overrideTitle;
         const titles = {
