@@ -42,7 +42,7 @@ export default class VerticalNavItem extends LightningElement {
     get cloudIconSrc() {
         if (!this.isCloudIcon) return null;
         const name = this.item.icon.split(':')[1];
-        return `/images/icons/cloud/${name}.svg`;
+        return `images/icons/cloud/${name}.svg`;
     }
 
     handleClick(event) {

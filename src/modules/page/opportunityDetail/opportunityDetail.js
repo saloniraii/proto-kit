@@ -50,6 +50,9 @@ export default class OpportunityDetail extends LightningElement {
 
     get hasOpportunity() { return this.opportunity !== null; }
 
+    get headerTitle() { return this.opportunity?.name ?? ''; }
+    get einsteinRecordName() { return this.opportunity?.name ?? ''; }
+
     get breadcrumb() {
         return [
             { label: 'Opportunities', href: linkHref('/opportunities') },

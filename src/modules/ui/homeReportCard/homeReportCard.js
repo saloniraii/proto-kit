@@ -64,12 +64,12 @@ export default class HomeReportCard extends LightningElement {
      *   core/ui-easy-components/webresources/emptyStates/HomeDigestEmpty.svg
      * referenced by runtime_sales_easy/homeDigestInternal/homeDigestInternal.js.
      * Per Phase 7 Decision A: vendor the canonical empty-state SVG only —
-     * skip the per-tile bird/bee/heart variants from the Yukon org capture
+     * skip the per-tile bird/bee/heart variants from the core org capture
      * (those are org customizations, not SLDS canonical).
      */
     get hasIllustration() { return !this.hasDataTable; }
     get illustrationSrc() {
-        return this.illustrationUrl || '/images/illustrations/HomeDigestEmpty.svg';
+        return this.illustrationUrl || 'images/illustrations/HomeDigestEmpty.svg';
     }
 
     handleSearchChange(event) {

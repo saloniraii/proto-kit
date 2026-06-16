@@ -67,6 +67,10 @@ export default class ListPageScaffold extends LightningElement {
         this._searchTerm = event.target.value || '';
     }
 
+    handleSearchFromHeader(event) {
+        this._searchTerm = event.detail?.value || '';
+    }
+
     handleSort(event) {
         const { fieldName, sortDirection } = event.detail;
         const clone = [...this._localRows];

@@ -69,4 +69,12 @@ export default class GlobalHeader extends LightningElement {
             composed: true,
         }));
     }
+
+    handleAgentforceClick() {
+        this.dispatchEvent(new CustomEvent('panelselect', {
+            detail: { name: 'agentforce_panel' },
+            bubbles: true,
+            composed: true
+        }));
+    }
 }

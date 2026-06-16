@@ -1,190 +1,141 @@
-# Salesforce Design System 2 Starter Kit
+# lex-slds — Salesforce Lightning Experience prototyping shell
 
-A **starter template** for prototyping and developing Salesforce experiences locally. Built with **LWC** (Lightning Web Components), **Vite**, **SLDS** (Salesforce Lightning Design System), and **lightning-base-components**, so you get fast builds, hot reload, and a setup that aligns with the Salesforce platform (synthetic shadow, base components, design tokens).
+A local, **zero-platform** environment for prototyping Salesforce (Lightning Experience) UIs with **real platform primitives** — **LWC** (Lightning Web Components), **SLDS 1 & 2**, **lightning-base-components**, and synthetic shadow DOM — on a fast **Vite** dev loop. Built on the **SLDS 2 Starter Kit** (forked from `a-guevara/design-system-2-starter-kit`) and grown into a multi-edition CRM-console prototype.
+
+> This repo is the **`lex-slds` app shell** consumed by [`proto-kit`](https://git.soma.salesforce.com/scg-design-engineering/proto-kit) for code-based prototyping. It also runs standalone with the steps below.
 
 ## Who this is for
 
-- Developers prototyping Salesforce UIs locally before or alongside platform deployment  
-- Teams designing or evaluating experiences with LWC and SLDS  
-- Anyone who wants a local dev environment that matches Salesforce behavior (synthetic shadow, global SLDS styles, Lightning Base Components)
-
-## What you get
-
-- **App shell** — Header, global navigation, theme switcher (light/dark, SLDS 1/2), and panel layout  
-- **Client-side routing** — Declarative routes in `src/routes.config.js` with path params (e.g. `/users/:id`), History API, no full page reload  
-- **SLDS + Lightning Base Components** — Design system and Salesforce component library wired and ready to use  
-- **Synthetic Shadow DOM** — Matches Salesforce platform behavior so styles and DOM semantics align with production  
-- **Icon setup** — Prebuild script, Vite aliases for `lightning/iconSvgTemplates*`, and shim modules under `src/build/lightning-icon/shims/`; generated bundles in `src/build/generated/`  
-- **Example pages** — Home, Icons, Contacts, and a sample parameterized page (`/users/:id`). See `src/modules/page/` and `src/modules/ui/` for patterns.
+- Designers, PMs, and engineers prototyping Salesforce UIs locally — before or alongside platform work.
+- Anyone who wants a dev environment that behaves like Salesforce (synthetic shadow, global SLDS styles, Lightning Base Components) so the work **ports to Core with minimal rework**.
 
 ## Quick start
 
 ```bash
-npm install
-npm run dev
+npm install      # installs deps and syncs SLDS agent skills (postinstall)
+npm run dev      # dev server at http://localhost:5173
 ```
 
-Dev server runs at **http://localhost:3000**. Global SLDS styles are resolved from **`@salesforce-ux/design-system`** and **`@salesforce-ux/design-system-2`** by Vite (hashed CSS in `dist/assets/` on build); see **`src/build/slds-loader.js`**. Icons for `<lightning-icon>` are generated on `dev` / `build`. To build and preview a production bundle:
+Build and preview a production bundle:
 
 ```bash
-npm run build
-npm run preview
+npm run build            # node prebuild-icons + vite build
+npm run preview          # serve the build locally
+npm run build:preview    # sub-path-portable build (hash routing) for static hosting
 ```
+
+> **Node ≥ 20.** Global SLDS styles resolve from `@salesforce-ux/design-system` (SLDS 1) and `@salesforce-ux/design-system-2` (SLDS 2 / Cosmos) via Vite; see `src/build/slds-loader.js`. Icons for `<lightning-icon>` are generated on `dev`/`build` by `scripts/prebuild-icons.mjs`.
+
+## What's in here
+
+This isn't just a blank shell — it's a working multi-edition CRM prototype you can learn from and extend:
+
+- **Five apps, two chrome modes** — **Standard** and **Service Console** (horizontal context bar) plus three Suite editions — **Starter**, **Pro Suite**, **Freemium** (vertical Suite rail). Defined in `src/apps.config.js`; an App Launcher switches between them. Each app declares its `variant`, `shell`, `edition`, and page list.
+- **CRM object pages** — Accounts, Contacts, Leads, Opportunities, and Cases, each with a list page and a detail page built on a shared `ui-record-detail-shell`; plus Home (tiles + spotlight), Quotes, Reports, and Dashboards.
+- **Edition gating & freemium teasers** — `src/build/editionGates.js` defines per-edition feature availability and upgrade paths; a family of `ui-*` teasers (locked tabs, page unlock bars, upgrade banners/modals, unlock popovers, welcome mat) demo paywall/upgrade flows without standing up real entitlements.
+- **Agentforce / Einstein docked panel** — a LEX docked sidebar (`src/modules/shell/panel/`) hosting an Agentforce landing ("Turn on Agentforce") and Einstein quick actions (demo stubs).
+- **Theming** — light/dark and **SLDS 1 / SLDS 2** switching (SLDS 2 is the default), via `src/modules/shell/themeSwitcher/`.
+- **Client-side routing** — declarative routes with path params (e.g. `/contacts/:id`) over the History API; no full-page reload.
 
 ## Project structure
 
 ```
-design-system-2-starter-kit/
+lex-slds/
 ├── src/
 │   ├── modules/
-│   │   ├── shell/                 # App shell (shell-*)
-│   │   │   ├── app/               # Root app, route rendering
-│   │   │   ├── globalShell/       # Layout wrapper
-│   │   │   ├── panel/             # Side panel
-│   │   │   └── themeSwitcher/     # SLDS version + dark mode
-│   │   ├── page/                  # Route-level views (page-*)
-│   │   │   ├── home/
-│   │   │   ├── user/              # e.g. /users/:id
-│   │   │   └── iconTest/
-│   │   ├── ui/                    # Reusable building blocks (ui-*)
-│   │   │   ├── globalHeader/      # Top bar (ui-global-header)
-│   │   │   ├── globalNavigation/ # App navigation (ui-global-navigation)
-│   │   │   └── example/
-│   │   └── data/                  # Shared modules (e.g. fixtures) imported as data/*
-│   ├── build/                     # Build wiring, generated assets, shims (not LWC app UI)
-│   │   ├── generated/             # Generated icon modules (do not edit)
-│   │   ├── shim/                  # LWC / package shims (e.g. gate modules)
-│   │   ├── slds/
-│   │   │   └── slds1-url.js       # Lazy chunk: resolved URL for SLDS 1 stylesheet
-│   │   ├── lightning-icon/shims/  # Icon template overrides (lightning/iconSvgTemplates* → here)
-│   │   └── slds-loader.js         # SLDS stylesheet link injection, theme bootstrap, lazy SLDS 1
-│   ├── router.js                  # Route definitions and navigation
-│   └── index.js                   # App entry point
+│   │   ├── shell/      # App chrome (shell-*): app/, globalShell/, panel/, themeSwitcher/
+│   │   ├── chrome/     # Suite chrome primitives (chrome-*): verticalNav, verticalNavItem
+│   │   ├── force/      # Production-shaped primitives (force-*): baseCard
+│   │   ├── page/       # Route-level views (page-*): accounts, contacts, opportunities, home, …
+│   │   ├── ui/         # Reusable building blocks / SLDS blueprints (ui-*): relatedListCard, recordDetailShell, upgrade*, …
+│   │   └── data/       # Plain modules / fixtures, imported as data/* (not LWC tags)
+│   ├── build/          # Build wiring (not app UI): generated icons, shims, slds-loader.js
+│   ├── apps.config.js  # The 5 apps: variant, shell, edition, pages
+│   ├── routes.config.js# Route table (path, component, navPage, navLabel, navIcon, navHighlight)
+│   ├── router.js       # Client-side router (History API)
+│   └── index.js        # Entry: synthetic shadow → initSldsFromStorage() → mount shell-app
 ├── scripts/
-│   ├── prebuild-icons.mjs         # Icon codegen (run via npm scripts)
-│   └── sync-afv-skills.mjs        # Copies afv-library skills → .agent/skills/afv-library/
-├── index.html
+│   ├── prebuild-icons.mjs   # AOT-compiles LWC icon templates (run on dev/build)
+│   └── sync-afv-skills.mjs  # Syncs forcedotcom/afv-library SLDS skills on npm install
+├── mcp.json            # Salesforce DX MCP config (auto-picked-up by Claude Code / Cursor)
+├── AGENTS.md           # Agent guidelines (SLDS skill + linter workflow, conventions)
 ├── vite.config.js
 └── package.json
 ```
 
 ### Component namespaces
 
-Folder-based namespaces under `src/modules/` define the LWC tag prefix:
+Folder-based namespaces under `src/modules/` define each LWC's tag prefix:
 
-| Folder        | Tag prefix | Use for |
-|---------------|------------|--------|
-| **shell/**    | `shell-*`  | App shell only (e.g. `shell-app`, `shell-global-shell`). Not for feature pages. |
-| **page/**     | `page-*`   | Route-level views (one per URL). e.g. `page-user` → `/users/:id`. |
-| **ui/**       | `ui-*`     | Reusable building blocks and SLDS blueprint implementations (e.g. `ui-global-header`, `ui-global-navigation`). Used inside pages or other components. |
-| **data/**     | —          | Plain modules (e.g. fixtures), imported as `data/<name>`. Not LWC tags. |
+| Folder | Tag prefix | Use for |
+|---|---|---|
+| **shell/** | `shell-*` | App-shell wiring only (e.g. `shell-app`, `shell-global-shell`, `shell-panel`). |
+| **chrome/** | `chrome-*` | Suite chrome primitives (e.g. the vertical nav rail). |
+| **force/** | `force-*` | Production-shaped primitives that mirror Core (e.g. `force-base-card`). |
+| **page/** | `page-*` | Route-level views, one per URL (e.g. `page-contacts` → `/contacts`). |
+| **ui/** | `ui-*` | Reusable building blocks and SLDS blueprint implementations (e.g. `ui-related-list-card`). |
+| **data/** | — | Plain modules (fixtures), imported as `data/<name>`. Not LWC tags. |
 
-Only add components under **page/** or **ui/**. Put app-shell wiring in **`shell/`** only; reusable SLDS blueprint implementations belong in **`ui/`**. Icon template shims live under **`src/build/lightning-icon/shims/`**; do not add other files there. Do not add a **`lightning/`** folder under **`src/modules`** for custom components.
+Add new components under **page/** or **ui/**. Keep app-shell wiring in **shell/**. Don't add a `lightning/` folder under `src/modules`, and don't add files under `src/build/lightning-icon/shims/` except the checked-in icon overrides.
 
-**Examples:** Add `src/modules/page/dashboard/` → register in router and app, use as `page-dashboard` on e.g. `/dashboard`. Add `src/modules/ui/card/` → use in templates as `<ui-card>`.
+## Adding to the app
 
-## Using this as a template
+**Add a page:** create `src/modules/page/<name>/` (→ `page-<name>`), add a route in `src/routes.config.js`, then import and register the component in `src/modules/shell/app/app.js` (`ROUTE_COMPONENTS`). `src/router.js` needs no edits. For a child route under an existing tab (e.g. `/contacts/:id`), use `navHighlight: '<parentNavPage>'` instead of `navPage`.
 
-1. Clone or copy the repo, then `npm install` and `npm run dev`.
-2. **Add a page:** Create a folder under `src/modules/page/<name>/`, then:
-   - Add a route in `src/routes.config.js` (e.g. `{ path: '/dashboard', component: 'page-dashboard', title: 'Dashboard', navPage: 'dashboard', navLabel: 'Dashboard' }`).
-   - In `src/modules/shell/app/app.js`, import the component and add it to `ROUTE_COMPONENTS`. That's it — `src/router.js` does not need editing.
-   - For child routes under an existing tab (e.g. `/contacts/:id`), use `navHighlight: '<parentNavPage>'` instead of `navPage` so the parent tab is highlighted without creating a new nav entry.
-3. **Add a reusable component:** Create a folder under `src/modules/ui/<name>/` and use it as `<ui-<name>>` in any page or other component.
-4. Follow the namespace rules above and the SLDS/LWC conventions referenced in this repo (e.g. `.cursor/rules` if present).
+**Add a reusable component:** create `src/modules/ui/<name>/` and use it as `<ui-<name>>`.
 
-**Modals:** For modal dialogs, extend `LightningModal` from `lightning/modal` and use the in-repo example as your starting point: `src/modules/ui/demoModal/`. It shows the correct structure (header → body → footer with `lightning-modal-header`, `lightning-modal-body`, `lightning-modal-footer`) and opening via `MyModal.open({ size, label })`. Do not implement modals with raw SLDS modal markup.
+**Modals:** extend `LightningModal` from `lightning/modal`; copy `src/modules/ui/demoModal/` as your starting point (header/body/footer slots, open via `MyModal.open({ size, label })`). Don't hand-roll raw `slds-modal` markup.
 
-## Routing
+**Forms:** use Lightning Base Component inputs (`lightning-input`, `lightning-combobox`, `lightning-radio-group`, `lightning-textarea`, `lightning-select`) — not raw `<input>`/`<select>`/`<textarea>`.
 
-The app uses a small client-side router in `src/router.js`:
+## AI tooling (Claude Code, Cursor, Copilot)
 
-- **Route config** — Routes are defined in `src/routes.config.js` as `{ path, component, title, navPage?, navLabel?, navPath?, navHighlight? }`. `title` can be a string or function of route params.
-- **Path params** — Use `:id` (e.g. `/users/:id`); params are available to the page component via `getCurrentRoute()` from `src/router.js`.
-- **Nav tabs** — Only routes with `navPage` create a tab in the global nav. Child routes that should highlight a parent tab use `navHighlight` instead (e.g. `navHighlight: 'contacts'` on `/contacts/:id`).
-- **Navigation** — Use `navigate(path)` from the router; the app shell subscribes to route changes and renders the matching `page-*` component.
-- **History** — Uses the History API; back/forward work without full page reload.
+This repo is set up so an AI assistant produces **SLDS-correct** code instead of improvising CSS:
 
-## Tech stack and dependencies
+- **`mcp.json`** auto-configures the [Salesforce DX MCP server](https://www.npmjs.com/package/@salesforce/mcp) (`code-analysis` + `lwc-experts` toolsets, plus the `guide_design_general` and `guide_figma_to_lwc_conversion` tools). No setup — it runs via `npx` on demand. Use it selectively for LWC-framework / platform questions.
+- **`AGENTS.md`** is the contract: **read `.agent/skills/afv-library/applying-slds/SKILL.md` before any UI work**, follow the LBC → blueprint → styling-hook → custom-CSS hierarchy, and **run the SLDS linter on every changed file**.
+- **afv-library SLDS skills** (`applying-slds`, `uplifting-components-to-slds2`, `validating-slds`) are synced from [`forcedotcom/afv-library`](https://github.com/forcedotcom/afv-library) into `.agent/skills/` on `npm install` (gitignored). Refresh with `npm run skills:sync`. An in-repo `repo-setup` skill bootstraps a GitHub remote for non-technical users.
 
-- **vite** — Build tool and dev server  
-- **vite-plugin-lwc** — LWC support for Vite  
-- **lwc** — Lightning Web Components framework  
-- **@lwc/synthetic-shadow** — Synthetic shadow DOM (Salesforce-like)  
-- **lightning-base-components** — Salesforce component library  
-- **@salesforce-ux/design-system** — Classic SLDS; Vite bundles `assets/styles/salesforce-lightning-design-system.min.css` (and nested `url(...)` assets) when SLDS 1 is loaded  
-- **@salesforce-ux/design-system-2** — SLDS 2 / Cosmos; Vite bundles `dist/css/slds2.cosmos.css` for the default theme  
-- **`public/images/`** (e.g. favicon `salesforce.svg`) stays in the repo as app-owned assets.
+## Linting & formatting
+
+```bash
+npm run lint:slds      # SLDS linter over src/modules/** and src/styles/global.css
+npx slds-linter lint <path>   # lint a single changed file
+npm run format         # prettier --write .
+```
+
+> `lint:slds` deliberately excludes `src/styles/coreapp-canonical/` — that directory is byte-for-byte vendored production CSS used as a fidelity reference, so its inherited deprecation warnings are expected and not actionable here.
 
 ## SLDS 1 and SLDS 2
 
-**SLDS 2** is the default. `src/index.js` awaits **`initSldsFromStorage()`** from **`src/build/slds-loader.js`** before mounting LWC so the correct theme is active on first paint (including when `localStorage` says the last session used SLDS 1).
-
-The loader injects **`<link rel="stylesheet" data-slds="...">`** elements and toggles the active sheet with the **`media`** attribute (`all` vs `not all`), matching the previous static-HTML behavior. Stylesheet URLs come from **`new URL(..., import.meta.url)`** pointing at files under **`node_modules/@salesforce-ux/...`** so Vite emits versioned CSS assets and rewrites nested **`url(...)`** references. **SLDS 1** is loaded **lazily** (dynamic `import()` of `src/build/slds/slds1-url.js`) until the user switches themes or a saved preference requires it—so the default bundle does not fetch classic SLDS until needed.
-
-Icon templates come from **lightning-base-components** via **`prebuild-icons.mjs`**.
+**SLDS 2** is the default. `src/index.js` awaits `initSldsFromStorage()` from `src/build/slds-loader.js` before mounting LWC, so the correct theme paints on first frame (including when a saved preference selects SLDS 1). The loader injects `<link rel="stylesheet" data-slds="…">` elements and toggles the active sheet via the `media` attribute; stylesheet URLs use `new URL(…, import.meta.url)` so Vite emits versioned CSS and rewrites nested `url(...)` references. **SLDS 1 loads lazily** (dynamic `import()` of `src/build/slds/slds1-url.js`) until a theme switch or saved preference requires it.
 
 ## Shadow DOM (synthetic vs native)
 
-This template uses **Synthetic Shadow DOM** so behavior and styling match the Salesforce platform.
+Uses **Synthetic Shadow DOM** so behavior and styling match the Salesforce platform.
 
-| Feature        | Synthetic Shadow (default) | Native Shadow   |
-|----------------|----------------------------|-----------------|
-| Platform match | Matches Salesforce          | Different       |
-| Global styles  | Penetrate components       | Blocked         |
-| DOM queries    | Can query inside components| Cannot query in |
-| `shadowRoot`   | `null`                     | ShadowRoot      |
+| Feature | Synthetic (default) | Native |
+|---|---|---|
+| Platform match | Matches Salesforce | Different |
+| Global styles | Penetrate components | Blocked |
+| DOM queries | Can query inside components | Cannot |
+| `shadowRoot` | `null` | `ShadowRoot` |
 
-**Verify:** In the browser console at http://localhost:3000 run `document.querySelector('shell-app').shadowRoot` — `null` means synthetic shadow is active.
+**Verify:** in the browser console at `http://localhost:5173`, `document.querySelector('shell-app').shadowRoot` returning `null` means synthetic shadow is active. **Switch to native:** set `disableSyntheticShadowSupport: true` in the LWC plugin options in `vite.config.js`.
 
-**Switch to native shadow:** In `vite.config.js` set `disableSyntheticShadowSupport: true` in the LWC plugin options.
+## Building & sharing a preview
 
-**Why synthetic?** Matches Salesforce platform behavior, allows global SLDS styles to apply, simplifies migration of components to the platform, and keeps DOM inspectable for tests and tooling.
+`npm run build:preview` produces a **sub-path-portable** static `dist/` — **hash-based routing** (so refreshes and deep links survive on a static host) and relative asset paths (so it runs under any sub-path). This repo **builds but does not publish** — there is no `deploy` script. When run as the `lex-slds` shell inside proto-kit, publishing is handled by proto-kit's `publish-preview` flow. To publish standalone: `npx gh-pages -d dist` after `npm run build:preview`, then **Settings → Pages → Deploy from a branch → `gh-pages`**.
 
-## Icons
+> `npm run dev`/`build` use normal path URLs; `build:preview` enables hash URLs (`…/#/contacts`) for static hosting. Path-only bookmarks (no hash) will 404 on a static host.
 
-SLDS icons are generated by a prebuild step. Run `npm run dev` or `npm run build` so `scripts/prebuild-icons.mjs` runs and updates `src/build/generated/`. Vite resolves **`lightning/iconSvgTemplates*`** to the shim modules under **`src/build/lightning-icon/shims/`**; do not add unrelated code there.
+## Tech stack
 
-## Conventions and design system
-
-The project follows SLDS and LWC best practices: prefer Lightning Base Components, then SLDS utility classes, then styling hooks for customisation. For detailed guidance (e.g. tokens, components, accessibility), see the [Lightning Design System](https://lightningdesignsystem.com) and [Lightning Web Components](https://developer.salesforce.com/docs/component-library/documentation/en/lwc) documentation. This repo may include additional conventions (e.g. in `.cursor/rules`).
-
-## Deployment and platform
-
-This template is for **local development and prototyping**. Deploying to the Salesforce platform (e.g. as an LWC-based experience or in a specific product) follows standard Salesforce deployment and may require product-specific configuration; it is out of scope for this README.
-
-### GitHub Pages
-
-Publishing is **`npm run deploy`** only: a **`build:gh-pages`** production build (hash-based client routes for static hosting), then push **`dist/`** to the **`gh-pages`** branch on **`origin`** ([`gh-pages`](https://www.npmjs.com/package/gh-pages)).
-This repo does not use GitHub Actions for Pages.
-
-**One-time setup**
-
-1. Configure Git so you can **`git push` to `origin`**.
-2. Run **`npm run deploy`** once so branch **`gh-pages`** exists on the remote.
-3. On GitHub: **Settings → Pages** → **Build and deployment** → **Deploy from a branch** → Branch **`gh-pages`**, folder **`/` (root)** → Save.
-
-**Ongoing:** run **`npm run deploy`** whenever you want to publish a new build.
-
-After GitHub finishes publishing, find your live site URL on **Settings → Pages** (the hostname depends on your GitHub plan and organization settings).
-
-**Routing:** Default **`npm run dev`** and **`npm run build`** use normal path URLs (`/settings`). **`npm run deploy`** uses **`npm run build:gh-pages`**, which enables **hash URLs** (e.g. `…/your-repo/#/settings`) so refreshes and deep links work on GitHub Pages. Path-only bookmarks like `…/your-repo/settings` (no hash) will still 404 on Pages.
-
-**Preview locally:** **`npm run build`** then **`npm run preview`** exercises path routing. To preview the GitHub Pages bundle, run **`npm run build:gh-pages`** then **`npm run preview`**.
-
-**Another remote or URL:** `npx gh-pages -d dist -o <remote-name>` or `npx gh-pages -d dist -r https://github.com/org/repo.git`.
-
-## AI tooling
-
-This project includes an `mcp.json` that automatically configures the [Salesforce DX MCP server](https://www.npmjs.com/package/@salesforce/mcp) for AI-assisted development. Editors that support MCP (e.g. Claude Code, Cursor, VS Code with Copilot) will pick it up and gain access to Salesforce-specific code analysis and LWC guidance tools. No setup is required — the server runs via `npx` on demand.
-
-### Agent skills (layout)
-
-- **`.agent/skills/afv-library/`** — Selected skills from [`forcedotcom/afv-library`](https://github.com/forcedotcom/afv-library) (`develop`) are copied here on **`npm install`** (gitignored). Refresh with **`npm run skills:sync`**.
-- **`.agent/skills/<skill-id>/`** — Skills that ship with this project.
+`lwc` · `@lwc/synthetic-shadow` · `lightning-base-components` · `@salesforce-ux/design-system` (SLDS 1) · `@salesforce-ux/design-system-2` (SLDS 2 / Cosmos) · `vite` (pinned to `^7` — `vite-plugin-lwc@4.1.0` is incompatible with Vite 8) · `vite-plugin-lwc` · `@salesforce-ux/slds-linter`.
 
 ## References
 
-- [Lightning Design System](https://lightningdesignsystem.com)  
-- [Lightning Web Components (Salesforce)](https://developer.salesforce.com/docs/component-library/overview/components)  
-- [LWC (OSS) / vite-plugin-lwc](https://github.com/salesforce/lwc) — for local LWC + Vite behavior
+- [Lightning Design System](https://lightningdesignsystem.com)
+- [Lightning Web Components](https://developer.salesforce.com/docs/component-library/overview/components)
+- [LWC (OSS) / vite-plugin-lwc](https://github.com/salesforce/lwc)
+- See `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md` for contribution and reporting guidelines.

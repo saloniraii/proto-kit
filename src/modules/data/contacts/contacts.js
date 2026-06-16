@@ -6,7 +6,7 @@
 
 const CONTACTS = [
     {
-        id: '1',
+        id: 'ct1',
         name: 'Lando Voss',
         title: 'VP Sales',
         company: 'Global Media',
@@ -26,7 +26,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-04-28',
     },
     {
-        id: '2',
+        id: 'ct2',
         name: 'Carlos Piquet',
         title: 'President and CEO',
         company: 'Acme',
@@ -46,7 +46,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-04-30',
     },
     {
-        id: '3',
+        id: 'ct3',
         name: 'Lewis Mansell',
         title: 'President',
         company: 'Global Media',
@@ -66,7 +66,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-05-01',
     },
     {
-        id: '4',
+        id: 'ct4',
         name: 'Max Alonso',
         title: 'Buyer',
         company: 'Acme',
@@ -86,7 +86,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-04-20',
     },
     {
-        id: '5',
+        id: 'ct5',
         name: 'Oscar Lauda',
         title: 'Sales Manager',
         company: 'Global Media',
@@ -106,7 +106,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-03-15',
     },
     {
-        id: '6',
+        id: 'ct6',
         name: 'Kimi Leclerc',
         title: 'VP Customer Support',
         company: 'Acme',
@@ -126,7 +126,7 @@ const CONTACTS = [
         lastModifiedDate: '2026-04-05',
     },
     {
-        id: '7',
+        id: 'ct7',
         name: 'Ayrton Prost',
         title: 'Executive Officer',
         company: 'Pinnacle Corp',

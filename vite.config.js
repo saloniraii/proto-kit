@@ -83,7 +83,9 @@ export default defineConfig({
   },
   appType: 'spa',
   server: {
-    port: 3000,
+    // 3000 is reserved for aisuite manager and the MCP OAuth callback.
+    port: 5173,
+    strictPort: true,
     open: false,
   },
   optimizeDeps: {

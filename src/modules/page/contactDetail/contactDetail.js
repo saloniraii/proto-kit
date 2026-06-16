@@ -79,6 +79,18 @@ export default class ContactDetail extends LightningElement {
         return this.contact !== null;
     }
 
+    get headerTitle() {
+        return this.contact?.name ?? '';
+    }
+
+    get einsteinRecordName() {
+        return this.contact?.name ?? '';
+    }
+
+    get newsAccountName() {
+        return this.contact?.company ?? '';
+    }
+
     get breadcrumb() {
         return [
             { label: 'Contacts', href: linkHref('/contacts') },

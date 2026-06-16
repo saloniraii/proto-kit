@@ -80,6 +80,12 @@ export default class App extends LightningElement {
     _currentApp = getPersistedAppId() || DEFAULT_APP_ID;
     selectedPanel = 'agentforce_panel';
     isPanelOpen = false;
+    /**
+     * Pinned controls overlay vs push: unpinned (default on open) overlays
+     * page content; pinned shrinks inner content regions to make room. Matches
+     * core LEX Guidance Center / Agentforce panel behavior.
+     */
+    isPanelPinned = false;
     isAppLauncherOpen = false;
 
     get componentCtor() {
@@ -283,14 +289,40 @@ export default class App extends LightningElement {
     handlePanelSelect(event) {
         this.selectedPanel = event.detail?.name ?? this.selectedPanel;
         this.isPanelOpen = true;
+        // Open in overlay mode by default; user pins explicitly.
+        this.isPanelPinned = false;
     }
 
     handlePanelClose() {
         this.isPanelOpen = false;
+        this.isPanelPinned = false;
+    }
+
+    handlePanelPinToggle() {
+        this.isPanelPinned = !this.isPanelPinned;
     }
 
     get panelClasses() {
-        return `slds-panel slds-size_medium slds-panel_docked slds-panel_docked-right ${this.isPanelOpen ? 'slds-is-open' : ''}`;
+        const open = this.isPanelOpen ? 'slds-is-open coreapp-dockedPanel_open' : '';
+        return `coreapp-dockedPanel slds-panel slds-size_medium slds-panel_docked slds-panel_docked-right ${open}`;
+    }
+
+    /**
+     * State classes on .app-body so descendants can react. Two distinct flags:
+     *   is-panel-open   — panel is visible (overlay or push)
+     *   is-panel-pinned — push mode: inner content regions opt into shrinking
+     *                     via the --coreapp-page-content-offset CSS variable
+     */
+    get appBodyClasses() {
+        const open = this.isPanelOpen ? 'is-panel-open' : '';
+        const pinned = this.isPanelPinned ? 'is-panel-pinned' : '';
+        return `app-body ${open} ${pinned}`;
+    }
+
+    get appBodySuiteClasses() {
+        const open = this.isPanelOpen ? 'is-panel-open' : '';
+        const pinned = this.isPanelPinned ? 'is-panel-pinned' : '';
+        return `app-body app-body_suite ${open} ${pinned}`;
     }
 
     handleNavigateBack() {
