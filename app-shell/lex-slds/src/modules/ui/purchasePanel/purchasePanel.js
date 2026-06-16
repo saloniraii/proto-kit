@@ -4,6 +4,15 @@ const UNIT_PRICE = 500;
 const TAX_RATE = 0.1;
 const TERMS_TEXT = `Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi. Adipiscing bibendum est ultricies integer. Sapien eget mi proin sed libero enim sed. Aenean sed adipiscing diam donec adipiscing tristique risus nec feugiat. Eget gravida cum sociis natoque penatibus et. Arcu cursus euismod quis viverra nibh. Mattis aliquam faucibus purus in massa. Neque viverra justo nec ultrices dui sapien eget mi.`;
 
+// BASE_URL is `/` in dev, `./` in build (see vite.config.js). Prepending it
+// makes the same image path resolve correctly under both root and sub-path
+// hosting (gh-pages preview).
+const BASE = import.meta.env.BASE_URL;
+const IMG_FLEX_CREDITS = `${BASE}images/flex-credits-icon.svg`;
+const IMG_VISA_CARD = `${BASE}images/visa-card.png`;
+const IMG_ORDER_CONFIRMATION_HERO = `${BASE}images/order-confirmation-hero.png`;
+const IMG_CART_EMPTY = `${BASE}images/illustrations/cart-empty.svg`;
+
 function fmt(amount) {
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
@@ -20,6 +29,11 @@ export default class PurchasePanel extends LightningElement {
     cartItemCount = 1;
 
     qtyInputId = `purchase-panel-qty-${Math.random().toString(36).slice(2, 9)}`;
+
+    flexCreditsIconSrc = IMG_FLEX_CREDITS;
+    visaCardSrc = IMG_VISA_CARD;
+    orderConfirmationHeroSrc = IMG_ORDER_CONFIRMATION_HERO;
+    cartEmptyIllustrationSrc = IMG_CART_EMPTY;
 
     panelView = 'cart'; // 'cart' | 'checkout' | 'confirmation'
     detailsOpen = false;

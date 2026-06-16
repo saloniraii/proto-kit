@@ -1,7 +1,10 @@
 import { LightningElement } from 'lwc';
 
-const MOCK_BEFORE = '/images/digital-wallet-mock.png';
-const MOCK_AFTER = '/images/digital-wallet-mock-after.png';
+// BASE_URL is `/` in dev and `./` in the preview build (see vite.config.js),
+// so prepending it makes the same path resolve correctly under both root
+// and sub-path hosting (gh-pages preview).
+const MOCK_BEFORE = `${import.meta.env.BASE_URL}images/digital-wallet-mock.png`;
+const MOCK_AFTER = `${import.meta.env.BASE_URL}images/digital-wallet-mock-after.png`;
 
 export default class DigitalWallet extends LightningElement {
     // In-memory only — a hard refresh restores the "before" mock so each
