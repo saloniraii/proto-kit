@@ -47,6 +47,9 @@ export default class LeadDetail extends LightningElement {
 
     get hasLead() { return this.lead !== null; }
 
+    get headerTitle() { return this.lead?.name ?? ''; }
+    get einsteinRecordName() { return this.lead?.name ?? ''; }
+
     get breadcrumb() {
         return [
             { label: 'Leads', href: linkHref('/leads') },

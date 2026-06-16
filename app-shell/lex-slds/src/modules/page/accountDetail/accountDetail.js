@@ -57,6 +57,10 @@ export default class AccountDetail extends LightningElement {
 
     get hasAccount() { return this.account !== null; }
 
+    get headerTitle() { return this.account?.name ?? ''; }
+    get einsteinRecordName() { return this.account?.name ?? ''; }
+    get newsAccountName() { return this.account?.name ?? ''; }
+
     get breadcrumb() {
         return [
             { label: 'Accounts', href: linkHref('/accounts') },

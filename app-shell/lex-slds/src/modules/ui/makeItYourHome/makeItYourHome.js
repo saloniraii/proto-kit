@@ -2,7 +2,7 @@ import { LightningElement } from 'lwc';
 
 /**
  * "Make It Your Home" tile — production explainer card on the Suite home
- * page. Mirrors the Yukon screenshot composition: instructional text on top,
+ * page. Mirrors the core app screenshot composition: instructional text on top,
  * search-bar + chevron mock UI on the bottom with a curved pencil-with-arrow
  * callout pointing at the chevron.
  *

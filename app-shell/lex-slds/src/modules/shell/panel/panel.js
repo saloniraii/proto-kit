@@ -2,6 +2,15 @@ import { LightningElement, api } from 'lwc';
 
 export default class Panel extends LightningElement {
     @api selectedPanel = 'agentforce_panel';
+    @api isPinned = false;
+
+    get pinIconName() {
+        return this.isPinned ? 'utility:pinned' : 'utility:pin';
+    }
+
+    get pinAltText() {
+        return this.isPinned ? 'Unpin Panel' : 'Pin Panel';
+    }
 
     // Optional override from a child panel view (e.g. ui-purchase-panel
     // changing the title to "Checkout" or "Order Confirmation"). When
@@ -56,6 +65,13 @@ export default class Panel extends LightningElement {
 
     handleClosePanel() {
         this.dispatchEvent(new CustomEvent('panelclose', {
+            bubbles: true,
+            composed: true
+        }));
+    }
+
+    handlePinToggle() {
+        this.dispatchEvent(new CustomEvent('panelpintoggle', {
             bubbles: true,
             composed: true
         }));

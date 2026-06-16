@@ -13,36 +13,26 @@
             onpanelselect={handlePanelSelect}>
         </shell-global-shell>
 
-        <main class="app-body" onpanelselect={handlePanelSelect}>
-            <lightning-layout vertical-align="stretch" class="utility-full-height">
-                <lightning-layout-item flexibility="auto" class="app-body__content-cell">
-                    <div class="app-body__scroll-wrapper">
-                        <div class="app-main">
-                            <div class="app-main__inner">
-                                <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack}></lwc:component>
-                            </div>
-                            <template lwc:if={showThemeSwitcher}>
-                                <shell-theme-switcher
-                                    slds-version={_sldsVersion}
-                                    dark-mode={_darkMode}
-                                    ontoggleslds={handleToggleSLDS}
-                                    ontoggledarkmode={handleToggleDarkMode}>
-                                </shell-theme-switcher>
-                            </template>
-                        </div>
+        <main class={appBodyClasses}>
+            <div class="app-body__scroll-wrapper">
+                <div class="app-main">
+                    <div class="app-main__inner">
+                        <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack}></lwc:component>
                     </div>
-                </lightning-layout-item>
-                <template lwc:if={isPanelInline}>
-                    <lightning-layout-item class={panelClasses}>
-                        <shell-panel selected-panel={selectedPanel} onpanelclose={handlePanelClose}></shell-panel>
-                    </lightning-layout-item>
-                </template>
-            </lightning-layout>
-            <template lwc:if={isPanelOverlay}>
-                <div class={panelClasses}>
-                    <shell-panel selected-panel={selectedPanel} onpanelclose={handlePanelClose}></shell-panel>
+                    <template lwc:if={showThemeSwitcher}>
+                        <shell-theme-switcher
+                            slds-version={_sldsVersion}
+                            dark-mode={_darkMode}
+                            ontoggleslds={handleToggleSLDS}
+                            ontoggledarkmode={handleToggleDarkMode}>
+                        </shell-theme-switcher>
+                    </template>
                 </div>
-            </template>
+            </div>
+            <div class={panelClasses}>
+                <shell-panel selected-panel={selectedPanel} is-pinned={isPanelPinned} onpanelclose={handlePanelClose} onpanelpintoggle={handlePanelPinToggle}></shell-panel>
+            </div>
+            <ui-todo-list-strip class="app-body__utility-bar"></ui-todo-list-strip>
         </main>
     </template>
 
@@ -50,7 +40,7 @@
         <!-- Suite chrome: vertical rail full-height on the left + main column
              (header + scroll body) to the right of the rail. Header is
              inside main-col so the rail spans the full viewport height. -->
-        <div class="app-body app-body_suite" onpanelselect={handlePanelSelect}>
+        <div class={appBodySuiteClasses}>
             <chrome-vertical-nav
                 nav-items={navItems}
                 current-page={currentNavPage}
@@ -77,16 +67,9 @@
                 </div>
             </div>
 
-            <template lwc:if={isPanelInline}>
-                <div class={panelClasses}>
-                    <shell-panel selected-panel={selectedPanel} onpanelclose={handlePanelClose}></shell-panel>
-                </div>
-            </template>
-            <template lwc:if={isPanelOverlay}>
-                <div class={panelClasses}>
-                    <shell-panel selected-panel={selectedPanel} onpanelclose={handlePanelClose}></shell-panel>
-                </div>
-            </template>
+            <div class={panelClasses}>
+                <shell-panel selected-panel={selectedPanel} is-pinned={isPanelPinned} onpanelclose={handlePanelClose} onpanelpintoggle={handlePanelPinToggle}></shell-panel>
+            </div>
 
             <!-- Utility bar mounts here (sibling of scroll wrapper) so its
                  fixed positioning floats above content instead of scrolling

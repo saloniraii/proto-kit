@@ -43,6 +43,20 @@ export const apps = [
     pages: ['home', 'icons', 'user', 'contacts', 'accounts', 'leads', 'opportunities', 'cases', 'reports', 'dashboards', 'quotes', 'gateGallery'],
   },
   {
+    id: 'sales',
+    label: 'Sales',
+    variant: 'standard',
+    shell: 'horizontal',
+    pathPrefix: '/sales',
+    defaultPath: '/sales',
+    edition: 'full',
+    brandColor: 'slds-brand',
+    icon: 'standard:opportunity',
+    description:
+      'App shell for sales cloud experiences to vibe into. Standard horizontal nav with leads, opportunities, accounts, and contacts.',
+    pages: ['home', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
+  },
+  {
     id: 'console',
     label: 'Console App',
     variant: 'console',

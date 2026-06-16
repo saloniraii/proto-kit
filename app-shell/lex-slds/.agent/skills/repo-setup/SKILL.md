@@ -1,7 +1,7 @@
 ---
 name: repo-setup
 version: "1.0.0"
-description: "Set up a GitHub repo for this project. Detects the GitHub host from the origin remote, covers prerequisites (brew, gh CLI, auth), repo creation, and initial push. Use when the user needs a remote repo, asks about pushing code, or before first-time-deploy."
+description: "Set up a GitHub repo for this project. Detects the GitHub host from the origin remote, covers prerequisites (brew, gh CLI, auth), repo creation, and initial push. Use when the user needs a remote repo or asks about pushing code."
 ---
 
 # Repo Setup

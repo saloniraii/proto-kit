@@ -1,10 +1,10 @@
 /**
- * Mock Chatter posts keyed by record id ("contact:1", "account:a1", etc.).
+ * Mock Chatter posts keyed by record id ("contact:ct1", "account:a1", etc.).
  * Feeds the Chatter tab on Contact Detail (and later, other record pages).
  */
 
 const POSTS = {
-    'contact:3': [
+    'contact:ct3': [
         {
             id: 'p3a',
             author: 'Sarah Chen',
@@ -33,7 +33,7 @@ const POSTS = {
             likes: 1,
         },
     ],
-    'contact:1': [
+    'contact:ct1': [
         {
             id: 'p1a',
             author: 'Sarah Chen',
@@ -44,7 +44,7 @@ const POSTS = {
             likes: 3,
         },
     ],
-    'contact:2': [
+    'contact:ct2': [
         {
             id: 'p2a',
             author: 'Carlos Reyes',

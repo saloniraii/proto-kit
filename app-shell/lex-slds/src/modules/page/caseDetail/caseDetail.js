@@ -61,6 +61,10 @@ export default class CaseDetail extends LightningElement {
         return this.caseRecord?.subject ?? '';
     }
 
+    get einsteinRecordName() {
+        return this.caseRecord?.caseNumber ?? '';
+    }
+
     get breadcrumb() {
         return [
             { label: 'Cases', href: linkHref('/cases') },

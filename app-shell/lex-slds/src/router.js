@@ -4,8 +4,9 @@
  * Routes are defined in routes.config.js; apps (URL prefixes that scope a set
  * of routes) are defined in apps.config.js.
  *
- * Production `vite build` uses pathname + pushState. `vite build --mode gh-pages`
- * (npm run build:gh-pages) uses hash URLs (#/path) for static hosts like GitHub Pages.
+ * Production `vite build` uses pathname + pushState. `vite build --mode preview`
+ * (npm run build:preview) uses hash URLs (#/path) so deep links survive on static
+ * hosts served under any sub-path.
  */
 
 import { routes } from './routes.config.js';
