@@ -31,6 +31,7 @@ export default class PurchasePanel extends LightningElement {
     qtyInputId = `purchase-panel-qty-${Math.random().toString(36).slice(2, 9)}`;
 
     flexCreditsIconSrc = IMG_FLEX_CREDITS;
+    flexCreditsPerUnit = 100000;
     visaCardSrc = IMG_VISA_CARD;
     orderConfirmationHeroSrc = IMG_ORDER_CONFIRMATION_HERO;
     cartEmptyIllustrationSrc = IMG_CART_EMPTY;
@@ -55,6 +56,11 @@ export default class PurchasePanel extends LightningElement {
 
     get isCartEmpty() {
         return this.cartItemCount === 0;
+    }
+
+    get includedQtyLabel() {
+        const total = this.flexCreditsPerUnit * Number(this.userCount || 0);
+        return total.toLocaleString('en-US');
     }
 
     get isCheckoutView() {
