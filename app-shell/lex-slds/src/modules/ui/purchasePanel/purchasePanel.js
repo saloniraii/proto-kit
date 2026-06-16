@@ -13,6 +13,12 @@ export default class PurchasePanel extends LightningElement {
     promoCodeValue = '';
     userCount = 1;
 
+    // Single-product prototype: 1 = cart shows the SKU card, 0 = empty state.
+    // The X button on the SKU card decrements; reopening or refreshing the
+    // panel doesn't reset, so the empty state persists until the user
+    // navigates away and back.
+    cartItemCount = 1;
+
     qtyInputId = `purchase-panel-qty-${Math.random().toString(36).slice(2, 9)}`;
 
     panelView = 'cart'; // 'cart' | 'checkout' | 'confirmation'
@@ -27,6 +33,14 @@ export default class PurchasePanel extends LightningElement {
 
     get isCartView() {
         return this.panelView === 'cart';
+    }
+
+    get hasItems() {
+        return this.cartItemCount > 0;
+    }
+
+    get isCartEmpty() {
+        return this.cartItemCount === 0;
     }
 
     get isCheckoutView() {
@@ -112,7 +126,7 @@ export default class PurchasePanel extends LightningElement {
     }
 
     handleRemoveItem() {
-        // prototype: no-op
+        this.cartItemCount = 0;
     }
 
     handleCheckout() {
