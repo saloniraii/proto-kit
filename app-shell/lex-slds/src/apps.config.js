@@ -71,6 +71,20 @@ export const apps = [
     pages: ['contacts', 'user'],
   },
   {
+    id: 'sales-console',
+    label: 'Sales Console',
+    variant: 'console',
+    shell: 'horizontal',
+    pathPrefix: '/sales-console',
+    defaultPath: '/sales-console/leads',
+    edition: 'full',
+    brandColor: 'slds-brand',
+    icon: 'standard:opportunity',
+    description:
+      'Sales Cloud workspace with Console chrome. Object switcher for leads, opportunities, accounts, and contacts.',
+    pages: ['home', 'leads', 'opportunities', 'accounts', 'contacts','reports', 'dashboards', 'user'],
+  },
+  {
     id: 'starter',
     label: 'Starter Suite',
     variant: 'suite',
