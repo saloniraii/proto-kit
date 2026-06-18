@@ -1,0 +1,80 @@
+<template>
+    <div class="highlights">
+        <template lwc:if={breadcrumb.length}>
+            <nav class="highlights__breadcrumb" aria-label="Breadcrumb">
+                <template for:each={breadcrumbsWithKey} for:item="crumb">
+                    <a
+                        key={crumb.key}
+                        href={crumb.href}
+                        class="highlights__breadcrumb-item"
+                        onclick={handleBreadcrumbClick}
+                    >{crumb.label}</a>
+                </template>
+            </nav>
+        </template>
+
+        <div class="highlights__identity">
+            <div class="highlights__icon">
+                <lightning-icon
+                    icon-name={iconName}
+                    size="medium"
+                    alternative-text=""
+                ></lightning-icon>
+            </div>
+            <div class="highlights__title-block">
+                <p class="highlights__object-label">{objectLabel}</p>
+                <h1 class="highlights__title">{title}</h1>
+                <template lwc:if={subtitle}>
+                    <p class="highlights__subtitle">{subtitle}</p>
+                </template>
+            </div>
+            <div class="highlights__actions">
+                <lightning-button
+                    label={followLabel}
+                    icon-name={followIconName}
+                    variant={followVariant}
+                    onclick={handleFollow}
+                ></lightning-button>
+                <lightning-button
+                    label="Edit"
+                    class="slds-m-left_x-small"
+                    onclick={handleEdit}
+                ></lightning-button>
+                <lightning-button-menu
+                    alternative-text="More actions"
+                    icon-size="x-small"
+                    variant="border-filled"
+                    menu-alignment="right"
+                    class="slds-m-left_x-small"
+                    onselect={handleMenuSelect}
+                >
+                    <lightning-menu-item label="Delete" value="delete"></lightning-menu-item>
+                    <lightning-menu-item label="Clone" value="clone"></lightning-menu-item>
+                    <lightning-menu-item label="Change owner" value="change-owner"></lightning-menu-item>
+                    <lightning-menu-item label="Send email" value="send-email"></lightning-menu-item>
+                </lightning-button-menu>
+            </div>
+        </div>
+
+        <template lwc:if={pinnedFieldsWithKey.length}>
+            <dl class="highlights__fields">
+                <template for:each={pinnedFieldsWithKey} for:item="field">
+                    <div key={field.key} class="highlights__field">
+                        <dt class="highlights__field-label">{field.label}</dt>
+                        <dd class="highlights__field-value">
+                            <template lwc:if={field.isEmail}>
+                                <a href={field.emailHref}>{field.value}</a>
+                            </template>
+                            <template lwc:elseif={field.isTel}>
+                                <a href={field.telHref}>{field.value}</a>
+                            </template>
+                            <template lwc:else>
+                                <span>{field.value}</span>
+                            </template>
+                        </dd>
+                    </div>
+                </template>
+            </dl>
+        </template>
+    </div>
+</template>
