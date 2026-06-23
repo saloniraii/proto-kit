@@ -61,4 +61,11 @@ export default class Panel extends LightningElement {
             composed: true
         }));
     }
+
+    handleResetAgentforce() {
+        localStorage.removeItem('proto-kit-panel-agentforce-state');
+        localStorage.removeItem('proto-kit-ai-enabled');
+        // Force page reload to reset the component state cleanly
+        window.location.reload();
+    }
 }

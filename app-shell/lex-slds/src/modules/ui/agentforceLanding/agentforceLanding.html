@@ -1,38 +1,227 @@
 <template>
-    <div class="landing-container">
-        <!-- Illustration -->
-        <div class="illustration-wrapper">
-            <img src="images/agentforce-astro.png" alt="Agentforce Astro" class="illustration">
+    <!-- ============= STATE 0: TURN ON AGENTFORCE ============= -->
+    <template lwc:if={showTurnOn}>
+        <div class="panel-state panel-state_turnon">
+            <div class="state-content">
+                <div class="illustration-wrapper">
+                    <img src="images/agentforce-astro.png" alt="" class="illustration-img" />
+                </div>
+                <h2 class="state-heading">Turn on Agentforce</h2>
+                <div class="turnon-body">
+                    <p class="state-body">
+                        Agentforce helps you work more efficiently with AI tools that enhance the power of your Salesforce data.
+                    </p>
+                    <p class="state-body turnon-subheading">With Agentforce you can:</p>
+                    <ul class="turnon-list">
+                        <li>Talk with a conversational AI Agent to assist you with your tasks.</li>
+                        <li>Save time with Agent-generated content like personalized customer emails.</li>
+                        <li>Summarize your data and discover key insights.</li>
+                    </ul>
+                    <p class="turnon-legal">
+                        By continuing, you agree to turn on <a href="javascript:void(0)" class="turnon-link">generative AI features</a>. If you later choose to disable certain features, you may do so in Advanced Setup.
+                    </p>
+                </div>
+                <div class="state-cta">
+                    <lightning-button
+                        variant="brand"
+                        label="Turn on Agentforce"
+                        onclick={handleTurnOn}>
+                    </lightning-button>
+                </div>
+            </div>
         </div>
+    </template>
 
-        <!-- Heading -->
-        <h2 class="slds-text-heading_medium landing-heading">Turn on Agentforce</h2>
-
-        <!-- Description -->
-        <div class="landing-body">
-            <p class="slds-text-body_regular slds-m-bottom_small">
-                Agentforce helps you work more efficiently with AI tools that enhance the power of your Salesforce data.
-            </p>
-
-            <p class="slds-text-body_regular slds-m-bottom_x-small">With Agentforce you can:</p>
-            <ul class="slds-list_dotted slds-m-bottom_small">
-                <li>Talk with a conversational AI Agent to assist you with your tasks.</li>
-                <li>Save time with Agent-generated content like personalized customer emails.</li>
-                <li>Summarize your data and discover key insights.</li>
-            </ul>
-
-            <p class="slds-text-body_regular consent-text">
-                You already enabled the <a href="javascript:void(0)" class="slds-text-link">generative AI features</a> that power Agentforce in a previous session. Turning on Agentforce will activate the AI features listed above. If you later choose to disable certain features, you may do so in Advanced Setup.
-            </p>
+    <!-- ============= STATE 1: ON THE WAY (WAITING) ============= -->
+    <template lwc:if={showOnTheWay}>
+        <div class="panel-state panel-state_ontheway">
+            <div class="state-content">
+                <div class="illustration-wrapper">
+                    <img src="images/agentforce-astro.png" alt="" class="illustration-img" />
+                </div>
+                <h2 class="state-heading">Agentforce is on the way!</h2>
+                <p class="state-body">
+                    This process might take a while. Agentforce is ready when the Refresh button appears below.
+                </p>
+            </div>
         </div>
+    </template>
 
-        <!-- CTA Button -->
-        <div class="cta-wrapper">
-            <lightning-button
-                variant="brand"
-                label="Turn on Agentforce"
-                onclick={handleAgree}>
-            </lightning-button>
+    <!-- ============= STATE 2: READY ============= -->
+    <template lwc:if={showReady}>
+        <div class="panel-state panel-state_ready">
+            <div class="state-content">
+                <div class="illustration-wrapper">
+                    <img src="images/agentforce-astro.png" alt="" class="illustration-img" />
+                </div>
+                <h2 class="state-heading">Agentforce is ready!</h2>
+                <p class="state-body">
+                    Refresh the page to see your new Agentforce tools.
+                </p>
+                <div class="state-cta">
+                    <lightning-button
+                        variant="neutral"
+                        label="Refresh"
+                        onclick={handleRefresh}>
+                    </lightning-button>
+                </div>
+            </div>
         </div>
-    </div>
+    </template>
+
+    <!-- ============= STATE 3: CHAT ============= -->
+    <template lwc:if={showChat}>
+        <div class="panel-state panel-state_chat">
+
+            <!-- Initial view: prompt starters -->
+            <template lwc:if={showPromptStarters}>
+                <div class="chat-content">
+                    <div class="illustration-wrapper illustration-wrapper_chat">
+                        <img src="images/agentforce-astro.png" alt="" class="illustration-img" />
+                    </div>
+                    <h2 class="chat-heading">Let's Chat!</h2>
+                    <div class="chat-message">
+                        <span class="chat-message__indicator">&#9664;</span>
+                        <p class="chat-message__text">
+                            Hi, I'm Agentforce! I can do things like search for information, summarize records, and draft and revise emails. What can I help you with?
+                        </p>
+                    </div>
+                    <div class="chat-prompts">
+                        <template for:each={promptStarters} for:item="prompt">
+                            <button key={prompt.id} class="chat-prompt-pill" onclick={handlePromptClick} data-id={prompt.id}>
+                                <span class="chat-prompt-pill__text">&ldquo;{prompt.label}&rdquo;</span>
+                                <span class="chat-prompt-pill__icon">
+                                    <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                                </span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Conversation view: scripted messages -->
+            <template lwc:if={inConversation}>
+                <div class="chat-conversation">
+                    <template for:each={chatMessages} for:item="msg">
+                        <div key={msg.id} class="chat-bubble-wrapper">
+                            <div class={msg.bubbleClass}>
+                                <span class="chat-bubble__text">{msg.text}</span>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:if={isTyping}>
+                        <div class="chat-bubble-wrapper">
+                            <div class="chat-bubble chat-bubble_agent chat-bubble_typing">
+                                <span class="typing-dots">
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Usage warning: scoped notification -->
+            <template lwc:if={showUsageNotification}>
+                <div class={usageNotificationClass} role="status">
+                    <div class="usage-notification__content">
+                        <template lwc:if={showNotificationIcon}>
+                            <lightning-icon icon-name={usageNotificationIcon} size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
+                        </template>
+                        <p class="usage-notification__text">{usageNotificationMessage}</p>
+                    </div>
+                    <div class="usage-notification__bar">
+                        <div class="usage-bar-track">
+                            <div class={usageBarFillClass} style={usageBarFillStyle}></div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Inline limit: replaces input when limit hit mid-conversation -->
+            <template lwc:if={showInlineLimit}>
+                <div class="chat-inline-limit">
+                    <div class="chat-inline-limit__content">
+                        <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="chat-inline-limit__icon"></lightning-icon>
+                        <div class="chat-inline-limit__text">
+                            <p class="chat-inline-limit__heading">You've reached your monthly limit</p>
+                            <p class="chat-inline-limit__body">Your {totalMessages} messages reset on July 1. <a href="javascript:void(0)" class="chat-inline-limit__link" onclick={handleUpgrade}>Upgrade plan</a></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Input area (hidden when at limit) -->
+            <template lwc:if={showChatInput}>
+                <div class="chat-input-area">
+                    <div class="chat-input-container">
+                        <textarea
+                            class="chat-textarea"
+                            placeholder="Describe your task or ask a question..."
+                            rows="2"
+                            onkeydown={handleKeydown}
+                            oninput={handleInputResize}></textarea>
+                        <button class="chat-send-btn" aria-label="Send" onclick={handleSend} disabled={isSendDisabled}>
+                            <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <!-- ============= PROTOTYPE CONTROLS ============= -->
+    <template lwc:if={showPrototypeControls}>
+        <div class="proto-controls">
+            <button class="proto-controls__toggle" onclick={handleProtoToggle} title="Prototype limit controls">limit states</button>
+            <template lwc:if={isProtoMenuOpen}>
+                <div class="proto-controls__menu">
+                    <span class="proto-controls__label">PROTOTYPE: Limit States</span>
+                    <button class={protoNormalClass} onclick={handleSetNormal}>
+                        <span class="proto-controls__dot proto-controls__dot_normal"></span>
+                        Normal
+                    </button>
+                    <button class={protoApproachingClass} onclick={handleSetApproaching}>
+                        <span class="proto-controls__dot proto-controls__dot_approaching"></span>
+                        Approaching limit
+                    </button>
+                    <button class={protoWarningClass} onclick={handleSetWarning}>
+                        <span class="proto-controls__dot proto-controls__dot_warning"></span>
+                        Near limit
+                    </button>
+                    <button class={protoAtLimitInlineClass} onclick={handleSetAtLimitInline}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (in chat)
+                    </button>
+                    <button class={protoAtLimitFullClass} onclick={handleSetAtLimitFull}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (return)
+                    </button>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <!-- ============= STATE 4: AT LIMIT ============= -->
+    <template lwc:if={showAtLimit}>
+        <div class="panel-state panel-state_atlimit">
+            <div class="state-content">
+                <div class="illustration-wrapper">
+                    <img src="images/agentforce-astro.png" alt="" class="illustration-img" />
+                </div>
+                <h2 class="state-heading">You've reached your monthly limit</h2>
+                <p class="state-body">Your {totalMessages} included messages reset on July 1 (9 days). Upgrade your plan for more.</p>
+
+                <div class="limit-actions">
+                    <lightning-button
+                        variant="brand"
+                        label="Upgrade plan"
+                        onclick={handleUpgrade}>
+                    </lightning-button>
+                </div>
+            </div>
+        </div>
+    </template>
 </template>

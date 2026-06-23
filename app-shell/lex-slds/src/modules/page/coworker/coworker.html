@@ -65,109 +65,250 @@
         </div>
     </template>
 
-    <!-- ============= PROTOTYPE MENU ============= -->
-    <div class="proto-menu">
-        <button class="proto-menu__btn" onclick={handleRestart}>↺ Restart</button>
-    </div>
+    <!-- ============= COWORKER HOME (Ask experience) ============= -->
+    <template lwc:if={showCoworkerHome}>
+        <div class="coworker">
+            <div class="coworker__hero">
+                <h1 class="coworker__greeting">{greetingText}</h1>
+                <p class="coworker__subtitle">{subtitleText}</p>
 
-    <!-- ============= COWORKER EXPERIENCE ============= -->
-    <template lwc:if={isAiEnabled}>
-    <div class="coworker">
-        <div class="coworker__hero">
-            <h1 class="coworker__greeting">{greetingText}</h1>
-            <p class="coworker__subtitle">{subtitleText}</p>
-
-            <div class="coworker__input-container">
-                <textarea
-                    class="coworker__textarea"
-                    placeholder={placeholderText}
-                    rows="4"
-                    onkeydown={handleKeydown}></textarea>
-                <button class="coworker__submit" aria-label="Submit" onclick={handleSubmit}>
-                    <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Submit"></lightning-icon>
-                </button>
-            </div>
-
-            <div class="coworker__disclaimer">
-                <span class="coworker__disclaimer-sources">
-                    Connected data sources
-                    <lightning-icon icon-name="utility:salesforce1" size="xx-small" alternative-text=""></lightning-icon>
-                    <lightning-icon icon-name="utility:data_cloud" size="xx-small" alternative-text=""></lightning-icon>
-                </span>
-                <span class="coworker__disclaimer-text">
-                    Generative AI can produce inaccurate responses. Review responses carefully.
-                </span>
-                <a href="#" class="coworker__disclaimer-link" onclick={handleFeedbackClick}>Share feedback</a>
-            </div>
-
-            <div class="coworker__actions">
-                <div class="coworker__action-pill coworker__action-pill_find">
-                    <button
-                        class="coworker__pill-btn coworker__pill-btn_find"
-                        aria-expanded={isFindOpen}
-                        aria-haspopup="true"
-                        onclick={handleFindToggle}>
-                        <span class="coworker__pill-label">Find</span>
-                        <lightning-icon icon-name="utility:search" size="xx-small" alternative-text=""></lightning-icon>
-                        <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
-                    </button>
-                    <template lwc:if={isFindOpen}>
-                        <div class="coworker__dropdown" role="menu">
-                            <template for:each={findItems} for:item="item">
-                                <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
-                                    <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
-                                    <span>{item.label}</span>
-                                </button>
-                            </template>
+                <div class="coworker__input-group">
+                    <div class="coworker__input-container">
+                        <textarea
+                            class="coworker__textarea"
+                            placeholder={placeholderText}
+                            rows="4"
+                            disabled={isAtLimit}
+                            onkeydown={handleKeydown}></textarea>
+                        <template lwc:if={showInputGroup}>
+                            <button class="coworker__submit" aria-label="Submit" onclick={handleSubmit}>
+                                <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Submit"></lightning-icon>
+                            </button>
+                        </template>
+                    </div>
+                    <!-- At limit: upgrade strip replaces notification -->
+                    <template lwc:if={showAtLimitFull}>
+                        <div class="usage-notification usage-notification_limit" role="status">
+                            <div class="usage-notification__content">
+                                <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="usage-limit__icon"></lightning-icon>
+                                <p class="usage-notification__text">Monthly limit reached · Resets July 1</p>
+                            </div>
+                            <a href="javascript:void(0)" class="usage-limit__upgrade" onclick={handleUpgrade}>Upgrade plan</a>
+                        </div>
+                    </template>
+                    <!-- Usage notification attached to bottom of input -->
+                    <template lwc:if={showUsageNotification}>
+                        <div class={usageNotificationClass} role="status">
+                            <div class="usage-notification__content">
+                                <template lwc:if={showNotificationIcon}>
+                                    <lightning-icon icon-name="utility:warning" size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
+                                </template>
+                                <p class="usage-notification__text">{usageNotificationMessage}</p>
+                            </div>
+                            <div class="usage-notification__bar">
+                                <div class="usage-bar-track">
+                                    <div class={usageBarFillClass} style={usageBarFillStyle}></div>
+                                </div>
+                            </div>
                         </div>
                     </template>
                 </div>
 
-                <div class="coworker__action-pill coworker__action-pill_catchup">
-                    <button
-                        class="coworker__pill-btn coworker__pill-btn_catchup"
-                        aria-expanded={isCatchUpOpen}
-                        aria-haspopup="true"
-                        onclick={handleCatchUpToggle}>
-                        <span class="coworker__pill-label">Catch Up</span>
-                        <lightning-icon icon-name="utility:right" size="xx-small" alternative-text=""></lightning-icon>
-                        <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
-                    </button>
-                    <template lwc:if={isCatchUpOpen}>
-                        <div class="coworker__dropdown" role="menu">
-                            <template for:each={catchUpItems} for:item="item">
-                                <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
-                                    <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
-                                    <span>{item.label}</span>
-                                </button>
-                            </template>
-                        </div>
-                    </template>
+                <div class="coworker__disclaimer">
+                    <span class="coworker__disclaimer-sources">
+                        Connected data sources
+                        <lightning-icon icon-name="utility:salesforce1" size="xx-small" alternative-text=""></lightning-icon>
+                        <lightning-icon icon-name="utility:data_cloud" size="xx-small" alternative-text=""></lightning-icon>
+                    </span>
+                    <span class="coworker__disclaimer-text">
+                        Generative AI can produce inaccurate responses. Review responses carefully.
+                    </span>
+                    <a href="#" class="coworker__disclaimer-link" onclick={handleFeedbackClick}>Share feedback</a>
                 </div>
 
-                <div class="coworker__action-pill coworker__action-pill_plan">
-                    <button
-                        class="coworker__pill-btn coworker__pill-btn_plan"
-                        aria-expanded={isPlanOpen}
-                        aria-haspopup="true"
-                        onclick={handlePlanToggle}>
-                        <span class="coworker__pill-label">Plan</span>
-                        <lightning-icon icon-name="utility:list" size="xx-small" alternative-text=""></lightning-icon>
-                        <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
-                    </button>
-                    <template lwc:if={isPlanOpen}>
-                        <div class="coworker__dropdown" role="menu">
-                            <template for:each={planItems} for:item="item">
-                                <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
-                                    <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
-                                    <span>{item.label}</span>
-                                </button>
-                            </template>
-                        </div>
-                    </template>
+                <div class="coworker__actions">
+                    <div class="coworker__action-pill coworker__action-pill_find">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_find"
+                            aria-expanded={isFindOpen}
+                            aria-haspopup="true"
+                            onclick={handleFindToggle}>
+                            <span class="coworker__pill-label">Find</span>
+                            <lightning-icon icon-name="utility:search" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isFindOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={findItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="coworker__action-pill coworker__action-pill_catchup">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_catchup"
+                            aria-expanded={isCatchUpOpen}
+                            aria-haspopup="true"
+                            onclick={handleCatchUpToggle}>
+                            <span class="coworker__pill-label">Catch Up</span>
+                            <lightning-icon icon-name="utility:right" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isCatchUpOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={catchUpItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="coworker__action-pill coworker__action-pill_plan">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_plan"
+                            aria-expanded={isPlanOpen}
+                            aria-haspopup="true"
+                            onclick={handlePlanToggle}>
+                            <span class="coworker__pill-label">Plan</span>
+                            <lightning-icon icon-name="utility:list" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isPlanOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={planItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
     </template>
+
+    <!-- ============= CONVERSATION VIEW ============= -->
+    <template lwc:if={showConversation}>
+        <div class="coworker coworker_conv">
+            <div class="coworker-conv">
+                <div class="coworker-conv__header">
+                    <button class="coworker-conv__back" onclick={handleBackToHome} aria-label="Back to home">
+                        <lightning-icon icon-name="utility:back" size="xx-small" alternative-text="Back"></lightning-icon>
+                        <span>Back</span>
+                    </button>
+                </div>
+
+                <div class="coworker-conv__messages">
+                    <template for:each={chatMessages} for:item="msg">
+                        <div key={msg.id} class="coworker-conv__bubble-wrapper">
+                            <div class={msg.bubbleClass}>
+                                <span class="chat-bubble__text">{msg.text}</span>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:if={isTyping}>
+                        <div class="coworker-conv__bubble-wrapper">
+                            <div class="chat-bubble chat-bubble_agent chat-bubble_typing">
+                                <span class="typing-dots">
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Usage notification (approaching / warning) in conversation -->
+                <template lwc:if={showUsageNotification}>
+                    <div class={usageNotificationClass} role="status">
+                        <div class="usage-notification__content">
+                            <template lwc:if={showNotificationIcon}>
+                                <lightning-icon icon-name="utility:warning" size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
+                            </template>
+                            <p class="usage-notification__text">{usageNotificationMessage}</p>
+                        </div>
+                        <div class="usage-notification__bar">
+                            <div class="usage-bar-track">
+                                <div class={usageBarFillClass} style={usageBarFillStyle}></div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Inline limit: replaces input when limit hit mid-conversation -->
+                <template lwc:if={showInlineLimit}>
+                    <div class="chat-inline-limit">
+                        <div class="chat-inline-limit__content">
+                            <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="chat-inline-limit__icon"></lightning-icon>
+                            <div class="chat-inline-limit__text">
+                                <p class="chat-inline-limit__heading">You've reached your monthly limit</p>
+                                <p class="chat-inline-limit__body">Your {totalMessages} messages reset on July 1. <a href="javascript:void(0)" class="chat-inline-limit__link" onclick={handleUpgrade}>Upgrade plan</a></p>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Input area (hidden when at limit) -->
+                <template lwc:if={showConvInput}>
+                    <div class="coworker-conv__input-area">
+                        <div class="coworker-conv__input-container">
+                            <textarea
+                                class="coworker-conv__textarea"
+                                placeholder="Describe your task or ask a question..."
+                                rows="2"
+                                onkeydown={handleConvKeydown}
+                                oninput={handleConvInput}></textarea>
+                            <button class="coworker-conv__send-btn" aria-label="Send" onclick={handleConvSend} disabled={isSendDisabled}>
+                                <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= PROTOTYPE CONTROLS ============= -->
+    <div class="proto-menu">
+        <button class="proto-menu__btn" onclick={handleRestart} title="Reset prototype">↺ Restart</button>
+        <template lwc:if={showPrototypeControls}>
+            <button class="proto-menu__btn proto-menu__btn_limit" onclick={handleProtoToggle} title="Prototype limit controls">limit states</button>
+            <template lwc:if={isProtoMenuOpen}>
+                <div class="proto-controls__menu">
+                    <span class="proto-controls__label">PROTOTYPE: Limit States</span>
+                    <button class={protoNormalClass} onclick={handleSetNormal}>
+                        <span class="proto-controls__dot proto-controls__dot_normal"></span>
+                        Normal
+                    </button>
+                    <button class={protoApproachingClass} onclick={handleSetApproaching}>
+                        <span class="proto-controls__dot proto-controls__dot_approaching"></span>
+                        Approaching limit
+                    </button>
+                    <button class={protoWarningClass} onclick={handleSetWarning}>
+                        <span class="proto-controls__dot proto-controls__dot_warning"></span>
+                        Near limit
+                    </button>
+                    <button class={protoAtLimitInlineClass} onclick={handleSetAtLimitInline}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (in chat)
+                    </button>
+                    <button class={protoAtLimitFullClass} onclick={handleSetAtLimitFull}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (return)
+                    </button>
+                </div>
+            </template>
+        </template>
+    </div>
 </template>
