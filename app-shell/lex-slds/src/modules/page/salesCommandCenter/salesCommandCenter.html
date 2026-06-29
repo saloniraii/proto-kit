@@ -3,24 +3,28 @@
         <div class="cc-tabs">
             <div class="slds-tabs_default">
                 <ul class="slds-tabs_default__nav" role="tablist">
-                    <li class="slds-tabs_default__item" role="presentation">
+                    <li class={overviewTabItemClass} role="presentation">
                         <a
-                            class={overviewTabClass}
+                            id="overview-tab"
+                            class="slds-tabs_default__link"
                             href="javascript:void(0)"
                             role="tab"
                             aria-selected={isOverviewActive}
                             aria-controls="overview-panel"
+                            tabindex={overviewTabIndex}
                             onclick={handleOverviewClick}>
                             Overview
                         </a>
                     </li>
-                    <li class="slds-tabs_default__item" role="presentation">
+                    <li class={monitorTabItemClass} role="presentation">
                         <a
-                            class={monitorTabClass}
+                            id="monitor-tab"
+                            class="slds-tabs_default__link"
                             href="javascript:void(0)"
                             role="tab"
                             aria-selected={isMonitorActive}
                             aria-controls="monitor-panel"
+                            tabindex={monitorTabIndex}
                             onclick={handleMonitorClick}>
                             Monitor
                         </a>
@@ -44,10 +48,12 @@
                                 variant="object-home"
                                 icon-name="standard:agent_astro"
                                 object-label=""
-                                title="Buyer Engagement Agent"
+                                title={currentAgentTitle}
+                                buyer-mode={isBuyerEngagementAgentActive}
                                 style="--slds-s-pageheader-color-background: transparent;"
                                 meta-text={metaText}
-                                onsearch={handleSearchFromHeader}>
+                                onsearch={handleSearchFromHeader}
+                                onchange={handleAgentChange}>
                                 <lightning-button-icon
                                     slot="switcher"
                                     icon-name="utility:down"
@@ -58,38 +64,63 @@
                                 </lightning-button-icon>
                                 <div slot="actions">
                                     <div class="slds-page-header__controls">
-                                        <div class="slds-page-header__control">
-                                            <lightning-button-group>
-                                                <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
-                                                <lightning-button label="Import" variant="neutral"></lightning-button>
-                                            </lightning-button-group>
-                                        </div>
-                                        <div class="slds-page-header__control">
-                                            <lightning-button-menu
-                                                alternative-text="More Actions"
-                                                variant="border-filled"
-                                                icon-size="medium"
-                                                menu-alignment="right">
-                                                <lightning-menu-item label="Printable view" value="printable"></lightning-menu-item>
-                                                <lightning-menu-item label="Customize columns" value="columns"></lightning-menu-item>
-                                            </lightning-button-menu>
-                                        </div>
+                                        <template if:true={isBuyerEngagementAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="Reassign" variant="neutral"></lightning-button>
+                                                    <lightning-button-menu
+                                                        alternative-text="Reassign options"
+                                                        variant="border-filled"
+                                                        icon-size="medium"
+                                                        menu-alignment="right">
+                                                        <lightning-menu-item label="Assign to me" value="assign_me"></lightning-menu-item>
+                                                        <lightning-menu-item label="Assign to team" value="assign_team"></lightning-menu-item>
+                                                    </lightning-button-menu>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-icon
+                                                    icon-name="utility:settings"
+                                                    variant="border-filled"
+                                                    alternative-text="Settings"
+                                                    title="Settings">
+                                                </lightning-button-icon>
+                                            </div>
+                                        </template>
+                                        <template if:false={isBuyerEngagementAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
+                                                    <lightning-button label="Import" variant="neutral"></lightning-button>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-menu
+                                                    alternative-text="More Actions"
+                                                    variant="border-filled"
+                                                    icon-size="medium"
+                                                    menu-alignment="right">
+                                                    <lightning-menu-item label="Printable view" value="printable"></lightning-menu-item>
+                                                    <lightning-menu-item label="Customize columns" value="columns"></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                        </template>
                                     </div>
                                 </div>
                             </ui-page-header>
                         </div>
 
                         <!-- Data Table Section -->
-                        <div class="slds-card__body slds-card__body_inner">
-                            <lightning-datatable
-                                key-field="id"
-                                data={filteredRows}
-                                columns={columns}
-                                sorted-by={sortedBy}
-                                sorted-direction={sortedDirection}
-                                onsort={handleSort}
-                                onrowaction={handleRowAction}>
-                            </lightning-datatable>
+                        <div class="slds-card__body slds-card__body_inner cc-monitor-body">
+                            <template if:true={isBuyerEngagementAgentActive}>
+                                <ui-buyer-engagement-agent-view></ui-buyer-engagement-agent-view>
+                            </template>
+                            <template if:true={isHunterAgentActive}>
+                                <ui-hunter-agent-view></ui-hunter-agent-view>
+                            </template>
+                            <template if:true={isPipelineManagementAgentActive}>
+                                <ui-pipeline-management-agent-view></ui-pipeline-management-agent-view>
+                            </template>
                         </div>
                     </div>
                 </div>

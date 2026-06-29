@@ -26,7 +26,12 @@
                         </div>
                     </template>
                     <div class="slds-media__body">
-                        <div class="slds-page-header__name slds-type-focus">
+                        <div
+                            class="slds-page-header__name slds-type-focus page-header__name-trigger"
+                            role="button"
+                            tabindex="0"
+                            onclick={handleNameClick}
+                            onkeydown={handleNameKeydown}>
                             <div class="slds-page-header__name-title">
                                 <h1>
                                     <template lwc:if={hasObjectLabel}>
@@ -35,6 +40,27 @@
                                     <span class="slds-page-header__title slds-truncate" title={title}>{title}</span>
                                 </h1>
                             </div>
+                            <template lwc:if={shouldShowAgentListbox}>
+                                <div class="page-header__agent-listbox-wrap" onclick={handleListboxContainerClick}>
+                                    <ul class="slds-listbox slds-listbox_vertical" role="listbox" aria-label="Agents">
+                                        <template for:each={agentOptions} for:item="agent">
+                                            <li key={agent.id} role="presentation" class="slds-listbox__item">
+                                                <div
+                                                    class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small slds-media_center"
+                                                    role="option"
+                                                    tabindex="0"
+                                                    aria-selected={agent.isSelected}
+                                                    data-agent-id={agent.id}
+                                                    onclick={handleAgentOptionClick}>
+                                                    <span class="slds-media__body">
+                                                        <span class="slds-truncate" title={agent.label}>{agent.label}</span>
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </template>
                             <template lwc:if={showSwitcher}>
                                 <div class="slds-page-header__name-switcher slds-is-relative slds-m-bottom_x-small">
                                     <slot name="switcher"></slot>
@@ -80,54 +106,87 @@
                                     onchange={handleSearchChange}>
                                 </lightning-input>
                             </div>
-                            <div class="slds-page-header__control">
-                                <lightning-button-icon
-                                    icon-name="utility:settings"
+                            <template lwc:if={showBuyerFilterGroup}>
+                                <div class="slds-page-header__control">
+                                    <lightning-button-group>
+                                       
+                                        <lightning-button-icon
+                                    icon-name="utility:filterList"
                                     variant="border-filled"
                                     alternative-text="List View Controls"
                                     title="List View Controls">
                                 </lightning-button-icon>
-                            </div>
-                            <div class="slds-page-header__control">
-                                <lightning-button-icon
-                                    icon-name="utility:table"
-                                    variant="border-filled"
-                                    alternative-text="Change view"
-                                    title="Change view">
-                                </lightning-button-icon>
-                            </div>
-                            <div class="slds-page-header__control">
-                                <lightning-button-icon
-                                    icon-name="utility:edit"
-                                    variant="border-filled"
-                                    alternative-text="Edit List"
-                                    title="Edit List">
-                                </lightning-button-icon>
-                            </div>
-                            <div class="slds-page-header__control">
-                                <lightning-button-icon
-                                    icon-name="utility:refresh"
-                                    variant="border-filled"
-                                    alternative-text="Refresh List"
-                                    title="Refresh List">
-                                </lightning-button-icon>
-                            </div>
-                            <div class="slds-page-header__control">
-                                <lightning-button-group>
+                                        <lightning-button-menu
+                                            alternative-text="Filter options"
+                                            variant="border-filled"
+                                            icon-size="medium"
+                                            menu-alignment="right">
+                                            <lightning-menu-item label="All records" value="all"></lightning-menu-item>
+                                            <lightning-menu-item label="My records" value="mine"></lightning-menu-item>
+                                        </lightning-button-menu>
+                                    </lightning-button-group>
+                                </div>
+                            </template>
+                            <template lwc:if={buyerMode}>
+                            </template>
+                            <template lwc:else>
+                                <div class="slds-page-header__control">
                                     <lightning-button-icon
-                                        icon-name="utility:chart"
+                                        icon-name="utility:settings"
                                         variant="border-filled"
-                                        alternative-text="Charts"
-                                        title="Charts">
+                                        alternative-text="List View Controls"
+                                        title="List View Controls">
                                     </lightning-button-icon>
+                                </div>
+                            </template>
+                            <template lwc:if={buyerMode}>
+                            </template>
+                            <template lwc:else>
+                                <div class="slds-page-header__control">
                                     <lightning-button-icon
-                                        icon-name="utility:filterList"
+                                        icon-name="utility:table"
                                         variant="border-filled"
-                                        alternative-text="Filters"
-                                        title="Filters">
+                                        alternative-text="Change view"
+                                        title="Change view">
                                     </lightning-button-icon>
-                                </lightning-button-group>
-                            </div>
+                                </div>
+                            </template>
+                            <template lwc:if={buyerMode}>
+                            </template>
+                            <template lwc:else>
+                                <div class="slds-page-header__control">
+                                    <lightning-button-icon
+                                        icon-name="utility:edit"
+                                        variant="border-filled"
+                                        alternative-text="Edit List"
+                                        title="Edit List">
+                                    </lightning-button-icon>
+                                </div>
+                                <div class="slds-page-header__control">
+                                    <lightning-button-icon
+                                        icon-name="utility:refresh"
+                                        variant="border-filled"
+                                        alternative-text="Refresh List"
+                                        title="Refresh List">
+                                    </lightning-button-icon>
+                                </div>
+                                <div class="slds-page-header__control">
+                                    <lightning-button-group>
+                                        <lightning-button-icon
+                                            icon-name="utility:chart"
+                                            variant="border-filled"
+                                            alternative-text="Charts"
+                                            title="Charts">
+                                        </lightning-button-icon>
+                                        <lightning-button-icon
+                                            icon-name="utility:filterList"
+                                            variant="border-filled"
+                                            alternative-text="Filters"
+                                            title="Filters">
+                                        </lightning-button-icon>
+                                    </lightning-button-group>
+                                </div>
+                            </template>
                         </template>
                         <template lwc:if={isRelatedList}>
                             <div class="slds-page-header__control">
