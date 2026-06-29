@@ -54,7 +54,7 @@ export const apps = [
     icon: 'standard:opportunity',
     description:
       'App shell for sales cloud experiences to vibe into. Standard horizontal nav with leads, opportunities, accounts, and contacts.',
-    pages: ['home', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
+    pages: ['home', 'salesCommandCenter', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
   },
   {
     id: 'console',

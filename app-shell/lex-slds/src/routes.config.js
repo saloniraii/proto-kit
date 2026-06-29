@@ -172,6 +172,15 @@ export const routes = [
     navDescription: 'Activate marketing features to segment audiences, track campaigns, and more.',
   },
   {
+    path: '/sales-command-center',
+    component: 'page-sales-command-center',
+    title: 'Sales Command Center',
+    navPage: 'salesCommandCenter',
+    navLabel: 'Sales Command Center',
+    navIcon: 'utility:einstein',
+    navDescription: 'Daily KPIs and top actions for your sales day.',
+  },
+  {
     path: '/commerce',
     component: 'page-commerce',
     title: 'Commerce',
