@@ -12,6 +12,12 @@ const VALID_VARIANTS = [
     VARIANT_RELATED_LIST
 ];
 
+const AGENT_OPTIONS = [
+    { id: 'buyer-engagement-agent', label: 'Buyer Engagement Agent' },
+    { id: 'hunter-agent', label: 'Hunter Agent' },
+    { id: 'pipeline-management-agent', label: 'Pipeline Management Agent' }
+];
+
 export default class PageHeader extends LightningElement {
     @api iconName = '';
     @api objectLabel = '';
@@ -19,10 +25,14 @@ export default class PageHeader extends LightningElement {
     @api label = '';
     @api metaText = '';
     @api hideDetails = false;
+    @api buyerMode = false;
 
     _variant = VARIANT_BASE;
     _fields = [];
     _breadcrumbs = [];
+    showAgentListbox = false;
+    selectedAgentId = 'buyer-engagement-agent';
+    boundHandleDocumentClick;
 
     @api
     get variant() {
@@ -115,7 +125,32 @@ export default class PageHeader extends LightningElement {
         return `Search ${this.objectLabel || 'this list'}`;
     }
 
+    get shouldShowAgentListbox() {
+        return this.isObjectHome && this.showAgentListbox;
+    }
+
+    get showBuyerFilterGroup() {
+        return this.isObjectHome && this.buyerMode;
+    }
+
+    get agentOptions() {
+        return AGENT_OPTIONS.map((option) => ({
+            ...option,
+            isSelected: option.id === this.selectedAgentId
+        }));
+    }
+
+    connectedCallback() {
+        this.boundHandleDocumentClick = this.handleDocumentClick.bind(this);
+        document.addEventListener('click', this.boundHandleDocumentClick);
+    }
+
+    disconnectedCallback() {
+        document.removeEventListener('click', this.boundHandleDocumentClick);
+    }
+
     handleSearchChange(event) {
+        event.stopPropagation();
         this.dispatchEvent(
             new CustomEvent('search', {
                 detail: { value: event.target.value },
@@ -123,6 +158,51 @@ export default class PageHeader extends LightningElement {
                 composed: false,
             })
         );
+    }
+
+    handleNameClick(event) {
+        event.stopPropagation();
+        if (this.isObjectHome) {
+            this.showAgentListbox = !this.showAgentListbox;
+        }
+    }
+
+    handleNameKeydown(event) {
+        if (!this.isObjectHome) {
+            return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.showAgentListbox = !this.showAgentListbox;
+        }
+    }
+
+    handleAgentOptionClick(event) {
+        event.stopPropagation();
+        const agentId = event.currentTarget.dataset.agentId;
+        const selected = AGENT_OPTIONS.find((option) => option.id === agentId);
+        if (!selected) {
+            return;
+        }
+        this.selectedAgentId = selected.id;
+        this.showAgentListbox = false;
+        this.dispatchEvent(
+            new CustomEvent('change', {
+                detail: { name: 'agent', agentId: selected.id, label: selected.label },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    handleListboxContainerClick(event) {
+        event.stopPropagation();
+    }
+
+    handleDocumentClick() {
+        if (this.showAgentListbox) {
+            this.showAgentListbox = false;
+        }
     }
 
     get normalizedFields() {

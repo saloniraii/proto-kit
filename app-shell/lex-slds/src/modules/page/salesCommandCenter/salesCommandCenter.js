@@ -42,9 +42,15 @@ const COLUMNS = [
 ];
 
 const SEARCH_FIELDS = ['name', 'accountName', 'stage', 'owner'];
+const AGENT_TITLES = {
+    'buyer-engagement-agent': 'Buyer Engagement Agent',
+    'hunter-agent': 'Hunter Agent',
+    'pipeline-management-agent': 'Pipeline Management Agent'
+};
 
 export default class SalesCommandCenter extends LightningElement {
   activeTab = 'monitor';
+  currentAgentId = 'buyer-engagement-agent';
   columns = COLUMNS;
   rows = [];
   searchFields = SEARCH_FIELDS;
@@ -61,12 +67,36 @@ export default class SalesCommandCenter extends LightningElement {
     return this.activeTab === 'monitor';
   }
 
-  get overviewTabClass() {
-    return `slds-tabs_default__link ${this.isOverviewActive ? 'slds-active' : ''}`;
+  get overviewTabItemClass() {
+    return `slds-tabs_default__item ${this.isOverviewActive ? 'slds-is-active' : ''}`;
   }
 
-  get monitorTabClass() {
-    return `slds-tabs_default__link ${this.isMonitorActive ? 'slds-active' : ''}`;
+  get monitorTabItemClass() {
+    return `slds-tabs_default__item ${this.isMonitorActive ? 'slds-is-active' : ''}`;
+  }
+
+  get overviewTabIndex() {
+    return this.isOverviewActive ? '0' : '-1';
+  }
+
+  get monitorTabIndex() {
+    return this.isMonitorActive ? '0' : '-1';
+  }
+
+  get currentAgentTitle() {
+      return AGENT_TITLES[this.currentAgentId] || AGENT_TITLES['buyer-engagement-agent'];
+  }
+
+  get isBuyerEngagementAgentActive() {
+      return this.currentAgentId === 'buyer-engagement-agent';
+  }
+
+  get isHunterAgentActive() {
+      return this.currentAgentId === 'hunter-agent';
+  }
+
+  get isPipelineManagementAgentActive() {
+      return this.currentAgentId === 'pipeline-management-agent';
   }
 
   get filteredRows() {
@@ -106,6 +136,13 @@ export default class SalesCommandCenter extends LightningElement {
 
   handleSearchFromHeader(event) {
       this._searchTerm = event.detail?.value || '';
+  }
+
+  handleAgentChange(event) {
+      if (event.detail?.name !== 'agent') {
+          return;
+      }
+      this.currentAgentId = event.detail.agentId || 'buyer-engagement-agent';
   }
 
   handleSort(event) {
