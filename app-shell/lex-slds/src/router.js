@@ -139,6 +139,20 @@ function getTitleForRoute(route) {
     : route.title;
 }
 
+/**
+ * When the URL is exactly an app's bare prefix (e.g. "/starter") and that app
+ * declares a more specific defaultPath (e.g. "/starter/coworker"), the bare
+ * prefix should land on the defaultPath, not fall through to the "/" route.
+ * Returns the redirect target, or null if no redirect is needed.
+ */
+function barePrefixRedirect(path, app) {
+  if (!app) return null;
+  if (path !== app.pathPrefix) return null; // only the exact bare prefix
+  const target = normalizeLogicalPath(app.defaultPath || app.pathPrefix);
+  if (target === path) return null; // defaultPath IS the bare prefix; nothing to do
+  return getAppForPath(target) ? target : null;
+}
+
 function notify() {
   const path = getLogicalPath();
   const app = getAppForPath(path);
@@ -154,6 +168,13 @@ function notify() {
       return;
     }
     writeUrl(target, /* replace */ true);
+    return notify();
+  }
+
+  // Bare app prefix → app's defaultPath (so "/starter" lands on Coworker, etc).
+  const redirect = barePrefixRedirect(path, app);
+  if (redirect) {
+    writeUrl(redirect, /* replace */ true);
     return notify();
   }
 
@@ -189,8 +210,13 @@ export function subscribe(callback) {
   // Mirror notify()'s redirect-on-no-prefix behavior on first subscribe so a
   // direct hit on "/" lands on a real app URL before any listener runs.
   const initialPath = getLogicalPath();
-  if (!getAppForPath(initialPath)) {
+  const initialApp = getAppForPath(initialPath);
+  if (!initialApp) {
     writeUrl(getActiveAppForBuild().defaultPath, /* replace */ true);
+  } else {
+    // Bare app prefix on first load → app's defaultPath (e.g. "/starter" → Coworker).
+    const redirect = barePrefixRedirect(initialPath, initialApp);
+    if (redirect) writeUrl(redirect, /* replace */ true);
   }
   const route = matchRoute(getLogicalPath());
   document.title = getTitleForRoute(route);

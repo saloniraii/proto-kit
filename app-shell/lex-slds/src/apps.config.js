@@ -76,14 +76,17 @@ export const apps = [
     variant: 'suite',
     shell: 'vertical',
     pathPrefix: '/starter',
-    defaultPath: '/starter',
+    defaultPath: '/starter/coworker',
     edition: 'starter',
     brandColor: 'cloud-blue',
     icon: 'standard:opportunity',
     description:
-      'For Starter orgs: manage your sales process with accounts, leads, opportunities, and more. Left-rail navigation, Home, and Spotlight.',
+      'For Starter orgs: get set up and get work done through Salesforce Coworker — the conversational assistant — plus accounts, leads, opportunities, and more.',
+    // Coworker is the landing experience for this rev (the conversational OS
+    // takeover). Home is dropped from Starter nav so the Home/Getting-Started
+    // sub-tabs don't surface — the user starts directly in Coworker.
     pages: [
-      'home',
+      'coworker',
       'contacts',
       'accounts',
       'leads',
