@@ -1,8 +1,17 @@
 import { LightningElement } from 'lwc';
+import { navigate } from '../../../router';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
+
+    /**
+     * The "Ask" button next to global search launches the full-page Coworker
+     * takeover (mirrors SentOS searchBar's Ask button → navigateToSearchResultsPage).
+     */
+    handleAskClick() {
+        navigate('/starter/coworker');
+    }
 
     get isGlobalActionsOpen() {
         return this._globalActionsOpen;
