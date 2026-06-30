@@ -26,10 +26,19 @@ export default class PageHeader extends LightningElement {
     @api metaText = '';
     @api hideDetails = false;
     @api buyerMode = false;
+    @api showVisualPicker = false;
+    @api enableAgentPicker = false;
 
     _variant = VARIANT_BASE;
     _fields = [];
     _breadcrumbs = [];
+    _visualPickerOptions = [];
+    _visualPickerValue = '';
+    // TODO: generalize `showAgentListbox` -> `showListbox` so the trigger can drive
+    // a configurable listbox per record/page (agent picker today, e.g. account
+    // switcher or other entity pickers tomorrow). Take listbox options and the
+    // selected value via @api, drop the hardcoded AGENT_OPTIONS constant, and
+    // emit a generic selection event instead of {name:'agent', agentId}.
     showAgentListbox = false;
     selectedAgentId = 'buyer-engagement-agent';
     boundHandleDocumentClick;
@@ -59,6 +68,32 @@ export default class PageHeader extends LightningElement {
         this._breadcrumbs = Array.isArray(value) ? value : [];
     }
 
+    @api
+    get visualPickerOptions() {
+        return this._visualPickerOptions;
+    }
+    set visualPickerOptions(value) {
+        this._visualPickerOptions = Array.isArray(value) ? value : [];
+        if (!this._visualPickerOptions.length) {
+            this._visualPickerValue = '';
+            return;
+        }
+        const hasSelected = this._visualPickerOptions.some(
+            (option) => option.value === this._visualPickerValue
+        );
+        if (!hasSelected) {
+            this._visualPickerValue = this._visualPickerOptions[0].value;
+        }
+    }
+
+    @api
+    get visualPickerValue() {
+        return this._visualPickerValue;
+    }
+    set visualPickerValue(value) {
+        this._visualPickerValue = typeof value === 'string' ? value : '';
+    }
+
     get computedHeaderClass() {
         const classes = ['slds-page-header'];
         if (this._variant === VARIANT_RECORD_HOME) {
@@ -69,12 +104,23 @@ export default class PageHeader extends LightningElement {
         return classes.join(' ');
     }
 
+    get nameContainerClass() {
+        const classes = ['slds-page-header__name'];
+        if (!this.isRecordHome) {
+            classes.push('slds-type-focus');
+        }
+        if (this.enableAgentPicker && this.isObjectHome) {
+            classes.push('page-header__name-trigger');
+        }
+        return classes.join(' ');
+    }
+
     get hasIcon() {
         return !!this.iconName;
     }
 
     get hasObjectLabel() {
-        return !!this.objectLabel && !this.showBreadcrumbs;
+        return !!this.objectLabel && (!this.showBreadcrumbs || this.isRecordHome);
     }
 
     get isBase() {
@@ -110,7 +156,7 @@ export default class PageHeader extends LightningElement {
     }
 
     get showBreadcrumbs() {
-        return this._breadcrumbs.length > 0;
+        return this._breadcrumbs.length > 0 && !this.isRecordHome;
     }
 
     get showActions() {
@@ -126,11 +172,26 @@ export default class PageHeader extends LightningElement {
     }
 
     get shouldShowAgentListbox() {
-        return this.isObjectHome && this.showAgentListbox;
+        return this.enableAgentPicker && this.isObjectHome && this.showAgentListbox;
     }
 
     get showBuyerFilterGroup() {
         return this.isObjectHome && this.buyerMode;
+    }
+
+    get showVisualPickerRow() {
+        return this.showVisualPicker && this._visualPickerOptions.length > 0;
+    }
+
+    get normalizedVisualPickerOptions() {
+        return this._visualPickerOptions.map((option, index) => ({
+            key: option.value || `visual-picker-${index}`,
+            value: option.value || `visual-picker-${index}`,
+            inputId: `visual-picker-${option.value || index}`,
+            label: option.label || '',
+            metric: option.metric || '',
+            isSelected: (option.value || `visual-picker-${index}`) === this._visualPickerValue
+        }));
     }
 
     get agentOptions() {
@@ -161,14 +222,15 @@ export default class PageHeader extends LightningElement {
     }
 
     handleNameClick(event) {
-        event.stopPropagation();
-        if (this.isObjectHome) {
-            this.showAgentListbox = !this.showAgentListbox;
+        if (!this.enableAgentPicker || !this.isObjectHome) {
+            return;
         }
+        event.stopPropagation();
+        this.showAgentListbox = !this.showAgentListbox;
     }
 
     handleNameKeydown(event) {
-        if (!this.isObjectHome) {
+        if (!this.enableAgentPicker || !this.isObjectHome) {
             return;
         }
         if (event.key === 'Enter' || event.key === ' ') {
@@ -203,6 +265,37 @@ export default class PageHeader extends LightningElement {
         if (this.showAgentListbox) {
             this.showAgentListbox = false;
         }
+    }
+
+    handleFilterClick(event) {
+        event.stopPropagation();
+        this.dispatchEvent(
+            new CustomEvent('filter', {
+                detail: { source: 'filter-button' },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    handleVisualPickerSelect(event) {
+        const selectedValue = event.target.value;
+        if (!selectedValue || selectedValue === this._visualPickerValue) {
+            return;
+        }
+        this._visualPickerValue = selectedValue;
+        const selected = this._visualPickerOptions.find((option) => option.value === selectedValue);
+        this.dispatchEvent(
+            new CustomEvent('change', {
+                detail: {
+                    name: 'visualPicker',
+                    value: selectedValue,
+                    option: selected || null
+                },
+                bubbles: true,
+                composed: true
+            })
+        );
     }
 
     get normalizedFields() {

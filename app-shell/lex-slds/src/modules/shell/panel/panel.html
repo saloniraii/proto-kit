@@ -1,32 +1,57 @@
 <template>
-    <div class="slds-panel__header">
-        <div class="slds-panel__header-title-wrapper">
-            <h2 class="slds-panel__header-title slds-text-heading_small slds-truncate" title={panelTitle}>{panelTitle}</h2>
+    <template lwc:if={isInline}>
+        <div class={inlineWrapperClass}>
+            <div class="slds-panel__header">
+                <div class="slds-panel__header-title-wrapper">
+                    <h2 class="slds-panel__header-title slds-text-heading_small slds-truncate" title={computedTitle}>{computedTitle}</h2>
+                </div>
+                <template lwc:if={isInlineOverlay}>
+                    <div class="slds-panel__header-actions">
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            size="small"
+                            alternative-text="Close Panel"
+                            variant="container"
+                            onclick={handleClosePanel}>
+                        </lightning-button-icon>
+                    </div>
+                </template>
+            </div>
+            <div class="slds-panel__body">
+                <slot></slot>
+            </div>
+        </div>
+    </template>
+    <template lwc:else>
+        <div class="slds-panel__header">
+            <div class="slds-panel__header-title-wrapper">
+                <h2 class="slds-panel__header-title slds-text-heading_small slds-truncate" title={computedTitle}>{computedTitle}</h2>
+                <template lwc:if={showAgentforcePanel}>
+                    <lightning-button-icon icon-name="utility:info" size="small" alternative-text="Info" variant="bare" class="slds-m-left_xx-small"></lightning-button-icon>
+                </template>
+            </div>
+            <div class="slds-panel__header-actions">
+                <template lwc:if={showAgentforcePanel}>
+                    <lightning-button-icon icon-name="utility:bot" size="small" label="Agentforce" variant="container"></lightning-button-icon>
+                </template>
+                <lightning-button-icon icon-name={pinIconName} size="small" alternative-text={pinAltText} variant="container" onclick={handlePinToggle}></lightning-button-icon>
+                <lightning-button-icon icon-name="utility:close" size="small" label="Close Panel"
+                    variant="container" onclick={handleClosePanel}></lightning-button-icon>
+            </div>
+        </div>
+        <div class="slds-panel__body">
             <template lwc:if={showAgentforcePanel}>
-                <lightning-button-icon icon-name="utility:info" size="small" alternative-text="Info" variant="bare" class="slds-m-left_xx-small"></lightning-button-icon>
+                <ui-agentforce-landing></ui-agentforce-landing>
+            </template>
+            <template lwc:if={showTrailheadPanel}>
+                {panelContent}
+            </template>
+            <template lwc:if={showNotificationPanel}>
+                {panelContent}
+            </template>
+            <template lwc:if={showSettingsPanel}>
+                {panelContent}
             </template>
         </div>
-        <div class="slds-panel__header-actions">
-            <template lwc:if={showAgentforcePanel}>
-                <lightning-button-icon icon-name="utility:bot" size="small" label="Agentforce" variant="container"></lightning-button-icon>
-            </template>
-            <lightning-button-icon icon-name={pinIconName} size="small" alternative-text={pinAltText} variant="container" onclick={handlePinToggle}></lightning-button-icon>
-            <lightning-button-icon icon-name="utility:close" size="small" label="Close Panel"
-                variant="container" onclick={handleClosePanel}></lightning-button-icon>
-        </div>
-    </div>
-    <div class="slds-panel__body">
-        <template lwc:if={showAgentforcePanel}>
-            <ui-agentforce-landing></ui-agentforce-landing>
-        </template>
-        <template lwc:if={showTrailheadPanel}>
-            {panelContent}
-        </template>
-        <template lwc:if={showNotificationPanel}>
-            {panelContent}
-        </template>
-        <template lwc:if={showSettingsPanel}>
-            {panelContent}
-        </template>
-    </div>
+    </template>
 </template>

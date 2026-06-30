@@ -17,10 +17,12 @@ export default class RecordDetailShell extends LightningElement {
     @api breadcrumb;
     @api iconName;
     @api title;
+    @api objectLabel;
     @api pinnedFields;
     @api isFollowing = false;
     @api hasRecord = false;
     @api notFoundLabel = 'Record not found';
+    @api hideDetails = false;
 
     handleFollowToggle(event) {
         this.dispatchEvent(
