@@ -50,6 +50,42 @@ export default class LeadDetail extends LightningElement {
     get headerTitle() { return this.lead?.name ?? ''; }
     get einsteinRecordName() { return this.lead?.name ?? ''; }
 
+    get currentStageName() {
+        return this.lead?.status ?? 'New';
+    }
+
+    get pathSteps() {
+        const stages = [
+            'New',
+            'Contacted',
+            'Nurturing',
+            'Unqualified',
+            'Converted'
+        ];
+        const current = this.currentStageName;
+        const currentIndex = Math.max(0, stages.indexOf(current));
+        return stages.map((label, idx) => {
+            let stateClass = 'slds-is-incomplete';
+            let isSelected = 'false';
+            let tabIndex = '-1';
+            if (idx < currentIndex) {
+                stateClass = 'slds-is-complete';
+            } else if (idx === currentIndex) {
+                stateClass = 'slds-is-current slds-is-active';
+                isSelected = 'true';
+                tabIndex = '0';
+            }
+            return {
+                key: label,
+                label,
+                itemClass: `slds-path__item ${stateClass}`,
+                isSelected,
+                tabIndex,
+                isCurrent: idx === currentIndex
+            };
+        });
+    }
+
     get breadcrumb() {
         return [
             { label: 'Leads', href: linkHref('/leads') },
