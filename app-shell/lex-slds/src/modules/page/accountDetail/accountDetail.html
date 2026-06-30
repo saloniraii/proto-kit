@@ -1,0 +1,148 @@
+<template>
+    <ui-record-detail-shell
+        has-record={hasAccount}
+        breadcrumb={breadcrumb}
+        icon-name="standard:account"
+        title={headerTitle}
+        pinned-fields={pinnedFields}
+        is-following={isFollowing}
+        not-found-label="Account not found"
+        onfollowtoggle={handleFollowToggle}
+        onedit={handleEdit}
+        onaction={handleAction}>
+
+        <div slot="main">
+            <ui-record-tabs tabs={tabs} active-tab={activeTab}>
+                <div slot="related" class="record-detail__related">
+                    <ui-related-list-card
+                        title={contactCardTitle}
+                        icon-name="standard:contact"
+                        items={relatedContactItems}
+                        data-kind="contact"
+                        show-new-button
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+                    <ui-related-list-card
+                        title={opportunityCardTitle}
+                        icon-name="standard:opportunity"
+                        items={relatedOpportunityItems}
+                        data-kind="opportunity"
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+                    <ui-related-list-card
+                        title={caseCardTitle}
+                        icon-name="standard:case"
+                        items={relatedCaseItems}
+                        empty-label="No cases for this account."
+                        data-kind="case"
+                        onitemclick={handleRelatedItemClick}
+                        onviewall={handleViewAll}>
+                    </ui-related-list-card>
+                </div>
+
+                <div slot="details" class="details">
+                    <template for:each={detailsSections} for:item="section">
+                        <section key={section.key} class="details__section">
+                            <header class="details__section-header">
+                                <h2 class="details__section-title">{section.label}</h2>
+                            </header>
+                            <div class="details__grid">
+                                <template for:each={section.fields} for:item="field">
+                                    <div key={field.key} class={field.cssClass}>
+                                        <lightning-input
+                                            label={field.label}
+                                            value={field.value}
+                                            type={field.inputType}
+                                            readonly>
+                                        </lightning-input>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+                </div>
+
+                <div slot="news" class="news">
+                    <template lwc:if={hasNews}>
+                        <ul class="news__list" role="list">
+                            <template for:each={newsItems} for:item="item">
+                                <li key={item.key} class="news__item">
+                                    <lightning-icon icon-name="standard:news" size="small" alternative-text=""></lightning-icon>
+                                    <div class="news__body">
+                                        <a href={item.url} class="news__headline">{item.headline}</a>
+                                        <p class="news__meta">{item.source} · {item.dateLabel}</p>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <p class="news__empty">No recent news for {newsAccountName}.</p>
+                    </template>
+                </div>
+
+                <div slot="activity">
+                    <ui-activity-timeline
+                        upcoming={upcomingActivity}
+                        past={pastActivity}
+                        onaction={handleActivityAction}>
+                    </ui-activity-timeline>
+                </div>
+
+                <div slot="chatter" class="chatter">
+                    <template lwc:if={hasChatter}>
+                        <ul class="chatter__list" role="list">
+                            <template for:each={chatterPosts} for:item="post">
+                                <li key={post.key} class="chatter__post">
+                                    <div class="chatter__avatar" aria-hidden="true">{post.authorInitials}</div>
+                                    <div class="chatter__body">
+                                        <p class="chatter__author">{post.author}<span class="chatter__date">· {post.dateLabel}</span></p>
+                                        <p class="chatter__text">{post.body}</p>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <p class="chatter__empty">No Chatter posts yet.</p>
+                    </template>
+                </div>
+            </ui-record-tabs>
+        </div>
+
+        <ui-activity-timeline
+            slot="sidebar"
+            upcoming={upcomingActivity}
+            past={pastActivity}
+            onaction={handleActivityAction}>
+        </ui-activity-timeline>
+
+        <ui-related-list-card
+            slot="sidebar"
+            title={contactCardTitle}
+            icon-name="standard:contact"
+            items={relatedContactItems}
+            data-kind="contact"
+            onitemclick={handleRelatedItemClick}
+            onviewall={handleViewAll}>
+        </ui-related-list-card>
+
+        <ui-related-list-card
+            slot="sidebar"
+            title={opportunityCardTitle}
+            icon-name="standard:opportunity"
+            items={relatedOpportunityItems}
+            data-kind="opportunity"
+            onitemclick={handleRelatedItemClick}
+            onviewall={handleViewAll}>
+        </ui-related-list-card>
+
+        <ui-einstein-panel slot="sidebar" record-name={einsteinRecordName} record-type="account"></ui-einstein-panel>
+
+        <div slot="not-found-actions">
+            <lightning-button label="Back to Accounts" variant="brand" onclick={handleNavigateBack}></lightning-button>
+        </div>
+    </ui-record-detail-shell>
+</template>
