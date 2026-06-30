@@ -11,6 +11,7 @@ import {
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
 import Home from 'page/home';
+import Coworker from 'page/coworker';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
 import Contacts from 'page/contacts';
@@ -35,6 +36,7 @@ import NotFound from 'page/notFound';
 /** Option A: explicit registration – add one import + one entry here when adding a route */
 const ROUTE_COMPONENTS = {
     'page-home': Home,
+    'page-coworker': Coworker,
     'page-icon-test': IconTest,
     'page-user': User,
     'page-contacts': Contacts,

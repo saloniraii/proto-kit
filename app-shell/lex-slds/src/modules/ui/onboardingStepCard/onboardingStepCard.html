@@ -1,0 +1,79 @@
+<template>
+    <article class={cardClass}>
+        <header class="step-card__header">
+            <lightning-icon icon-name="utility:setup_assistant_guide" size="x-small"
+                class="step-card__header-icon"></lightning-icon>
+            <span class="step-card__title">{step.label}</span>
+            <template lwc:if={badge}>
+                <span class="step-card__badge">{badge}</span>
+            </template>
+            <template lwc:if={isComplete}>
+                <lightning-icon icon-name="utility:success" size="x-small"
+                    variant="success" class="step-card__done"
+                    alternative-text="Complete"></lightning-icon>
+            </template>
+        </header>
+
+        <p class="step-card__desc">{step.description}</p>
+
+        <!-- Detected-context card (prior-prototype §5.1 detected-provider). -->
+        <template lwc:if={hasContext}>
+            <div class="step-card__context">
+                <lightning-icon icon-name={ctx.iconName} size="small"
+                    class="step-card__context-icon"></lightning-icon>
+                <div class="step-card__context-body">
+                    <span class="step-card__context-title">{ctx.title}</span>
+                    <span class="step-card__context-sub">{ctx.subtitle}</span>
+                </div>
+            </div>
+            <template lwc:if={ctx.note}>
+                <p class="step-card__note">{ctx.note}</p>
+            </template>
+        </template>
+
+        <!-- go-config inline form (the Email-Auth consent sub-step, §8.4). -->
+        <template lwc:if={isGoConfig}>
+            <div class="step-card__config">
+                <lightning-input type="toggle" label="Authorize email & calendar access"
+                    checked message-toggle-active="Authorized"
+                    message-toggle-inactive="Not authorized"></lightning-input>
+            </div>
+        </template>
+
+        <!-- Inline consent toggle for a skill-directive step that needs explicit
+             authorization BEFORE the deterministic skill runs. This is the
+             visible "LLM proposed config → user authorizes → machine executes"
+             boundary (§8.2/§8.4). -->
+        <template lwc:if={hasConsent}>
+            <div class="step-card__consent">
+                <lightning-input type="toggle" label={consent.label}
+                    checked={consentGranted}
+                    message-toggle-active="Authorized"
+                    message-toggle-inactive="Not authorized"
+                    onchange={handleConsentChange}></lightning-input>
+                <template lwc:if={consent.note}>
+                    <p class="step-card__consent-note">{consent.note}</p>
+                </template>
+            </div>
+        </template>
+
+        <!-- Primary CTA + skip (off-script contract §8.5). -->
+        <template lwc:if={isActionable}>
+            <div class="step-card__actions">
+                <lightning-button variant="brand" label={ctaLabel}
+                    disabled={ctaDisabled}
+                    onclick={handleCta} class="step-card__cta"></lightning-button>
+                <button type="button" class="step-card__skip" onclick={handleSkip}>
+                    Skip for now
+                </button>
+            </div>
+        </template>
+
+        <template lwc:if={busy}>
+            <div class="step-card__busy" role="status">
+                <lightning-spinner alternative-text="Working" size="small"
+                    variant="brand"></lightning-spinner>
+            </div>
+        </template>
+    </article>
+</template>

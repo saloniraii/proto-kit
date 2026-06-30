@@ -27,6 +27,15 @@ export const routes = [
     navDescription: 'Review your day with dashboards and productive actions.',
   },
   {
+    path: '/coworker',
+    component: 'page-coworker',
+    title: 'Salesforce Coworker',
+    navPage: 'coworker',
+    navLabel: 'Coworker',
+    navIcon: 'utility:agent_astro',
+    navDescription: 'Your conversational assistant for getting set up and getting work done.',
+  },
+  {
     path: '/icons',
     component: 'page-icon-test',
     title: 'Icons',

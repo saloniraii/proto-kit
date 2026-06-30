@@ -1,0 +1,80 @@
+<template>
+    <article class="payoff-card">
+        <header class="payoff-card__header">
+            <span class="payoff-card__check" aria-hidden="true">
+                <lightning-icon icon-name="utility:success" size="x-small"
+                    variant="inverse"></lightning-icon>
+            </span>
+            <span class="payoff-card__title">{payoff.title}</span>
+        </header>
+        <p class="payoff-card__message">{payoff.message}</p>
+
+        <!-- Activity timeline (EAC payoff). -->
+        <template lwc:if={isTimeline}>
+            <ul class="payoff-list">
+                <template for:each={items} for:item="it" for:index="i">
+                    <li key={it.label} class="payoff-list__item">
+                        <lightning-icon icon-name={it.iconName} size="small"
+                            class="payoff-list__icon"></lightning-icon>
+                        <div class="payoff-list__body">
+                            <span class="payoff-list__label">{it.label}</span>
+                            <span class="payoff-list__meta">{it.meta}</span>
+                        </div>
+                    </li>
+                </template>
+            </ul>
+        </template>
+
+        <!-- Call summary (ECI payoff). -->
+        <template lwc:if={isCallSummary}>
+            <div class="payoff-summary">
+                <div class="payoff-summary__head">
+                    <lightning-icon icon-name="standard:call" size="small"></lightning-icon>
+                    <div>
+                        <span class="payoff-summary__title">{summary.callTitle}</span>
+                        <span class="payoff-summary__dur">{summary.durationLabel}</span>
+                    </div>
+                </div>
+                <p class="payoff-summary__sub">Next steps</p>
+                <ul class="payoff-summary__chips">
+                    <template for:each={nextSteps} for:item="ns">
+                        <li key={ns} class="payoff-chip">{ns}</li>
+                    </template>
+                </ul>
+                <p class="payoff-summary__sub">Mentions</p>
+                <ul class="payoff-summary__chips">
+                    <template for:each={mentions} for:item="m">
+                        <li key={m} class="payoff-chip payoff-chip_neutral">{m}</li>
+                    </template>
+                </ul>
+            </div>
+        </template>
+
+        <!-- Pipeline stages. -->
+        <template lwc:if={isPipeline}>
+            <ul class="payoff-stages">
+                <template for:each={stages} for:item="st">
+                    <li key={st.key} class="payoff-stage">{st.label}</li>
+                </template>
+            </ul>
+        </template>
+
+        <!-- Team members. -->
+        <template lwc:if={isTeam}>
+            <ul class="payoff-team">
+                <template for:each={members} for:item="m">
+                    <li key={m.key} class="payoff-team__row">
+                        <span class="payoff-team__name">{m.name}</span>
+                        <span class="payoff-team__role">{m.role}</span>
+                    </li>
+                </template>
+            </ul>
+        </template>
+
+        <p class="payoff-card__source">
+            <lightning-icon icon-name="utility:info" size="xx-small"
+                class="payoff-card__source-icon"></lightning-icon>
+            Source: Agentforce for Setup · executed in your org
+        </p>
+    </article>
+</template>

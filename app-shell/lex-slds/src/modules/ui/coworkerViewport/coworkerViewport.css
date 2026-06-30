@@ -1,0 +1,164 @@
+:host {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    /* Clamp to the panel body's height and own scrolling internally so the
+     * inner .coworker-chat__body is the sole scroller (not the panel body) —
+     * otherwise nested overflow:auto makes auto-scroll-to-newest a no-op. */
+    min-height: 0;
+    overflow: hidden;
+}
+
+.coworker-viewport {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    background: var(--slds-g-color-surface-1, #fff);
+    position: relative;
+    overflow: hidden;
+}
+
+/* --- Landing hero (SentOS chatLandingPage analog) --------------------- */
+.coworker-landing {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+    /* Blur/scale-out transition into chat (codesearch §2a, 750ms). */
+    transition:
+        opacity var(--landing-transition, 750ms) cubic-bezier(0.19, 1, 0.22, 1),
+        transform var(--landing-transition, 750ms) cubic-bezier(0.19, 1, 0.22, 1),
+        filter var(--landing-transition, 750ms) cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.coworker-landing_out {
+    opacity: 0;
+    transform: scale(0.95);
+    filter: blur(8px);
+}
+
+.coworker-landing__bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at 50% 0%,
+        var(--slds-g-color-palette-blue-95, #eef4ff) 0%,
+        var(--slds-g-color-surface-1, #fff) 70%
+    );
+    pointer-events: none;
+}
+
+.coworker-landing__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--slds-g-spacing-6, 1.5rem);
+    max-width: 28rem;
+}
+
+.coworker-landing__astro {
+    margin-bottom: var(--slds-g-spacing-4, 1rem);
+}
+
+.coworker-landing__title {
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-3, #03234d);
+    margin-bottom: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.coworker-landing__sub {
+    color: var(--slds-g-color-on-surface-2, #444);
+    margin-bottom: var(--slds-g-spacing-5, 1.25rem);
+}
+
+.coworker-landing__prompts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    width: 100%;
+}
+
+.coworker-landing__prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    width: 100%;
+    text-align: left;
+    padding: var(--slds-g-spacing-4, 1rem);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    background: var(--slds-g-color-surface-1, #fff);
+    cursor: pointer;
+    font-size: var(--slds-g-font-scale-neg-1, 0.875rem);
+    color: var(--slds-g-color-on-surface-3, #03234d);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.coworker-landing__prompt:hover {
+    border-color: var(--slds-g-color-accent-container-1, #0176d3);
+    background: var(--slds-g-color-palette-blue-95, #eef4ff);
+}
+
+.coworker-landing__prompt-icon {
+    flex-shrink: 0;
+}
+
+.coworker-landing__prompt-label {
+    flex: 1;
+}
+
+/* --- Chat well -------------------------------------------------------- */
+.coworker-chat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+}
+
+.coworker-chat__body {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex-grow: 1;
+    /* min-height:0 lets this flex child shrink below content size so it (not an
+     * ancestor) becomes the scroller — required for auto-scroll-to-newest. */
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--slds-g-spacing-6, 1.5rem);
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+.coworker-msg {
+    animation: coworker-fade-in-up var(--fade-in-up, 500ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.coworker-msg__text {
+    color: var(--slds-g-color-on-surface-3, #03234d);
+    line-height: 1.5;
+}
+
+@keyframes coworker-fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coworker-landing,
+    .coworker-msg {
+        transition: none;
+        animation: none;
+    }
+}

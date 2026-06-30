@@ -1,0 +1,406 @@
+import { LightningElement } from 'lwc';
+import { getPersona } from 'data/persona';
+import { createEngine } from 'data/onboardingEngine';
+import { TIMING, COPY } from 'data/coworkerScript';
+
+/**
+ * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
+ * conversational well, hosting the agentic onboarding cold-start flow.
+ *
+ * It is a TIMED BEAT SEQUENCER over the deterministic onboarding engine
+ * (data/onboardingEngine). The engine returns *what* happens; this component
+ * owns *time* — playing agent turns with typing indicators, driving the
+ * simulated headless-skill execution phases, and re-deriving the plan card from
+ * the engine after each advance. Single-well design (Path B): plan/steps/
+ * payoffs are first-class conversational elements (no dual pane).
+ *
+ * Grounding: codesearch-coworker-264 (SentOS layoutAgent/chat), 03 §3 flow,
+ * 03 §8 design-review changes (collapsible plan, visible execution boundary,
+ * visible edges, persona read/write, off-script/skip, recalibrated timing).
+ */
+
+// DEMO_SPEED multiplier — presenter tuning (§8.6). 1 = grounded timings; <1 faster.
+const DEMO_SPEED = 0.85;
+const ms = (t) => Math.round(t * DEMO_SPEED);
+
+export default class CoworkerViewport extends LightningElement {
+    phase = 'landing'; // 'landing' | 'chat'
+    transitioning = false;
+
+    persona;
+    engine;
+    leadRec;
+
+    // Transcript of raw message records. Each: { id, kind, ... }.
+    // kind ∈ 'msg' | 'typing' | 'thinking' | 'plan' | 'step' | 'payoff' | 'chips'
+    _records = [];
+
+    // Composer state.
+    composerDisabled = false;
+    recommendations = [];
+    loadingRecommendations = false;
+
+    _seq = 0;
+    _timers = [];
+    _started = false;
+    _planMsgId = null; // id of the live plan message (re-rendered in place)
+    _personaContextShown = false;
+
+    // -- lifecycle ---------------------------------------------------------
+    connectedCallback() {
+        this.persona = getPersona();
+        this.engine = createEngine(this.persona);
+        this.leadRec = this.engine.getLeadRecommendation();
+    }
+
+    disconnectedCallback() {
+        this._clearTimers();
+    }
+
+    _clearTimers() {
+        this._timers.forEach((t) => clearTimeout(t));
+        this._timers = [];
+    }
+
+    _after(delay, fn) {
+        const t = setTimeout(fn, ms(delay));
+        this._timers.push(t);
+        return t;
+    }
+
+    // -- landing -----------------------------------------------------------
+    get isLanding() {
+        return this.phase === 'landing';
+    }
+    get isChat() {
+        return this.phase === 'chat';
+    }
+    get userFirstName() {
+        return this.persona?.user?.firstName ?? 'there';
+    }
+    get greeting() {
+        return COPY.greeting;
+    }
+    get landingClass() {
+        return this.transitioning ? 'coworker-landing coworker-landing_out' : 'coworker-landing';
+    }
+
+    /** Persona facts as context chips (§8.3 persona read made visible). */
+    get personaChips() {
+        const u = this.persona?.user;
+        if (!u) return [];
+        return [
+            { id: 'pc-role', label: `${u.roleLabel}`, iconName: 'utility:user' },
+            { id: 'pc-edition', label: `${u.org.edition} trial`, iconName: 'utility:trail' },
+            { id: 'pc-provider', label: u.emailProviderLabel, iconName: 'utility:email' },
+            { id: 'pc-cold', label: 'Nothing connected yet', iconName: 'utility:warning' },
+        ];
+    }
+
+    get suggestedPrompts() {
+        return (this.persona?.recommendedNext ?? []).map((r) => ({
+            id: r.id,
+            label: r.title,
+            value: r.goal,
+            iconName: r.iconName,
+        }));
+    }
+
+    handleLandingStart(event) {
+        const value = event?.currentTarget?.dataset?.value ?? this.leadRec?.goal;
+        this.transitioning = true;
+        this._after(TIMING.LANDING_TRANSITION_MS, () => {
+            this.phase = 'chat';
+            this.transitioning = false;
+            this._startConversation(value);
+        });
+    }
+
+    /**
+     * Decorated transcript for the template (LWC can't call expressions, so we
+     * expose kind-booleans per message). Reassigning _records drives reactivity.
+     */
+    get messages() {
+        return this._records.map((m) => ({
+            ...m,
+            isMsg: m.kind === 'msg',
+            isTyping: m.kind === 'typing',
+            isThinking: m.kind === 'thinking',
+            isPlan: m.kind === 'plan',
+            isStep: m.kind === 'step',
+            isPayoff: m.kind === 'payoff',
+            isChips: m.kind === 'chips',
+        }));
+    }
+
+    // -- message helpers (LWC reactivity: reassign the array) --------------
+    _push(msg) {
+        const id = `m-${this._seq++}`;
+        this._records = [...this._records, { id, ...msg }];
+        this._scrollSoon();
+        return id;
+    }
+
+    _replace(id, patch) {
+        this._records = this._records.map((m) => (m.id === id ? { ...m, ...patch } : m));
+    }
+
+    _remove(id) {
+        this._records = this._records.filter((m) => m.id !== id);
+    }
+
+    _scrollSoon() {
+        this._after(TIMING.AUTOSCROLL_DEBOUNCE_MS, () => {
+            const body = this.refs?.body;
+            if (body) body.scrollTop = body.scrollHeight;
+        });
+    }
+
+    /**
+     * Post an agent text turn after a typing indicator. Chains a callback.
+     */
+    _agentText(text, thinkMs, done) {
+        const typingId = this._push({ kind: 'typing' });
+        this._after(thinkMs ?? TIMING.REVEAL_STAGGER_MS, () => {
+            this._remove(typingId);
+            this._push({ kind: 'msg', role: 'agent', text });
+            if (done) done();
+        });
+    }
+
+    // -- conversation flow -------------------------------------------------
+    _startConversation() {
+        if (this._started) return;
+        this._started = true;
+
+        // Echo the chosen intent as a user turn (freeze-pills echo, §6.1).
+        this._push({ kind: 'msg', role: 'user', text: this.leadRec?.title ?? COPY.greeting });
+
+        // Greeting → persona-read planning → composed plan.
+        this._agentText(COPY.greeting, TIMING.THINKING_MS, () => {
+            this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
+                this._runPlanningBeat();
+            });
+        });
+    }
+
+    /** Planning beat: probabilistic LLM idiom (Predictable Execution Boundary). */
+    _runPlanningBeat() {
+        const steps = [
+            { label: 'Reading your org context', active: true, done: false },
+            { label: 'Matching to the best cold-start play', active: false, done: false },
+            { label: 'Composing your steps', active: false, done: false },
+        ];
+        const thinkId = this._push({
+            kind: 'thinking',
+            variant: 'planning',
+            label: COPY.planningThinking,
+            expanded: true,
+            steps,
+        });
+        // Tick the planning steps, then compose the play + post the plan card.
+        this._tickThinking(thinkId, steps, () => {
+            this.engine.composePlay('cold-start-eac-eci');
+            this._planMsgId = this._push({ kind: 'plan', plan: this.engine.getPlanModel(), collapsed: false });
+            this._beginStep();
+        });
+    }
+
+    /** Advance a thinking-step list one tick at a time, then call done(). */
+    _tickThinking(thinkId, steps, done, i = 0) {
+        if (i >= steps.length) {
+            if (done) done();
+            return;
+        }
+        const next = steps.map((s, idx) => ({
+            ...s,
+            active: idx === i,
+            done: idx < i,
+        }));
+        this._replace(thinkId, { steps: next });
+        this._after(TIMING.SKILL_TIER_MS, () => {
+            // mark current done on the last tick
+            if (i === steps.length - 1) {
+                const all = steps.map((s) => ({ ...s, active: false, done: true }));
+                this._replace(thinkId, { steps: all });
+            }
+            this._tickThinking(thinkId, steps, done, i + 1);
+        });
+    }
+
+    /** Present the active step card + intro copy. */
+    _beginStep() {
+        const step = this.engine.getActiveStep();
+        if (!step) {
+            this._wrapUp();
+            return;
+        }
+        this.engine.beginStep(step.id);
+        const intro = step.id === 'step-eac' ? COPY.eacIntro
+            : step.id === 'step-eci' ? COPY.eciIntro
+            : step.description;
+        this._refreshPlan();
+        this._agentText(intro, TIMING.REVEAL_STAGGER_MS, () => {
+            this._push({ kind: 'step', step, state: 'in_progress', busy: false });
+        });
+    }
+
+    _refreshPlan() {
+        if (this._planMsgId) {
+            this._replace(this._planMsgId, { plan: this.engine.getPlanModel() });
+        }
+    }
+
+    // -- step CTA → headless skill execution -------------------------------
+    handleStepCta(event) {
+        const stepId = event.detail?.stepId;
+        const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
+        // Guard against double-fire (double-click / keyboard+click): ignore if
+        // this step is already executing or done.
+        if (!stepMsg || stepMsg.busy || stepMsg.state === 'complete') return;
+        this._replace(stepMsg.id, { busy: true });
+        this.composerDisabled = true;
+
+        const run = this.engine.simulateSkillExecution(stepId);
+        if (!run.ok) return;
+
+        // Tool chip + execution thinking (deterministic, bounded — §8.2).
+        const phases = run.phases.map((p, idx) => ({
+            label: p.label,
+            active: idx === 0,
+            done: false,
+        }));
+        const toolId = this._push({
+            kind: 'thinking',
+            variant: 'execution',
+            skillName: run.skillName,
+            label: 'Starting…',
+            expanded: true,
+            steps: phases,
+        });
+
+        this._tickExecution(toolId, phases, run, stepId, stepMsg);
+    }
+
+    _tickExecution(toolId, phases, run, stepId, stepMsg, i = 0) {
+        if (i >= phases.length) {
+            // Execution complete: mark step done, post payoff, advance plan.
+            this._replace(toolId, { label: 'Done', steps: phases.map((s) => ({ ...s, active: false, done: true })) });
+            if (stepMsg) this._replace(stepMsg.id, { busy: false, state: 'complete' });
+
+            const adv = this.engine.advance(stepId);
+            this._refreshPlan();
+
+            // Payoff card (the A4S-returned artifact).
+            const payoff = run.result?.payoff;
+            this._after(TIMING.PAYOFF_REVEAL_MS, () => {
+                if (payoff) this._push({ kind: 'payoff', payoff });
+
+                // Success copy + edge-unlock note (§8.3 visible edges).
+                const successCopy = stepId === 'step-eac' ? COPY.eacSuccess
+                    : stepId === 'step-eci' ? COPY.eciSuccess : null;
+                const unlockNote = this._unlockNote(adv.unlocked);
+
+                this._agentText(successCopy, TIMING.REVEAL_STAGGER_MS, () => {
+                    if (unlockNote) {
+                        this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, () => this._nextStepOrWrap());
+                    } else {
+                        this._nextStepOrWrap();
+                    }
+                });
+            });
+            return;
+        }
+        const label = phases[i].label;
+        this._replace(toolId, {
+            label,
+            steps: phases.map((s, idx) => ({ ...s, active: idx === i, done: idx < i })),
+        });
+        this._after(TIMING.SKILL_TIER_MS, () => this._tickExecution(toolId, phases, run, stepId, stepMsg, i + 1));
+    }
+
+    /** Build the "EAC unlocked ECI" note from resolveEdges output (§8.3). */
+    _unlockNote(unlocked) {
+        if (!unlocked || !unlocked.unlocks || !unlocked.unlocks.length) return null;
+        const names = unlocked.unlocks.map((n) => n.title).join(', ');
+        return `That just unlocked ${names} — it builds right on top.`;
+    }
+
+    _nextStepOrWrap() {
+        this.composerDisabled = false;
+        if (this.engine.isComplete()) {
+            this._wrapUp();
+        } else {
+            this._beginStep();
+        }
+    }
+
+    // -- skip (off-script contract §8.5) -----------------------------------
+    handleStepSkip(event) {
+        const stepId = event.detail?.stepId;
+        const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
+        this.engine.skip(stepId);
+        if (stepMsg) this._replace(stepMsg.id, { state: 'skipped' });
+        this._refreshPlan();
+        this._agentText('No problem — we can come back to that anytime.', TIMING.REVEAL_STAGGER_MS, () => {
+            this._nextStepOrWrap();
+        });
+    }
+
+    // -- wrap-up: completion + gossip write-back + next-best-action --------
+    _wrapUp() {
+        this.engine.writeBackGossip();
+        this.engine.enqueueScript('build-sales-pipeline');
+        this._agentText(COPY.completion, TIMING.REVEAL_STAGGER_MS, () => {
+            this._agentText(COPY.gossipWriteback, TIMING.REVEAL_STAGGER_MS, () => {
+                // Persona write-back made visible: post an "added to your profile" chip row.
+                this._push({
+                    kind: 'chips',
+                    title: 'Want to keep going?',
+                    writeback: 'Added to your profile: Activity Capture, Conversation Insights',
+                    options: [
+                        { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
+                        { id: 'nba-done', label: "I'm good for now", value: '__done__', iconName: 'utility:check' },
+                    ],
+                });
+            });
+        });
+    }
+
+    // -- composer + off-script catch ---------------------------------------
+    handleComposerSend(event) {
+        const { value } = event.detail;
+        this._push({ kind: 'msg', role: 'user', text: value });
+
+        // Off-script graceful catch (§8.5): answer a few anticipated questions.
+        const answer = this._scriptedAnswer(value);
+        this._agentText(answer, TIMING.THINKING_MS);
+    }
+
+    _scriptedAnswer(text) {
+        const t = (text || '').toLowerCase();
+        if (t.includes('what') && (t.includes('eac') || t.includes('activity capture'))) {
+            return 'Einstein Activity Capture automatically syncs your emails and calendar events to the right Salesforce records — so you never log activity by hand.';
+        }
+        if (t.includes('what') && (t.includes('eci') || t.includes('conversation insights'))) {
+            return 'Einstein Conversation Insights transcribes and analyzes your sales calls, surfacing next steps, competitor mentions, and key moments automatically.';
+        }
+        if (t.includes('why') && t.includes('email')) {
+            return 'I only need email & calendar access so Activity Capture can sync your messages and meetings — it stays in your control and you can disable it anytime in Setup.';
+        }
+        if (t.includes('skip') || t.includes('later')) {
+            return 'Of course — you can skip any step with “Skip for now,” and I’ll keep it on your plan for whenever you’re ready.';
+        }
+        return "Good question. For this guided setup I’m focused on getting your sales activity flowing — let’s pick up the current step, and you can ask me anything along the way.";
+    }
+
+    handleChipSelect(event) {
+        const value = event.currentTarget?.dataset?.value;
+        if (value === '__done__') {
+            this._agentText('You’re all set. I’ll be right here in the corner whenever you need me. 👋', TIMING.REVEAL_STAGGER_MS);
+            return;
+        }
+        this._push({ kind: 'msg', role: 'user', text: event.currentTarget?.dataset?.label ?? value });
+        this._agentText('Love it — that’s queued up as your next play. (This is where the pipeline play would begin.)', TIMING.THINKING_MS);
+    }
+}

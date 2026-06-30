@@ -1,0 +1,127 @@
+<template>
+    <div class="coworker-viewport">
+        <!-- Landing hero (pre-query). SentOS chatLandingPage analog. -->
+        <template lwc:if={isLanding}>
+            <div class={landingClass} data-id="coworker-landing">
+                <div class="coworker-landing__bg" aria-hidden="true"></div>
+                <div class="coworker-landing__inner">
+                    <lightning-icon
+                        icon-name="utility:agent_astro"
+                        size="large"
+                        class="coworker-landing__astro"
+                        alternative-text="Agentforce"></lightning-icon>
+                    <h2 class="coworker-landing__title slds-text-heading_medium">
+                        Hi {userFirstName}, I'm Agentforce
+                    </h2>
+                    <p class="coworker-landing__sub slds-text-body_regular">{greeting}</p>
+
+                    <!-- Persona context chips (§8.3 persona read made visible). -->
+                    <div class="coworker-landing__persona" role="list" aria-label="What I know about you">
+                        <template for:each={personaChips} for:item="c">
+                            <span key={c.id} class="coworker-landing__persona-chip" role="listitem">
+                                <lightning-icon icon-name={c.iconName} size="xx-small"
+                                    class="coworker-landing__persona-icon"></lightning-icon>
+                                {c.label}
+                            </span>
+                        </template>
+                    </div>
+
+                    <!-- Suggested prompts = persona.recommendedNext -->
+                    <div class="coworker-landing__prompts" role="list">
+                        <template for:each={suggestedPrompts} for:item="p">
+                            <button
+                                key={p.id}
+                                class="coworker-landing__prompt slds-subtheme-agentic"
+                                role="listitem"
+                                data-value={p.value}
+                                onclick={handleLandingStart}>
+                                <lightning-icon icon-name={p.iconName} size="x-small"
+                                    class="coworker-landing__prompt-icon"></lightning-icon>
+                                <span class="coworker-landing__prompt-label">{p.label}</span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Chat (post-query conversation well). -->
+        <template lwc:if={isChat}>
+            <div class="coworker-chat" data-id="coworker-chat">
+                <div class="coworker-chat__body" lwc:ref="body">
+                    <template for:each={messages} for:item="m">
+                        <div key={m.id} class="coworker-chat__row">
+                            <!-- plain text bubble -->
+                            <template lwc:if={m.isMsg}>
+                                <ui-coworker-message role={m.role} text={m.text}></ui-coworker-message>
+                            </template>
+                            <!-- typing indicator -->
+                            <template lwc:if={m.isTyping}>
+                                <ui-coworker-typing></ui-coworker-typing>
+                            </template>
+                            <!-- thinking / execution -->
+                            <template lwc:if={m.isThinking}>
+                                <ui-coworker-thinking
+                                    variant={m.variant}
+                                    label={m.label}
+                                    skill-name={m.skillName}
+                                    steps={m.steps}
+                                    expanded={m.expanded}></ui-coworker-thinking>
+                            </template>
+                            <!-- plan card -->
+                            <template lwc:if={m.isPlan}>
+                                <ui-onboarding-plan-card
+                                    plan={m.plan}
+                                    collapsed={m.collapsed}></ui-onboarding-plan-card>
+                            </template>
+                            <!-- step card -->
+                            <template lwc:if={m.isStep}>
+                                <ui-onboarding-step-card
+                                    step={m.step}
+                                    state={m.state}
+                                    busy={m.busy}
+                                    oncta={handleStepCta}
+                                    onskip={handleStepSkip}></ui-onboarding-step-card>
+                            </template>
+                            <!-- payoff card -->
+                            <template lwc:if={m.isPayoff}>
+                                <ui-onboarding-payoff-card payoff={m.payoff}></ui-onboarding-payoff-card>
+                            </template>
+                            <!-- next-best-action chips + write-back -->
+                            <template lwc:if={m.isChips}>
+                                <div class="coworker-nba">
+                                    <template lwc:if={m.writeback}>
+                                        <p class="coworker-nba__writeback">
+                                            <lightning-icon icon-name="utility:add" size="xx-small"
+                                                class="coworker-nba__wb-icon"></lightning-icon>
+                                            {m.writeback}
+                                        </p>
+                                    </template>
+                                    <p class="coworker-nba__title">{m.title}</p>
+                                    <div class="coworker-nba__chips">
+                                        <template for:each={m.options} for:item="o">
+                                            <button key={o.id} type="button"
+                                                class="coworker-nba__chip slds-subtheme-agentic"
+                                                data-value={o.value} data-label={o.label}
+                                                onclick={handleChipSelect}>
+                                                <lightning-icon icon-name={o.iconName} size="xx-small"></lightning-icon>
+                                                <span>{o.label}</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Composer (fixed at the bottom of the well). -->
+                <ui-coworker-composer
+                    disabled={composerDisabled}
+                    recommendations={recommendations}
+                    loading-recommendations={loadingRecommendations}
+                    onsend={handleComposerSend}></ui-coworker-composer>
+            </div>
+        </template>
+    </div>
+</template>
