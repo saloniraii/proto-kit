@@ -1,10 +1,10 @@
 <template>
     <div class="composer">
-        <!-- Recommended quick-reply chips (codesearch §4a). -->
+        <!-- Recommended quick-reply chips (SentOS recommendations row). -->
         <template lwc:if={loadingRecommendations}>
             <div class="composer__rec-loading" role="status">
                 <lightning-icon icon-name="utility:sparkles" size="xx-small"></lightning-icon>
-                <span>Thinking of suggestions…</span>
+                <span>Gathering recommendations…</span>
             </div>
         </template>
         <template lwc:if={hasRecommendations}>
@@ -23,28 +23,48 @@
             </div>
         </template>
 
-        <div class="composer__input-row">
+        <!-- The input box (SentOS chatInputTextarea: rounded box, borderless
+             textarea, circular send button bottom-right). -->
+        <div class="composer__box">
             <textarea
+                lwc:ref="textarea"
                 class="composer__textarea"
                 placeholder={placeholder}
-                value={value}
                 disabled={textareaDisabled}
-                rows="1"
-                aria-label="Message Agentforce"
+                aria-label={placeholder}
                 oninput={handleInput}
                 onkeydown={handleKeydown}></textarea>
-            <lightning-button-icon
-                icon-name="utility:send"
-                variant="brand"
-                size="small"
-                alternative-text="Send"
-                disabled={sendDisabled}
-                onclick={handleSendClick}
-                class="composer__send"></lightning-button-icon>
+            <div class="composer__actions">
+                <button type="button" class={sendButtonClass}
+                    title="Send" aria-label="Send"
+                    disabled={sendDisabled} onclick={handleSendClick}>
+                    <lightning-icon icon-name="utility:send" size="x-small"
+                        class="composer__send-icon"></lightning-icon>
+                </button>
+            </div>
         </div>
 
-        <p class="composer__disclaimer">
-            Agentforce can make mistakes — review important info.
-        </p>
+        <!-- Footer: Connected data sources · GenAI disclaimer · Share feedback. -->
+        <div class="composer__footer">
+            <div class="composer__sources">
+                <template lwc:if={hasConnectedSources}>
+                    <span class="composer__sources-label">Connected data sources</span>
+                    <ul class="composer__sources-icons" role="list">
+                        <template for:each={connectedSources} for:item="src">
+                            <li key={src.apiName} class="composer__source-item">
+                                <span class="composer__source-chip" title={src.label}>
+                                    <lightning-icon icon-name={src.iconName} size="xx-small"
+                                        alternative-text={src.label}></lightning-icon>
+                                </span>
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+            </div>
+            <span class="composer__disclaimer">{disclaimer}</span>
+            <button type="button" class="composer__feedback" onclick={handleFeedback}>
+                Share feedback
+            </button>
+        </div>
     </div>
 </template>

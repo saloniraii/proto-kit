@@ -42,15 +42,55 @@
     filter: blur(8px);
 }
 
+/* Landing background — reproduces SentOS layoutAgent landingPageBackground:
+ * a stacked linear+radial gradient (peach top-left, blue top-right/bottom-right
+ * over a near-white base) with an SVG-masked diagonal "wave" band, gently
+ * animated. Verbatim color stops from the source. */
 .coworker-landing__bg {
     position: absolute;
-    inset: 0;
-    background: radial-gradient(
-        ellipse at 50% 0%,
-        var(--slds-g-color-palette-blue-95, #eef4ff) 0%,
-        var(--slds-g-color-surface-1, #fff) 70%
-    );
+    inset: -8vh -8vw;
+    z-index: 0;
     pointer-events: none;
+    overflow: hidden;
+    background:
+        linear-gradient(180deg, rgba(244, 244, 250, 0.62) 0%, rgba(242, 243, 252, 0.62) 100%),
+        radial-gradient(76% 58% at 8% 5%, rgba(247, 188, 158, 0.72) 0%, rgba(247, 188, 158, 0) 74%),
+        radial-gradient(36% 30% at 18% 14%, rgba(245, 196, 173, 0.32) 0%, rgba(245, 196, 173, 0) 78%),
+        radial-gradient(112% 88% at 86% 19%, rgba(194, 203, 247, 0.22) 0%, rgba(194, 203, 247, 0) 73%),
+        radial-gradient(132% 108% at 72% 94%, rgba(166, 180, 241, 0.24) 0%, rgba(166, 180, 241, 0) 74%);
+    background-size: 108% 108%, 106% 106%, 112% 112%;
+    animation: coworker-bg-float 14s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+}
+
+.coworker-landing__bg-wave {
+    position: absolute;
+    top: 24vh;
+    left: 62%;
+    width: 126vw;
+    height: 94vh;
+    opacity: 0.52;
+    background:
+        linear-gradient(98deg, rgba(209, 204, 238, 0.08) 0%, rgba(185, 196, 241, 0.2) 52%, rgba(151, 173, 241, 0.3) 100%),
+        radial-gradient(44% 88% at 74% 46%, rgba(136, 159, 238, 0.22) 0%, rgba(136, 159, 238, 0) 82%);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='none'%3E%3Cpath d='M0 244C292 254 510 222 770 198C1042 174 1292 128 1600 156L1600 360L0 360Z' fill='white'/%3E%3C/svg%3E");
+    -webkit-mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='none'%3E%3Cpath d='M0 244C292 254 510 222 770 198C1042 174 1292 128 1600 156L1600 360L0 360Z' fill='white'/%3E%3C/svg%3E");
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    transform: translate3d(-50%, 0, 0);
+    animation: coworker-wave-shift 8s cubic-bezier(0.37, 0, 0.2, 1) infinite;
+}
+
+@keyframes coworker-bg-float {
+    from { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%; }
+    to { background-position: 0% 4%, 2% 3%, -2% 2%, 3% -2%, -2% 4%; }
+}
+
+@keyframes coworker-wave-shift {
+    0% { transform: translate3d(-50%, 0, 0); }
+    50% { transform: translate3d(-48%, -1.5%, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
 }
 
 .coworker-landing__inner {
@@ -76,6 +116,34 @@
 .coworker-landing__sub {
     color: var(--slds-g-color-on-surface-2, #444);
     margin-bottom: var(--slds-g-spacing-5, 1.25rem);
+}
+
+/* Persona context chips — discrete rounded pills (icon + label), wrapping
+ * cleanly so they never run together as a jumbled line. */
+.coworker-landing__persona {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin-bottom: var(--slds-g-spacing-5, 1.25rem);
+}
+
+.coworker-landing__persona-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 1rem;
+    background: var(--slds-g-color-surface-1, #fff);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-2, 0.75rem);
+    white-space: nowrap;
+}
+
+.coworker-landing__persona-icon {
+    flex-shrink: 0;
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #939393);
 }
 
 .coworker-landing__prompts {
@@ -118,8 +186,16 @@
 .coworker-chat {
     display: flex;
     flex-direction: column;
+    align-items: center;
     height: 100%;
     width: 100%;
+}
+
+/* The composer aligns to the same centered, responsive conversation column. */
+.coworker-chat ui-coworker-composer {
+    width: min(48rem, 92%);
+    max-width: 100%;
+    padding-bottom: var(--slds-g-spacing-4, 1rem);
 }
 
 .coworker-chat__body {
@@ -131,8 +207,20 @@
      * ancestor) becomes the scroller — required for auto-scroll-to-newest. */
     min-height: 0;
     overflow-y: auto;
-    padding: var(--slds-g-spacing-6, 1.5rem);
+    /* Center the conversation as a responsive column (relative to screen, with
+     * content reflowing inside) rather than spreading edge-to-edge. Real SentOS
+     * gets its width from the parent page; in the full-page route we provide it
+     * here. The column scales with the viewport but caps for readability. */
+    --coworker-column: min(48rem, 92%);
+    align-items: center;
+    padding: var(--slds-g-spacing-6, 1.5rem) var(--slds-g-spacing-4, 1rem);
     gap: var(--slds-g-spacing-4, 1rem);
+}
+
+/* Each message row is the centered column width; content reflows inside. */
+.coworker-chat__row {
+    width: var(--coworker-column);
+    max-width: 100%;
 }
 
 .coworker-msg {
@@ -157,7 +245,9 @@
 
 @media (prefers-reduced-motion: reduce) {
     .coworker-landing,
-    .coworker-msg {
+    .coworker-msg,
+    .coworker-landing__bg,
+    .coworker-landing__bg-wave {
         transition: none;
         animation: none;
     }

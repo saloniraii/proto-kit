@@ -106,6 +106,14 @@ export default class CoworkerViewport extends LightningElement {
         }));
     }
 
+    /** Connected data sources for the composer footer (SentOS connectedSourcesList). */
+    get connectedSources() {
+        return [
+            { apiName: 'slack', label: 'Slack', iconName: 'utility:chat' },
+            { apiName: 'datacloud', label: 'Data Cloud', iconName: 'utility:database' },
+        ];
+    }
+
     handleLandingStart(event) {
         const value = event?.currentTarget?.dataset?.value ?? this.leadRec?.goal;
         this.transitioning = true;
@@ -124,6 +132,7 @@ export default class CoworkerViewport extends LightningElement {
         return this._records.map((m) => ({
             ...m,
             isMsg: m.kind === 'msg',
+            isAgentMsg: m.kind === 'msg' && m.role === 'agent',
             isTyping: m.kind === 'typing',
             isThinking: m.kind === 'thinking',
             isPlan: m.kind === 'plan',

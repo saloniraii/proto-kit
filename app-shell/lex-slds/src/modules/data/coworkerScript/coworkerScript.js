@@ -48,9 +48,10 @@ const TIMING = {
 // Kept as a named map so the engine/beats and the UI quote one source.
 // ---------------------------------------------------------------------------
 const COPY = {
-    // Opening greeting — verbatim §10 (uses @Carmen Vega token).
+    // Opening greeting (uses @Carmen Vega token). The agent self-identifies as
+    // Coworker (the agent product), not "Agentforce" (the platform).
     greeting:
-        "Hey @Carmen Vega! I'm Agentforce — I'm here to help you get the most " +
+        "Hey @Carmen Vega! I'm Coworker — I'm here to help you get the most " +
         'out of Salesforce, at whatever pace works for you.',
     // Verbatim §10. The persona-aware opening leads with a recommendation, so
     // this is the bridge into the suggested chip rather than a blank ask.
