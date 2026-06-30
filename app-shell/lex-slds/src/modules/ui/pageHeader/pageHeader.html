@@ -27,7 +27,7 @@
                     </template>
                     <div class="slds-media__body">
                         <div
-                            class="slds-page-header__name slds-type-focus page-header__name-trigger"
+                            class={nameContainerClass}
                             role="button"
                             tabindex="0"
                             onclick={handleNameClick}
@@ -84,6 +84,35 @@
             </template>
         </div>
 
+        <template lwc:if={showVisualPickerRow}>
+            <div class="slds-page-header__row page-header__visual-picker-row">
+                <div class="slds-grid slds-wrap slds-gutters_x-small" role="radiogroup" aria-label="Conversation status">
+                    <template for:each={normalizedVisualPickerOptions} for:item="option">
+                        <div key={option.key} class="slds-col page-header__visual-picker-col">
+                        <div class="slds-visual-picker slds-visual-picker_small page-header__visual-picker-item">
+                            <input
+                                type="radio"
+                                id={option.inputId}
+                                value={option.value}
+                                checked={option.isSelected}
+                                name="headerVisualPicker"
+                                onchange={handleVisualPickerSelect} />
+                            <label for={option.inputId}>
+                                <span class="slds-visual-picker__figure slds-visual-picker__text page-header__visual-picker-content">
+                                    <span class="slds-text-heading_large">{option.metric}</span>
+                                    <span class="slds-text-body_small slds-m-top_x-small">{option.label}</span>
+                                </span>
+                                <span class="slds-icon_container slds-visual-picker__text-check" title="Selected">
+                                    <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="Selected"></lightning-icon>
+                                </span>
+                            </label>
+                        </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
         <!-- Row 2: Meta + Controls (object-home, related-list) -->
         <template lwc:if={showMetaRow}>
             <div class="slds-page-header__row">
@@ -113,8 +142,9 @@
                                         <lightning-button-icon
                                     icon-name="utility:filterList"
                                     variant="border-filled"
-                                    alternative-text="List View Controls"
-                                    title="List View Controls">
+                                    alternative-text="Filters"
+                                    title="Filters"
+                                    onclick={handleFilterClick}>
                                 </lightning-button-icon>
                                         <lightning-button-menu
                                             alternative-text="Filter options"

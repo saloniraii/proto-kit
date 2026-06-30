@@ -3,6 +3,35 @@ import { LightningElement, api } from 'lwc';
 export default class Panel extends LightningElement {
     @api selectedPanel = 'agentforce_panel';
     @api isPinned = false;
+    @api variant = 'docked';
+    @api title;
+    @api open = false;
+
+    get isInline() {
+        return this.variant === 'inline' || this.variant === 'inline-overlay';
+    }
+
+    get isInlineOverlay() {
+        return this.variant === 'inline-overlay';
+    }
+
+    get inlineWrapperClass() {
+        const classes = ['slds-panel', 'slds-panel_inline'];
+        if (this.isInlineOverlay) {
+            classes.push('slds-panel_inline-overlay');
+        }
+        if (this.open) {
+            classes.push('slds-is-open');
+        }
+        return classes.join(' ');
+    }
+
+    get computedTitle() {
+        if (this.isInline) {
+            return this.title || '';
+        }
+        return this.title || this.panelTitle;
+    }
 
     get pinIconName() {
         return this.isPinned ? 'utility:pinned' : 'utility:pin';

@@ -3,14 +3,19 @@ import { LightningElement } from 'lwc';
 const COLUMNS = [
     {
         label: 'Name',
-        fieldName: 'nameUrl',
-        type: 'url',
+        type: 'namePreview',
+        fieldName: 'name',
+        initialWidth: 180,
         sortable: true,
-        typeAttributes: { label: { fieldName: 'name' }, target: '_self' }
+        typeAttributes: {
+            label: { fieldName: 'name' },
+            url: { fieldName: 'nameUrl' },
+            recordId: { fieldName: 'id' }
+        }
     },
-    { label: 'Title', fieldName: 'title', sortable: true },
-    { label: 'Company', fieldName: 'company', sortable: true },
-    { label: 'Assigned To', fieldName: 'assignedTo', sortable: true },
+    { label: 'Title', fieldName: 'title', sortable: true, initialWidth: 190 },
+    { label: 'Company', fieldName: 'company', sortable: true, initialWidth: 180 },
+    { label: 'Assigned To', fieldName: 'assignedTo', sortable: true, initialWidth: 190 },
     {
         label: 'Sentiment',
         type: 'sentimentIcon',
@@ -41,7 +46,14 @@ const COLUMNS = [
         sortable: true,
         typeAttributes: { month: 'short', day: '2-digit', year: 'numeric' }
     },
-    { label: 'Owner', fieldName: 'owner', sortable: true },
+    {
+        label: 'Owner',
+        fieldName: 'ownerUrl',
+        type: 'url',
+        initialWidth: 170,
+        sortable: true,
+        typeAttributes: { label: { fieldName: 'owner' }, target: '_self' }
+    },
     {
         label: 'Qualification',
         type: 'qualificationBadge',
@@ -88,6 +100,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-12',
         owner: 'Monica Ray',
+        ownerUrl: '#',
         qualificationLabel: 'Hot',
         qualificationThemeClass: 'slds-theme_error',
         source: 'Web',
@@ -110,6 +123,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-22',
         owner: 'Priya Shah',
+        ownerUrl: '#',
         qualificationLabel: 'Warm',
         qualificationThemeClass: 'slds-theme_warning',
         source: 'Referral',
@@ -132,6 +146,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-04-30',
         owner: 'Derek Cole',
+        ownerUrl: '#',
         qualificationLabel: 'Not Rated',
         qualificationThemeClass: 'slds-theme_success',
         source: 'Webinar',
@@ -154,6 +169,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-05',
         owner: 'Nora Kim',
+        ownerUrl: '#',
         qualificationLabel: 'Hot',
         qualificationThemeClass: 'slds-theme_error',
         source: 'Event',
@@ -176,6 +192,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-18',
         owner: 'Oliver Grant',
+        ownerUrl: '#',
         qualificationLabel: 'Warm',
         qualificationThemeClass: 'slds-theme_warning',
         source: 'Web',
@@ -198,6 +215,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-04-21',
         owner: 'Sophia Tran',
+        ownerUrl: '#',
         qualificationLabel: 'Not Rated',
         qualificationThemeClass: 'slds-theme_success',
         source: 'Referral',
@@ -220,6 +238,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-29',
         owner: 'Monica Ray',
+        ownerUrl: '#',
         qualificationLabel: 'Hot',
         qualificationThemeClass: 'slds-theme_error',
         source: 'Partner',
@@ -242,6 +261,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-06-02',
         owner: 'Derek Cole',
+        ownerUrl: '#',
         qualificationLabel: 'Warm',
         qualificationThemeClass: 'slds-theme_warning',
         source: 'Webinar',
@@ -264,6 +284,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-06-06',
         owner: 'Monica Ray',
+        ownerUrl: '#',
         qualificationLabel: 'Hot',
         qualificationThemeClass: 'slds-theme_error',
         source: 'Web',
@@ -286,6 +307,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-06-08',
         owner: 'Priya Shah',
+        ownerUrl: '#',
         qualificationLabel: 'Warm',
         qualificationThemeClass: 'slds-theme_warning',
         source: 'Referral',
@@ -308,6 +330,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-05-09',
         owner: 'Derek Cole',
+        ownerUrl: '#',
         qualificationLabel: 'Not Rated',
         qualificationThemeClass: 'slds-theme_success',
         source: 'Event',
@@ -330,6 +353,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-06-10',
         owner: 'Nora Kim',
+        ownerUrl: '#',
         qualificationLabel: 'Hot',
         qualificationThemeClass: 'slds-theme_error',
         source: 'Partner',
@@ -352,6 +376,7 @@ const ROWS = [
         channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);',
         firstEngagement: '2026-06-11',
         owner: 'Oliver Grant',
+        ownerUrl: '#',
         qualificationLabel: 'Warm',
         qualificationThemeClass: 'slds-theme_warning',
         source: 'Webinar',
@@ -367,5 +392,19 @@ export default class BuyerEngagementAgentView extends LightningElement {
 
     handleRowAction(event) {
         event.stopPropagation();
+    }
+
+    handlePreview(event) {
+        event.stopPropagation();
+        const recordId = event.detail?.recordId;
+        const row = this.rows.find((r) => r.id === recordId);
+        if (!row) return;
+        this.dispatchEvent(
+            new CustomEvent('preview', {
+                detail: { row },
+                bubbles: true,
+                composed: true
+            })
+        );
     }
 }

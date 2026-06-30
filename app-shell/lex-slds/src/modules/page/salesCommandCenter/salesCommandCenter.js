@@ -48,9 +48,24 @@ const AGENT_TITLES = {
     'pipeline-management-agent': 'Pipeline Management Agent'
 };
 
+const VISUAL_PICKER_OPTIONS = [
+    { value: 'active', metric: '19.5k', label: 'Active Conversations' },
+    { value: 'blocked', metric: '14.2k', label: 'Blocked' },
+    { value: 'flagged', metric: '8.7k', label: 'Flagged' },
+    { value: 'escalations', metric: '3.1k', label: 'Escalations' },
+    { value: 'errors', metric: '1.2k', label: 'Errors' }
+];
+
+const HUNTER_VISUAL_PICKER_OPTIONS = [
+    { value: 'qualified-prospects', metric: '12.8k', label: 'Qualified Prospects' },
+    { value: 'disqualified-prospects', metric: '4.3k', label: 'Disqualified Prospects' },
+    { value: 'flex-credits-used', metric: '6.2k', label: 'Flex Credits Used' }
+];
+
 export default class SalesCommandCenter extends LightningElement {
   activeTab = 'monitor';
   currentAgentId = 'buyer-engagement-agent';
+  selectedVisualPicker = 'blocked';
   columns = COLUMNS;
   rows = [];
   searchFields = SEARCH_FIELDS;
@@ -58,6 +73,15 @@ export default class SalesCommandCenter extends LightningElement {
   _sortedBy;
   _sortedDirection = 'asc';
   _localRows = [];
+  inlineOverlayOpen = false;
+  inlineOverlayMode = '';
+  inlineOverlayRecord = null;
+  overlayFilterStatusOptions = [
+      { label: 'Any', value: '' },
+      { label: 'Working Well', value: 'working-well' },
+      { label: 'Needs Tuning', value: 'needs-tuning' },
+      { label: 'Critical', value: 'critical' }
+  ];
 
   get isOverviewActive() {
     return this.activeTab === 'overview';
@@ -85,6 +109,17 @@ export default class SalesCommandCenter extends LightningElement {
 
   get currentAgentTitle() {
       return AGENT_TITLES[this.currentAgentId] || AGENT_TITLES['buyer-engagement-agent'];
+  }
+
+  get visualPickerOptions() {
+      if (this.isHunterAgentActive) {
+          return HUNTER_VISUAL_PICKER_OPTIONS;
+      }
+      return VISUAL_PICKER_OPTIONS;
+  }
+
+  get showKpis() {
+      return this.isBuyerEngagementAgentActive || this.isHunterAgentActive;
   }
 
   get isBuyerEngagementAgentActive() {
@@ -124,6 +159,58 @@ export default class SalesCommandCenter extends LightningElement {
       return parts.join(' · ');
   }
 
+  get isOverlayFilter() {
+      return this.inlineOverlayOpen && this.inlineOverlayMode === 'filter';
+  }
+
+  get isOverlayActivity() {
+      return this.inlineOverlayOpen && this.inlineOverlayMode === 'activity';
+  }
+
+  get isOverlayDetail() {
+      return this.inlineOverlayOpen && this.inlineOverlayMode === 'detail';
+  }
+
+  get overlayTitle() {
+      if (this.inlineOverlayMode === 'filter') return 'Filters';
+      if (this.inlineOverlayMode === 'activity') return 'Activity';
+      if (this.inlineOverlayMode === 'detail') return 'Details';
+      return '';
+  }
+
+  get overlayRecord() {
+      return this.inlineOverlayRecord || { id: '', name: '', company: '', owner: '' };
+  }
+
+  handleOpenFilterOverlay() {
+      this.inlineOverlayMode = 'filter';
+      this.inlineOverlayOpen = true;
+  }
+
+  handleOpenActivityOverlay(event) {
+      const row = event.detail?.row;
+      this.inlineOverlayMode = 'activity';
+      this.inlineOverlayRecord = row || null;
+      this.inlineOverlayOpen = true;
+  }
+
+  handleOpenDetailOverlay(event) {
+      const row = event.detail?.row;
+      this.inlineOverlayMode = 'detail';
+      this.inlineOverlayRecord = row || null;
+      this.inlineOverlayOpen = true;
+  }
+
+  handleCloseInlineOverlay() {
+      this.inlineOverlayOpen = false;
+      setTimeout(() => {
+          if (!this.inlineOverlayOpen) {
+              this.inlineOverlayMode = '';
+              this.inlineOverlayRecord = null;
+          }
+      }, 200);
+  }
+
   handleOverviewClick(event) {
     event.preventDefault();
     this.activeTab = 'overview';
@@ -139,10 +226,16 @@ export default class SalesCommandCenter extends LightningElement {
   }
 
   handleAgentChange(event) {
-      if (event.detail?.name !== 'agent') {
+      if (!event.detail?.name) {
           return;
       }
-      this.currentAgentId = event.detail.agentId || 'buyer-engagement-agent';
+      if (event.detail.name === 'agent') {
+          this.currentAgentId = event.detail.agentId || 'buyer-engagement-agent';
+          return;
+      }
+      if (event.detail.name === 'visualPicker') {
+          this.selectedVisualPicker = event.detail.value || this.selectedVisualPicker;
+      }
   }
 
   handleSort(event) {

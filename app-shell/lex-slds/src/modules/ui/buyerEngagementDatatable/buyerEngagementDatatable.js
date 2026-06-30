@@ -3,6 +3,8 @@ import qualificationBadgeTemplate from './qualificationBadgeTemplate.html';
 import flagMenuTemplate from './flagMenuTemplate.html';
 import sentimentIconTemplate from './sentimentIconTemplate.html';
 import channelIconTemplate from './channelIconTemplate.html';
+import pillContainerTemplate from './pillContainerTemplate.html';
+import namePreviewTemplate from './namePreviewTemplate.html';
 
 export default class BuyerEngagementDatatable extends LightningDatatable {
     static customTypes = {
@@ -25,6 +27,16 @@ export default class BuyerEngagementDatatable extends LightningDatatable {
             template: flagMenuTemplate,
             standardCellLayout: false,
             typeAttributes: ['alternativeText']
+        },
+        pillContainer: {
+            template: pillContainerTemplate,
+            standardCellLayout: true,
+            typeAttributes: ['pills']
+        },
+        namePreview: {
+            template: namePreviewTemplate,
+            standardCellLayout: true,
+            typeAttributes: ['label', 'url', 'recordId']
         }
     };
 }
