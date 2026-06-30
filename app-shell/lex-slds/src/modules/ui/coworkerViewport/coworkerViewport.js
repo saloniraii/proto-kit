@@ -129,16 +129,22 @@ export default class CoworkerViewport extends LightningElement {
      * expose kind-booleans per message). Reassigning _records drives reactivity.
      */
     get messages() {
+        // The id of the LAST agent text message — only it shows the
+        // Like/Dislike/Copy action row (matches Coworker: actions on the most
+        // recent response, not every message).
+        let lastAgentMsgId = null;
+        for (const m of this._records) {
+            if (m.kind === 'msg' && m.role === 'agent') lastAgentMsgId = m.id;
+        }
         return this._records.map((m) => ({
             ...m,
             isMsg: m.kind === 'msg',
-            isAgentMsg: m.kind === 'msg' && m.role === 'agent',
+            isAgentMsg: m.kind === 'msg' && m.role === 'agent' && m.id === lastAgentMsgId,
             isTyping: m.kind === 'typing',
             isThinking: m.kind === 'thinking',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
             isPayoff: m.kind === 'payoff',
-            isChips: m.kind === 'chips',
         }));
     }
 
@@ -362,24 +368,30 @@ export default class CoworkerViewport extends LightningElement {
         this.engine.enqueueScript('build-sales-pipeline');
         this._agentText(COPY.completion, TIMING.REVEAL_STAGGER_MS, () => {
             this._agentText(COPY.gossipWriteback, TIMING.REVEAL_STAGGER_MS, () => {
-                // Persona write-back made visible: post an "added to your profile" chip row.
-                this._push({
-                    kind: 'chips',
-                    title: 'Want to keep going?',
-                    writeback: 'Added to your profile: Activity Capture, Conversation Insights',
-                    options: [
-                        { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
-                        { id: 'nba-done', label: "I'm good for now", value: '__done__', iconName: 'utility:check' },
-                    ],
-                });
+                // Next-best-actions surface through the composer's recommendations
+                // (the real Coworker follow-up primitive), not a bespoke chip row.
+                this.recommendations = [
+                    { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
+                ];
             });
         });
     }
 
     // -- composer + off-script catch ---------------------------------------
     handleComposerSend(event) {
-        const { value } = event.detail;
+        const { value, isRecommendation } = event.detail;
         this._push({ kind: 'msg', role: 'user', text: value });
+
+        // A selected recommendation (next-best-action) clears the rec row and
+        // routes to its follow-on play.
+        if (isRecommendation || value === 'build my sales pipeline') {
+            this.recommendations = [];
+            this._agentText(
+                'Love it — that’s queued up as your next play. (This is where the pipeline play would begin.)',
+                TIMING.THINKING_MS,
+            );
+            return;
+        }
 
         // Off-script graceful catch (§8.5): answer a few anticipated questions.
         const answer = this._scriptedAnswer(value);
@@ -403,13 +415,4 @@ export default class CoworkerViewport extends LightningElement {
         return "Good question. For this guided setup I’m focused on getting your sales activity flowing — let’s pick up the current step, and you can ask me anything along the way.";
     }
 
-    handleChipSelect(event) {
-        const value = event.currentTarget?.dataset?.value;
-        if (value === '__done__') {
-            this._agentText('You’re all set. I’ll be right here in the corner whenever you need me. 👋', TIMING.REVEAL_STAGGER_MS);
-            return;
-        }
-        this._push({ kind: 'msg', role: 'user', text: event.currentTarget?.dataset?.label ?? value });
-        this._agentText('Love it — that’s queued up as your next play. (This is where the pipeline play would begin.)', TIMING.THINKING_MS);
-    }
 }
