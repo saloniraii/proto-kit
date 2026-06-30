@@ -8,8 +8,12 @@ import { LightningElement, api } from 'lwc';
  * Renders in TWO modes to make the Predictable Execution Boundary VISIBLE
  * (03 §8.2):
  *  - variant 'planning'  → probabilistic LLM idiom (sparkles, muse-like).
- *  - variant 'execution' → bounded "verified skill" run (tool icon, skill name,
- *                          bordered container that reads as machine, not muse).
+ *  - variant 'execution' → bounded "setup skill" run, grounded in SentOS tool-use
+ *                          (toolMessage): tool icon, skill name, bordered
+ *                          container that reads as machine, not muse. (The
+ *                          deterministic side of the Predictable Execution
+ *                          Boundary — a real Agentforce setup skill, executed
+ *                          headlessly via A4S.)
  *
  * @api variant   'planning' | 'execution'
  * @api label     the live status line ("Looking at your org…")
