@@ -11,6 +11,7 @@ import { getToolCallsForStep } from 'data/coworkerToolCalls';
 import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCards';
 import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
 import { getIntake, getDiagnosticQuestion, DIAGNOSTIC_QUESTION_COUNT } from 'data/coworkerOnboarding';
+import { persistUserContext, getUserContextCallout } from 'data/coworkerUserContext';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -277,6 +278,7 @@ export default class CoworkerViewport extends LightningElement {
             isThinking: m.kind === 'thinking',
             isIntake: m.kind === 'intake',
             isDiagnostic: m.kind === 'diagnostic',
+            isContextCallout: m.kind === 'contextcallout',
             isToolBatch: m.kind === 'toolbatch',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
@@ -450,16 +452,24 @@ export default class CoworkerViewport extends LightningElement {
         this._presentDiagnosticQuestion();
     }
 
-    /** All questions answered → acknowledge, then reason/plan over the answers.
-     *  (Beat 3 inserts the user-context Callout here; beat 4 makes planning
-     *  consume this._userContext.) */
+    /** All questions answered → acknowledge, persist the user context (beat 3),
+     *  then reason/plan over the answers. (Beat 4 makes planning consume
+     *  this._userContext.) */
     _finishDiagnostic() {
+        // Beat 3: persist the captured answers to the reusable user-context store
+        // (stubbed-but-backed — names Data Cloud KG + AIP-321 MCP; vault 13).
+        persistUserContext(this._userContext || {});
         this._agentText(
             "Thanks — that gives me a clear picture. Let me put together a plan tailored to you.",
             TIMING.THINKING_MS,
             () => {
-                this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
-                    this._runPlanningBeat();
+                // The single badged beat-3 pixel: a "saved to your user context"
+                // Callout. No graph UI (headless MCP = no render surface).
+                this._push({ kind: 'contextcallout', callout: getUserContextCallout() });
+                this._after(TIMING.REVEAL_STAGGER_MS, () => {
+                    this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
+                        this._runPlanningBeat();
+                    });
                 });
             },
         );
