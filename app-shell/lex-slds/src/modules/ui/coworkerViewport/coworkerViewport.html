@@ -8,39 +8,40 @@
                 <div class="coworker-landing__bg" aria-hidden="true">
                     <div class="coworker-landing__bg-wave"></div>
                 </div>
-                <div class="coworker-landing__inner">
+                <!-- Ask-home empty state, faithful to SentOS chatLandingPage:
+                     centered column — greeting (1 of 3 rotating variations),
+                     brand-blue subtitle, a rounded composer, then a row of THREE
+                     prompt-category dropdown menus (Find / Catch Up / Plan). -->
+                <div class="coworker-landing__inner coworker-landing__inner_ask">
                     <ui-coworker-avatar size="hero"
                         class="coworker-landing__astro"></ui-coworker-avatar>
-                    <h2 class="coworker-landing__title slds-text-heading_medium">
-                        Hi {userFirstName}, I'm Coworker
-                    </h2>
-                    <p class="coworker-landing__sub slds-text-body_regular">{greeting}</p>
+                    <h2 data-id="landing-page-title"
+                        class="coworker-landing__title slds-text-heading_large">{landingTitle}</h2>
+                    <p data-id="landing-page-subtitle"
+                        class="coworker-landing__sub slds-text-heading_small">{landingSubtitle}</p>
 
-                    <!-- Persona context chips (persona read made visible) — clean
-                         pill chips so they don't run together as a jumbled line. -->
-                    <div class="coworker-landing__persona" role="list" aria-label="What I know about you">
-                        <template for:each={personaChips} for:item="c">
-                            <span key={c.id} class="coworker-landing__persona-chip" role="listitem">
-                                <lightning-icon icon-name={c.iconName} size="xx-small"
-                                    class="coworker-landing__persona-icon"></lightning-icon>
-                                <span class="coworker-landing__persona-label">{c.label}</span>
-                            </span>
-                        </template>
+                    <!-- Composer as the primary Ask affordance on the landing. -->
+                    <div class="coworker-landing__composer">
+                        <ui-coworker-composer
+                            placeholder={landingPlaceholder}
+                            connected-sources={connectedSources}
+                            onsend={handleLandingSend}
+                            onmanageconnections={handleManageConnections}
+                            onfeedback={handleFeedback}></ui-coworker-composer>
                     </div>
 
-                    <!-- Suggested prompts = persona.recommendedNext -->
+                    <!-- Three prompt-category dropdown menus. Selecting an item
+                         submits that canned prompt as the query (SentOS onselect
+                         → handleMessageSend). -->
                     <div class="coworker-landing__prompts" role="list">
-                        <template for:each={suggestedPrompts} for:item="p">
-                            <button
-                                key={p.id}
-                                class="coworker-landing__prompt slds-subtheme-agentic"
-                                role="listitem"
-                                data-value={p.value}
-                                onclick={handleLandingStart}>
-                                <lightning-icon icon-name={p.iconName} size="x-small"
-                                    class="coworker-landing__prompt-icon"></lightning-icon>
-                                <span class="coworker-landing__prompt-label">{p.label}</span>
-                            </button>
+                        <template for:each={promptCategories} for:item="cat">
+                            <ui-coworker-prompt-menu
+                                key={cat.id}
+                                label={cat.label}
+                                icon-name={cat.iconName}
+                                options={cat.options}
+                                class="coworker-landing__prompt-menu"
+                                onpromptselect={handlePromptSelect}></ui-coworker-prompt-menu>
                         </template>
                     </div>
                 </div>

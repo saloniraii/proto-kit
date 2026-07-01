@@ -9,6 +9,7 @@ import { getMockSources } from 'data/mockSources';
 import { TypewriterService } from 'data/typewriterService';
 import { getToolCallsForStep } from 'data/coworkerToolCalls';
 import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCards';
+import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -159,6 +160,32 @@ export default class CoworkerViewport extends LightningElement {
         }));
     }
 
+    // -- Ask-home landing (SentOS chatLandingPage) -------------------------
+    // One of 3 rotating greeting variations, chosen once on mount and held so it
+    // doesn't reshuffle on every re-render. Math.random is unavailable in this
+    // runtime, so we derive a stable index from the user's name length.
+    get _greetingIndex() {
+        const n = (this.userFirstName || '').length;
+        return n % 3;
+    }
+    get _greeting() {
+        return getLandingGreeting(this.userFirstName, this._greetingIndex);
+    }
+    get landingTitle() {
+        return this._greeting.title;
+    }
+    get landingSubtitle() {
+        return this._greeting.subtitle;
+    }
+    get landingPlaceholder() {
+        return this._greeting.placeholder;
+    }
+
+    /** The 3 prompt-category dropdown menus (Find / Catch Up / Plan). */
+    get promptCategories() {
+        return getPromptCategories();
+    }
+
     /**
      * Connected data sources for the composer footer. Grounded in SentOS
      * sentos_results/connectedSourcesList (p4/262-patch): the footer renders a
@@ -182,11 +209,32 @@ export default class CoworkerViewport extends LightningElement {
 
     handleLandingStart(event) {
         const value = event?.currentTarget?.dataset?.value ?? this.leadRec?.goal;
+        this._enterChatWith(value);
+    }
+
+    /** Composer send from the Ask-home landing → open the conversation with the
+     *  typed query as the first user turn. */
+    handleLandingSend(event) {
+        const value = event?.detail?.value;
+        this._enterChatWith(value || this.leadRec?.goal);
+    }
+
+    /** A prompt-category menu item was selected → submit that canned prompt as
+     *  the opening query (SentOS onselect → handleMessageSend). */
+    handlePromptSelect(event) {
+        const value = event?.detail?.value;
+        this._enterChatWith(value || this.leadRec?.goal);
+    }
+
+    /** Play the landing→chat blur/scale transition, then start the conversation
+     *  echoing the chosen opening text. Guards against a double-entry. */
+    _enterChatWith(openingText) {
+        if (this._started || this.transitioning) return;
         this.transitioning = true;
         this._after(TIMING.LANDING_TRANSITION_MS, () => {
             this.phase = 'chat';
             this.transitioning = false;
-            this._startConversation(value);
+            this._startConversation(openingText);
         });
     }
 
@@ -296,12 +344,15 @@ export default class CoworkerViewport extends LightningElement {
     }
 
     // -- conversation flow -------------------------------------------------
-    _startConversation() {
+    _startConversation(openingText) {
         if (this._started) return;
         this._started = true;
 
-        // Echo the chosen intent as a user turn (freeze-pills echo, §6.1).
-        this._push({ kind: 'msg', role: 'user', text: this.leadRec?.title ?? COPY.greeting });
+        // Echo the user's chosen opening — a landing prompt/menu selection or the
+        // composer query — as the first user turn (freeze-pills echo, §6.1),
+        // falling back to the lead recommendation. The scripted onboarding arc
+        // then proceeds regardless of the exact wording.
+        this._push({ kind: 'msg', role: 'user', text: openingText || this.leadRec?.title || COPY.greeting });
 
         // Greeting → persona-read planning → composed plan.
         this._agentText(COPY.greeting, TIMING.THINKING_MS, () => {
