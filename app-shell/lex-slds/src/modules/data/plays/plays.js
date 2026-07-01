@@ -75,6 +75,14 @@ const COLD_START_EAC_ECI = {
             nodeId: 'eac',
             label: 'Activate Einstein Activity Capture',
             badge: 'Setup',
+            // Conditional inclusion (beat 5): EAC is valuable for anyone doing
+            // email/calendar-driven selling. Grounded to the real EAC gate
+            // (PermissionsAutomaticActivityCapture) — here keyed off the
+            // diagnostic focus. Included for sell/all focus, OR when the biggest
+            // challenge is inconsistent follow-up. Declarative (serializable) rule
+            // interpreted by the engine — models Agent Script `if @variables...`.
+            // `anyOf`: include if ANY clause matches; each clause is field→allowed-values.
+            includeWhen: { anyOf: [{ focus: ['sell', 'all'] }, { biggest_challenge: ['followup'] }] },
             description:
                 'Sync your emails and meetings into Salesforce automatically.',
             // The headless a4s-invoke: the skill the Coach dispatches.
@@ -132,6 +140,15 @@ const COLD_START_EAC_ECI = {
             nodeId: 'eci',
             label: 'Turn on Einstein Conversation Insights',
             badge: 'Setup',
+            // Conditional inclusion (beat 5): ECI is only valuable if the user
+            // actually uses the CALL tooling it's built on. Grounded to the real
+            // ECI applicability signal (CapabilitiesSupportsEinsteinConversationInsights).
+            // Include only when the focus is sales-y AND there's a team to run
+            // calls (not solo) — omit for a solo user, a support/market-only
+            // focus, or a "starting fresh" org with no calls yet.
+            // `allOf`: include only if EVERY clause matches. team_size uses `not`
+            // to exclude the solo value.
+            includeWhen: { allOf: [{ focus: ['sell', 'all'] }, { team_size: { not: ['solo'] } }] },
             description:
                 'Transcribe and analyze your sales calls for next steps and mentions.',
             skillName: 'enable-einstein-conversation-insights',

@@ -490,8 +490,11 @@ export default class CoworkerViewport extends LightningElement {
             steps,
         });
         // Tick the planning steps, then compose the play + post the plan card.
+        // Beat 5: compose CONDITIONALLY against the captured diagnostic answers —
+        // EAC/ECI nodes are included only when the user's answers make them
+        // valuable (see the play steps' includeWhen predicates).
         this._tickThinking(thinkId, steps, () => {
-            this.engine.composePlay('cold-start-eac-eci');
+            this.engine.composePlay('cold-start-eac-eci', this._userContext || {});
             this._planMsgId = this._push({ kind: 'plan', plan: this.engine.getPlanModel(), collapsed: false });
             this._beginStep();
         });

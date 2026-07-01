@@ -80,9 +80,48 @@ export function selectIntent(goal) {
  * Returns a NEW array of step instances ({ ...step, status }). Does not mutate
  * the play. First step is left 'not_started' — the engine starts it on demand.
  */
-export function composePlay(play) {
+/**
+ * Evaluate a serializable `includeWhen` rule against the captured diagnostic
+ * answers (beat 5 conditional plan composition). Rules are declarative DATA (not
+ * JS closures — closures don't survive the play fixtures' JSON deep-clone) that
+ * model Agent Script `if @variables.X == …` branching:
+ *   - clause: { field: [allowedValues] }  → ctx[field] is one of allowedValues
+ *   - clause: { field: { not: [values] } } → ctx[field] is set and NOT one of values
+ *   - rule: { anyOf: [clause,…] }  → include if ANY clause matches
+ *   - rule: { allOf: [clause,…] }  → include only if EVERY clause matches
+ * No rule → always include.
+ */
+function matchesClause(clause, ctx) {
+    return Object.entries(clause).every(([field, spec]) => {
+        const v = ctx[field];
+        if (spec && typeof spec === 'object' && Array.isArray(spec.not)) {
+            return v != null && v !== '' && !spec.not.includes(v);
+        }
+        return Array.isArray(spec) && spec.includes(v);
+    });
+}
+
+function includeStep(rule, ctx) {
+    if (!rule || typeof rule !== 'object') return true;
+    if (Array.isArray(rule.anyOf)) return rule.anyOf.some((c) => matchesClause(c, ctx));
+    if (Array.isArray(rule.allOf)) return rule.allOf.every((c) => matchesClause(c, ctx));
+    // A bare clause object.
+    return matchesClause(rule, ctx);
+}
+
+export function composePlay(play, userContext) {
     if (!play || !Array.isArray(play.steps)) return [];
-    return play.steps.map((step) => ({ ...step, status: STEP_STATE.NOT_STARTED }));
+    // A step with an `includeWhen` rule is included only when the rule matches
+    // the captured answers. With no context (or no rule) every step is kept —
+    // preserving the original demo behavior. `includeWhen` is stripped from the
+    // emitted instance (authoring metadata, not render state).
+    const ctx = userContext || {};
+    return play.steps
+        .filter((step) => includeStep(step.includeWhen, ctx))
+        .map((step) => {
+            const { includeWhen, ...rest } = step;
+            return { ...rest, status: STEP_STATE.NOT_STARTED };
+        });
 }
 
 /**
@@ -152,6 +191,7 @@ export function createEngine(persona, opts = {}) {
         stepStates: {}, // id → STEP_STATE
         scriptQueue: [], // upcoming play ids (next-best-action continuation)
         personaContext: persona || null,
+        userContext: {}, // captured diagnostic answers (beat 2) → conditional plan (beat 5)
         steps: [], // composed step instances for the active play
     };
 
@@ -208,16 +248,25 @@ export function createEngine(persona, opts = {}) {
          * Activate a play: compose its steps, reset lifecycle, set active id.
          * Accepts a play object OR a play id. Returns the composed steps.
          */
-        composePlay(playOrId) {
+        composePlay(playOrId, userContext) {
             const play = typeof playOrId === 'string' ? getPlayById(playOrId) : playOrId;
             if (!play) return [];
             state.activeScriptId = play.id;
-            state.steps = composePlay(play);
+            // Conditional composition against the captured diagnostic answers
+            // (beat 5): EAC/ECI nodes are filtered by their includeWhen predicate.
+            const ctx = userContext || state.userContext || {};
+            state.steps = composePlay(play, ctx);
             state.stepStates = {};
             for (const step of state.steps) {
                 state.stepStates[step.id] = step.status;
             }
             return state.steps.map((s) => ({ ...s }));
+        },
+
+        /** Store the captured diagnostic answers so composePlay can filter nodes. */
+        setUserContext(userContext) {
+            state.userContext = { ...(userContext || {}) };
+            return state.userContext;
         },
 
         /**
