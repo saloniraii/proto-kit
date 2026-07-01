@@ -32,7 +32,10 @@ const DEMO_SPEED = 0.85;
 const ms = (t) => Math.round(t * DEMO_SPEED);
 
 export default class CoworkerViewport extends LightningElement {
-    phase = 'landing'; // 'landing' | 'chat'
+    // Onboarding auto-fires straight into the chat well (renderedCallback), so
+    // 'chat' is the default — there is no passive landing gate for onboarding.
+    // (The Ask-home entrypoint lives on "+ New Session" / newchat mode.)
+    phase = 'chat'; // 'landing' | 'chat'
     transitioning = false;
 
     /**
@@ -70,6 +73,24 @@ export default class CoworkerViewport extends LightningElement {
         this.persona = getPersona();
         this.engine = createEngine(this.persona);
         this.leadRec = this.engine.getLeadRecommendation();
+    }
+
+    /**
+     * Auto-fire the onboarding interview. Onboarding is the INITIAL session for
+     * a new user / new org: it does NOT passively ask "what do you want to do?"
+     * — it immediately inits and fires the scripted onboarding interview. We
+     * trigger from renderedCallback (not connectedCallback) because page-coworker
+     * keeps ONE persistent viewport instance and only flips its view-mode
+     * attribute, so this must fire on the first render where we're in onboarding
+     * mode — whether that's initial load or navigating back from another session.
+     * The `_started` guard makes it run exactly once. (The passive Ask-home
+     * entrypoint is "+ New Session" / viewMode 'newchat' — never auto-fires.)
+     */
+    renderedCallback() {
+        if (this.isOnboardingMode && !this._started) {
+            this.phase = 'chat';
+            this._startConversation();
+        }
     }
 
     disconnectedCallback() {
@@ -212,30 +233,27 @@ export default class CoworkerViewport extends LightningElement {
         this._enterChatWith(value);
     }
 
-    /** Composer send from the Ask-home landing → open the conversation with the
-     *  typed query as the first user turn. */
+    /** Composer send from the Ask-home entrypoint. */
     handleLandingSend(event) {
-        const value = event?.detail?.value;
-        this._enterChatWith(value || this.leadRec?.goal);
+        this._enterChatWith(event?.detail?.value || this.leadRec?.goal);
     }
 
-    /** A prompt-category menu item was selected → submit that canned prompt as
-     *  the opening query (SentOS onselect → handleMessageSend). */
+    /** A prompt-category menu item was selected on the Ask-home entrypoint. */
     handlePromptSelect(event) {
-        const value = event?.detail?.value;
-        this._enterChatWith(value || this.leadRec?.goal);
+        this._enterChatWith(event?.detail?.value || this.leadRec?.goal);
     }
 
-    /** Play the landing→chat blur/scale transition, then start the conversation
-     *  echoing the chosen opening text. Guards against a double-entry. */
+    /**
+     * Ask-home entry. This affordance lives on "+ New Session" (newchat mode),
+     * which is a generally non-functional recreation of the default entrypoint —
+     * so it does NOT launch the scripted onboarding arc. It's inert by design
+     * (the onboarding session auto-fires on its own; New Session is the stub).
+     * Kept as a hook so the composer/menus are wired without dead handlers.
+     */
     _enterChatWith(openingText) {
-        if (this._started || this.transitioning) return;
-        this.transitioning = true;
-        this._after(TIMING.LANDING_TRANSITION_MS, () => {
-            this.phase = 'chat';
-            this.transitioning = false;
-            this._startConversation(openingText);
-        });
+        // Intentionally inert in newchat mode (see method doc). If a future
+        // non-onboarding conversation flow is added, branch it here.
+        void openingText;
     }
 
     /**
