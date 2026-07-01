@@ -1,16 +1,67 @@
 <template>
-    <div class="msg-actions" role="group" aria-label="Message actions">
-        <button type="button" class={likeClass} title="Like" aria-label="Like"
-            onclick={handleLike}>
-            <lightning-icon icon-name="utility:like" size="xx-small"></lightning-icon>
-        </button>
-        <button type="button" class={dislikeClass} title="Dislike" aria-label="Dislike"
-            onclick={handleDislike}>
-            <lightning-icon icon-name="utility:dislike" size="xx-small"></lightning-icon>
-        </button>
-        <button type="button" class="msg-actions__btn" title={copyAlt} aria-label={copyAlt}
-            onclick={handleCopy}>
-            <lightning-icon icon-name={copyIcon} size="xx-small"></lightning-icon>
-        </button>
+    <div class="msg-actions-wrap">
+        <div class="msg-actions" role="group" aria-label="Message actions">
+            <!-- Like + Dislike form a radiogroup (shipped role="radiogroup"). -->
+            <div class="msg-actions__votes" role="radiogroup" aria-label="Give feedback">
+                <button type="button" class={likeClass} title="Like" aria-label="Like"
+                    onclick={handleLike}>
+                    <lightning-icon icon-name="utility:like" size="xx-small"></lightning-icon>
+                </button>
+                <button type="button" class={dislikeClass} title="Dislike" aria-label="Dislike"
+                    aria-expanded={showPopover} onclick={handleDislike}>
+                    <lightning-icon icon-name="utility:dislike" size="xx-small"></lightning-icon>
+                </button>
+            </div>
+            <!-- Copy sits OUTSIDE the radiogroup (shipped). -->
+            <button type="button" class="msg-actions__btn" title={copyAlt} aria-label={copyAlt}
+                onclick={handleCopy}>
+                <lightning-icon icon-name={copyIcon} size="xx-small"></lightning-icon>
+            </button>
+        </div>
+
+        <!-- Inline dislike popover (shipped: flips the button into a popover
+             anchored block-end, NOT a modal). -->
+        <template lwc:if={showPopover}>
+            <section class="slds-popover slds-nubbin_top-left msg-feedback-popover"
+                role="dialog" aria-label="Tell us more">
+                <button type="button"
+                    class="slds-button slds-button_icon msg-feedback-popover__close"
+                    title="Close" aria-label="Close" onclick={handleClosePopover}>
+                    <lightning-icon icon-name="utility:close" size="xx-small"></lightning-icon>
+                </button>
+                <div class="slds-popover__body msg-feedback-popover__body">
+                    <form class="msg-feedback-form">
+                        <fieldset class="msg-feedback-form__fieldset">
+                            <legend class="msg-feedback-form__legend">
+                                What went wrong?
+                                <abbr class="msg-feedback-form__required" title="At least one option is required to submit.">*</abbr>
+                            </legend>
+                            <template for:each={displayReasons} for:item="r">
+                                <label key={r.value} class="msg-feedback-form__reason">
+                                    <input type="checkbox" data-value={r.value}
+                                        checked={r.checked} onchange={handleReasonChange} />
+                                    <span class="msg-feedback-form__reason-label">{r.label}</span>
+                                </label>
+                            </template>
+                        </fieldset>
+                        <textarea class="msg-feedback-form__textarea"
+                            rows="3" placeholder="Tell us more..."
+                            aria-label="Additional feedback"
+                            oninput={handleFeedbackTextChange}></textarea>
+                        <p class="msg-feedback-form__disclaimer" role="note">
+                            Your feedback helps improve response quality.
+                        </p>
+                    </form>
+                </div>
+                <footer class="slds-popover__footer msg-feedback-popover__footer">
+                    <button type="button" class="slds-button slds-button_neutral"
+                        onclick={handleClosePopover}>Cancel</button>
+                    <button type="button" class="slds-button slds-button_brand"
+                        data-test-id="submit-feedback-btn"
+                        disabled={isSubmitDisabled}
+                        onclick={handleSubmitFeedback}>Submit</button>
+                </footer>
+            </section>
+        </template>
     </div>
 </template>
