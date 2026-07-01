@@ -6,6 +6,7 @@ import ManageConnectionsModal from 'ui/manageConnectionsModal';
 import FeedbackModal from 'ui/feedbackModal';
 import Toast from 'lightning/toast';
 import { getMockSources } from 'data/mockSources';
+import { TypewriterService } from 'data/typewriterService';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -70,11 +71,24 @@ export default class CoworkerViewport extends LightningElement {
 
     disconnectedCallback() {
         this._clearTimers();
+        // Tear down any in-flight streaming service so it can't fire onUpdate
+        // after the component is gone.
+        if (this._typewriter) {
+            this._typewriter.destroy();
+            this._typewriter = null;
+        }
     }
 
     _clearTimers() {
         this._timers.forEach((t) => clearTimeout(t));
         this._timers = [];
+    }
+
+    /** True when the user has asked for reduced motion — skip token streaming. */
+    get _prefersReducedMotion() {
+        return typeof window !== 'undefined'
+            && window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
     _after(delay, fn) {
@@ -222,15 +236,58 @@ export default class CoworkerViewport extends LightningElement {
     }
 
     /**
-     * Post an agent text turn after a typing indicator. Chains a callback.
+     * Post an agent text turn after a typing indicator, then STREAM the text in
+     * token-by-token (SentOS TypewriterService idiom). Chains `done` once the
+     * stream finishes.
+     *
+     * The typing indicator models pre-token latency (server thinking before the
+     * first token); the typewriter models token arrival. On reduced-motion we
+     * skip straight to the full text. Only one turn streams at a time, so a
+     * single reusable service instance is enough.
      */
     _agentText(text, thinkMs, done) {
         const typingId = this._push({ kind: 'typing' });
         this._after(thinkMs ?? TIMING.REVEAL_STAGGER_MS, () => {
             this._remove(typingId);
-            this._push({ kind: 'msg', role: 'agent', text });
-            if (done) done();
+            const msgId = this._push({ kind: 'msg', role: 'agent', text: '' });
+            this._streamInto(msgId, text || '', done);
         });
+    }
+
+    /**
+     * Drive a TypewriterService that writes `full` into the given message record
+     * frame-by-frame, then calls `done`. Reduced-motion → land the text at once.
+     */
+    _streamInto(msgId, full, done) {
+        // Retire any prior stream (turns are sequential, but be defensive).
+        if (this._typewriter) {
+            this._typewriter.destroy();
+            this._typewriter = null;
+        }
+
+        if (this._prefersReducedMotion || !full) {
+            this._replace(msgId, { text: full });
+            this._scrollSoon();
+            if (done) done();
+            return;
+        }
+
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            if (done) done();
+        };
+
+        const tw = new TypewriterService((shown) => {
+            this._replace(msgId, { text: shown });
+            this._scrollSoon();
+            // When the animation lands the last character, chain the next beat.
+            // (onUpdate delivers the cursor-stripped final text once idle.)
+            if (shown === full) finish();
+        });
+        this._typewriter = tw;
+        tw.addChunk(full);
     }
 
     // -- conversation flow -------------------------------------------------
