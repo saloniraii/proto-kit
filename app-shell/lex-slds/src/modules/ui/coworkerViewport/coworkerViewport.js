@@ -3,6 +3,8 @@ import { getPersona } from 'data/persona';
 import { createEngine } from 'data/onboardingEngine';
 import { TIMING, COPY } from 'data/coworkerScript';
 import ManageConnectionsModal from 'ui/manageConnectionsModal';
+import FeedbackModal from 'ui/feedbackModal';
+import Toast from 'lightning/toast';
 import { getMockSources } from 'data/mockSources';
 
 /**
@@ -387,6 +389,20 @@ export default class CoworkerViewport extends LightningElement {
             size: 'medium',
             sources: getMockSources(),
         });
+    }
+
+    // -- Share Feedback modal (opened from the composer footer link) --------
+    async handleFeedback() {
+        const result = await FeedbackModal.open({ size: 'small', label: 'Share feedback' });
+        // result is null on Cancel/X; an object on Submit. Real 264 posts it;
+        // the prototype acknowledges with the real success toast.
+        if (result) {
+            Toast.show({
+                label: 'Feedback Received',
+                message: 'We appreciate your feedback.',
+                variant: 'success',
+            }, this);
+        }
     }
 
     // -- composer + off-script catch ---------------------------------------
