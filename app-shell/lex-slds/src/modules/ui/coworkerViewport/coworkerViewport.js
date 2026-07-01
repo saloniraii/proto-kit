@@ -12,6 +12,7 @@ import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCard
 import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
 import { getIntake, getDiagnosticQuestion, DIAGNOSTIC_QUESTION_COUNT } from 'data/coworkerOnboarding';
 import { persistUserContext, getUserContextCallout } from 'data/coworkerUserContext';
+import { getFeasibility } from 'data/coworkerFeasibility';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -50,6 +51,9 @@ export default class CoworkerViewport extends LightningElement {
     @api viewMode = 'onboarding';
     @api transcript = [];
     @api sessionTitle = '';
+    // When true, the "show feasibility" grounding view is on: each onboarding
+    // component carries its HXL-renderability badge (data/coworkerFeasibility).
+    @api showFeasibility = false;
 
     persona;
     engine;
@@ -285,7 +289,25 @@ export default class CoworkerViewport extends LightningElement {
             isPayoff: m.kind === 'payoff',
             isChart: m.kind === 'chart',
             isRecordDraft: m.kind === 'recorddraft',
+            // Feasibility badge (grounding view only) — resolve the record kind to
+            // its catalogue component key (vault 14 / data/coworkerFeasibility).
+            feasibility: this.showFeasibility ? this._feasibilityFor(m.kind) : null,
         }));
+    }
+
+    /** Map a record kind to its feasibility catalogue entry (or null). */
+    _feasibilityFor(kind) {
+        const KEY_BY_KIND = {
+            intake: 'goalCard',
+            diagnostic: 'diagnostic',
+            contextcallout: 'contextCallout',
+            toolbatch: 'toolRowBatch',
+            plan: 'planStepper',
+            chart: 'chartCard',
+            recorddraft: 'recordDraftCard',
+        };
+        const key = KEY_BY_KIND[kind];
+        return key ? getFeasibility(key) : null;
     }
 
     // -- message helpers (LWC reactivity: reassign the array) --------------

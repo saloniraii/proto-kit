@@ -24,6 +24,17 @@ export default class CoworkerSessionsDrawer extends LightningElement {
     @api selectedId;
     @api collapsed = false;
     @api connectionsAvailable = 3;
+    @api showFeasibility = false;
+
+    get feasibilityToggleClass() {
+        return this.showFeasibility
+            ? 'sessions-drawer__foot-row sessions-drawer__foot-row_on'
+            : 'sessions-drawer__foot-row';
+    }
+
+    get feasibilityToggleLabel() {
+        return this.showFeasibility ? 'Feasibility: on' : 'Feasibility';
+    }
 
     get rootClass() {
         return this.collapsed
@@ -80,5 +91,9 @@ export default class CoworkerSessionsDrawer extends LightningElement {
 
     handleConnections() {
         this.dispatchEvent(new CustomEvent('connections', { bubbles: true, composed: true }));
+    }
+
+    handleToggleFeasibility() {
+        this.dispatchEvent(new CustomEvent('togglefeasibility', { bubbles: true, composed: true }));
     }
 }

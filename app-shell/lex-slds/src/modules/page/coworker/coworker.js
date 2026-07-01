@@ -29,6 +29,9 @@ export default class Coworker extends LightningElement {
     @track viewMode = 'onboarding'; // 'onboarding' | 'transcript' | 'newchat'
     @track activeTranscript = [];
     @track activeTitle = '';
+    // "Show feasibility" grounding view — off by default (clean demo); when on,
+    // each onboarding component carries its HXL-renderability badge.
+    @track showFeasibility = false;
 
     connectedCallback() {
         this.sessions = getSessions();
@@ -65,6 +68,10 @@ export default class Coworker extends LightningElement {
             this.activeTranscript = session.transcript || [];
             this.activeTitle = session.title;
         }
+    }
+
+    handleToggleFeasibility() {
+        this.showFeasibility = !this.showFeasibility;
     }
 
     handleNewChat() {
