@@ -143,12 +143,25 @@ export default class CoworkerViewport extends LightningElement {
         }));
     }
 
-    /** Connected data sources for the composer footer (SentOS connectedSourcesList). */
+    /**
+     * Connected data sources for the composer footer. Grounded in SentOS
+     * sentos_results/connectedSourcesList (p4/262-patch): the footer renders a
+     * brand SVG per source via <img src={themeInfo.iconUrl}>, NOT a utility
+     * glyph — and it only shows sources that are actually connected
+     * (authenticated), capped at 5. We derive from the SAME getMockSources()
+     * fixture the Manage Connections modal uses, so the footer and the modal it
+     * opens never disagree about what a source looks like.
+     */
     get connectedSources() {
-        return [
-            { apiName: 'slack', label: 'Slack', iconName: 'utility:chat' },
-            { apiName: 'datacloud', label: 'Data Cloud', iconName: 'utility:database' },
-        ];
+        return getMockSources()
+            .filter((s) => s.authenticated)
+            .slice(0, 5)
+            .map((s) => ({
+                apiName: s.apiName,
+                label: s.label,
+                iconUrl: s.iconUrl,
+                iconName: s.iconName,
+            }));
     }
 
     handleLandingStart(event) {
