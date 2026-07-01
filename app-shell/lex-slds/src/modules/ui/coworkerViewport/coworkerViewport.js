@@ -2,6 +2,8 @@ import { LightningElement } from 'lwc';
 import { getPersona } from 'data/persona';
 import { createEngine } from 'data/onboardingEngine';
 import { TIMING, COPY } from 'data/coworkerScript';
+import ManageConnectionsModal from 'ui/manageConnectionsModal';
+import { getMockSources } from 'data/mockSources';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -374,6 +376,16 @@ export default class CoworkerViewport extends LightningElement {
                     { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
                 ];
             });
+        });
+    }
+
+    // -- Manage Connections modal (opened from the composer sources cluster) --
+    handleManageConnections() {
+        // 'medium' so the 3-across connector grid fits without clipping the
+        // third column (real 264 uses 'small', but its tiles are narrower).
+        ManageConnectionsModal.open({
+            size: 'medium',
+            sources: getMockSources(),
         });
     }
 

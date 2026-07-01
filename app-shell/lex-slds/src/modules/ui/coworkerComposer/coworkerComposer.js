@@ -78,6 +78,10 @@ export default class CoworkerComposer extends LightningElement {
         this.dispatchEvent(new CustomEvent('feedback', { bubbles: true, composed: true }));
     }
 
+    handleManageConnections() {
+        this.dispatchEvent(new CustomEvent('manageconnections', { bubbles: true, composed: true }));
+    }
+
     _sendFromTextarea() {
         const ta = this.refs?.textarea;
         const value = ta ? ta.value : '';
