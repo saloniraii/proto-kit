@@ -10,6 +10,7 @@ import { TypewriterService } from 'data/typewriterService';
 import { getToolCallsForStep } from 'data/coworkerToolCalls';
 import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCards';
 import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
+import { getIntake } from 'data/coworkerOnboarding';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -89,7 +90,7 @@ export default class CoworkerViewport extends LightningElement {
     renderedCallback() {
         if (this.isOnboardingMode && !this._started) {
             this.phase = 'chat';
-            this._startConversation();
+            this._presentIntake();
         }
     }
 
@@ -274,6 +275,7 @@ export default class CoworkerViewport extends LightningElement {
             isAgentMsg: m.kind === 'msg' && m.role === 'agent' && m.id === lastAgentMsgId,
             isTyping: m.kind === 'typing',
             isThinking: m.kind === 'thinking',
+            isIntake: m.kind === 'intake',
             isToolBatch: m.kind === 'toolbatch',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
@@ -361,22 +363,53 @@ export default class CoworkerViewport extends LightningElement {
         tw.addChunk(full);
     }
 
-    // -- conversation flow -------------------------------------------------
-    _startConversation(openingText) {
+    // -- intake (beat 1: auto-fired greeting + 3 goal cards) ---------------
+    /**
+     * Present the onboarding intake on session boot. Grounded in the Agent Script
+     * `system.messages.welcome` + `start_agent` pattern (vault 13): the agent
+     * greets unsolicited, then offers the 3 goal cards (⚡ Nested card idiom,
+     * vault 12). Selecting a goal (or free-typing) starts the diagnostic.
+     */
+    _presentIntake() {
         if (this._started) return;
         this._started = true;
+        this._intake = getIntake(this.userFirstName);
 
-        // Echo the user's chosen opening — a landing prompt/menu selection or the
-        // composer query — as the first user turn (freeze-pills echo, §6.1),
-        // falling back to the lead recommendation. The scripted onboarding arc
-        // then proceeds regardless of the exact wording.
-        this._push({ kind: 'msg', role: 'user', text: openingText || this.leadRec?.title || COPY.greeting });
-
-        // Greeting → persona-read planning → composed plan.
-        this._agentText(COPY.greeting, TIMING.THINKING_MS, () => {
-            this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
-                this._runPlanningBeat();
+        // Greeting streams as an agent turn, then the goal cards appear.
+        this._agentText(this._intake.greetingBody, TIMING.THINKING_MS, () => {
+            this._agentText(this._intake.greetingPrompt, TIMING.REVEAL_STAGGER_MS, () => {
+                this._push({ kind: 'intake', goals: this._intake.goals });
             });
+        });
+    }
+
+    /** A goal card was selected → echo it as a user turn, drop the intake cards,
+     *  and proceed into the flow with that goal as the opening intent. */
+    handleGoalSelect(event) {
+        const goalId = event?.detail?.goalId;
+        const goal = (this._intake?.goals || []).find((g) => g.goalId === goalId);
+        // Collapse the intake card (goal chosen) and echo the human label.
+        this._records = this._records.filter((m) => m.kind !== 'intake');
+        this._push({ kind: 'msg', role: 'user', text: goal ? goal.title : 'Help me get started' });
+        // Reset the started-guard so _startConversation runs the flow body.
+        this._started = false;
+        this._startConversation(goal ? goal.title : undefined, goalId);
+    }
+
+    // -- conversation flow -------------------------------------------------
+    _startConversation(openingText, goalId) {
+        if (this._started) return;
+        this._started = true;
+        this._goalId = goalId || this._goalId;
+        // NOTE: the opening user turn is already echoed by handleGoalSelect (or
+        // the composer). The goal is captured; the flow proceeds to planning.
+        // (Beat 2 will insert the branching diagnostic here before planning.)
+        void openingText;
+
+        // Composed plan → planning beat. (EAC/ECI script — beat 2 diagnostic
+        // will precede this in the next commit.)
+        this._agentText(COPY.planComposed, TIMING.THINKING_MS, () => {
+            this._runPlanningBeat();
         });
     }
 
