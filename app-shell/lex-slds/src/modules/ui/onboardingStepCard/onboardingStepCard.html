@@ -31,28 +31,50 @@
             </template>
         </template>
 
-        <!-- go-config inline form (the Email-Auth consent sub-step, §8.4). -->
+        <!-- go-config inline form (§8.4). HXL Desktop has no Switch/Checkbox and
+             no drag-reorder, so the config renders as a read-only List (the
+             values the agent proposes); the user confirms via the primary CTA
+             Button below. -->
         <template lwc:if={isGoConfig}>
             <div class="step-card__config">
-                <lightning-input type="toggle" label="Authorize email & calendar access"
-                    checked message-toggle-active="Authorized"
-                    message-toggle-inactive="Not authorized"></lightning-input>
+                <template lwc:if={configFieldLabel}>
+                    <p class="step-card__config-label">{configFieldLabel}</p>
+                </template>
+                <ul class="step-card__config-list" role="list">
+                    <template for:each={configOptions} for:item="opt">
+                        <li key={opt} class="step-card__config-item" role="listitem">
+                            <lightning-icon icon-name="utility:record" size="xx-small"
+                                class="step-card__config-bullet"></lightning-icon>
+                            <span>{opt}</span>
+                        </li>
+                    </template>
+                </ul>
             </div>
         </template>
 
-        <!-- Inline consent toggle for a skill-directive step that needs explicit
-             authorization BEFORE the deterministic skill runs. This is the
-             visible "LLM proposed config → user authorizes → machine executes"
-             boundary (§8.2/§8.4). -->
+        <!-- Inline consent for a skill-directive step that needs explicit
+             authorization BEFORE the deterministic skill runs — the visible
+             "LLM proposed config → user authorizes → machine executes" boundary
+             (§8.2/§8.4). HXL-honest: an Authorize *Button* (not a Switch, which
+             is Out-of-Scope on Desktop HXL). Tapping it fires back to the agent
+             (valuesubmit) and un-gates the CTA. -->
         <template lwc:if={hasConsent}>
             <div class="step-card__consent">
-                <lightning-input type="toggle" label={consent.label}
-                    checked={consentGranted}
-                    message-toggle-active="Authorized"
-                    message-toggle-inactive="Not authorized"
-                    onchange={handleConsentChange}></lightning-input>
                 <template lwc:if={consent.note}>
                     <p class="step-card__consent-note">{consent.note}</p>
+                </template>
+                <template lwc:if={showAuthorize}>
+                    <lightning-button variant="brand-outline" label={authorizeLabel}
+                        icon-name="utility:lock" disabled={busy}
+                        onclick={handleAuthorize}
+                        class="step-card__authorize"></lightning-button>
+                </template>
+                <template lwc:if={consentGranted}>
+                    <p class="step-card__consent-granted">
+                        <lightning-icon icon-name="utility:check" size="xx-small"
+                            variant="success"></lightning-icon>
+                        {consent.label} — authorized
+                    </p>
                 </template>
             </div>
         </template>
