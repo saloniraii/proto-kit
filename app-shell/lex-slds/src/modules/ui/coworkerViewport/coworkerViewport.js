@@ -7,6 +7,8 @@ import FeedbackModal from 'ui/feedbackModal';
 import Toast from 'lightning/toast';
 import { getMockSources } from 'data/mockSources';
 import { TypewriterService } from 'data/typewriterService';
+import { getToolCallsForStep } from 'data/coworkerToolCalls';
+import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCards';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -206,9 +208,12 @@ export default class CoworkerViewport extends LightningElement {
             isAgentMsg: m.kind === 'msg' && m.role === 'agent' && m.id === lastAgentMsgId,
             isTyping: m.kind === 'typing',
             isThinking: m.kind === 'thinking',
+            isToolBatch: m.kind === 'toolbatch',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
             isPayoff: m.kind === 'payoff',
+            isChart: m.kind === 'chart',
+            isRecordDraft: m.kind === 'recorddraft',
         }));
     }
 
@@ -386,22 +391,68 @@ export default class CoworkerViewport extends LightningElement {
         const run = this.engine.simulateSkillExecution(stepId);
         if (!run.ok) return;
 
-        // Tool chip + execution thinking (deterministic, bounded — §8.2).
-        const phases = run.phases.map((p, idx) => ({
-            label: p.label,
-            active: idx === 0,
-            done: false,
-        }));
-        const toolId = this._push({
-            kind: 'thinking',
-            variant: 'execution',
-            skillName: run.skillName,
-            label: 'Starting…',
-            expanded: true,
-            steps: phases,
+        // First play the SentOS tool-call batch (toolBatch/toolMessage idiom):
+        // a set of tool-use rows that tick running → complete. Then run the
+        // bounded execution thinking-steps. Both are real SentOS agent-work
+        // surfaces; showing them in sequence reads as "the agent used tools,
+        // then reasoned through the setup skill."
+        this._playToolBatch(stepId, () => {
+            const phases = run.phases.map((p, idx) => ({
+                label: p.label,
+                active: idx === 0,
+                done: false,
+            }));
+            const toolId = this._push({
+                kind: 'thinking',
+                variant: 'execution',
+                skillName: run.skillName,
+                label: 'Starting…',
+                expanded: true,
+                steps: phases,
+            });
+            this._tickExecution(toolId, phases, run, stepId, stepMsg);
         });
+    }
 
-        this._tickExecution(toolId, phases, run, stepId, stepMsg);
+    /**
+     * Play a tool-call batch for a step: push a 'toolbatch' record whose rows
+     * start 'running', then flip each to 'complete' one tier at a time, then
+     * call `done`. Mirrors SentOS toolBatch, where a row updates in place as its
+     * status streams. If the step has no tool fixtures, calls done immediately.
+     */
+    _playToolBatch(stepId, done) {
+        const tools = getToolCallsForStep(stepId);
+        if (!tools.length) {
+            if (done) done();
+            return;
+        }
+        // Initial render: all rows running, showing the in-flight description.
+        const rows = tools.map((t) => ({
+            id: t.id,
+            category: t.category,
+            description: t.runningDescription,
+            count: null,
+            status: 'running',
+        }));
+        const batchId = this._push({ kind: 'toolbatch', tools: rows });
+
+        const completeOne = (i) => {
+            if (i >= tools.length) {
+                if (done) done();
+                return;
+            }
+            this._after(TIMING.SKILL_TIER_MS, () => {
+                // Flip row i to complete: final description + result count.
+                const next = rows.map((r, idx) => idx === i
+                    ? { ...r, status: 'complete', description: tools[i].description, count: tools[i].count }
+                    : r);
+                // Persist the mutation for subsequent ticks.
+                rows.splice(0, rows.length, ...next);
+                this._replace(batchId, { tools: next });
+                completeOne(i + 1);
+            });
+        };
+        completeOne(0);
     }
 
     _tickExecution(toolId, phases, run, stepId, stepMsg, i = 0) {
@@ -520,6 +571,27 @@ export default class CoworkerViewport extends LightningElement {
             this._agentText(
                 'Love it — that’s queued up as your next play. (This is where the pipeline play would begin.)',
                 TIMING.THINKING_MS,
+            );
+            return;
+        }
+
+        // Preview-node intents: a chart/analytics response or a proposed-record
+        // draft. Both reproduce core surfaces that are GATED OFF in production,
+        // so each renders behind a Preview badge (see the template branches).
+        const t = (value || '').toLowerCase();
+        if ((t.includes('chart') || t.includes('pipeline') || t.includes('analytic')) && !t.includes('build')) {
+            this._agentText(
+                'Here’s your pipeline by stage.',
+                TIMING.THINKING_MS,
+                () => this._push({ kind: 'chart', chart: getChartFixture() }),
+            );
+            return;
+        }
+        if ((t.includes('create') || t.includes('new') || t.includes('add')) && t.includes('opportunit')) {
+            this._agentText(
+                'Here’s the opportunity I’d create — review it before I go ahead.',
+                TIMING.THINKING_MS,
+                () => this._push({ kind: 'recorddraft', record: getRecordDraftFixture() }),
             );
             return;
         }

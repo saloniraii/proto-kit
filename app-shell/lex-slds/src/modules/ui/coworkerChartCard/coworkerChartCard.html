@@ -1,0 +1,67 @@
+<template>
+    <article class="slds-card chart-card">
+        <!-- HEADER: metric label + non-functional menu affordance. -->
+        <header class="chart-card__header">
+            <span class="chart-card__label">{metricLabel}</span>
+            <lightning-icon icon-name="utility:down" size="xx-small"
+                class="chart-card__menu" alternative-text="More options"></lightning-icon>
+        </header>
+
+        <!-- BAN (big aggregate number) + COMPARISON delta row. -->
+        <div class="chart-card__ban-row">
+            <span class="chart-card__ban">{banValue}</span>
+            <template lwc:if={hasComparison}>
+                <span class={comparisonClass}>
+                    <lightning-icon icon-name={comparisonIcon} size="xx-small"
+                        class="chart-card__delta-icon"></lightning-icon>
+                    <span class="chart-card__delta-label">{comparisonLabel}</span>
+                </span>
+            </template>
+        </div>
+
+        <!-- CHART region — gated behind the local displayChart flag. -->
+        <template lwc:if={displayChart}>
+            <div class="chart-card__chart">
+                <!-- BAR / STACKED_BAR → vertical bar chart. -->
+                <template lwc:if={isBar}>
+                    <svg class="chart-card__svg" viewBox={viewBox}
+                        role="img" preserveAspectRatio="xMidYMid meet">
+                        <template for:each={bars} for:item="b">
+                            <rect key={b.key} class="chart-card__bar"
+                                x={b.x} y={b.y} width={b.width} height={b.height}></rect>
+                        </template>
+                        <template for:each={bars} for:item="b">
+                            <text key={b.key} class="chart-card__axis-label"
+                                x={b.labelX} y={b.labelY} text-anchor="middle">{b.label}</text>
+                        </template>
+                    </svg>
+                </template>
+
+                <!-- LINE → timeline chart. -->
+                <template lwc:elseif={isLine}>
+                    <svg class="chart-card__svg" viewBox={viewBox}
+                        role="img" preserveAspectRatio="xMidYMid meet">
+                        <polyline class="chart-card__line" points={linePoints}></polyline>
+                        <template for:each={lineNodes} for:item="p">
+                            <circle key={p.key} class="chart-card__dot"
+                                cx={p.x} cy={p.y} r="3"></circle>
+                        </template>
+                        <template for:each={lineNodes} for:item="p">
+                            <text key={p.key} class="chart-card__axis-label"
+                                x={p.x} y={p.labelY} text-anchor="middle">{p.label}</text>
+                        </template>
+                    </svg>
+                </template>
+
+                <!-- FUNNEL / TABLE → graceful fallback (mirrors the shipped throw). -->
+                <template lwc:elseif={isUnsupported}>
+                    <p class="chart-card__fallback">
+                        <lightning-icon icon-name="utility:info" size="xx-small"
+                            class="chart-card__fallback-icon"></lightning-icon>
+                        This visualization type isn't supported yet.
+                    </p>
+                </template>
+            </div>
+        </template>
+    </article>
+</template>
