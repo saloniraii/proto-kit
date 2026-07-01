@@ -10,7 +10,7 @@ import { TypewriterService } from 'data/typewriterService';
 import { getToolCallsForStep } from 'data/coworkerToolCalls';
 import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCards';
 import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
-import { getIntake } from 'data/coworkerOnboarding';
+import { getIntake, getDiagnosticQuestion, DIAGNOSTIC_QUESTION_COUNT } from 'data/coworkerOnboarding';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -276,6 +276,7 @@ export default class CoworkerViewport extends LightningElement {
             isTyping: m.kind === 'typing',
             isThinking: m.kind === 'thinking',
             isIntake: m.kind === 'intake',
+            isDiagnostic: m.kind === 'diagnostic',
             isToolBatch: m.kind === 'toolbatch',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
@@ -401,16 +402,67 @@ export default class CoworkerViewport extends LightningElement {
         if (this._started) return;
         this._started = true;
         this._goalId = goalId || this._goalId;
-        // NOTE: the opening user turn is already echoed by handleGoalSelect (or
-        // the composer). The goal is captured; the flow proceeds to planning.
-        // (Beat 2 will insert the branching diagnostic here before planning.)
-        void openingText;
+        void openingText; // opening user turn already echoed by the caller
 
-        // Composed plan → planning beat. (EAC/ECI script — beat 2 diagnostic
-        // will precede this in the next commit.)
-        this._agentText(COPY.planComposed, TIMING.THINKING_MS, () => {
-            this._runPlanningBeat();
+        // "Not sure" leads with a lighter framing; the others acknowledge intent.
+        const lead = this._goalId === 'unsure'
+            ? "No problem — let's figure it out together. A few quick questions and I'll tailor your setup."
+            : "Great — a few quick questions and I'll tailor your Salesforce setup to you.";
+        this._agentText(lead, TIMING.THINKING_MS, () => this._beginDiagnostic());
+    }
+
+    // -- beat 2: structured branching diagnostic ---------------------------
+    /** Kick off the 5-question diagnostic at step 0. Answers accumulate in
+     *  this._userContext (the reusable user-context bag — beat 3 persists it). */
+    _beginDiagnostic() {
+        this._userContext = this._userContext || {};
+        this._diagStep = 0;
+        this._presentDiagnosticQuestion();
+    }
+
+    /** Present the question for the current step, branched on prior answers. */
+    _presentDiagnosticQuestion() {
+        const q = getDiagnosticQuestion(this._diagStep, this._userContext);
+        if (!q) {
+            this._finishDiagnostic();
+            return;
+        }
+        // The question renders as its own card after a brief typing beat.
+        const typingId = this._push({ kind: 'typing' });
+        this._after(TIMING.REVEAL_STAGGER_MS, () => {
+            this._remove(typingId);
+            this._diagMsgId = this._push({ kind: 'diagnostic', question: q });
         });
+    }
+
+    /** An answer was selected: capture it, echo the human label, advance. */
+    handleDiagnosticAnswer(event) {
+        const { key, value, label } = event.detail || {};
+        if (!key) return;
+        this._userContext = { ...(this._userContext || {}), [key]: value };
+        // Collapse the answered question card and echo the choice as a user turn.
+        if (this._diagMsgId) {
+            this._remove(this._diagMsgId);
+            this._diagMsgId = null;
+        }
+        this._push({ kind: 'msg', role: 'user', text: label || value });
+        this._diagStep += 1;
+        this._presentDiagnosticQuestion();
+    }
+
+    /** All questions answered → acknowledge, then reason/plan over the answers.
+     *  (Beat 3 inserts the user-context Callout here; beat 4 makes planning
+     *  consume this._userContext.) */
+    _finishDiagnostic() {
+        this._agentText(
+            "Thanks — that gives me a clear picture. Let me put together a plan tailored to you.",
+            TIMING.THINKING_MS,
+            () => {
+                this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
+                    this._runPlanningBeat();
+                });
+            },
+        );
     }
 
     /** Planning beat: probabilistic LLM idiom (Predictable Execution Boundary). */
