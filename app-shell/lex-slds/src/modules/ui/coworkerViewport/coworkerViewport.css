@@ -42,24 +42,96 @@
     filter: blur(8px);
 }
 
-/* Landing background — reproduces SentOS layoutAgent landingPageBackground:
- * a stacked linear+radial gradient (peach top-left, blue top-right/bottom-right
- * over a near-white base) with an SVG-masked diagonal "wave" band, gently
- * animated. Verbatim color stops from the source. */
+/* Landing background — faithful port of SentOS layoutAgent
+ * landingPageBackground.css (core-264, verbatim color stops + layer geometry +
+ * animation suite). Two DELIBERATE deviations from core:
+ *  1. position:absolute (scoped inside the viewport) instead of fixed — the bg
+ *     lives in the well, not the whole page.
+ *  2. Exit is driven by the wrapper's .coworker-landing_out transition (which
+ *     also fades the content), NOT core's bg-out keyframe on the bg element —
+ *     so we intentionally omit .landing-page-bg_transition-out to avoid
+ *     double-animating.
+ * Config tokens (rgba, no SLDS equivalents — do not "uplift" to hooks). */
 .coworker-landing__bg {
+    --landing-bg-base-top: rgba(244, 244, 250, 0.62);
+    --landing-bg-base-bottom: rgba(242, 243, 252, 0.62);
+    --landing-bg-peach-primary: rgba(247, 188, 158, 0.72);
+    --landing-bg-peach-secondary: rgba(245, 196, 173, 0.32);
+    --landing-bg-peach-haze: rgba(232, 192, 176, 0.24);
+    --landing-bg-blue-top-right: rgba(194, 203, 247, 0.22);
+    --landing-bg-blue-bottom-right: rgba(166, 180, 241, 0.24);
+    --landing-bg-blue-haze: rgba(156, 172, 236, 0.12);
+    --landing-bg-white-spot-1: rgba(255, 255, 255, 0.42);
+    --landing-bg-white-spot-2: rgba(255, 255, 255, 0.36);
+    --landing-bg-white-spot-3: rgba(255, 255, 255, 0.16);
+    --landing-bg-chroma-peach: rgba(250, 220, 198, 0.08);
+    --landing-bg-chroma-lilac: rgba(241, 223, 231, 0.08);
+    --landing-bg-chroma-blue: rgba(207, 218, 252, 0.1);
+    --landing-bg-chroma-indigo: rgba(186, 203, 249, 0.08);
+    --landing-wave-base-1: rgba(209, 204, 238, 0.08);
+    --landing-wave-base-2: rgba(185, 196, 241, 0.2);
+    --landing-wave-base-3: rgba(151, 173, 241, 0.3);
+    --landing-wave-highlight: rgba(136, 159, 238, 0.22);
+    --landing-wave-overlay-1: rgba(180, 194, 241, 0.12);
+    --landing-wave-overlay-2: rgba(158, 174, 236, 0.08);
+    --landing-wave-focus-1: rgba(141, 163, 240, 0.34);
+    --landing-wave-focus-2: rgba(137, 160, 238, 0.18);
+
     position: absolute;
     inset: -8vh -8vw;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    background:
-        linear-gradient(180deg, rgba(244, 244, 250, 0.62) 0%, rgba(242, 243, 252, 0.62) 100%),
-        radial-gradient(76% 58% at 8% 5%, rgba(247, 188, 158, 0.72) 0%, rgba(247, 188, 158, 0) 74%),
-        radial-gradient(36% 30% at 18% 14%, rgba(245, 196, 173, 0.32) 0%, rgba(245, 196, 173, 0) 78%),
-        radial-gradient(112% 88% at 86% 19%, rgba(194, 203, 247, 0.22) 0%, rgba(194, 203, 247, 0) 73%),
-        radial-gradient(132% 108% at 72% 94%, rgba(166, 180, 241, 0.24) 0%, rgba(166, 180, 241, 0) 74%);
+    background: linear-gradient(180deg, var(--landing-bg-base-top) 0%, var(--landing-bg-base-bottom) 100%),
+        radial-gradient(76% 58% at 8% 5%, var(--landing-bg-peach-primary) 0%, rgba(247, 188, 158, 0) 74%),
+        radial-gradient(36% 30% at 18% 14%, var(--landing-bg-peach-secondary) 0%, rgba(245, 196, 173, 0) 78%),
+        radial-gradient(112% 88% at 86% 19%, var(--landing-bg-blue-top-right) 0%, rgba(194, 203, 247, 0) 73%),
+        radial-gradient(132% 108% at 72% 94%, var(--landing-bg-blue-bottom-right) 0%, rgba(166, 180, 241, 0) 74%);
     background-size: 108% 108%, 106% 106%, 112% 112%;
-    animation: coworker-bg-float 14s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    transform-origin: 50% 45%;
+    animation:
+        bg-enter 1200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both,
+        bg-base-float 14s cubic-bezier(0.4, 0, 0.2, 1) 1000ms infinite alternate;
+}
+
+.coworker-landing__bg::before,
+.coworker-landing__bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.coworker-landing__bg::before {
+    background: radial-gradient(48% 40% at 18% 16%, var(--landing-bg-peach-haze) 0%, rgba(232, 192, 176, 0) 78%),
+        radial-gradient(60% 52% at 77% 56%, var(--landing-bg-blue-haze) 0%, rgba(156, 172, 236, 0) 78%);
+    opacity: 0.8;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    animation:
+        bg-enter-soft 1280ms cubic-bezier(0.22, 1, 0.36, 1) 80ms 1 both,
+        bg-tint-drift 10s ease-in-out 1100ms infinite alternate;
+}
+
+.coworker-landing__bg::after {
+    background: radial-gradient(44% 46% at 92% 6%, var(--landing-bg-white-spot-1) 0%, rgba(255, 255, 255, 0) 78%),
+        radial-gradient(42% 44% at 6% 94%, var(--landing-bg-white-spot-2) 0%, rgba(255, 255, 255, 0) 76%),
+        radial-gradient(20% 24% at 72% 26%, var(--landing-bg-white-spot-3) 0%, rgba(255, 255, 255, 0) 78%),
+        linear-gradient(
+            118deg,
+            var(--landing-bg-chroma-peach) 2%,
+            var(--landing-bg-chroma-lilac) 24%,
+            var(--landing-bg-chroma-blue) 42%,
+            var(--landing-bg-chroma-indigo) 58%,
+            rgba(255, 255, 255, 0) 76%
+        );
+    opacity: 0.9;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    animation:
+        bg-enter-shimmer 1400ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both,
+        bg-chroma-flow 9s ease-in-out 1200ms infinite alternate;
 }
 
 .coworker-landing__bg-wave {
@@ -69,28 +141,139 @@
     width: 126vw;
     height: 94vh;
     opacity: 0.52;
-    background:
-        linear-gradient(98deg, rgba(209, 204, 238, 0.08) 0%, rgba(185, 196, 241, 0.2) 52%, rgba(151, 173, 241, 0.3) 100%),
-        radial-gradient(44% 88% at 74% 46%, rgba(136, 159, 238, 0.22) 0%, rgba(136, 159, 238, 0) 82%);
+    background: linear-gradient(
+            98deg,
+            var(--landing-wave-base-1) 0%,
+            var(--landing-wave-base-2) 52%,
+            var(--landing-wave-base-3) 100%
+        ),
+        radial-gradient(44% 88% at 74% 46%, var(--landing-wave-highlight) 0%, rgba(136, 159, 238, 0) 82%);
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='none'%3E%3Cpath d='M0 244C292 254 510 222 770 198C1042 174 1292 128 1600 156L1600 360L0 360Z' fill='white'/%3E%3C/svg%3E");
     -webkit-mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='none'%3E%3Cpath d='M0 244C292 254 510 222 770 198C1042 174 1292 128 1600 156L1600 360L0 360Z' fill='white'/%3E%3C/svg%3E");
     mask-size: 100% 100%;
     mask-repeat: no-repeat;
+    will-change: transform, opacity;
     transform: translate3d(-50%, 0, 0);
-    animation: coworker-wave-shift 8s cubic-bezier(0.37, 0, 0.2, 1) infinite;
+    animation:
+        wave-enter 1200ms cubic-bezier(0.2, 0.9, 0.24, 1) 120ms 1 both,
+        wave-phase-shift 8s cubic-bezier(0.37, 0, 0.2, 1) 1100ms infinite;
 }
 
-@keyframes coworker-bg-float {
-    from { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%; }
-    to { background-position: 0% 4%, 2% 3%, -2% 2%, 3% -2%, -2% 4%; }
+.coworker-landing__bg-wave::before,
+.coworker-landing__bg-wave::after {
+    content: '';
+    position: absolute;
+    inset: 0;
 }
 
-@keyframes coworker-wave-shift {
-    0% { transform: translate3d(-50%, 0, 0); }
-    50% { transform: translate3d(-48%, -1.5%, 0); }
-    100% { transform: translate3d(-50%, 0, 0); }
+.coworker-landing__bg-wave::before {
+    background: linear-gradient(
+            98deg,
+            rgba(205, 197, 238, 0) 0%,
+            var(--landing-wave-overlay-1) 44%,
+            var(--landing-wave-overlay-2) 76%,
+            rgba(146, 164, 234, 0) 100%
+        ),
+        radial-gradient(28% 72% at 62% 46%, rgba(202, 214, 252, 0.18) 0%, rgba(202, 214, 252, 0) 70%);
+    opacity: 0.55;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    animation:
+        wave-layer-enter 1100ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both,
+        wave-surface-flow 6s ease-in-out 1200ms infinite alternate;
+}
+
+.coworker-landing__bg-wave::after {
+    background: radial-gradient(
+        18% 58% at 75% 47%,
+        var(--landing-wave-focus-1) 0%,
+        var(--landing-wave-focus-2) 44%,
+        rgba(135, 154, 233, 0) 100%
+    );
+    filter: blur(2px);
+    opacity: 0.56;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    animation:
+        wave-focus-enter 1000ms cubic-bezier(0.22, 1, 0.36, 1) 260ms 1 both,
+        wave-focus-drift 4.5s ease-in-out 1250ms infinite alternate;
+}
+
+/* Enter keyframes. */
+@keyframes bg-enter {
+    0% { opacity: 0; transform: translate3d(0, 1.6%, 0) scale(1.016); }
+    55% { opacity: 0.94; }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bg-enter-soft {
+    0% { opacity: 0; transform: translate3d(0.8%, -0.6%, 0) scale(1.02); }
+    100% { opacity: 0.8; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes bg-enter-shimmer {
+    0% { opacity: 0; transform: translate3d(-0.8%, 0.5%, 0) scale(1.02); }
+    100% { opacity: 0.8; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes wave-enter {
+    0% { opacity: 0; transform: translate3d(-50%, 2.4%, 0) scale(1.024, 0.986); }
+    60% { opacity: 0.5; }
+    100% { opacity: 0.52; transform: translate3d(-50%, 0, 0) scale(1, 1); }
+}
+@keyframes wave-layer-enter {
+    0% { opacity: 0; transform: translate3d(0.6%, 0.6%, 0) scale(1.03, 0.98); }
+    100% { opacity: 0.55; transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+@keyframes wave-focus-enter {
+    0% { opacity: 0; transform: translate3d(-1.2%, 0.6%, 0) scale(0.94); }
+    100% { opacity: 0.56; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Resting keyframes. */
+@keyframes wave-phase-shift {
+    0% { transform: translate3d(-50%, 0, 0) scale(1, 1) skewX(0deg); }
+    25% { transform: translate3d(calc(-50% + 2.4%), -0.8%, 0) scale(1.02, 0.994) skewX(-0.2deg); }
+    50% { transform: translate3d(calc(-50% + 5.8%), -1.8%, 0) scale(1.04, 0.987) skewX(-0.35deg); }
+    75% { transform: translate3d(calc(-50% - 3.2%), 1.2%, 0) scale(0.976, 1.013) skewX(0.28deg); }
+    100% { transform: translate3d(-50%, 0, 0) scale(1, 1) skewX(0deg); }
+}
+@keyframes wave-focus-drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.5; }
+    50% { transform: translate3d(5.4%, -3%, 0) scale(1.15); opacity: 0.82; }
+    100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.5; }
+}
+@keyframes wave-surface-flow {
+    0% { opacity: 0.44; transform: translate3d(0, 0, 0); }
+    50% { opacity: 0.78; transform: translate3d(1.3%, -0.8%, 0) scale(1.028, 0.99); }
+    100% { opacity: 0.46; transform: translate3d(-0.8%, 0.4%, 0) scale(0.99, 1.01); }
+}
+@keyframes bg-chroma-flow {
+    0% { transform: translate3d(0, 0, 0); opacity: 0.78; }
+    50% { transform: translate3d(3.2%, -1.5%, 0); opacity: 0.94; }
+    100% { transform: translate3d(-2.2%, 1.1%, 0); opacity: 0.82; }
+}
+@keyframes bg-tint-drift {
+    0% { transform: translate3d(0, 0, 0); opacity: 0.72; }
+    50% { transform: translate3d(1.4%, -0.8%, 0); opacity: 0.86; }
+    100% { transform: translate3d(-1.2%, 0.7%, 0); opacity: 0.74; }
+}
+@keyframes bg-base-float {
+    0% { transform: translate3d(0, 0, 0); opacity: 1; }
+    50% { transform: translate3d(1.8%, -1.2%, 0); opacity: 0.96; }
+    100% { transform: translate3d(-1.2%, 0.8%, 0); opacity: 1; }
+}
+
+/* Reduced-motion: hold the composed background, drop all animation (core has no
+ * such guard — our accessibility addition). */
+@media (prefers-reduced-motion: reduce) {
+    .coworker-landing__bg,
+    .coworker-landing__bg::before,
+    .coworker-landing__bg::after,
+    .coworker-landing__bg-wave,
+    .coworker-landing__bg-wave::before,
+    .coworker-landing__bg-wave::after {
+        animation: none;
+    }
 }
 
 .coworker-landing__inner {
