@@ -1,0 +1,61 @@
+<template>
+    <aside class={rootClass} aria-label="Sessions">
+        <!-- Header: collapse toggle + Preview pill (expanded only) -->
+        <div class="sessions-drawer__head">
+            <button type="button" class="sessions-drawer__collapse"
+                onclick={handleToggleCollapse} title={collapseTitle}
+                aria-label={collapseTitle}>
+                <lightning-icon icon-name={collapseIcon} size="x-small"></lightning-icon>
+            </button>
+            <template lwc:if={collapsed}></template>
+            <template lwc:else>
+                <span class="sessions-drawer__preview" title="Proposed Coworker surface — not yet shipping (roadmap)">Preview</span>
+            </template>
+        </div>
+
+        <!-- New Chat -->
+        <button type="button" class="sessions-drawer__new" onclick={handleNewChat}
+            title="New Chat">
+            <lightning-icon icon-name="utility:add" size="x-small"
+                class="sessions-drawer__new-icon"></lightning-icon>
+            <template lwc:if={collapsed}></template>
+            <template lwc:else>
+                <span class="sessions-drawer__new-label">New Chat</span>
+            </template>
+        </button>
+
+        <!-- Recents (expanded only) -->
+        <template lwc:if={collapsed}></template>
+        <template lwc:else>
+            <div class="sessions-drawer__recents">
+                <p class="sessions-drawer__recents-head">
+                    <lightning-icon icon-name="utility:clock" size="xx-small"
+                        class="sessions-drawer__recents-icon"></lightning-icon>
+                    <span>Recents</span>
+                </p>
+                <div class="sessions-drawer__list" role="list">
+                    <template for:each={displaySessions} for:item="s">
+                        <ui-coworker-session-item key={s.id} session={s} selected={s.selected}
+                            onselect={handleSelect} ondelete={handleDelete}
+                            role="listitem"></ui-coworker-session-item>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Sticky footer: Feedback + Connections -->
+            <div class="sessions-drawer__footer">
+                <button type="button" class="sessions-drawer__foot-row" onclick={handleFeedback}>
+                    <lightning-icon icon-name="utility:share_post" size="xx-small"
+                        class="sessions-drawer__foot-icon"></lightning-icon>
+                    <span>Feedback</span>
+                </button>
+                <button type="button" class="sessions-drawer__foot-row" onclick={handleConnections}>
+                    <lightning-icon icon-name="utility:apps" size="xx-small"
+                        class="sessions-drawer__foot-icon"></lightning-icon>
+                    <span>Connections</span>
+                    <span class="sessions-drawer__foot-meta">{connectionsMeta}</span>
+                </button>
+            </div>
+        </template>
+    </aside>
+</template>

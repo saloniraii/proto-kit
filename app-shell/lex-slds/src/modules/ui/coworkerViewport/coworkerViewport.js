@@ -1,4 +1,4 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { getPersona } from 'data/persona';
 import { createEngine } from 'data/onboardingEngine';
 import { TIMING, COPY } from 'data/coworkerScript';
@@ -30,6 +30,17 @@ const ms = (t) => Math.round(t * DEMO_SPEED);
 export default class CoworkerViewport extends LightningElement {
     phase = 'landing'; // 'landing' | 'chat'
     transitioning = false;
+
+    /**
+     * View mode, set by the stateful page-coworker parent:
+     *  - 'onboarding' (default): the live onboarding beat-sequencer.
+     *  - 'transcript': render a static past-session transcript (read-only).
+     *  - 'newchat': the generic "What are you working on?" entrypoint stub
+     *    (a New-Chat reset; generally non-functional).
+     */
+    @api viewMode = 'onboarding';
+    @api transcript = [];
+    @api sessionTitle = '';
 
     persona;
     engine;
@@ -72,7 +83,29 @@ export default class CoworkerViewport extends LightningElement {
         return t;
     }
 
-    // -- landing -----------------------------------------------------------
+    // -- view mode (set by page-coworker) ----------------------------------
+    get isOnboardingMode() {
+        return this.viewMode !== 'transcript' && this.viewMode !== 'newchat';
+    }
+    get isTranscriptMode() {
+        return this.viewMode === 'transcript';
+    }
+    get isNewChatMode() {
+        return this.viewMode === 'newchat';
+    }
+
+    /** Decorated static transcript rows for read-only past sessions. */
+    get transcriptRows() {
+        return (this.transcript || []).map((t, i) => ({
+            id: `t-${i}`,
+            role: t.role,
+            text: t.text,
+            isAgent: t.role === 'agent',
+            isUser: t.role === 'user',
+        }));
+    }
+
+    // -- landing (onboarding mode) -----------------------------------------
     get isLanding() {
         return this.phase === 'landing';
     }
