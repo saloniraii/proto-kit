@@ -15,7 +15,8 @@ const VALID_VARIANTS = [
 const AGENT_OPTIONS = [
     { id: 'buyer-engagement-agent', label: 'Buyer Engagement Agent' },
     { id: 'hunter-agent', label: 'Hunter Agent' },
-    { id: 'pipeline-management-agent', label: 'Pipeline Management Agent' }
+    { id: 'pipeline-management-agent', label: 'Pipeline Management Agent' },
+    { id: 'lead-nurturing-agent', label: 'Lead Nurturing Agent' }
 ];
 
 export default class PageHeader extends LightningElement {
@@ -24,10 +25,12 @@ export default class PageHeader extends LightningElement {
     @api title = '';
     @api label = '';
     @api metaText = '';
+    @api description = '';
     @api hideDetails = false;
     @api buyerMode = false;
     @api showVisualPicker = false;
     @api enableAgentPicker = false;
+    @api hideMetaRow = false;
 
     _variant = VARIANT_BASE;
     _fields = [];
@@ -144,6 +147,7 @@ export default class PageHeader extends LightningElement {
     }
 
     get showMetaRow() {
+        if (this.hideMetaRow) return false;
         return this.isObjectHome || this.isRelatedList;
     }
 
@@ -153,6 +157,10 @@ export default class PageHeader extends LightningElement {
 
     get showBaseMeta() {
         return this.isBase && !!this.metaText;
+    }
+
+    get showTitleDescription() {
+        return this.isObjectHome && !!this.description;
     }
 
     get showBreadcrumbs() {

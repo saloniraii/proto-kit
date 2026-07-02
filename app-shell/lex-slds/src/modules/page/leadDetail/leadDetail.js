@@ -37,7 +37,7 @@ const DETAILS_SECTIONS = [
 export default class LeadDetail extends LightningElement {
     lead = null;
     isFollowing = false;
-    activeTab = 'details';
+    activeTab = 'activity';
 
     connectedCallback() {
         const route = getCurrentRoute();
@@ -106,10 +106,8 @@ export default class LeadDetail extends LightningElement {
 
     get tabs() {
         return [
-            { name: 'details', label: 'Details' },
             { name: 'activity', label: 'Activity' },
-            { name: 'news', label: 'News' },
-            { name: 'chatter', label: 'Chatter' },
+            { name: 'details', label: 'Details' },
         ];
     }
 

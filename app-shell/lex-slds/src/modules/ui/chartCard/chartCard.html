@@ -1,0 +1,51 @@
+<template>
+    <article class="slds-card slds-card_boundary chart-card">
+        <header class="chart-card__header">
+            <div class="chart-card__titles">
+                <h2 class="slds-text-heading_small chart-card__title">{title}</h2>
+                <template lwc:if={subtitle}>
+                    <p class="slds-text-body_small slds-text-color_weak chart-card__subtitle">{subtitle}</p>
+                </template>
+            </div>
+            <template lwc:if={hasMenu}>
+                <lightning-button-menu
+                    alternative-text="More options"
+                    icon-size="x-small"
+                    menu-alignment="right"
+                    variant="border-filled"
+                    onselect={handleMenuSelect}>
+                    <template for:each={normalizedMenuItems} for:item="item">
+                        <lightning-menu-item key={item.value} value={item.value} label={item.label}></lightning-menu-item>
+                    </template>
+                </lightning-button-menu>
+            </template>
+        </header>
+
+        <div class="chart-card__filter">
+            <slot name="filter"></slot>
+        </div>
+
+        <div class="chart-card__canvas-wrap">
+            <canvas class="chart-card__canvas" role="img" aria-label={title}></canvas>
+            <template lwc:if={hasOverlay}>
+                <div class="chart-card__overlay">
+                    <slot name="overlay"></slot>
+                </div>
+            </template>
+        </div>
+
+        <footer class="chart-card__footer">
+            <slot name="footer">
+                <template for:each={normalizedFooterItems} for:item="item">
+                    <div key={item.key} class="chart-card__footer-chip">
+                        <template lwc:if={item.iconName}>
+                            <lightning-icon icon-name={item.iconName} size="x-small" alternative-text="" class={item.iconClass}></lightning-icon>
+                        </template>
+                        <span class="chart-card__footer-label">{item.label}</span>
+                        <span class={item.valueClass}>{item.value}</span>
+                    </div>
+                </template>
+            </slot>
+        </footer>
+    </article>
+</template>

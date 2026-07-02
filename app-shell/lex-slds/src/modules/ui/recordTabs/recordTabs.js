@@ -40,13 +40,13 @@ export default class RecordTabs extends LightningElement {
     get tabsWithState() {
         return (this.tabs || []).map((t) => {
             const isActive = t.name === this._currentTab && !t.locked;
-            const base = 'record-tabs__tab';
+            const baseItem = 'slds-tabs_default__item';
             return {
                 ...t,
                 key: t.name,
                 isLocked: !!t.locked,
                 isActive,
-                tabClass: isActive ? `${base} record-tabs__tab_active` : base,
+                itemClass: isActive ? `${baseItem} slds-is-active` : baseItem,
                 ariaSelected: isActive ? 'true' : 'false',
                 tabindex: isActive ? 0 : -1,
             };
