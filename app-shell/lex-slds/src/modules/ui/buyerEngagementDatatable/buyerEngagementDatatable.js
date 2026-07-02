@@ -5,6 +5,7 @@ import sentimentIconTemplate from './sentimentIconTemplate.html';
 import channelIconTemplate from './channelIconTemplate.html';
 import pillContainerTemplate from './pillContainerTemplate.html';
 import namePreviewTemplate from './namePreviewTemplate.html';
+import mentionsBarTemplate from './mentionsBarTemplate.html';
 
 export default class BuyerEngagementDatatable extends LightningDatatable {
     static customTypes = {
@@ -37,6 +38,11 @@ export default class BuyerEngagementDatatable extends LightningDatatable {
             template: namePreviewTemplate,
             standardCellLayout: true,
             typeAttributes: ['label', 'url', 'recordId']
+        },
+        mentionsBar: {
+            template: mentionsBarTemplate,
+            standardCellLayout: true,
+            typeAttributes: ['count', 'maxCount', 'trendDirection', 'trendValue']
         }
     };
 }

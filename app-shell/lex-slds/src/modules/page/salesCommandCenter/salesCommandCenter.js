@@ -1,6 +1,8 @@
 import { LightningElement, api } from 'lwc';
 import { getAllOpportunities } from 'data/opportunities';
 import { getAllAccounts } from 'data/accounts';
+import { getAllLeads } from 'data/leads';
+import { S2 } from 'ui/chartTheme';
 
 const COLUMNS = [
     {
@@ -41,11 +43,41 @@ const COLUMNS = [
     },
 ];
 
+const LEAD_COLUMNS = [
+    {
+        label: 'Lead Name',
+        fieldName: 'name',
+        type: 'button',
+        sortable: true,
+        typeAttributes: { label: { fieldName: 'name' }, variant: 'base', name: 'view' },
+    },
+    { label: 'Title', fieldName: 'title', sortable: true },
+    { label: 'Company', fieldName: 'company', sortable: true },
+    { label: 'Email', fieldName: 'email', sortable: true },
+    { label: 'Status', fieldName: 'status', sortable: true },
+    { label: 'Rating', fieldName: 'rating', sortable: true },
+    { label: 'Lead Source', fieldName: 'leadSource', sortable: true },
+    { label: 'Owner', fieldName: 'owner', sortable: true },
+    {
+        type: 'action',
+        typeAttributes: {
+            rowActions: [
+                { label: 'View', name: 'view' },
+                { label: 'Edit', name: 'edit' },
+                { label: 'Delete', name: 'delete' },
+            ],
+        },
+    },
+];
+
+const LEAD_SEARCH_FIELDS = ['name', 'company', 'title', 'status', 'owner'];
+
 const SEARCH_FIELDS = ['name', 'accountName', 'stage', 'owner'];
 const AGENT_TITLES = {
     'buyer-engagement-agent': 'Buyer Engagement Agent',
     'hunter-agent': 'Hunter Agent',
-    'pipeline-management-agent': 'Pipeline Management Agent'
+    'pipeline-management-agent': 'Pipeline Management Agent',
+    'lead-nurturing-agent': 'Lead Nurturing Agent'
 };
 
 const VISUAL_PICKER_OPTIONS = [
@@ -62,17 +94,163 @@ const HUNTER_VISUAL_PICKER_OPTIONS = [
     { value: 'flex-credits-used', metric: '6.2k', label: 'Flex Credits Used' }
 ];
 
+const LEAD_NURTURING_VISUAL_PICKER_OPTIONS = [
+    { value: 'nurturing-leads', metric: '8.5k', label: 'Nurturing Leads' },
+    { value: 'conversion-rate', metric: '34.2%', label: 'Conversion Rate' },
+    { value: 'avg-engagement', metric: '4.8', label: 'Avg Engagement Score' },
+    { value: 'hot-leads', metric: '156', label: 'Hot Leads' }
+];
+
+// -----------------------------------------------------------------------------
+// Agent Engagement Trends by Channel — per-channel data
+// Ported from the dvs-2026 "August" reports-metric-card SVG source; funnel/donut
+// numbers and health-segment breakdowns match one-to-one so this LWC page and
+// the reference page tell the same story. Colors also match the SVG source.
+// -----------------------------------------------------------------------------
+const ENGAGEMENT_CHANNEL_OPTIONS = [
+    { label: 'Web', value: 'web' },
+    { label: 'Email', value: 'email' },
+    { label: 'Inbound Voice', value: 'inbound-voice' },
+    { label: 'Outbound Voice', value: 'outbound-voice' },
+    { label: 'SMS', value: 'sms' }
+];
+
+const CHANNEL_DATA = {
+    web: {
+        label: 'Web',
+        kpis: [
+            { key: 'sessions', label: 'Sessions Initiated', value: '22.1k', changePercent: '+7.9%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '26.8%', changePercent: '+1.6%', changeDirection: 'up', changeNote: 'vs last week' }
+        ],
+        funnel: {
+            title: 'Web Funnel',
+            stages: [
+                { key: 'session-started', label: 'Session Started', value: 22100, color: '#1b96ff' },
+                { key: 'containment', label: 'Containment Rate', value: 9061, color: '#9050e9' },
+                { key: 'meeting-booked', label: 'Meeting Booked', value: 1490, color: '#2e844a' }
+            ]
+        },
+        health: {
+            title: 'Web Health',
+            segments: [
+                { key: 'pounce', label: 'Pounce shown but not engaged rate', value: 4.7, color: '#2e844a' },
+                { key: 'abandon', label: 'Abandon mid-conversation rate', value: 2.9, color: '#ba0517' }
+            ]
+        }
+    },
+    email: {
+        label: 'Email',
+        kpis: [
+            { key: 'sent', label: 'Total Emails Sent', value: '18.6k', changePercent: '+8.7%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'reply', label: 'Reply Rate', value: '38.0%', changePercent: '+3.1%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '24.0%', changePercent: '+1.8%', changeDirection: 'up', changeNote: 'vs last week' }
+        ],
+        funnel: {
+            title: 'Email Funnel',
+            stages: [
+                { key: 'sent', label: 'Total Emails Sent', value: 18600, color: '#1b96ff' },
+                { key: 'delivered', label: 'Delivered', value: 14200, color: '#3296ed' },
+                { key: 'opened', label: 'Opened', value: 8900, color: '#9050e9' },
+                { key: 'replied', label: 'Replied', value: 4700, color: '#f28b00' },
+                { key: 'meeting-booked', label: 'Meeting Booked', value: 1120, color: '#2e844a' }
+            ]
+        },
+        health: {
+            title: 'Email Health',
+            segments: [
+                { key: 'bounce', label: 'Email bounce rate', value: 5.1, color: '#1b96ff' },
+                { key: 'spam', label: 'Spam rate', value: 1.4, color: '#9050e9' },
+                { key: 'optout', label: 'Opt-out rate', value: 2.2, color: '#f28b00' }
+            ]
+        }
+    },
+    'inbound-voice': {
+        label: 'Inbound Voice',
+        kpis: [
+            { key: 'received', label: 'Total Calls Received', value: '14.4k', changePercent: '+6.3%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '21.0%', changePercent: '+1.1%', changeDirection: 'up', changeNote: 'vs last week' }
+        ],
+        funnel: {
+            title: 'Inbound Voice Funnel',
+            stages: [
+                { key: 'received', label: 'Total Calls Received', value: 14400, color: '#1b96ff' },
+                { key: 'engaged', label: 'Engaged', value: 7600, color: '#9050e9' },
+                { key: 'meeting-booked', label: 'Meeting Booked', value: 820, color: '#2e844a' }
+            ]
+        },
+        health: {
+            title: 'Inbound Voice Health',
+            segments: [
+                { key: 'misdial', label: 'Sub 30 sec drop - Misdial', value: 6.4, color: '#2e844a' },
+                { key: 'instant-diseng', label: 'Sub 30 sec drop - Instant Disengagement', value: 3.2, color: '#ba0517' }
+            ]
+        }
+    },
+    'outbound-voice': {
+        label: 'Outbound Voice',
+        kpis: [
+            { key: 'made', label: 'Total Calls Made', value: '16.2k', changePercent: '+5.4%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '19.0%', changePercent: '+0.9%', changeDirection: 'up', changeNote: 'vs last week' }
+        ],
+        funnel: {
+            title: 'Outbound Voice Funnel',
+            stages: [
+                { key: 'made', label: 'Calls Made', value: 16200, color: '#1b96ff' },
+                { key: 'connected', label: 'Connected', value: 9800, color: '#3296ed' },
+                { key: 'engaged', label: 'Engaged', value: 3600, color: '#9050e9' },
+                { key: 'meeting-booked', label: 'Meeting Booked', value: 680, color: '#2e844a' }
+            ]
+        },
+        health: {
+            title: 'Outbound Voice Health',
+            segments: [
+                { key: 'voicemail', label: 'Voicemail', value: 21.8, color: '#1b96ff' },
+                { key: 'sub-30-drop', label: 'Sub 30-second drop', value: 8.6, color: '#9050e9' }
+            ]
+        }
+    },
+    sms: {
+        label: 'SMS',
+        kpis: [
+            { key: 'sent', label: 'Total SMS Sent', value: '12.8k', changePercent: '+9.6%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '27.0%', changePercent: '+1.4%', changeDirection: 'up', changeNote: 'vs last week' }
+        ],
+        funnel: {
+            title: 'SMS Funnel',
+            stages: [
+                { key: 'sent', label: 'Total SMS Messages', value: 12800, color: '#1b96ff' },
+                { key: 'replied', label: 'Replied', value: 5100, color: '#9050e9' },
+                { key: 'meeting-booked', label: 'Meeting Booked', value: 990, color: '#2e844a' }
+            ]
+        },
+        health: {
+            title: 'SMS Health',
+            segments: [
+                { key: 'carrier-rej', label: 'Undelivered - Carrier Rejection', value: 2.7, color: '#1b96ff' },
+                { key: 'invalid-num', label: 'Undelivered - Invalid Number', value: 1.9, color: '#9050e9' },
+                { key: 'optout', label: 'Opt-out', value: 1.2, color: '#f28b00' }
+            ]
+        }
+    }
+};
+
+const DEFAULT_ENGAGEMENT_CHANNEL = 'email';
+
 export default class SalesCommandCenter extends LightningElement {
   activeTab = 'monitor';
   currentAgentId = 'buyer-engagement-agent';
   selectedVisualPicker = 'blocked';
   columns = COLUMNS;
   rows = [];
+  leadColumns = LEAD_COLUMNS;
+  leadRows = [];
   searchFields = SEARCH_FIELDS;
+  leadSearchFields = LEAD_SEARCH_FIELDS;
   _searchTerm = '';
   _sortedBy;
   _sortedDirection = 'asc';
   _localRows = [];
+  _localLeadRows = [];
   inlineOverlayOpen = false;
   inlineOverlayMode = '';
   inlineOverlayRecord = null;
@@ -83,12 +261,82 @@ export default class SalesCommandCenter extends LightningElement {
       { label: 'Critical', value: 'critical' }
   ];
 
+  overviewChannel = 'email';
+  overviewActivityDate = '7d';
+
+  overviewChannelOptions = [
+      { label: 'Email', value: 'email' },
+      { label: 'Chat', value: 'chat' },
+      { label: 'Phone', value: 'phone' },
+      { label: 'All Channels', value: 'all' }
+  ];
+
+  overviewActivityDateOptions = [
+      { label: 'All', value: 'all' },
+      { label: 'Last 7 days', value: '7d' },
+      { label: 'Last 30 days', value: '30d' },
+      { label: 'Last 90 days', value: '90d' }
+  ];
+
+  leadsEngagedTrend = [2, 3.5, 3, 2.8, 4, 3.5, 3.8, 4.5, 4.2, 5, 5.5, 6.5, 5.8, 6, 7, 8.5];
+  leadsEngagedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
+
+  meetingsBookedTrend = [3.0, 2.6, 2.8, 2.2, 2.5, 1.9, 2.1, 1.6, 1.8, 1.4, 1.6, 1.2];
+  meetingsBookedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '25 Apr', '30 Apr'];
+
+  recordsAssignedTrend = [
+      110, 118, 122, 128, 132, 136, 140, 144, 149, 152, 156, 160, 165, 168, 172, 152.8
+  ];
+  recordsAssignedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
+
+  pipelineTrend = [4.8, 5.2, 5.6, 6.0, 6.3, 6.7, 7.0, 7.2];
+  pipelineLabels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7', 'Wk 8'];
+
+  avgDealSizeTrend = [76, 77, 75, 74, 74, 72, 73, 71.2];
+  closedWonTrend = [1.3, 1.4, 1.4, 1.5, 1.6, 1.7, 1.7, 1.8];
+  leadConversionTrend = [8.4, 9.1, 9.9, 10.5, 11.1, 11.6, 12.0, 12.4];
+  monthlyTrendLabels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7', 'Wk 8'];
+
+  overviewRecommendations = [
+      {
+          iconName: 'utility:sparkles',
+          title: 'Low Sales Pipeline',
+          body:
+              "We've identified **100 leads** who could add **$80K** to the pipeline. To strengthen this quarter's pipeline and boost quota attainment, start immediate engagement.",
+          ctaLabel: 'Assign Agent',
+          ctaValue: 'assign-agent'
+      },
+      {
+          iconName: 'utility:refresh',
+          title: 'Stalled Deals Need Nudging',
+          body:
+              "**32 opportunities** worth **$1.2M** have had no activity for 14 days. Prioritize outreach to unlock end-of-quarter revenue.",
+          ctaLabel: 'Review Deals',
+          ctaValue: 'review-deals'
+      },
+      {
+          iconName: 'utility:chat',
+          title: 'Reply Rate Below Target',
+          body:
+              "Reply rate has dropped **2.4%** week-over-week. Try tuning your email templates for **8 accounts** flagged for personalization.",
+          ctaLabel: 'Tune Templates',
+          ctaValue: 'tune-templates'
+      }
+  ];
+
+  overviewEngagementChannel = DEFAULT_ENGAGEMENT_CHANNEL;
+  engagementChannelOptions = ENGAGEMENT_CHANNEL_OPTIONS;
+
   get isOverviewActive() {
     return this.activeTab === 'overview';
   }
 
   get isMonitorActive() {
     return this.activeTab === 'monitor';
+  }
+
+  get isOptimizeActive() {
+    return this.activeTab === 'optimize';
   }
 
   get overviewTabItemClass() {
@@ -99,12 +347,20 @@ export default class SalesCommandCenter extends LightningElement {
     return `slds-tabs_default__item ${this.isMonitorActive ? 'slds-is-active' : ''}`;
   }
 
+  get optimizeTabItemClass() {
+    return `slds-tabs_default__item ${this.isOptimizeActive ? 'slds-is-active' : ''}`;
+  }
+
   get overviewTabIndex() {
     return this.isOverviewActive ? '0' : '-1';
   }
 
   get monitorTabIndex() {
     return this.isMonitorActive ? '0' : '-1';
+  }
+
+  get optimizeTabIndex() {
+    return this.isOptimizeActive ? '0' : '-1';
   }
 
   get currentAgentTitle() {
@@ -115,11 +371,14 @@ export default class SalesCommandCenter extends LightningElement {
       if (this.isHunterAgentActive) {
           return HUNTER_VISUAL_PICKER_OPTIONS;
       }
+      if (this.isLeadNurturingAgentActive) {
+          return LEAD_NURTURING_VISUAL_PICKER_OPTIONS;
+      }
       return VISUAL_PICKER_OPTIONS;
   }
 
   get showKpis() {
-      return this.isBuyerEngagementAgentActive || this.isHunterAgentActive;
+      return this.isBuyerEngagementAgentActive || this.isHunterAgentActive || this.isLeadNurturingAgentActive;
   }
 
   get isBuyerEngagementAgentActive() {
@@ -134,11 +393,17 @@ export default class SalesCommandCenter extends LightningElement {
       return this.currentAgentId === 'pipeline-management-agent';
   }
 
+  get isLeadNurturingAgentActive() {
+      return this.currentAgentId === 'lead-nurturing-agent';
+  }
+
   get filteredRows() {
       const term = this._searchTerm.trim().toLowerCase();
-      if (!term) return this._localRows;
-      return this._localRows.filter((row) =>
-          SEARCH_FIELDS.some((f) => (row[f] || '').toString().toLowerCase().includes(term)),
+      const rows = this.isLeadNurturingAgentActive ? this._localLeadRows : this._localRows;
+      if (!term) return rows;
+      const fields = this.isLeadNurturingAgentActive ? LEAD_SEARCH_FIELDS : SEARCH_FIELDS;
+      return rows.filter((row) =>
+          fields.some((f) => (row[f] || '').toString().toLowerCase().includes(term)),
       );
   }
 
@@ -221,6 +486,59 @@ export default class SalesCommandCenter extends LightningElement {
     this.activeTab = 'monitor';
   }
 
+  handleOptimizeClick(event) {
+    event.preventDefault();
+    this.activeTab = 'optimize';
+  }
+
+  handleOverviewChannelChange(event) {
+      this.overviewChannel = event.detail.value;
+  }
+
+  handleOverviewActivityDateChange(event) {
+      this.overviewActivityDate = event.detail.value;
+  }
+
+  handleOverviewMenuSelect() {
+      // Placeholder for menu-select events from chart-metric cards.
+  }
+
+  handleRecommendationAction() {
+      // Placeholder for recommendation CTA clicks.
+  }
+
+  handleEngagementChannelChange(event) {
+      this.overviewEngagementChannel = event.detail.value;
+  }
+
+  get currentChannel() {
+      return CHANNEL_DATA[this.overviewEngagementChannel] || CHANNEL_DATA[DEFAULT_ENGAGEMENT_CHANNEL];
+  }
+
+  get currentChannelKpis() {
+      return this.currentChannel.kpis;
+  }
+
+  get currentChannelFunnelTitle() {
+      return this.currentChannel.funnel.title;
+  }
+
+  get currentChannelFunnelStages() {
+      return this.currentChannel.funnel.stages;
+  }
+
+  get currentChannelHealthTitle() {
+      return this.currentChannel.health.title;
+  }
+
+  get currentChannelHealthSegments() {
+      return this.currentChannel.health.segments;
+  }
+
+  get currentChannelSubtitle() {
+      return `${this.currentChannel.label} funnel performance and outcome breakdown`;
+  }
+
   handleSearchFromHeader(event) {
       this._searchTerm = event.detail?.value || '';
   }
@@ -282,6 +600,7 @@ export default class SalesCommandCenter extends LightningElement {
           accountName: accountsById[o.accountId] ?? '',
           probability: (o.probability ?? 0) / 100,
       }));
+      this._localLeadRows = getAllLeads();
   }
 
 }

@@ -2,6 +2,7 @@
     <div class="cc-root">
         <div class="cc-tabs">
             <div class="slds-tabs_default">
+                <div class="cc-tabs__nav-row">
                 <ul class="slds-tabs_default__nav" role="tablist">
                     <li class={overviewTabItemClass} role="presentation">
                         <a
@@ -29,15 +30,228 @@
                             Monitor
                         </a>
                     </li>
+                    <li class={optimizeTabItemClass} role="presentation">
+                        <a
+                            id="optimize-tab"
+                            class="slds-tabs_default__link"
+                            href="javascript:void(0)"
+                            role="tab"
+                            aria-selected={isOptimizeActive}
+                            aria-controls="optimize-panel"
+                            tabindex={optimizeTabIndex}
+                            onclick={handleOptimizeClick}>
+                            Optimize
+                        </a>
+                    </li>
                 </ul>
+                <template lwc:if={isOverviewActive}>
+                    <div class="cc-tabs__meta">
+                        <span class="cc-tabs__meta-text">Last updated at 12:30 PM, 04/16/26</span>
+                        <lightning-button-icon
+                            icon-name="utility:refresh"
+                            variant="border-filled"
+                            size="small"
+                            alternative-text="Refresh"
+                            title="Refresh">
+                        </lightning-button-icon>
+                    </div>
+                </template>
+                </div>
                 <div id="overview-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="overview-tab" if:true={isOverviewActive}>
                     <div class="slds-card">
-                        <div class="slds-card__header slds-has-bottom-magnet">
-                          
+                    <div class="cc-overview">
+                        <ui-page-header
+                            variant="object-home"
+                            icon-name="standard:report"
+                            title="Overview"
+                            object-label=""
+                            hide-meta-row
+                            style="--slds-s-pageheader-color-background: transparent;">
+                            <div slot="actions">
+                                <div class="slds-page-header__controls">
+                                    <div class="slds-page-header__control">
+                                        <lightning-combobox
+                                            name="overview-activity-date"
+                                            label="Date range"
+                                            variant="label-hidden"
+                                            value={overviewActivityDate}
+                                            options={overviewActivityDateOptions}
+                                            onchange={handleOverviewActivityDateChange}>
+                                        </lightning-combobox>
+                                    </div>
+                                    <div class="slds-page-header__control">
+                                        <lightning-button-group>
+                                            <lightning-button
+                                                label="Generate Report"
+                                                variant="neutral">
+                                            </lightning-button>
+                                            <lightning-button-menu
+                                                alternative-text="Report options"
+                                                variant="border-filled"
+                                                icon-size="medium"
+                                                menu-alignment="right">
+                                                <lightning-menu-item label="Export as CSV" value="csv"></lightning-menu-item>
+                                                <lightning-menu-item label="Export as PDF" value="pdf"></lightning-menu-item>
+                                                <lightning-menu-item label="Schedule report" value="schedule"></lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </lightning-button-group>
+                                    </div>
+                                    <div class="slds-page-header__control">
+                                        <lightning-button-icon
+                                            icon-name="utility:settings"
+                                            variant="border-filled"
+                                            alternative-text="Settings"
+                                            title="Settings">
+                                        </lightning-button-icon>
+                                    </div>
+                                </div>
+                            </div>
+                        </ui-page-header>
+
+                        <div class="cc-overview__top-row">
+                            <ui-chart-metric-card
+                                label="Leads Engaged"
+                                value="12.5k"
+                                change-percent="+12%"
+                                change-direction="up"
+                                change-note="vs last week"
+                                has-menu
+                                chart-data={leadsEngagedTrend}
+                                chart-labels={leadsEngagedLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Meetings Booked"
+                                value="1,200"
+                                change-percent="-12%"
+                                change-direction="down"
+                                change-note="vs last week"
+                                has-menu
+                                chart-goal="2.2"
+                                chart-data={meetingsBookedTrend}
+                                chart-labels={meetingsBookedLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-agentic-card
+                                recommendations={overviewRecommendations}
+                                onrecommendationaction={handleRecommendationAction}>
+                            </ui-agentic-card>
                         </div>
-                        <div class="slds-card__body">
-                            <p class="slds-p-around_medium">Welcome to the Sales Command Center Overview.</p>
+
+                        <header class="cc-overview__section-header cc-overview__section-header_compact">
+                            <div class="cc-overview__section-heading">
+                                <h3 class="slds-text-heading_small cc-overview__section-title">Agent Influenced Outcomes</h3>
+                                <p class="cc-overview__section-subtitle">Key metrics driven by AI agent activity</p>
+                            </div>
+                        </header>
+
+                        <div class="cc-overview__outcomes-grid">
+                            <ui-chart-metric-card
+                                class="cc-overview__records-assigned"
+                                label="Records Assigned"
+                                value="152.8K"
+                                change-percent="+16%"
+                                change-direction="up"
+                                change-note="vs last month"
+                                has-menu
+                                hide-chart
+                                chart-data={recordsAssignedTrend}
+                                chart-labels={recordsAssignedLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Pipeline"
+                                value="$7.2M"
+                                change-percent="+12%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={pipelineTrend}
+                                chart-labels={pipelineLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Average Deal Size"
+                                value="$71.2k"
+                                change-percent="-6%"
+                                change-direction="down"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={avgDealSizeTrend}
+                                chart-labels={monthlyTrendLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Closed Won"
+                                value="$1.8M"
+                                change-percent="+8%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={closedWonTrend}
+                                chart-labels={monthlyTrendLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Lead Conversion Rate"
+                                value="12.4%"
+                                change-percent="+16%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={leadConversionTrend}
+                                chart-labels={monthlyTrendLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
                         </div>
+
+                        <header class="cc-overview__section-header">
+                            <div class="cc-overview__section-heading">
+                                <h3 class="slds-text-heading_small cc-overview__section-title">Agent Engagement Trends by Channel</h3>
+                                <p class="cc-overview__section-subtitle">{currentChannelSubtitle}</p>
+                            </div>
+                            <div class="cc-overview__filters cc-overview__filters_single">
+                                <lightning-combobox
+                                    name="engagement-channel"
+                                    label="Channels"
+                                    variant="label-hidden"
+                                    value={overviewEngagementChannel}
+                                    options={engagementChannelOptions}
+                                    onchange={handleEngagementChannelChange}>
+                                </lightning-combobox>
+                            </div>
+                        </header>
+
+                        <div class="cc-overview__engagement-grid">
+                            <div class="cc-overview__engagement-stack">
+                                <template for:each={currentChannelKpis} for:item="kpi">
+                                    <ui-chart-metric-card
+                                        key={kpi.key}
+                                        label={kpi.label}
+                                        value={kpi.value}
+                                        change-percent={kpi.changePercent}
+                                        change-direction={kpi.changeDirection}
+                                        change-note={kpi.changeNote}
+                                        hide-chart>
+                                    </ui-chart-metric-card>
+                                </template>
+                            </div>
+                            <ui-funnel-card
+                                class="cc-overview__engagement-chart"
+                                title={currentChannelFunnelTitle}
+                                stages={currentChannelFunnelStages}>
+                            </ui-funnel-card>
+                            <ui-donut-card
+                                class="cc-overview__engagement-chart"
+                                title={currentChannelHealthTitle}
+                                segments={currentChannelHealthSegments}>
+                            </ui-donut-card>
+                        </div>
+                    </div>
                     </div>
                 </div>
                 <div id="monitor-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab" if:true={isMonitorActive}>
@@ -54,7 +268,7 @@
                                 show-visual-picker={showKpis}
                                 visual-picker-options={visualPickerOptions}
                                 visual-picker-value={selectedVisualPicker}
-                                style="--slds-s-pageheader-color-background: transparent;"
+                                style="--slds-s-pageheader-color-background: transparent; --page-header-first-row-padding-bottom: var(--slds-g-spacing-3, 0.75rem);"
                                 meta-text={metaText}
                                 onsearch={handleSearchFromHeader}
                                 onchange={handleAgentChange}
@@ -128,6 +342,160 @@
                                     <template if:true={isPipelineManagementAgentActive}>
                                         <ui-pipeline-management-agent-view></ui-pipeline-management-agent-view>
                                     </template>
+                                    <template if:true={isLeadNurturingAgentActive}>
+                                        <ui-lead-nurturing-agent-view onpreview={handleOpenDetailOverlay}></ui-lead-nurturing-agent-view>
+                                    </template>
+                                </div>
+                                <shell-panel
+                                    variant="inline-overlay"
+                                    title={overlayTitle}
+                                    open={inlineOverlayOpen}
+                                    class="cc-monitor-overlay-panel"
+                                    onpanelclose={handleCloseInlineOverlay}>
+                                    <template lwc:if={isOverlayFilter}>
+                                        <div class="slds-form-element slds-m-bottom_small">
+                                            <label class="slds-form-element__label" for="overlay-filter-status">Status</label>
+                                            <div class="slds-form-element__control">
+                                                <lightning-combobox
+                                                    name="status"
+                                                    label="Status"
+                                                    variant="label-hidden"
+                                                    placeholder="Any status"
+                                                    options={overlayFilterStatusOptions}>
+                                                </lightning-combobox>
+                                            </div>
+                                        </div>
+                                        <div class="slds-form-element slds-m-bottom_small">
+                                            <label class="slds-form-element__label" for="overlay-filter-owner">Owner</label>
+                                            <div class="slds-form-element__control">
+                                                <lightning-input
+                                                    type="search"
+                                                    label="Owner"
+                                                    variant="label-hidden"
+                                                    placeholder="Search owners">
+                                                </lightning-input>
+                                            </div>
+                                        </div>
+                                        <div class="slds-form-element">
+                                            <label class="slds-form-element__label" for="overlay-filter-signals">Signals</label>
+                                            <div class="slds-form-element__control">
+                                                <lightning-input type="checkbox" label="Salesforce"></lightning-input>
+                                                <lightning-input type="checkbox" label="ZoomInfo"></lightning-input>
+                                                <lightning-input type="checkbox" label="LinkedIn"></lightning-input>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={isOverlayActivity}>
+                                        <template lwc:if={overlayRecord.name}>
+                                            <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                        </template>
+                                        <ul class="slds-list_vertical-space">
+                                            <li class="slds-item slds-p-around_x-small">
+                                                <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                                <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                            </li>
+                                            <li class="slds-item slds-p-around_x-small">
+                                                <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                                <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                            </li>
+                                            <li class="slds-item slds-p-around_x-small">
+                                                <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                                <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                            </li>
+                                        </ul>
+                                    </template>
+                                    <template lwc:if={isOverlayDetail}>
+                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Record</p>
+                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.name}</p>
+                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Company</p>
+                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.company}</p>
+                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Owner</p>
+                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.owner}</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">ID: {overlayRecord.id}</p>
+                                    </template>
+                                </shell-panel>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="optimize-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="optimize-tab" if:true={isOptimizeActive}>
+                    <div class="slds-card">
+                        <!-- Header Section -->
+                        <div class="slds-card__header slds-has-bottom-magnet">
+                            <ui-page-header
+                                variant="object-home"
+                                icon-name="standard:agent_astro"
+                                object-label=""
+                                title={currentAgentTitle}
+                                buyer-mode={isBuyerEngagementAgentActive}
+                                enable-agent-picker
+                                style="--slds-s-pageheader-color-background: transparent; --page-header-first-row-padding-bottom: var(--slds-g-spacing-3, 0.75rem);"
+                                meta-text={metaText}
+                                onsearch={handleSearchFromHeader}
+                                onchange={handleAgentChange}
+                                onfilter={handleOpenFilterOverlay}>
+                                <lightning-button-icon
+                                    slot="switcher"
+                                    icon-name="utility:down"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Switch list view"
+                                    title="Switch list view">
+                                </lightning-button-icon>
+                                <div slot="actions">
+                                    <div class="slds-page-header__controls">
+                                        <template if:true={isBuyerEngagementAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="Reassign" variant="neutral"></lightning-button>
+                                                    <lightning-button-menu
+                                                        alternative-text="Reassign options"
+                                                        variant="border-filled"
+                                                        icon-size="medium"
+                                                        menu-alignment="right">
+                                                        <lightning-menu-item label="Assign to me" value="assign_me"></lightning-menu-item>
+                                                        <lightning-menu-item label="Assign to team" value="assign_team"></lightning-menu-item>
+                                                    </lightning-button-menu>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-icon
+                                                    icon-name="utility:settings"
+                                                    variant="border-filled"
+                                                    alternative-text="Settings"
+                                                    title="Settings">
+                                                </lightning-button-icon>
+                                            </div>
+                                        </template>
+                                        <template if:false={isBuyerEngagementAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
+                                                    <lightning-button label="Import" variant="neutral"></lightning-button>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-menu
+                                                    alternative-text="More Actions"
+                                                    variant="border-filled"
+                                                    icon-size="medium"
+                                                    menu-alignment="right">
+                                                    <lightning-menu-item label="Printable view" value="printable"></lightning-menu-item>
+                                                    <lightning-menu-item label="Customize columns" value="columns"></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </ui-page-header>
+                        </div>
+
+                        <!-- Feedback Themes Section -->
+                        <div class="slds-card__body slds-card__body_inner cc-monitor-body">
+                            <div class="cc-monitor-row">
+                                <div class="cc-monitor-main">
+                                    <ui-optimize-themes-view></ui-optimize-themes-view>
                                 </div>
                                 <shell-panel
                                     variant="inline-overlay"
