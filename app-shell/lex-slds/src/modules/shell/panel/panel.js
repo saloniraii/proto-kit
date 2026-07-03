@@ -1,4 +1,6 @@
 import { LightningElement, api } from 'lwc';
+import { navigate } from '../../../router';
+import { getAppById } from '../../../apps.config';
 
 export default class Panel extends LightningElement {
     @api selectedPanel = 'agentforce_panel';
@@ -46,6 +48,31 @@ export default class Panel extends LightningElement {
             'settings_panel': 'Settings panel content'
         };
         return content[this.selectedPanel] || 'A panel body accepts any layout or component';
+    }
+
+    get settingsItems() {
+        return [
+            {
+                id: 'salesforce-go',
+                label: 'Salesforce Go',
+                icon: 'utility:rows',
+                app: 'setup',
+                path: '/salesforce-go',
+            },
+        ];
+    }
+
+    handleSettingsItemClick(event) {
+        event.preventDefault();
+        const id = event.currentTarget.dataset.id;
+        const item = this.settingsItems.find((i) => i.id === id);
+        if (!item) return;
+        this.dispatchEvent(
+            new CustomEvent('panelclose', { bubbles: true, composed: true })
+        );
+        const targetApp = getAppById(item.app);
+        const fullPath = targetApp ? `${targetApp.pathPrefix}${item.path}` : item.path;
+        navigate(fullPath);
     }
 
     handleClosePanel() {

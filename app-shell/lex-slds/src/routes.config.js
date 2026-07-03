@@ -180,4 +180,22 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/salesforce-go',
+    component: 'page-salesforce-go',
+    title: 'Salesforce Go',
+    navPage: 'salesforceGo',
+    navLabel: 'Home',
+    navIcon: 'utility:home',
+    navDescription: 'Salesforce Go — setup home.',
+  },
+  {
+    path: '/object-manager',
+    component: 'page-object-manager',
+    title: 'Object Manager',
+    navPage: 'objectManager',
+    navLabel: 'Object Manager',
+    navIcon: 'utility:database',
+    navDescription: 'Manage the objects in your org.',
+  },
 ];

@@ -57,6 +57,20 @@ export const apps = [
     pages: ['home', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
   },
   {
+    id: 'setup',
+    label: 'Setup',
+    variant: 'standard',
+    shell: 'horizontal',
+    pathPrefix: '/setup',
+    defaultPath: '/setup/salesforce-go',
+    edition: 'full',
+    brandColor: 'slds-brand',
+    icon: 'standard:settings',
+    description:
+      'Salesforce setup area — configuration entries opened from the Quick Settings panel.',
+    pages: ['salesforceGo', 'objectManager'],
+  },
+  {
     id: 'console',
     label: 'Console App',
     variant: 'console',
