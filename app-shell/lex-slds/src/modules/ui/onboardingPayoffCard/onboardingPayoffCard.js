@@ -145,6 +145,21 @@ export default class OnboardingPayoffCard extends LightningElement {
         return this._payoff.advanceLabel;
     }
 
+    /** Show an advance button whenever the payoff carries an advanceLabel. */
+    get hasAdvance() {
+        return !!this._payoff.advanceLabel;
+    }
+
+    /**
+     * Attribution line — data-driven, NOT hardcoded. Only genuine setup-execution
+     * payoffs carry a `source` (e.g. EAC, team-provision); learn/tour payoffs
+     * (glossary/demo-recap/coachmark) have none, so no misleading "executed in
+     * your org" stamp. See plays.js payoff.source.
+     */
+    get sourceLine() {
+        return this._payoff.source || '';
+    }
+
     // Kick off the checklist auto-tick once the coachmark type has rendered.
     // renderedCallback fires on every re-render (including the ones our own
     // timers trigger), so the _ticking guard ensures we only schedule once.

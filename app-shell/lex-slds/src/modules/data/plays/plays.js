@@ -400,6 +400,10 @@ const COLD_START_ADOPTION = {
                 ],
                 advanceLabel: 'On to Step 5',
                 unlocksNodeId: 'eci',
+                // Genuine setup-execution → carries an attribution. (Phrasing
+                // deliberately names the skill execution, not "A4S orchestration"
+                // — the A4S-vs-direct-MCP question is under research; see vault 16.)
+                source: 'Einstein Activity Capture enabled in your org · setup skill',
             },
         },
         // -- Step 4b: ECI (conditional, only when they run calls with a team) --
@@ -448,6 +452,10 @@ const COLD_START_ADOPTION = {
                     nextSteps: ['Send pricing one-pager', 'Loop in the VP of Sales'],
                     mentions: ['Competitor: Northwind', 'Budget: Q4', 'Timeline: 6 weeks'],
                 },
+                // Setup execution (ECI enabled) + click-gate to the next step,
+                // consistent with the other steps (was auto-advancing before).
+                advanceLabel: 'On to Step 6',
+                source: 'Einstein Conversation Insights enabled in your org · setup skill',
             },
         },
         // -- Step 5: Add your team (Slack role table → team payoff) ----------
@@ -510,6 +518,7 @@ const COLD_START_ADOPTION = {
                     { name: 'Lisa Dawson', role: 'Sales Manager' },
                 ],
                 advanceLabel: 'See what I\'ve done so far',
+                source: 'Teammates provisioned in your org · setup skill',
             },
         },
     ],

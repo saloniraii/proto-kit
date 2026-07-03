@@ -13,8 +13,19 @@ import { LightningElement, api } from 'lwc';
 export default class CoworkerFeasibilityBadge extends LightningElement {
     @api feasibility;
 
+    // Instant tooltip visibility — driven by mouseenter/focus (no OS hover
+    // debounce, unlike the native title= attribute).
+    tipOpen = false;
+
     get show() {
         return !!this.feasibility;
+    }
+
+    handleTipShow() {
+        this.tipOpen = true;
+    }
+    handleTipHide() {
+        this.tipOpen = false;
     }
 
     get pillClass() {

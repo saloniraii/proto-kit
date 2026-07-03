@@ -13,6 +13,10 @@ import { LightningElement, api } from 'lwc';
 export default class OnboardingPlanCard extends LightningElement {
     _plan = { steps: [], completeCount: 0, total: 0 };
     @api collapsed = false;
+    // When true, show a momentary "Change the plan" affordance (offered right
+    // after a step completes and the plan re-streams in; withdrawn once the user
+    // proceeds with the next step). Emits `changeplan`.
+    @api editable = false;
 
     @api
     get plan() {
@@ -79,5 +83,9 @@ export default class OnboardingPlanCard extends LightningElement {
 
     handleToggle() {
         this.collapsed = !this.collapsed;
+    }
+
+    handleChangePlan() {
+        this.dispatchEvent(new CustomEvent('changeplan', { bubbles: true, composed: true }));
     }
 }

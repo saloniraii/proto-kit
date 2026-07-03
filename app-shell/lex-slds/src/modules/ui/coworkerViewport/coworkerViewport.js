@@ -611,6 +611,9 @@ export default class CoworkerViewport extends LightningElement {
         const intro = step.id === 'step-eac' ? COPY.eacIntro
             : step.id === 'step-eci' ? COPY.eciIntro
             : step.description;
+        // The user is proceeding with the next step → withdraw the momentary
+        // "Change the plan" affordance on the (now scrolled-up) plan card.
+        if (this._planMsgId) this._replace(this._planMsgId, { editable: false });
         this._refreshPlan();
         this._agentText(intro, TIMING.REVEAL_STAGGER_MS, () => {
             this._push({ kind: 'step', step, state: 'in_progress', busy: false });
@@ -621,6 +624,42 @@ export default class CoworkerViewport extends LightningElement {
         if (this._planMsgId) {
             this._replace(this._planMsgId, { plan: this.engine.getPlanModel() });
         }
+    }
+
+    /**
+     * Re-stream the plan card to the BOTTOM of the conversation after a step
+     * completes, so the updated plan comes back into view (in a scrolling chat
+     * the original plan has scrolled far up). The freshly-posted card carries
+     * `editable: true` — a momentary "Change the plan" affordance. The prior
+     * plan record is removed so only one plan card lives in the transcript at a
+     * time. Grounded in the CAP re-emit model (a stateful display re-emitted as
+     * the agent's turn). When the next step begins, _beginStep withdraws the
+     * editable affordance.
+     */
+    _reStreamPlan() {
+        if (this._planMsgId) this._remove(this._planMsgId);
+        this._planMsgId = this._push({
+            kind: 'plan',
+            plan: this.engine.getPlanModel(),
+            collapsed: false,
+            editable: true,
+        });
+    }
+
+    /**
+     * "Change the plan" tapped on the re-streamed plan card. In this prototype
+     * it's a conversational affordance: acknowledge and invite the change (a real
+     * build would re-open planning against the user context). Withdraw the
+     * editable affordance so it doesn't linger.
+     */
+    handleChangePlan() {
+        if (this._planMsgId) this._replace(this._planMsgId, { editable: false });
+        this.composerDisabled = false;
+        this._push({ kind: 'msg', role: 'user', text: 'I want to change the plan' });
+        this._agentText(
+            "Sure — tell me what you'd like to adjust: add or drop a step, reorder them, or change the focus. I'll re-plan around it.",
+            TIMING.THINKING_MS,
+        );
     }
 
     /**
@@ -644,9 +683,12 @@ export default class CoworkerViewport extends LightningElement {
             this.engine.advance(stepId);
             this._replace(stepMsg.id, { busy: false, state: 'complete' });
             this._refreshPlan();
-            // Reveal the payoff (glossary / demo-recap / coachmark-checklist).
+            // Reveal the payoff (glossary / demo-recap / coachmark-checklist),
+            // then re-stream the updated plan into view with the momentary
+            // "Change the plan" affordance.
             this._after(TIMING.PAYOFF_REVEAL_MS, () => {
                 if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
+                this._reStreamPlan();
                 // The payoff's own advance button drives _nextStepOrWrap via
                 // handlePayoffAdvance; re-enable the composer meanwhile.
                 this.composerDisabled = false;
@@ -836,7 +878,17 @@ export default class CoworkerViewport extends LightningElement {
                 const waitForClick = !!(payoff && payoff.advanceLabel);
 
                 this._agentText(successCopy, TIMING.REVEAL_STAGGER_MS, () => {
-                    const done = () => { if (!waitForClick) this._nextStepOrWrap(); else this.composerDisabled = false; };
+                    const done = () => {
+                        if (!waitForClick) {
+                            this._nextStepOrWrap();
+                        } else {
+                            // Re-stream the updated plan into view with the
+                            // momentary "Change the plan" affordance, then wait
+                            // for the payoff's advance button.
+                            this._reStreamPlan();
+                            this.composerDisabled = false;
+                        }
+                    };
                     if (unlockNote) {
                         this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, done);
                     } else {
