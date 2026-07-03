@@ -243,9 +243,14 @@ const COLD_START_ADOPTION = {
             description:
                 "Let's start with a quick tour of Salesforce — the App Launcher, " +
                 'a sample record, your home dashboard, and the terms worth knowing.',
-            ctaLabel: 'Start the tour',
-            // The reference plays an Arcade video, then asks the user to confirm.
-            launchNote: "Let me know when you've finished watching the video.",
+            ctaLabel: 'Start the tour ↗',
+            // Grounded (vault 17 Q2): there is NO inline video/tour/iframe tile in
+            // HXL and iframes are blocked in agentic clients — the tour opens
+            // EXTERNALLY (open_external) in a new tab. The launch note says so.
+            external: true,
+            launchNote:
+                "I've opened the tour in a new tab. Take a look, then come back " +
+                'and let me know when you\'re done.',
             doneLabel: 'Done',
             payoff: {
                 type: 'glossary',
@@ -272,8 +277,11 @@ const COLD_START_ADOPTION = {
             description:
                 'A short demo of how it all fits together — tailored to how you ' +
                 'want to use Salesforce.',
-            ctaLabel: 'Watch the demo',
-            launchNote: "Let me know when you've finished watching the demo.",
+            ctaLabel: 'Watch the demo ↗',
+            external: true,
+            launchNote:
+                "I've opened the demo in a new tab. Give it a watch, then come " +
+                'back and let me know when you\'re done.',
             doneLabel: 'Done',
             payoff: {
                 type: 'demo-recap',
@@ -360,21 +368,26 @@ const COLD_START_ADOPTION = {
                     'calendar in one step — a few permissions, but it\'s painless. ✌️🙂',
             },
             ctaLabel: 'Connect Google Workspace',
-            // The reference's "Default Company Sync Settings" — the 4 EAC toggles.
-            // Modeled as the go-config the LLM proposes and the user authorizes
-            // (visible Predictable Execution Boundary).
-            consent: {
-                label: 'Review your sync settings',
-                buttonLabel: 'Review your sync settings',
-                note:
-                    'Activity Capture needs permission to read your Google Workspace ' +
-                    'email and calendar. You stay in control — change this in Setup anytime.',
+            // EAC connect is re-sequenced (vault 17 Q5): the CTA launches an
+            // EXTERNAL provider sign-in (a real Google OAuth cannot render inside
+            // HXL — no modal tile, DOM-less surface, iframes blocked), THEN the
+            // agent confirms and posts the native "sync settings" card. The
+            // `connect` descriptor drives the external-hop beat + the sync card.
+            connect: {
+                provider: 'Google Workspace',
+                account: 'cvega@viennebuena.com',
+                iconUrl: '/images/icons/source/google-drive.svg',
+                syncHeading: 'Default Company Sync Settings',
+                // The reference's 4 EAC sync toggles — now on their own native
+                // sync-settings card AFTER the external connect (the toggles ARE
+                // HXL-renderable; the sign-in is not).
                 toggles: [
                     { id: 'email-sync', label: 'Email Sync', note: 'Auto-log emails to Salesforce.', on: true },
                     { id: 'calendar-events', label: 'Calendar Events', note: 'Two-way sync for meetings and events.', on: true },
                     { id: 'contacts', label: 'Contacts', note: 'Automatically create and update contacts.', on: true },
                     { id: 'meetings', label: 'Meetings', note: 'Automatically record and analyze meetings.', on: true },
                 ],
+                saveLabel: 'Save Settings',
             },
             thinkingSteps: [
                 { tier: 1, label: 'Finding the Activity Capture setup skill' },

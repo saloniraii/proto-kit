@@ -292,6 +292,8 @@ export default class CoworkerViewport extends LightningElement {
             isPayoff: m.kind === 'payoff',
             isTeamCard: m.kind === 'teamcard',
             isWrap: m.kind === 'wrap',
+            isExternalHop: m.kind === 'externalhop',
+            isSyncSettings: m.kind === 'syncsettings',
             isChart: m.kind === 'chart',
             isRecordDraft: m.kind === 'recorddraft',
             // Feasibility badge (grounding view only) — resolve the record kind to
@@ -311,6 +313,7 @@ export default class CoworkerViewport extends LightningElement {
             plan: 'planStepper',
             teamcard: 'teamRoster',
             wrap: 'whatNextCards',
+            syncsettings: 'agendaCard',
             chart: 'chartCard',
             recorddraft: 'recordDraftCard',
         };
@@ -731,6 +734,44 @@ export default class CoworkerViewport extends LightningElement {
             return;
         }
 
+        // The EAC step re-sequences into: external Google OAuth hop → agent
+        // "connected" → sync-settings card → Save → skill execution → agenda
+        // (vault 17 Q5). The CTA "Connect Google Workspace" starts the external
+        // hop; the sync card's Save (handleSyncSave) runs the actual execution.
+        if (step && step.id === 'step-eac' && step.connect) {
+            this._replace(stepMsg.id, { busy: true });
+            this.composerDisabled = true;
+            this._eacStepId = stepId;
+            const c = step.connect;
+            // Post the external-hop beat (pending), then resolve it to connected.
+            const hopId = this._push({
+                kind: 'externalhop',
+                provider: c.provider,
+                account: c.account,
+                iconUrl: c.iconUrl,
+                connected: false,
+            });
+            this._after(TIMING.SKILL_TIER_MS * 2, () => {
+                this._replace(hopId, { connected: true });
+                // Agent confirms the connection, then posts the native sync card.
+                this._agentText(
+                    `Connected — ${c.provider} is linked. Now review your company sync settings; I'll apply them when you save.`,
+                    TIMING.REVEAL_STAGGER_MS,
+                    () => {
+                        this._push({
+                            kind: 'syncsettings',
+                            heading: c.syncHeading,
+                            provider: c.provider,
+                            settings: c.toggles,
+                            saveLabel: c.saveLabel,
+                        });
+                        this.composerDisabled = false;
+                    },
+                );
+            });
+            return;
+        }
+
         // The "Add your team" step has an interactive surface BEFORE execution:
         // the editable Slack role table. Its CTA posts that card; the actual
         // provisioning runs only when the user hits "Sync Selected" (handleTeamSync).
@@ -788,6 +829,23 @@ export default class CoworkerViewport extends LightningElement {
             });
             this._tickExecution(toolId, phases, run, stepId, stepMsg);
         });
+    }
+
+    /**
+     * The sync-settings card's Save fired (syncsave). Drop the sync card, echo
+     * the save, then run the EAC skill execution — which posts the agenda payoff
+     * and (via its advanceLabel) click-gates to the next step.
+     */
+    handleSyncSave(event) {
+        const settings = (event.detail && event.detail.settings) || [];
+        const onCount = settings.filter((s) => s.on).length;
+        this._records = this._records.filter((m) => m.kind !== 'syncsettings');
+        this._push({ kind: 'msg', role: 'user', text: `Save sync settings (${onCount} on)` });
+        const stepId = this._eacStepId;
+        const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
+        if (!stepMsg) return;
+        this.composerDisabled = true;
+        this._executeSkillStep(stepId, stepMsg);
     }
 
     /**
