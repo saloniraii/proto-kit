@@ -25,7 +25,7 @@ const SOURCES = [
     {
         apiName: 'salesforce_crm',
         label: 'Salesforce',
-        iconUrl: 'images/icons/source/salesforce.svg',
+        iconUrl: '/images/icons/source/salesforce.svg',
         iconName: 'standard:data_model',
         isFederated: false, // CRM is native — always connected, not interactive
         authenticated: true,
@@ -34,7 +34,7 @@ const SOURCES = [
     {
         apiName: 'slack',
         label: 'Slack',
-        iconUrl: 'images/icons/source/slack.svg',
+        iconUrl: '/images/icons/source/slack.svg',
         iconName: 'utility:chat',
         isFederated: true,
         authenticated: true, // connected federated → shows Disconnect
@@ -43,7 +43,7 @@ const SOURCES = [
     {
         apiName: 'data_cloud',
         label: 'Data Cloud',
-        iconUrl: 'images/icons/source/data-cloud.svg',
+        iconUrl: '/images/icons/source/data-cloud.svg',
         iconName: 'utility:database',
         isFederated: false,
         authenticated: true,
@@ -52,7 +52,7 @@ const SOURCES = [
     {
         apiName: 'google_drive',
         label: 'Google Drive',
-        iconUrl: 'images/icons/source/google-drive.svg',
+        iconUrl: '/images/icons/source/google-drive.svg',
         iconName: 'doctype:gdrive',
         isFederated: true,
         authenticated: false, // additional → shows Connect
@@ -61,7 +61,7 @@ const SOURCES = [
     {
         apiName: 'microsoft_teams',
         label: 'Microsoft Teams',
-        iconUrl: 'images/icons/source/microsoft-teams.svg',
+        iconUrl: '/images/icons/source/microsoft-teams.svg',
         iconName: 'utility:chat',
         isFederated: true,
         authenticated: false,

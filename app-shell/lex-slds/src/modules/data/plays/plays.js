@@ -376,7 +376,7 @@ const COLD_START_ADOPTION = {
             connect: {
                 provider: 'Google Workspace',
                 account: 'cvega@viennebuena.com',
-                iconUrl: 'images/icons/source/google-drive.svg',
+                iconUrl: '/images/icons/source/google-drive.svg',
                 syncHeading: 'Default Company Sync Settings',
                 // The reference's 4 EAC sync toggles — now on their own native
                 // sync-settings card AFTER the external connect (the toggles ARE
