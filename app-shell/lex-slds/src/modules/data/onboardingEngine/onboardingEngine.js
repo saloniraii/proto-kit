@@ -50,6 +50,9 @@ const COMPONENT_OVERRIDES = Object.freeze({
     'traversal': 'ui-onboarding-step-card',
     'skill-directive': 'ui-onboarding-step-card',
     'go-config': 'ui-onboarding-step-card',
+    // Guided adoption steps (tour/demo/walkthrough — vault 15) render through the
+    // same step card; their payoffs vary (glossary/demo-recap/coachmark).
+    'guided-tour': 'ui-onboarding-step-card',
     'plan': 'ui-onboarding-plan-card',
     'payoff': 'ui-onboarding-payoff-card',
 });
@@ -61,6 +64,7 @@ const LIGHTNING_TYPE_FQN = Object.freeze({
     'traversal': 'lightning__onboardingTraversalStep',
     'skill-directive': 'lightning__onboardingSkillStep',
     'go-config': 'lightning__onboardingConfigStep',
+    'guided-tour': 'lightning__onboardingGuidedTourStep',
 });
 
 // ---------------------------------------------------------------------------

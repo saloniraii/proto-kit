@@ -121,7 +121,53 @@ const NODES = [
         tags: ['team', 'users', 'invite', 'sales'],
         feature: { source: 'a4s', featureApiName: 'UserProvisioning' },
         skillRef: 'skill://invite_team_members',
-        plays: ['build-sales-pipeline'],
+        plays: ['build-sales-pipeline', 'cold-start-adoption'],
+    },
+    // --- Adoption-plan nodes (the reference "Getting Started" 5-step arc:
+    // vault 15-downstream-story-build-spec). These are LEARN/EXPLORE guided-
+    // content experiences (Pathways/IAG family per HLD 262 — NOT Coworker HXL),
+    // which is why their in-well analogs get badged "needs extension" (a real
+    // tour/spotlight has no tile). ---
+    {
+        id: 'get-bearings',
+        title: 'Get your bearings',
+        category: 'learn',
+        summary:
+            'A 5-minute guided tour of the Salesforce UI — App Launcher, a sample ' +
+            'record, the home dashboard, and the key terms worth knowing.',
+        tags: ['tour', 'orientation', 'ui', 'glossary', 'cold-start'],
+        // Guided content, not an A4S setup skill — points at the Pathways/IAG
+        // guidance surface (HLD 262 "Getting Started" tour), badged Proposed.
+        feature: { source: 'go', featureApiName: 'GettingStartedTour' },
+        skillRef: null,
+        plays: ['cold-start-adoption'],
+    },
+    {
+        id: 'see-in-action',
+        title: 'See Salesforce in action',
+        category: 'learn',
+        summary:
+            'A short product demo tailored to your focus — Sales, Service, or ' +
+            'Marketing — so you can see the shape of the work before you do it.',
+        tags: ['demo', 'orientation', 'sales', 'service', 'marketing', 'cold-start'],
+        feature: { source: 'go', featureApiName: 'ProductDemo' },
+        skillRef: null,
+        plays: ['cold-start-adoption'],
+    },
+    {
+        id: 'first-lead',
+        title: 'Process your first lead',
+        category: 'explore',
+        summary:
+            'A hands-on guided walkthrough of working a real lead end to end — ' +
+            'open it, log activity, qualify, and convert.',
+        tags: ['lead', 'walkthrough', 'hands-on', 'coach-mark', 'cold-start'],
+        // Interactive in-app walkthrough (Pathways coach-marks) — the reference
+        // takes over the host app for this; our in-well checklist analog is
+        // badged needs-extension (no spotlight/coach-mark tile exists).
+        feature: { source: 'go', featureApiName: 'GuidedWalkthrough' },
+        skillRef: null,
+        plays: ['cold-start-adoption'],
     },
 ];
 
@@ -147,6 +193,13 @@ const EDGES = [
     { from: 'customize-pipeline', to: 'add-team', rel: 'unlocks' },
     // ECI's manual alternative (illustrative alternative edge).
     { from: 'eci', to: 'conversation-insights-summary', rel: 'alternative' },
+    // --- Adoption arc (the reference 5-step "Getting Started" progression).
+    // Each step unlocks the next; step 4 "set up your first goal" is where EAC
+    // (connect email/calendar → sync settings) is woven in conditionally. ---
+    { from: 'get-bearings', to: 'see-in-action', rel: 'unlocks' },
+    { from: 'see-in-action', to: 'first-lead', rel: 'unlocks' },
+    { from: 'first-lead', to: 'eac', rel: 'unlocks' },
+    { from: 'eac', to: 'add-team', rel: 'unlocks' },
 ];
 
 // ---------------------------------------------------------------------------

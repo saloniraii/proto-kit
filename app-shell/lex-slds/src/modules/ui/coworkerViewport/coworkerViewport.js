@@ -497,6 +497,17 @@ export default class CoworkerViewport extends LightningElement {
         );
     }
 
+    /**
+     * Resolve the intake goal to the play id to compose. The reference adoption
+     * arc is the approved spine for every intake goal (setup / scale / unsure);
+     * EAC/ECI are conditional nodes inside it. Isolated here so the goal→play
+     * mapping lives in one place (and a future goal could branch to another play).
+     */
+    _planId() {
+        // All current intake goals lead to the adoption arc.
+        return 'cold-start-adoption';
+    }
+
     /** Planning beat: probabilistic LLM idiom (Predictable Execution Boundary). */
     _runPlanningBeat() {
         const steps = [
@@ -516,7 +527,12 @@ export default class CoworkerViewport extends LightningElement {
         // EAC/ECI nodes are included only when the user's answers make them
         // valuable (see the play steps' includeWhen predicates).
         this._tickThinking(thinkId, steps, () => {
-            this.engine.composePlay('cold-start-eac-eci', this._userContext || {});
+            // Beat 5: compose CONDITIONALLY against the captured diagnostic answers.
+            // The intake goal selects the play: the reference "Getting Started"
+            // adoption arc (cold-start-adoption) is the approved spine for all
+            // three intake goals; EAC/ECI ride inside it as conditional nodes
+            // (their includeWhen). cold-start-eac-eci is kept as a fallback.
+            this.engine.composePlay(this._planId(), this._userContext || {});
             this._planMsgId = this._push({ kind: 'plan', plan: this.engine.getPlanModel(), collapsed: false });
             this._beginStep();
         });

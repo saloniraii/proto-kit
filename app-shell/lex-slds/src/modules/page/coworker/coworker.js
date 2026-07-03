@@ -23,7 +23,10 @@ import { getMockSources } from 'data/mockSources';
 export default class Coworker extends LightningElement {
     @track sessions = [];
     @track selectedSessionId;
-    @track drawerCollapsed = false;
+    // Collapsed by default: onboarding is a focused, full-attention flow, so the
+    // session/history rail starts as a slim icon rail (the user can expand it).
+    // Shared-foundation default — flows to both look branches on rebase.
+    @track drawerCollapsed = true;
     // Which session the well is showing: the live onboarding flow, a static
     // past-session transcript, or the generic "new chat" entrypoint stub.
     @track viewMode = 'onboarding'; // 'onboarding' | 'transcript' | 'newchat'
