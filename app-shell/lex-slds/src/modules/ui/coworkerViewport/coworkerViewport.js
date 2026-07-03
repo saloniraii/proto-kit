@@ -13,6 +13,7 @@ import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
 import { getIntake, getDiagnosticQuestion, DIAGNOSTIC_QUESTION_COUNT } from 'data/coworkerOnboarding';
 import { persistUserContext, getUserContextCallout } from 'data/coworkerUserContext';
 import { getRecommendation } from 'data/coworkerRecommendation';
+import { getWrapUp } from 'data/coworkerWrapUp';
 import { getFeasibility } from 'data/coworkerFeasibility';
 
 /**
@@ -289,6 +290,8 @@ export default class CoworkerViewport extends LightningElement {
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
             isPayoff: m.kind === 'payoff',
+            isTeamCard: m.kind === 'teamcard',
+            isWrap: m.kind === 'wrap',
             isChart: m.kind === 'chart',
             isRecordDraft: m.kind === 'recorddraft',
             // Feasibility badge (grounding view only) — resolve the record kind to
@@ -306,6 +309,8 @@ export default class CoworkerViewport extends LightningElement {
             recommendation: 'recommendationCard',
             toolbatch: 'toolRowBatch',
             plan: 'planStepper',
+            teamcard: 'teamRoster',
+            wrap: 'whatNextCards',
             chart: 'chartCard',
             recorddraft: 'recordDraftCard',
         };
@@ -618,24 +623,113 @@ export default class CoworkerViewport extends LightningElement {
         }
     }
 
-    // -- step CTA → headless skill execution -------------------------------
+    /**
+     * Guided-tour step (bearings / demo / first-lead): launch → self-report done
+     * → payoff → advance. The reference launches an Arcade tour / coach-mark
+     * walkthrough on a left canvas; in the single well we post the step's
+     * launchNote as an agent turn, mark the step complete, then reveal the payoff
+     * card. The payoff card carries its own "On to Step N" advance button
+     * (payoffadvance), so the user drives the pace — matching the reference's
+     * per-step return-to-conversation loop. No tool calls, no skill execution.
+     */
+    _runGuidedTourStep(stepId, stepMsg) {
+        const step = stepMsg.step;
+        this._replace(stepMsg.id, { busy: true });
+        this.composerDisabled = true;
+
+        // The launch beat: the agent's "here's your tour / walkthrough" turn.
+        const launch = step.launchNote || step.description || '';
+        this._agentText(launch, TIMING.REVEAL_STAGGER_MS, () => {
+            // Mark the step complete + advance the plan model (rail ✓).
+            this.engine.advance(stepId);
+            this._replace(stepMsg.id, { busy: false, state: 'complete' });
+            this._refreshPlan();
+            // Reveal the payoff (glossary / demo-recap / coachmark-checklist).
+            this._after(TIMING.PAYOFF_REVEAL_MS, () => {
+                if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
+                // The payoff's own advance button drives _nextStepOrWrap via
+                // handlePayoffAdvance; re-enable the composer meanwhile.
+                this.composerDisabled = false;
+            });
+        });
+    }
+
+    /**
+     * A payoff card's "On to Step N" advance button fired (payoffadvance). Move
+     * to the next step (or wrap up). Guarded so a second click is a no-op once
+     * we've moved on.
+     */
+    handlePayoffAdvance() {
+        if (this._advancing) return;
+        this._advancing = true;
+        // Clear the guard on the next tick so the following step's payoff can
+        // advance in turn.
+        this._after(TIMING.REVEAL_STAGGER_MS, () => { this._advancing = false; });
+        this._nextStepOrWrap();
+    }
+
+    // -- step CTA → kind-aware execution -----------------------------------
+    // Two interaction models share one step card (vault 15 re-crawl):
+    //  - guided-tour (bearings/demo/first-lead): launch → self-report Done →
+    //    payoff → advance. No headless skill, no tool calls.
+    //  - skill-directive (EAC/ECI/team): the SentOS toolBatch → execution
+    //    thinking-steps → payoff → advance path.
     handleStepCta(event) {
         const stepId = event.detail?.stepId;
         const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
         // Guard against double-fire (double-click / keyboard+click): ignore if
         // this step is already executing or done.
         if (!stepMsg || stepMsg.busy || stepMsg.state === 'complete') return;
+
+        // Guided-tour steps don't execute a skill — they launch a surface, the
+        // user self-reports done, then the payoff posts. Route them separately.
+        const step = stepMsg.step;
+        if (step && step.kind === 'guided-tour') {
+            this._runGuidedTourStep(stepId, stepMsg);
+            return;
+        }
+
+        // The "Add your team" step has an interactive surface BEFORE execution:
+        // the editable Slack role table. Its CTA posts that card; the actual
+        // provisioning runs only when the user hits "Sync Selected" (handleTeamSync).
+        if (step && step.id === 'step-add-team' && step.teamRoster) {
+            this._replace(stepMsg.id, { busy: true });
+            this.composerDisabled = true;
+            this._agentText(
+                (step.detectedContext && step.detectedContext.note) || 'Here are your teammates from Slack.',
+                TIMING.REVEAL_STAGGER_MS,
+                () => {
+                    this._teamStepId = stepId;
+                    this._push({
+                        kind: 'teamcard',
+                        roster: step.teamRoster,
+                        roleOptions: step.roleOptions,
+                        access: step.teamAccess,
+                        // Let the team card use its own "Sync Selected" default —
+                        // the step's "Add from Slack" is the CTA that OPENED the
+                        // roster; the in-table confirm button is "Sync Selected".
+                    });
+                    this.composerDisabled = false;
+                },
+            );
+            return;
+        }
+
         this._replace(stepMsg.id, { busy: true });
         this.composerDisabled = true;
+        this._executeSkillStep(stepId, stepMsg);
+    }
 
+    /**
+     * The headless skill-execution sequence (skill-directive steps): play the
+     * SentOS tool-call batch (toolBatch/toolMessage idiom — rows tick running →
+     * complete), then the bounded execution thinking-steps, then the payoff +
+     * advance (via _tickExecution). Extracted so both a direct step CTA and the
+     * team-sync confirmation can drive it. Assumes the step card is already busy.
+     */
+    _executeSkillStep(stepId, stepMsg) {
         const run = this.engine.simulateSkillExecution(stepId);
         if (!run.ok) return;
-
-        // First play the SentOS tool-call batch (toolBatch/toolMessage idiom):
-        // a set of tool-use rows that tick running → complete. Then run the
-        // bounded execution thinking-steps. Both are real SentOS agent-work
-        // surfaces; showing them in sequence reads as "the agent used tools,
-        // then reasoned through the setup skill."
         this._playToolBatch(stepId, () => {
             const phases = run.phases.map((p, idx) => ({
                 label: p.label,
@@ -652,6 +746,24 @@ export default class CoworkerViewport extends LightningElement {
             });
             this._tickExecution(toolId, phases, run, stepId, stepMsg);
         });
+    }
+
+    /**
+     * The team role-table's "Sync Selected" fired (teamsync). Drop the team
+     * card, echo the confirmation, then run the provisioning skill execution —
+     * which posts the "Boom 💥 invites sent" team payoff and advances the plan.
+     */
+    handleTeamSync(event) {
+        const members = (event.detail && event.detail.members) || [];
+        // Collapse the interactive team card.
+        this._records = this._records.filter((m) => m.kind !== 'teamcard');
+        const count = members.length;
+        this._push({ kind: 'msg', role: 'user', text: `Sync ${count} ${count === 1 ? 'teammate' : 'teammates'}` });
+        const stepId = this._teamStepId;
+        const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
+        if (!stepMsg) return;
+        this.composerDisabled = true;
+        this._executeSkillStep(stepId, stepMsg);
     }
 
     /**
@@ -760,19 +872,50 @@ export default class CoworkerViewport extends LightningElement {
         });
     }
 
-    // -- wrap-up: completion + gossip write-back + next-best-action --------
+    // -- wrap-up: completion recap + what-next re-entry loop ---------------
     _wrapUp() {
         this.engine.writeBackGossip();
         this.engine.enqueueScript('build-sales-pipeline');
+        // Downstream beat 7: the "You've done it all" recap + 4 what-next cards
+        // (derived from the ACTUAL composed plan so a 4- or 6-step plan recaps the
+        // right steps). Replaces the old single next-best-action chip.
         this._agentText(COPY.completion, TIMING.REVEAL_STAGGER_MS, () => {
-            this._agentText(COPY.gossipWriteback, TIMING.REVEAL_STAGGER_MS, () => {
-                // Next-best-actions surface through the composer's recommendations
-                // (the real Coworker follow-up primitive), not a bespoke chip row.
-                this.recommendations = [
-                    { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
-                ];
-            });
+            this._push({ kind: 'wrap', ...getWrapUp(this.engine.getPlanModel()) });
         });
+    }
+
+    /**
+     * A what-next card fired (wrapselect). Route the re-entry: "all set" closes
+     * out; the others acknowledge and (for another goal) surface the queued
+     * follow-on play through the composer's recommendations primitive.
+     */
+    handleWrapSelect(event) {
+        const id = event.detail && event.detail.id;
+        // Collapse the wrap card and echo the choice.
+        const chosen = { 'another-goal': 'Set up another goal', 'another-walkthrough': 'Try another walkthrough', 'keep-learning': 'Keep learning', 'all-set': "I'm all set for now" }[id] || 'Continue';
+        this._records = this._records.filter((m) => m.kind !== 'wrap');
+        this._push({ kind: 'msg', role: 'user', text: chosen });
+        if (id === 'all-set') {
+            this._agentText("Perfect — you're all set. I've saved your progress; just ask me anything whenever you need a hand. 👋", TIMING.THINKING_MS);
+            return;
+        }
+        if (id === 'another-goal') {
+            this._agentText(
+                'Love it — what would you like to set up next? I can help with your pipeline, your team, or another cloud.',
+                TIMING.THINKING_MS,
+                () => {
+                    this.recommendations = [
+                        { id: 'nba-pipeline', label: 'Set up my pipeline next', value: 'build my sales pipeline', iconName: 'utility:opportunity' },
+                    ];
+                },
+            );
+            return;
+        }
+        // walkthrough / keep-learning → a light acknowledgement.
+        this._agentText(
+            "Great choice — I'll line that up for you. (This is where that flow would continue.)",
+            TIMING.THINKING_MS,
+        );
     }
 
     // -- Manage Connections modal (opened from the composer sources cluster) --

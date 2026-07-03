@@ -365,6 +365,7 @@ const COLD_START_ADOPTION = {
             // (visible Predictable Execution Boundary).
             consent: {
                 label: 'Review your sync settings',
+                buttonLabel: 'Review your sync settings',
                 note:
                     'Activity Capture needs permission to read your Google Workspace ' +
                     'email and calendar. You stay in control — change this in Setup anytime.',
@@ -486,7 +487,10 @@ const COLD_START_ADOPTION = {
                 { name: 'Lisa Zhang', role: 'Seller', selected: true },
                 { name: 'Lisa Dawson', role: 'Sales Manager', selected: true },
             ],
-            roleOptions: ['Seller', 'Sales Manager', 'Administrator'],
+            // Contact roles = Seller / Sales Manager only (crawl-verified). The
+            // persona's own "Administrator" role is NOT a contact-role option in
+            // the reference ("You (Admin)" is the current user, not an invitee).
+            roleOptions: ['Seller', 'Sales Manager'],
             thinkingSteps: [
                 { tier: 1, label: 'Finding the user-provisioning skill' },
                 { tier: 2, label: 'Reading what inviting teammates needs' },
