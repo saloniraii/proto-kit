@@ -26,21 +26,27 @@ export default class CoworkerFeasibilityBadge extends LightningElement {
         return this.feasibility?.renderLabel || '';
     }
 
-    /** Tooltip: the renderability note + the backing primitive + maturity. */
+    /**
+     * Tooltip: the pre-composed two-axis blurb from data/coworkerFeasibility
+     * (render-axis explanation + provenance explanation + specific grounding note
+     * + primitive). Falls back to assembling from parts for older shapes.
+     */
     get tooltip() {
         const f = this.feasibility;
         if (!f) return '';
+        if (f.tooltip) return f.tooltip;
         const parts = [f.note];
         if (f.primitive) parts.push(`Primitive: ${f.primitive}`);
-        if (f.maturity) parts.push(`Maturity: ${f.maturity}`);
+        if (f.maturityLabel) parts.push(f.maturityLabel);
         return parts.filter(Boolean).join(' — ');
     }
 
     get hasMaturity() {
-        return !!this.feasibility?.maturity;
+        return !!this.feasibility?.maturityLabel;
     }
 
+    /** The provenance chip label (Shipping / Shipping·gated / Committed / Proposed). */
     get maturityLabel() {
-        return this.feasibility?.maturity || '';
+        return this.feasibility?.maturityLabel || '';
     }
 }
