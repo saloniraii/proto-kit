@@ -826,11 +826,21 @@ export default class CoworkerViewport extends LightningElement {
                     : stepId === 'step-eci' ? COPY.eciSuccess : null;
                 const unlockNote = this._unlockNote(adv.unlocked);
 
+                // Advancement is USER-DRIVEN when the payoff carries an "On to
+                // Step N" button (payoffadvance → handlePayoffAdvance). This
+                // matches the reference (every step requires the click) and the
+                // HXL reality: there is no shipping "widget finished → auto-advance
+                // the agent" primitive — a button that kicks off the next turn is
+                // roadmap ("Fire & forget actions", 262.16+; vault 16). Only
+                // payoffs WITHOUT an advance button auto-continue.
+                const waitForClick = !!(payoff && payoff.advanceLabel);
+
                 this._agentText(successCopy, TIMING.REVEAL_STAGGER_MS, () => {
+                    const done = () => { if (!waitForClick) this._nextStepOrWrap(); else this.composerDisabled = false; };
                     if (unlockNote) {
-                        this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, () => this._nextStepOrWrap());
+                        this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, done);
                     } else {
-                        this._nextStepOrWrap();
+                        done();
                     }
                 });
             });
