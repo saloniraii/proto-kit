@@ -68,6 +68,46 @@ const REGISTRY = Object.freeze({
         note: "SentOS's own chatLandingPage menu uses Lightning Base Components, not tiles. A native HXL menu needs a new AAC UEM block type (Menu/Popover) + tile LWC.",
         primitive: 'LBC lightning-button-menu (not tile-renderable)',
     },
+    // --- Downstream adoption-arc beats (round 7 / vault 15). ---
+    recommendationCard: {
+        render: 'native',
+        note: 'Composes from native GA tiles: Card + Text + List (What/Why/Path) + Buttons. No new tile needed.',
+        primitive: 'Agent Script planning subagent proposes the plan (shipping)',
+    },
+    glossaryCards: {
+        render: 'native',
+        note: 'Key-term cards compose from native GA tiles: Card + Icon + Text in a grid. No new tile needed.',
+        primitive: 'Guided-content payoff after the tour (adoption content, shipping)',
+    },
+    demoRecap: {
+        render: 'native',
+        maturity: 'proposed',
+        note: 'The recap card is native (Card + List + Text). The embedded product DEMO itself (Arcade iframe in the reference) has no video/iframe tile — that surface would need a new AAC UEM type; here we render only the native recap.',
+        primitive: 'Guided demo (Pathways/IAG family) — recap native, demo embed proposed',
+    },
+    coachmarkChecklist: {
+        render: 'needs-extension',
+        maturity: 'proposed',
+        note: 'The reference takes over the host app with coach-mark spotlights over a live Lightning list — HXL has no spotlight/coach-mark-over-host-app affordance. Our in-well ticking-checklist ANALOG is native (Card/List/Icon), but the real interactive walkthrough needs a renderer extension.',
+        primitive: 'In-app guided walkthrough (Pathways coach-marks) — proposed for Coworker',
+    },
+    agendaCard: {
+        render: 'native',
+        maturity: 'shipping-gated',
+        note: 'The agenda list composes from native GA tiles (Card + List + ListItem + Text + Button). The connect/sync-settings toggles are native (BETA) tile/switch. Backed by Einstein Activity Capture — shipping, org-gated (PermissionsAutomaticActivityCapture).',
+        primitive: 'platformSkills__executeAiAgentSkillTool → EAC (shipping-gated)',
+    },
+    teamRoster: {
+        render: 'native-beta',
+        maturity: 'proposed',
+        note: 'The editable role table composes from native tiles + form inputs (tile/select or tile/radio + tile/checkbox), which are BETA (minApiVersion 67). No shipping Slack-import setup skill — the provisioning + Slack source are proposed.',
+        primitive: 'User-provisioning via executeAiAgentSkillTool + Slack source (proposed)',
+    },
+    whatNextCards: {
+        render: 'needs-extension',
+        note: 'Same as goalCard: the static what-next cards are HXL-native (Card + Icon + Text), but the SELECTABLE choice-card behavior has no tile affordance on 262 — needs a renderer/component extension.',
+        primitive: 'Next-best-action recommendations (Coworker recommendations primitive)',
+    },
 });
 
 /** The feasibility entry for a component key, decorated with render label/tone. */

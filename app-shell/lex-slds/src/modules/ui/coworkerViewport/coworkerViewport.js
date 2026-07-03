@@ -12,6 +12,7 @@ import { getChartFixture, getRecordDraftFixture } from 'data/coworkerPreviewCard
 import { getLandingGreeting, getPromptCategories } from 'data/coworkerLanding';
 import { getIntake, getDiagnosticQuestion, DIAGNOSTIC_QUESTION_COUNT } from 'data/coworkerOnboarding';
 import { persistUserContext, getUserContextCallout } from 'data/coworkerUserContext';
+import { getRecommendation } from 'data/coworkerRecommendation';
 import { getFeasibility } from 'data/coworkerFeasibility';
 
 /**
@@ -283,6 +284,7 @@ export default class CoworkerViewport extends LightningElement {
             isIntake: m.kind === 'intake',
             isDiagnostic: m.kind === 'diagnostic',
             isContextCallout: m.kind === 'contextcallout',
+            isRecommendation: m.kind === 'recommendation',
             isToolBatch: m.kind === 'toolbatch',
             isPlan: m.kind === 'plan',
             isStep: m.kind === 'step',
@@ -301,6 +303,7 @@ export default class CoworkerViewport extends LightningElement {
             intake: 'goalCard',
             diagnostic: 'diagnostic',
             contextcallout: 'contextCallout',
+            recommendation: 'recommendationCard',
             toolbatch: 'toolRowBatch',
             plan: 'planStepper',
             chart: 'chartCard',
@@ -488,12 +491,44 @@ export default class CoworkerViewport extends LightningElement {
                 // The single badged beat-3 pixel: a "saved to your user context"
                 // Callout. No graph UI (headless MCP = no render surface).
                 this._push({ kind: 'contextcallout', callout: getUserContextCallout() });
+                // Downstream beat 1: the recommendation card — "here's the plan
+                // I'd propose" (derived from the captured answers), with accept /
+                // adjust CTAs. The plan composes only after the user accepts
+                // (handleRecommendationAccept), so the proposal reads as a real
+                // decision point, not an auto-advance.
                 this._after(TIMING.REVEAL_STAGGER_MS, () => {
-                    this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
-                        this._runPlanningBeat();
+                    this._recMsgId = this._push({
+                        kind: 'recommendation',
+                        recommendation: getRecommendation(this._userContext || {}),
                     });
                 });
             },
+        );
+    }
+
+    /** Recommendation accepted → drop the card, compose + present the plan. */
+    handleRecommendationAccept() {
+        if (this._recMsgId) {
+            this._remove(this._recMsgId);
+            this._recMsgId = null;
+        }
+        this._agentText(COPY.planComposed, TIMING.REVEAL_STAGGER_MS, () => {
+            this._runPlanningBeat();
+        });
+    }
+
+    /** "Adjust" → a light acknowledgement, then proceed with the plan anyway
+     *  (in this prototype "adjust" is conversational, not a re-interview). */
+    handleRecommendationAdjust() {
+        if (this._recMsgId) {
+            this._remove(this._recMsgId);
+            this._recMsgId = null;
+        }
+        this._push({ kind: 'msg', role: 'user', text: 'I want to adjust this plan' });
+        this._agentText(
+            "Sure — here's the plan to start with. You can tweak any step, skip what you don't need, or ask me to change the approach as we go.",
+            TIMING.THINKING_MS,
+            () => this._runPlanningBeat(),
         );
     }
 
