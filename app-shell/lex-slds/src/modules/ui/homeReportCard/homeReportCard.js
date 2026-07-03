@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { navigate } from '../../../router';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * Home Report Card — a single card on the Home grid. Mirrors
@@ -69,7 +70,10 @@ export default class HomeReportCard extends LightningElement {
      */
     get hasIllustration() { return !this.hasDataTable; }
     get illustrationSrc() {
-        return this.illustrationUrl || 'images/illustrations/HomeDigestEmpty.svg';
+        // BASE_URL-resolve the incoming bare path (or the default) so it works in
+        // dev (base "/") AND on gh-pages (base "./"). data/assetUrl strips any
+        // leading slash, so a hard-absolute value passed in is also normalized.
+        return assetUrl(this.illustrationUrl || 'images/illustrations/HomeDigestEmpty.svg');
     }
 
     handleSearchChange(event) {

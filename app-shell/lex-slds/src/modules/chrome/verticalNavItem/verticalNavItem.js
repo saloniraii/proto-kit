@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * Individual nav item on the Suite vertical rail. Mirrors
@@ -42,10 +43,9 @@ export default class VerticalNavItem extends LightningElement {
     get cloudIconSrc() {
         if (!this.isCloudIcon) return null;
         const name = this.item.icon.split(':')[1];
-        // Root-relative so it resolves at any route depth (e.g. /starter/coworker,
-        // two segments deep). A relative "images/..." path resolves against the
-        // current URL and 404s (→ SPA fallback) below the app root.
-        return `/images/icons/cloud/${name}.svg`;
+        // BASE_URL-resolved (data/assetUrl) — correct in dev (base "/") AND on
+        // gh-pages (base "./"). Neither hard-absolute nor bare-relative works in both.
+        return assetUrl(`images/icons/cloud/${name}.svg`);
     }
 
     handleClick(event) {

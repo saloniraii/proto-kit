@@ -15,6 +15,7 @@ import { persistUserContext, getUserContextCallout } from 'data/coworkerUserCont
 import { getRecommendation } from 'data/coworkerRecommendation';
 import { getWrapUp } from 'data/coworkerWrapUp';
 import { getFeasibility } from 'data/coworkerFeasibility';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * ui-coworker-viewport — the reproduced Agentforce Coworker (SentOS) single
@@ -231,7 +232,7 @@ export default class CoworkerViewport extends LightningElement {
             .map((s) => ({
                 apiName: s.apiName,
                 label: s.label,
-                iconUrl: s.iconUrl,
+                iconUrl: assetUrl(s.iconUrl), // BASE_URL-resolved (dev "/" + gh-pages "./")
                 iconName: s.iconName,
             }));
     }
@@ -748,7 +749,7 @@ export default class CoworkerViewport extends LightningElement {
                 kind: 'externalhop',
                 provider: c.provider,
                 account: c.account,
-                iconUrl: c.iconUrl,
+                iconUrl: assetUrl(c.iconUrl), // BASE_URL-resolved (dev "/" + gh-pages "./")
                 connected: false,
             });
             this._after(TIMING.SKILL_TIER_MS * 2, () => {

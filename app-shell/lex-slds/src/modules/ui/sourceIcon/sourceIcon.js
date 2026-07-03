@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * ui-source-icon — a connector brand-mark renderer, reproducing SentOS's
@@ -25,6 +26,11 @@ export default class SourceIcon extends LightningElement {
 
     get showImage() {
         return !!this.iconUrl && !this._errored;
+    }
+
+    /** BASE_URL-resolved brand SVG (dev "/" + gh-pages "./"). */
+    get resolvedSrc() {
+        return this.iconUrl ? assetUrl(this.iconUrl) : this.iconUrl;
     }
 
     handleError() {

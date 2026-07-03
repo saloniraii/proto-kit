@@ -11,8 +11,10 @@
  * - Connected section = authenticated sources (non-federated render inert/grey;
  *   federated+authenticated show a Disconnect action). Additional section =
  *   federated && !authenticated (show a Connect action).
- * iconUrl points at the vendored canonical brand SVGs in
- * public/images/icons/source/ (root-relative so they resolve at any route depth).
+ * iconUrl is a BARE path (no leading slash) into the vendored canonical brand
+ * SVGs in public/images/icons/source/. Consumers that bind it to <img src>
+ * resolve it through data/assetUrl (BASE_URL-aware) so it works in dev (base "/")
+ * AND on gh-pages (base "./"). Kept bare here so this stays a pure data module.
  */
 
 export const SOURCE_STATUS = Object.freeze({
