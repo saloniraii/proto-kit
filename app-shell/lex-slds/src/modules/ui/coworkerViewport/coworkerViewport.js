@@ -630,39 +630,23 @@ export default class CoworkerViewport extends LightningElement {
     }
 
     /**
-     * Re-stream the plan card to the BOTTOM of the conversation after a step
-     * completes, so the updated plan comes back into view (in a scrolling chat
-     * the original plan has scrolled far up). The freshly-posted card carries
-     * `editable: true` — a momentary "Change the plan" affordance. The prior
-     * plan record is removed so only one plan card lives in the transcript at a
-     * time. Grounded in the CAP re-emit model (a stateful display re-emitted as
-     * the agent's turn). When the next step begins, _beginStep withdraws the
+     * Re-stream the plan card to the conversation after a step completes, so the
+     * updated plan comes back into view (in a scrolling chat the original plan
+     * has scrolled far up). Streamed BEFORE the payoff — the plan is the
+     * RECONSIDER point ("Change the plan"); the payoff below carries the CONTINUE
+     * action. The prior plan record is removed so only one plan card lives in the
+     * transcript. Grounded in the CAP re-emit model (a stateful display re-emitted
+     * as the agent's turn). When the next step begins, _beginStep withdraws the
      * editable affordance.
      */
     _reStreamPlan() {
         if (this._planMsgId) this._remove(this._planMsgId);
-        // The re-streamed plan OWNS the continue action — its primary button
-        // advances to the next step (or wraps up). Label it for the next step so
-        // it reads "On to Step N"; on the last step it says "Finish up".
-        const next = this.engine.getActiveStep();
-        const remaining = (this.engine.getPlanModel().steps || [])
-            .filter((s) => s.status !== 'complete' && s.status !== 'skipped').length;
-        const continueLabel = next
-            ? (remaining <= 1 ? 'Finish up' : 'Continue')
-            : 'Finish up';
         this._planMsgId = this._push({
             kind: 'plan',
             plan: this.engine.getPlanModel(),
             collapsed: false,
             editable: true,
-            continueLabel,
         });
-    }
-
-    /** "Continue" on the re-streamed plan → withdraw the controls, advance. */
-    handleContinuePlan() {
-        if (this._planMsgId) this._replace(this._planMsgId, { editable: false });
-        this._nextStepOrWrap();
     }
 
     /**
@@ -702,14 +686,14 @@ export default class CoworkerViewport extends LightningElement {
             this.engine.advance(stepId);
             this._replace(stepMsg.id, { busy: false, state: 'complete' });
             this._refreshPlan();
-            // Reveal the payoff (glossary / demo-recap / coachmark-checklist),
-            // then re-stream the updated plan into view with the momentary
-            // "Change the plan" affordance.
+            // Stream the plan FIRST (reconsider point — "Change the plan"), THEN
+            // the payoff (which carries the CONTINUE / "On to Step N" action).
+            // The two are deliberately separated: plan = reconsider, payoff =
+            // proceed. Advancement is driven by the payoff's button
+            // (handlePayoffAdvance).
             this._after(TIMING.PAYOFF_REVEAL_MS, () => {
-                if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
                 this._reStreamPlan();
-                // The payoff's own advance button drives _nextStepOrWrap via
-                // handlePayoffAdvance; re-enable the composer meanwhile.
+                if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
                 this.composerDisabled = false;
             });
         });
@@ -932,41 +916,36 @@ export default class CoworkerViewport extends LightningElement {
             const adv = this.engine.advance(stepId);
             this._refreshPlan();
 
-            // Payoff card (the A4S-returned artifact).
             const payoff = run.result?.payoff;
             this._after(TIMING.PAYOFF_REVEAL_MS, () => {
-                if (payoff) this._push({ kind: 'payoff', payoff });
-
                 // Success copy + edge-unlock note (§8.3 visible edges).
                 const successCopy = stepId === 'step-eac' ? COPY.eacSuccess
                     : stepId === 'step-eci' ? COPY.eciSuccess : null;
                 const unlockNote = this._unlockNote(adv.unlocked);
 
-                // Advancement is USER-DRIVEN when the payoff carries an "On to
-                // Step N" button (payoffadvance → handlePayoffAdvance). This
-                // matches the reference (every step requires the click) and the
-                // HXL reality: there is no shipping "widget finished → auto-advance
-                // the agent" primitive — a button that kicks off the next turn is
-                // roadmap ("Fire & forget actions", 262.16+; vault 16). Only
-                // payoffs WITHOUT an advance button auto-continue.
+                // Stream the plan FIRST (reconsider point — "Change the plan"),
+                // THEN the success copy + payoff (which carries the CONTINUE /
+                // "On to Step N" action via payoffadvance → handlePayoffAdvance).
+                // Advancement is USER-DRIVEN (every step requires the click),
+                // matching the reference + the widget-initiated-follow-up-turn
+                // model (vault 17 Q4). Only payoffs without an advanceLabel
+                // auto-continue.
                 const waitForClick = !!(payoff && payoff.advanceLabel);
+                this._reStreamPlan();
 
                 this._agentText(successCopy, TIMING.REVEAL_STAGGER_MS, () => {
-                    const done = () => {
-                        if (!waitForClick) {
-                            this._nextStepOrWrap();
-                        } else {
-                            // Re-stream the updated plan into view with the
-                            // momentary "Change the plan" affordance, then wait
-                            // for the payoff's advance button.
-                            this._reStreamPlan();
+                    const revealPayoff = () => {
+                        if (payoff) this._push({ kind: 'payoff', payoff });
+                        if (waitForClick) {
                             this.composerDisabled = false;
+                        } else {
+                            this._nextStepOrWrap();
                         }
                     };
                     if (unlockNote) {
-                        this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, done);
+                        this._agentText(unlockNote, TIMING.REVEAL_STAGGER_MS, revealPayoff);
                     } else {
-                        done();
+                        revealPayoff();
                     }
                 });
             });
