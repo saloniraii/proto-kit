@@ -1,0 +1,85 @@
+<template>
+    <template lwc:if={isHorizontalShell}>
+        <!-- Horizontal context-bar chrome (Standard/Console) -->
+        <shell-global-shell
+            current-page={currentNavPage}
+            nav-items={navItems}
+            current-app-variant={currentAppVariant}
+            app-items={appItems}
+            pages-in-current-app={pagesInCurrentApp}
+            onnavigate={handleNavNavigate}
+            onappswitch={handleAppSwitch}
+            onopenapplauncher={handleOpenAppLauncher}
+            onpanelselect={handlePanelSelect}>
+        </shell-global-shell>
+
+        <main class={appBodyClasses}>
+            <div class="app-body__scroll-wrapper">
+                <div class="app-main">
+                    <div class="app-main__inner">
+                        <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack}></lwc:component>
+                    </div>
+                    <shell-theme-switcher
+                        slds-version={_sldsVersion}
+                        dark-mode={_darkMode}
+                        ontoggleslds={handleToggleSLDS}
+                        ontoggledarkmode={handleToggleDarkMode}>
+                    </shell-theme-switcher>
+                </div>
+            </div>
+            <div class={panelClasses}>
+                <shell-panel selected-panel={selectedPanel} is-pinned={isPanelPinned} onpanelclose={handlePanelClose} onpanelpintoggle={handlePanelPinToggle}></shell-panel>
+            </div>
+            <ui-todo-list-strip class="app-body__utility-bar"></ui-todo-list-strip>
+        </main>
+    </template>
+
+    <template lwc:elseif={isVerticalShell}>
+        <!-- Suite chrome: vertical rail full-height on the left + main column
+             (header + scroll body) to the right of the rail. Header is
+             inside main-col so the rail spans the full viewport height. -->
+        <div class={appBodySuiteClasses}>
+            <chrome-vertical-nav
+                nav-items={navItems}
+                current-page={currentNavPage}
+                onnavigate={handleNavNavigate}
+                onopenapplauncher={handleOpenAppLauncher}>
+            </chrome-vertical-nav>
+
+            <div class="app-body__main-col">
+                <ui-global-header onpanelselect={handlePanelSelect}></ui-global-header>
+                <div class="app-body__scroll-wrapper">
+                    <div class="app-main">
+                        <div class="app-main__inner">
+                            <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack}></lwc:component>
+                        </div>
+                        <shell-theme-switcher
+                            slds-version={_sldsVersion}
+                            dark-mode={_darkMode}
+                            ontoggleslds={handleToggleSLDS}
+                            ontoggledarkmode={handleToggleDarkMode}>
+                        </shell-theme-switcher>
+                    </div>
+                </div>
+            </div>
+
+            <div class={panelClasses}>
+                <shell-panel selected-panel={selectedPanel} is-pinned={isPanelPinned} onpanelclose={handlePanelClose} onpanelpintoggle={handlePanelPinToggle}></shell-panel>
+            </div>
+
+            <!-- Utility bar mounts here (sibling of scroll wrapper) so its
+                 fixed positioning floats above content instead of scrolling
+                 with the home grid. -->
+            <ui-todo-list-strip></ui-todo-list-strip>
+        </div>
+    </template>
+
+    <!-- App Launcher overlay (both chromes share this) -->
+    <ui-app-launcher
+        apps={appLauncherApps}
+        all-items={appLauncherAllItems}
+        is-open={isAppLauncherOpen}
+        onappswitch={handleAppSwitch}
+        onclose={handleCloseAppLauncher}>
+    </ui-app-launcher>
+</template>
