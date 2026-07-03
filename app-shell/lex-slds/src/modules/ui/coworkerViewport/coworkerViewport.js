@@ -641,12 +641,28 @@ export default class CoworkerViewport extends LightningElement {
      */
     _reStreamPlan() {
         if (this._planMsgId) this._remove(this._planMsgId);
+        // The re-streamed plan OWNS the continue action — its primary button
+        // advances to the next step (or wraps up). Label it for the next step so
+        // it reads "On to Step N"; on the last step it says "Finish up".
+        const next = this.engine.getActiveStep();
+        const remaining = (this.engine.getPlanModel().steps || [])
+            .filter((s) => s.status !== 'complete' && s.status !== 'skipped').length;
+        const continueLabel = next
+            ? (remaining <= 1 ? 'Finish up' : 'Continue')
+            : 'Finish up';
         this._planMsgId = this._push({
             kind: 'plan',
             plan: this.engine.getPlanModel(),
             collapsed: false,
             editable: true,
+            continueLabel,
         });
+    }
+
+    /** "Continue" on the re-streamed plan → withdraw the controls, advance. */
+    handleContinuePlan() {
+        if (this._planMsgId) this._replace(this._planMsgId, { editable: false });
+        this._nextStepOrWrap();
     }
 
     /**

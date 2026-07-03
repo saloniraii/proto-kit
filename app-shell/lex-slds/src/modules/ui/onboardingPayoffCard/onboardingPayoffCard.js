@@ -145,9 +145,13 @@ export default class OnboardingPayoffCard extends LightningElement {
         return this._payoff.advanceLabel;
     }
 
-    /** Show an advance button whenever the payoff carries an advanceLabel. */
+    // When true, the payoff's own advance button is suppressed because the
+    // re-streamed plan card owns the continue action (single decision point).
+    @api hideAdvance = false;
+
+    /** Show an advance button when the payoff has a label AND it isn't suppressed. */
     get hasAdvance() {
-        return !!this._payoff.advanceLabel;
+        return !!this._payoff.advanceLabel && !this.hideAdvance;
     }
 
     /**

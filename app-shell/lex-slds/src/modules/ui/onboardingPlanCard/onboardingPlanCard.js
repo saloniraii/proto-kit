@@ -13,10 +13,14 @@ import { LightningElement, api } from 'lwc';
 export default class OnboardingPlanCard extends LightningElement {
     _plan = { steps: [], completeCount: 0, total: 0 };
     @api collapsed = false;
-    // When true, show a momentary "Change the plan" affordance (offered right
-    // after a step completes and the plan re-streams in; withdrawn once the user
-    // proceeds with the next step). Emits `changeplan`.
+    // When true, show the momentary post-step controls (offered right after a
+    // step completes and the plan re-streams in; withdrawn once the user
+    // proceeds). Two actions: "Change the plan" (emits `changeplan`) and the
+    // primary "Continue" (emits `continueplan`) — the plan card is the single
+    // place to decide, so there is no stray advance button on the payoff above.
     @api editable = false;
+    // Label for the primary continue button (e.g. "On to Step 2"); defaults sane.
+    @api continueLabel = 'Continue';
 
     @api
     get plan() {
@@ -87,5 +91,9 @@ export default class OnboardingPlanCard extends LightningElement {
 
     handleChangePlan() {
         this.dispatchEvent(new CustomEvent('changeplan', { bubbles: true, composed: true }));
+    }
+
+    handleContinue() {
+        this.dispatchEvent(new CustomEvent('continueplan', { bubbles: true, composed: true }));
     }
 }
