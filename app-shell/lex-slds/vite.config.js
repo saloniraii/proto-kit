@@ -69,6 +69,10 @@ export default defineConfig({
         /(salesforce-lightning-design-system\.min\.css|slds2\.cosmos\.css)(\?.*)?$/,
         // Global styles loaded via new URL() pattern must also bypass LWC plugin
         /\/styles\/global\.css(\?.*)?$/,
+        // Colocated static assets (SVGs imported by components with ?url)
+        // — Vite's default asset handler processes these; LWC has no
+        // transformer for them and would otherwise throw LWC1005.
+        /\.svg(\?.*)?$/,
         ...iconTemplateExcludeDirs,
       ],
     }),
