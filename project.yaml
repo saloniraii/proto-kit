@@ -32,4 +32,71 @@ app_shells:
   slack:
     enabled: true
 
+# Portfolio distributables. Each is built, previewed, and (optionally) deployed
+# to a Salesforce org independently. See docs/seller-ex-portfolio.md for the
+# full architecture. Fields:
+#   id            - Stable identifier used in URLs, entry names, and org metadata
+#   label         - Display name shown in the launcher, App Launcher card, PR body
+#   shell         - Which app-shell hosts the distributable's UI (lex-slds | slack)
+#   entry         - Vite entry name for the multi-entry build (Phase 2)
+#                   -> dist/<entry>/ becomes the deploy artifact
+#   defaultRoute  - Where the distributable lands when opened
+#   description   - One-line description (used in App Launcher card + PR body)
+#   org           - Salesforce org provisioning hints (Phase 3, all optional)
+#     lightningApp    - CustomApplication developer name to auto-create if missing
+#     flexiPage       - FlexiPage developer name to auto-create if missing
+#     wrapperLwc      - Salesforce LWC bundle name that iframes the preview
+distributables:
+  - id: setup
+    label: "Setup"
+    shell: lex-slds
+    entry: setup
+    defaultRoute: /setup
+    description: "Admin setup surface for the Seller-Ex portfolio."
+    org:
+      lightningApp: SellerEx_Setup
+      flexiPage: SellerEx_Setup_Home
+      wrapperLwc: sellerExSetupWrapper
+
+  - id: guided-config
+    label: "Guided Config"
+    shell: lex-slds
+    entry: guidedConfig
+    defaultRoute: /guided-config
+    description: "Guided configuration wizard for Seller-Ex."
+    org:
+      lightningApp: SellerEx_GuidedConfig
+      flexiPage: SellerEx_GuidedConfig_Home
+      wrapperLwc: sellerExGuidedConfigWrapper
+
+  - id: runtime-lex
+    label: "Runtime — LEX"
+    shell: lex-slds
+    entry: runtimeLex
+    defaultRoute: /sales-command-center
+    description: "The Salesforce (LEX) runtime surface — Sales Command Center, Lead Detail, etc."
+    org:
+      lightningApp: SellerEx_Runtime
+      flexiPage: SellerEx_Runtime_Home
+      wrapperLwc: sellerExRuntimeLexWrapper
+
+  - id: runtime-slack
+    label: "Runtime — Slack"
+    shell: slack
+    entry: runtimeSlack
+    defaultRoute: /
+    description: "The Slack runtime surface for Seller-Ex."
+    # No org section — Slack distributables don't ship a Salesforce app.
+
+  - id: monitoring
+    label: "Monitoring"
+    shell: lex-slds
+    entry: monitoring
+    defaultRoute: /monitoring
+    description: "Ops + analytics view of Seller-Ex agent performance."
+    org:
+      lightningApp: SellerEx_Monitoring
+      flexiPage: SellerEx_Monitoring_Home
+      wrapperLwc: sellerExMonitoringWrapper
+
 tags: []                      # e.g. ["onboarding", "data-model"]
