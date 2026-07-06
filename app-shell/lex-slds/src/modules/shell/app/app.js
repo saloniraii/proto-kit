@@ -31,6 +31,7 @@ import FreeQuote from 'page/freeQuote';
 import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
 import SalesforceGo from 'page/salesforceGo';
+import Feature from 'page/feature';
 import ObjectManager from 'page/objectManager';
 import NotFound from 'page/notFound';
 
@@ -57,6 +58,7 @@ const ROUTE_COMPONENTS = {
     'page-marketing': Marketing,
     'page-commerce': Commerce,
     'page-salesforce-go': SalesforceGo,
+    'page-feature': Feature,
     'page-object-manager': ObjectManager,
 };
 

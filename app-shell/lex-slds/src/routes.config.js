@@ -190,6 +190,12 @@ export const routes = [
     navDescription: 'Salesforce Go — setup home.',
   },
   {
+    path: '/salesforce-go/feature/:id',
+    component: 'page-feature',
+    title: (params) => `Feature ${params.id}`,
+    navHighlight: 'salesforceGo',
+  },
+  {
     path: '/object-manager',
     component: 'page-object-manager',
     title: 'Object Manager',

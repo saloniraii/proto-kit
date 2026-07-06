@@ -34,10 +34,14 @@ import { getCloud } from 'data/clouds';
  *                        buttons left of the primary CTA. Enables the
  *                        Action & Status "Button(s)" composition (e.g.
  *                        "Take a Tour" + "Manage Configuration").
+ * @api featureId       : stable feature identifier included in the cta /
+ *                        action event details so a parent can route to
+ *                        /setup/salesforce-go/feature/<id> without walking
+ *                        the DOM.
  *
  * Events dispatched:
- *   cta   { state, title }             — primary CTA click
- *   action { state, title, buttonId }  — secondary button click
+ *   cta   { state, title, featureId }             — primary CTA click
+ *   action { state, title, featureId, buttonId }  — secondary button click
  *   Both bubble + compose so a parent can wire routing without walking the DOM.
  */
 const CTA_LABELS = {
@@ -59,6 +63,7 @@ export default class FeatureCard extends LightningElement {
     @api progressItems;
     @api locked = false;
     @api secondaryButtons;
+    @api featureId;
 
     get cloudLabel() {
         const resolved = getCloud(this.cloud);
@@ -192,7 +197,11 @@ export default class FeatureCard extends LightningElement {
         event.preventDefault();
         this.dispatchEvent(
             new CustomEvent('cta', {
-                detail: { state: this.state, title: this.title },
+                detail: {
+                    state: this.state,
+                    title: this.title,
+                    featureId: this.featureId,
+                },
                 bubbles: true,
                 composed: true,
             }),
@@ -206,6 +215,7 @@ export default class FeatureCard extends LightningElement {
                 detail: {
                     state: this.state,
                     title: this.title,
+                    featureId: this.featureId,
                     buttonId: event.currentTarget.dataset.id,
                 },
                 bubbles: true,
