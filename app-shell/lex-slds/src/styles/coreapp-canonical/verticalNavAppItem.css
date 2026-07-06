@@ -1,0 +1,104 @@
+/*
+ * Vendored from production core monorepo.
+ *   Source:  gitcore.soma.salesforce.com/core-2206/core-260-public
+ *   Path:    core/ui-easy-components/modules/runtime_sales_easy/verticalNavAppItem/verticalNavAppItem.css
+ *   Ref:     p4/260-patch_at_head
+ *   Synced:  2026-05-06
+ *   Original: Copyright 2024 salesforce.com, inc. — Company Confidential
+ *
+ * Modifications applied: none (LWC module, no .THIS).
+ *
+ * Purpose: individual rail app item — flex column, tile sizing, hover/selected
+ * ring, monochrome filter for standard:* icons rendered as white-on-dark,
+ * Safari-vs-Chromium feature-query branching for the filter URL approach.
+ */
+
+.appItem {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.appItemImage {
+    height: var(--appItemSquareBoxSize);
+    width: var(--appItemSquareBoxSize);
+    transition: outline var(--lwc-durationQuickly, 0.1s) ease;
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    border-style: solid;
+    border-width: var(--slds-g-sizing-border-2, 2px);
+    border-color: transparent;
+    /* padding to border, not padding between elements */
+    padding: var(--slds-g-sizing-border-2, 2px);
+}
+
+.appItemImage img {
+    border-radius: var(--slds-g-radius-border-1, 0.125rem);
+    max-height: var(--appItemSquareSize);
+    max-width: var(--appItemSquareSize);
+}
+
+.appItemLabel {
+    font-size: var(--slds-g-font-scale-neg-2, var(--lwc-fontSize1));
+    font-family: var(--slds-g-font-family, var(--lwc-fontFamily));
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-accent-1, #fff);
+    overflow-wrap: anywhere;
+    padding-top: var(--slds-g-spacing-1, 0.25rem);
+}
+
+a:focus {
+    outline: none;
+}
+
+a:hover,
+a:focus {
+    text-decoration: none;
+}
+
+.appItem.selected .appItemImage {
+    border-color: var(--slds-g-color-border-inverse-1, #f3f3f3);
+}
+
+.appItem:hover .appItemImage,
+.appItem:focus .appItemImage {
+    outline-style: solid;
+    outline-width: var(--slds-g-sizing-border-2, 2px);
+    outline-color: var(--slds-g-color-border-inverse-1, #f3f3f3);
+}
+
+/* default = custom apps, 3rd party, customized logo on standard apps */
+/* match App Launcher */
+.appItem.logo-type-default .appItemImage img {
+    background-color: var(--slds-g-color-neutral-base-100, #fff);
+}
+
+/* standard = salesforce apps with standard logo */
+/* change to monochrome to blend with Theme */
+/* Safari 18 does not support filter URLs with external svg IDs - Chromium issue 40134477 */
+@supports ((hanging-punctuation: first) and (-webkit-appearance: none) and (font: -apple-system-body)) {
+    .appItem.logo-type-standard .appItemImage img {
+        mix-blend-mode: luminosity;
+    }
+}
+
+/* everybody else does */
+@supports not ((hanging-punctuation: first) and (-webkit-appearance: none) and (font: -apple-system-body)) {
+    .appItem.logo-type-standard .appItemImage img {
+        filter: url("/projRes/ui-easy-components/easyNav/filters.svg#standard") invert(100%);
+    }
+}
+
+/* bright = salesforce apps with updated gray on transparent logos */
+/* change gray line art for better contrast on dark background */
+.appItem.logo-type-bright .appItemImage,
+.appItem.logo-type-bright .appItemImage img {
+    filter: grayscale(100%) contrast(10%) brightness(190%);
+}
+
+.appItem.dragging {
+    background-color: var(--slds-g-color-accent-dark-1, var(--slds-g-color-neutral-base-40, #5c5c5c));
+    border-radius: var(--slds-g-radius-border-1, 0.125rem);
+    transform: rotate(7.5deg);
+    filter: opacity(0.75);
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+}
