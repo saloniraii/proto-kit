@@ -2,6 +2,20 @@ import { LightningElement, api } from 'lwc';
 import { getCloud } from 'data/clouds';
 import { navigate } from '../../../router';
 
+// Figma "Media Asset" component — Lightning theme variants exported as
+// self-contained 500×281 SVGs (illustration + overlay + 96px white
+// circle + icon all baked in). Vite emits them as hashed static
+// assets in dist/ so they work under both `/` and nested Pages paths.
+import heroVideoUrl from './assets/hero-video.svg?url';
+import heroGuidedTourUrl from './assets/hero-guided-tour.svg?url';
+import heroImageUrl from './assets/hero-image.svg?url';
+
+const MEDIA_SOURCES = {
+    video: heroVideoUrl,
+    'guided-tour': heroGuidedTourUrl,
+    image: heroImageUrl,
+};
+
 /**
  * Salesforce Go feature-page header (SFGo Component Library node 7107-1145).
  * Three states, all sharing the same white rounded card with an aurora
@@ -17,9 +31,15 @@ import { navigate } from '../../../router';
  * "In Progress" (in-progress), "Completed" (complete), "Suggested for
  * You" (suggested), and nothing for all other states.
  *
- * Prototype media panel is a stylised placeholder (blue gradient + play
- * button glyph) rather than the exact Codey/computer illustration from the
- * source file; swap in a real asset later without touching this API.
+ * Media panel (Lightning theme — Figma "Media Asset" node 7107-1337):
+ *   Three variants driven by `mediaType`, each backed by a self-contained
+ *   500×281 SVG under ./assets/ (exported directly from the Figma source):
+ *     video        — Figma 7107-1340 → hero-video.svg
+ *     guided-tour  — Figma 16343-8097 → hero-guided-tour.svg
+ *     image        — Figma 7107-1346 → hero-image.svg
+ *   Consumers can override with any URL via `mediaImageUrl` (rendered
+ *   with the same 500×281 aspect frame) if they want a bespoke hero for
+ *   a specific feature.
  *
  * @api state           : header state ('not-owned' | 'not-started' | 'configuration')
  * @api cardState       : the card state this page is bound to. Drives the
@@ -44,6 +64,11 @@ import { navigate } from '../../../router';
  *                        Named opt-in (rather than showFeatureSet default
  *                        true) because LWC requires boolean @api props
  *                        to default to false.
+ * @api mediaType       : 'video' (default) | 'guided-tour' | 'image'.
+ *                        Selects which built-in Figma SVG is rendered.
+ * @api mediaImageUrl   : optional URL override for the media panel.
+ *                        When set, replaces the built-in Figma SVG for
+ *                        this feature — same 500×281 aspect frame.
  *
  * Events:
  *   cta         — bubbles + composed; fires when the header CTA is clicked.
@@ -70,6 +95,7 @@ const STATUS_BADGES = {
     suggested: { label: 'Suggested for You', variant: 'suggested', slot: 'right' },
 };
 
+
 export default class PageHeader extends LightningElement {
     @api state = 'configuration';
     @api cardState;
@@ -81,6 +107,8 @@ export default class PageHeader extends LightningElement {
     @api locked = false;
     @api flush = false;
     @api hideFeatureSet = false;
+    @api mediaType = 'video';
+    @api mediaImageUrl;
 
     get cloudLabel() {
         const resolved = getCloud(this.cloud);
@@ -120,6 +148,23 @@ export default class PageHeader extends LightningElement {
         return this.showMedia
             ? 'sfg-pheader__grid'
             : 'sfg-pheader__grid sfg-pheader__grid_no-media';
+    }
+
+    /** Normalised media type — falls back to 'video' for unknown values so
+     *  we always render a valid variant rather than an empty panel. */
+    get resolvedMediaType() {
+        return MEDIA_SOURCES[this.mediaType] ? this.mediaType : 'video';
+    }
+
+    /** Resolved source URL for the panel image. `mediaImageUrl` (if
+     *  provided) wins; otherwise fall back to the built-in Figma SVG
+     *  for this variant. */
+    get resolvedMediaSrc() {
+        return this.mediaImageUrl || MEDIA_SOURCES[this.resolvedMediaType];
+    }
+
+    get mediaClass() {
+        return `sfg-pheader__media sfg-pheader__media_${this.resolvedMediaType}`;
     }
 
     get showLock() {

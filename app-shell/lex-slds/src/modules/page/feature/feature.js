@@ -59,6 +59,19 @@ export default class Feature extends LightningElement {
         return this.navSource === 'salesforce-go-homepage';
     }
 
+    /** Header media type — 'video' | 'guided-tour' | 'image'. Falls back
+     *  to 'video' when the feature record doesn't specify. */
+    get mediaType() {
+        return this.feature?.mediaType || 'video';
+    }
+
+    /** Header illustration backdrop URL. Absent → CSS gradient fallback
+     *  (see sfg/pageHeader/assets/README.md for how to drop in the
+     *  Figma-exported PNG). */
+    get mediaImageUrl() {
+        return this.feature?.mediaImageUrl || null;
+    }
+
     /** Resources shown at the bottom of every feature page. Falls back
      *  to the shared default when the feature record doesn't override —
      *  guarantees the card renders on any feature, present or future. */
