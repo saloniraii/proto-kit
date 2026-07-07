@@ -144,15 +144,11 @@ export default class Coworker extends LightningElement {
         this._broadcastState('chat');
     }
 
-    /** Show the coworker "Ask" experience (not in conversation) */
+    /** Show the coworker "Ask" experience (not in conversation, not at full limit) */
     get showCoworkerHome() {
-        return this._aiEnabled && !this._inConversation;
+        return this._aiEnabled && !this._inConversation && !this.showAtLimitFull;
     }
 
-    /** Show the textarea input group (when not at full limit) */
-    get showInputGroup() {
-        return !this.showAtLimitFull;
-    }
 
     /** Show conversation view */
     get showConversation() {
@@ -178,7 +174,13 @@ export default class Coworker extends LightningElement {
     }
 
     get placeholderText() {
+        if (this.isAtLimit) return 'Message limit reached';
         return PLACEHOLDERS[this._greetingIndex % PLACEHOLDERS.length];
+    }
+
+    get convPlaceholderText() {
+        if (this.isAtLimit) return 'Message limit reached';
+        return 'Describe your task or ask a question...';
     }
 
     // ─── Find dropdown items ───────────────────────────────────────────
@@ -499,7 +501,15 @@ export default class Coworker extends LightningElement {
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         if (this._messagesUsed >= TOTAL_MESSAGES) {
             this._hitLimitInConversation = true;
+            this._clearTextareas();
         }
+    }
+
+    _clearTextareas() {
+        const conv = this.template.querySelector('.coworker-conv__textarea');
+        if (conv) conv.value = '';
+        const home = this.template.querySelector('.coworker__textarea');
+        if (home) home.value = '';
     }
 
     _fastForwardUsage() {
@@ -539,40 +549,65 @@ export default class Coworker extends LightningElement {
         return TOTAL_MESSAGES;
     }
 
-    get showUsageNotification() {
-        return this._aiEnabled && (this.isApproaching || this.isWarning);
+    // ─── Unified conversation dock ───────────────────────────────────
+
+    /** CSS class for the home page dock (rounded container variant) */
+    get homeDockClass() {
+        if (this.isAtLimit) return 'conv-dock conv-dock_home conv-dock_limit';
+        if (this.isWarning) return 'conv-dock conv-dock_home conv-dock_warning';
+        if (this.isApproaching) return 'conv-dock conv-dock_home conv-dock_approaching';
+        return 'conv-dock conv-dock_home';
     }
 
-    get usageNotificationClass() {
-        const base = 'slds-scoped-notification usage-notification';
-        if (this.isWarning) {
-            return `${base} usage-notification_warning`;
-        }
-        return `${base} slds-scoped-notification_light`;
+    /** CSS class for the dock container — shifts visual treatment by state */
+    get convDockClass() {
+        if (this.isAtLimit) return 'conv-dock conv-dock_limit';
+        if (this.isWarning) return 'conv-dock conv-dock_warning';
+        if (this.isApproaching) return 'conv-dock conv-dock_approaching';
+        return 'conv-dock';
     }
 
-    get showNotificationIcon() {
-        return this.isWarning;
+    /** Show the integrated progress bar when approaching or warning (not at limit) */
+    get showDockProgress() {
+        return this.isApproaching || this.isWarning;
     }
 
-    get usageNotificationMessage() {
-        const remaining = this.messagesRemaining;
-        if (this.isWarning) {
-            return remaining === 1
-                ? 'Last Agentforce message before your monthly limit'
-                : `${remaining} messages left · Resets July 1`;
-        }
-        return `${remaining} of ${TOTAL_MESSAGES} messages remaining this month`;
-    }
-
-    get usageBarFillClass() {
-        return this.isWarning
-            ? 'usage-bar-fill usage-bar-fill_warning'
-            : 'usage-bar-fill';
+    /** Fill class for the dock progress bar */
+    get dockProgressFillClass() {
+        if (this.isAtLimit) return 'conv-dock__progress-fill conv-dock__progress-fill_limit';
+        if (this.isWarning) return 'conv-dock__progress-fill conv-dock__progress-fill_warning';
+        return 'conv-dock__progress-fill';
     }
 
     get usageBarFillStyle() {
         return `width: ${this.usagePercent}%`;
+    }
+
+    /** Show the small usage text inside the dock */
+    get showDockUsageText() {
+        return this.isApproaching || this.isWarning;
+    }
+
+    /** CSS class for the usage text label */
+    get dockUsageTextClass() {
+        if (this.isWarning) return 'conv-dock__usage-text conv-dock__usage-text_warning';
+        return 'conv-dock__usage-text';
+    }
+
+    /** The usage label shown below the textarea */
+    get dockUsageLabel() {
+        const remaining = this.messagesRemaining;
+        if (this.isWarning) {
+            return remaining === 1
+                ? '1 message remaining'
+                : `${remaining} messages remaining`;
+        }
+        return `${remaining} of ${TOTAL_MESSAGES} remaining`;
+    }
+
+    /** Message shown in the limit footer */
+    get limitFooterMessage() {
+        return `Monthly limit reached · Resets July 1`;
     }
 
     get showInlineLimit() {
@@ -672,6 +707,7 @@ export default class Coworker extends LightningElement {
         if (!this._inConversation) {
             this._startConversation('find-opps');
         }
+        this._clearTextareas();
         this._isProtoMenuOpen = false;
     }
 
@@ -680,6 +716,7 @@ export default class Coworker extends LightningElement {
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         this._hitLimitInConversation = false;
         this._inConversation = false;
+        this._clearTextareas();
         this._isProtoMenuOpen = false;
     }
 

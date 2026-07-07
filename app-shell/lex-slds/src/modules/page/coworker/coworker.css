@@ -10,7 +10,15 @@
  */
 
 :host {
-    display: block;
+    /*
+     * .app-main (the nearest positioned ancestor) has position: relative
+     * and a definite height from flex. Absolute-positioning :host against
+     * it sidesteps the percentage-height chain that LWC synthetic shadow
+     * breaks. Other pages stay in normal flow unaffected.
+     */
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
 }
 
 /* ─── Prototype menu (overlay, bottom-left) ──────────────────────── */
@@ -129,8 +137,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    /* Subtract header (50px) + tab strip (~38px) to fit exactly in the scroll area */
-    height: calc(100vh - 88px);
+    height: 100%;
     padding: 2rem;
     /* Production background: white top fading to soft blue-lavender at bottom */
     background: linear-gradient(
@@ -173,22 +180,7 @@
     text-align: left;
 }
 
-/* ─── Textarea ────────────────────────────────────────────────────── */
-
-.coworker__input-group {
-    width: 100%;
-    margin-bottom: 8px;
-    border: 1px solid #c9c7c5;
-    border-radius: 16px;
-    background: #ffffff;
-    overflow: hidden;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.coworker__input-group:focus-within {
-    border-color: #0176d3;
-    box-shadow: 0 0 3px 0 #0176d3;
-}
+/* ─── Textarea (home page) ────────────────────────────────────────── */
 
 .coworker__input-container {
     position: relative;
@@ -495,60 +487,16 @@
     border-color: #706e6b;
 }
 
-/* ─── Disabled textarea (at limit) ───────────────────────────────── */
-
-.coworker__textarea:disabled {
-    background: #f3f2f2;
-    color: #c9c7c5;
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-/* ─── Limit notification strip ───────────────────────────────────── */
-
-.usage-notification_limit {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #fef1f1;
-    border-top-color: #f5b4b4;
-    padding: 0.625rem 1rem;
-}
-
-.usage-notification_limit .usage-notification__content {
-    margin-bottom: 0;
-}
-
-.usage-notification_limit .usage-notification__text {
-    color: #8e030f;
-    font-weight: 600;
-    font-size: 0.75rem;
-}
-
-.usage-limit__icon {
-    flex-shrink: 0;
-    --slds-c-icon-color-foreground-default: #ba0517;
-}
-
-.usage-limit__upgrade {
-    font-family: 'Salesforce Sans', -apple-system, system-ui, sans-serif;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #0176d3;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.usage-limit__upgrade:hover {
-    text-decoration: underline;
-}
 
 /* ─── Conversation view ──────────────────────────────────────────── */
 
 .coworker_conv {
     justify-content: stretch;
     padding: 0;
+    padding-bottom: 40px;
     overflow: hidden;
+    height: 100%;
+    box-sizing: border-box;
 }
 
 .coworker-conv {
@@ -589,10 +537,10 @@
 }
 
 .coworker-conv__messages {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
-    padding: 1.5rem 2rem;
+    padding: 1rem 2rem 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -666,27 +614,90 @@
     30% { transform: translateY(-4px); opacity: 1; }
 }
 
-/* ─── Conversation input area ────────────────────────────────────── */
+/* ─── Unified conversation dock ──────────────────────────────────── */
+/*
+ * A single "input dock" component that transforms through states:
+ *   normal → approaching → warning → at-limit
+ * Always present at the bottom — never swapped out or removed.
+ * The progress bar, usage text, and limit state all live inside.
+ */
 
-.coworker-conv__input-area {
+.conv-dock {
     flex-shrink: 0;
-    padding: 0.75rem 2rem 1.5rem;
-    border-top: 1px solid #e5e5e5;
-}
-
-.coworker-conv__input-container {
-    display: flex;
-    align-items: flex-end;
+    margin: 0 2rem;
+    margin-bottom: 2rem;
     border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
     border-radius: 0.75rem;
-    padding: 0.75rem 0.75rem 0.75rem 1rem;
     background: var(--slds-g-color-surface-1, #ffffff);
-    transition: border-color 0.15s ease;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
 }
 
-.coworker-conv__input-container:focus-within {
-    border-color: var(--slds-g-color-brand-base-50, #0176d3);
-    box-shadow: 0 0 0 1px var(--slds-g-color-brand-base-50, #0176d3);
+/* Home page variant: full-width within the hero column */
+.conv-dock_home {
+    width: 100%;
+    margin: 0 0 8px;
+    border-radius: 16px;
+}
+
+/* Focus ring on the dock when typing */
+.conv-dock:focus-within {
+    border-color: #0176d3;
+    box-shadow: 0 0 3px 0 rgba(1, 118, 211, 0.3);
+}
+
+/* State modifiers — border never changes; only the progress bar shifts color */
+.conv-dock_approaching,
+.conv-dock_warning,
+.conv-dock_limit {
+    border-color: var(--slds-g-color-border-1, #c9c9c9);
+}
+
+/* Limit state on home page: strip container chrome (full-page CTA replaces it) */
+.conv-dock_home.conv-dock_limit {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* Limit state in conversation: subtle grey card to ground it */
+.conv-dock_limit {
+    background: #f3f3f3;
+}
+
+/* ─── Progress bar (flush to bottom border of dock) ──────────────── */
+
+.conv-dock__progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--slds-g-color-neutral-base-90, #e5e5e5);
+    overflow: hidden;
+}
+
+.conv-dock__progress-fill {
+    height: 100%;
+    background: var(--slds-g-color-brand-base-50, #0176d3);
+    transition: width 0.3s ease;
+}
+
+.conv-dock__progress-fill_warning {
+    background: #fe9339;
+}
+
+.conv-dock__progress-fill_limit {
+    background: #ea001e;
+}
+
+/* ─── Input row (textarea + send) ────────────────────────────────── */
+
+.conv-dock__input-row {
+    display: flex;
+    align-items: flex-end;
+    padding: 0.75rem 0.75rem 0.75rem 1rem;
 }
 
 .coworker-conv__textarea {
@@ -735,124 +746,64 @@
     --slds-c-icon-color-foreground-default: var(--slds-g-color-brand-base-50, #0176d3);
 }
 
-/* ─── Usage scoped notification ──────────────────────────────────── */
+/* ─── Usage text (subtle counter inside dock) ────────────────────── */
 
-.usage-notification {
-    flex-shrink: 0;
-    width: 100%;
-    border-radius: 0;
-    padding: 0.5rem 1rem;
-    background: #f9f9f9;
-    border: none;
-    border-top: 1px solid #e5e5e5;
-    box-sizing: border-box;
-}
-
-.usage-notification__content {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.25rem;
-}
-
-.usage-notification__icon {
-    flex-shrink: 0;
-    --slds-c-icon-color-foreground-default: var(--slds-g-color-neutral-base-30, #444);
-}
-
-.usage-notification_warning {
-    background: #fff8ef;
-    border-top-color: #fdd5a0;
-}
-
-.usage-notification_warning .usage-notification__icon {
-    --slds-c-icon-color-foreground-default: #a5600b;
-}
-
-.usage-notification_warning .usage-notification__text {
-    color: #6a3a08;
-}
-
-.usage-notification__text {
+.conv-dock__usage-text {
+    padding: 0.25rem 1rem 0.625rem;
     font-family: 'Salesforce Sans', -apple-system, system-ui, sans-serif;
     font-size: 0.6875rem;
     font-weight: 500;
-    color: var(--slds-g-color-neutral-base-10, #181818);
-    margin: 0;
-    line-height: 1.25;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    line-height: 1;
 }
 
-.usage-notification__bar {
-    margin-top: 0;
+.conv-dock__usage-text_warning {
+    color: #a5600b;
 }
 
-.usage-bar-track {
-    width: 100%;
-    height: 0.125rem;
-    background: var(--slds-g-color-neutral-base-80, #c9c9c9);
-    border-radius: 0.125rem;
-    overflow: hidden;
-}
+/* ─── Limit footer (same position as usage text) ─────────────────── */
 
-.usage-bar-fill {
-    height: 100%;
-    border-radius: 0.25rem;
-    background: var(--slds-g-color-brand-base-50, #0176d3);
-    transition: width 0.3s ease;
-}
+/* ─── Limit bar (replaces textarea when at limit) ──────────────── */
 
-.usage-bar-fill_warning {
-    background: #fe9339;
-}
-
-/* ─── Inline limit (replaces input mid-conversation) ─────────────── */
-
-.chat-inline-limit {
-    flex-shrink: 0;
-    margin: 0 2rem 1rem;
-    padding: 0.75rem;
-    border-radius: 0.5rem;
-    background: #fef1f1;
-    border: 1px solid #f5b4b4;
-}
-
-.chat-inline-limit__content {
+.conv-dock__limit-bar {
     display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-}
-
-.chat-inline-limit__icon {
-    flex-shrink: 0;
-    margin-top: 0.125rem;
-    --slds-c-icon-color-foreground-default: #ba0517;
-}
-
-.chat-inline-limit__text {
-    flex: 1;
-}
-
-.chat-inline-limit__heading {
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem;
     font-family: 'Salesforce Sans', -apple-system, system-ui, sans-serif;
+    line-height: 1;
+}
+
+.conv-dock__limit-label {
+    font-weight: 400;
     font-size: 0.8125rem;
+    color: #706e6b;
+}
+
+.conv-dock__limit-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #0176d3;
     font-weight: 600;
-    color: #8e030f;
-    margin: 0 0 0.25rem;
-}
-
-.chat-inline-limit__body {
-    font-family: 'Salesforce Sans', -apple-system, system-ui, sans-serif;
-    font-size: 0.75rem;
-    color: #8e030f;
-    margin: 0;
-    line-height: 1.4;
-}
-
-.chat-inline-limit__link {
-    color: var(--slds-g-color-brand-base-50, #0176d3);
-    text-decoration: underline;
-}
-
-.chat-inline-limit__link:hover {
+    font-size: 0.8125rem;
+    color: #ffffff;
     text-decoration: none;
+    transition: background 0.15s ease;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.conv-dock__limit-link:hover {
+    background: #014486;
+    text-decoration: none;
+}
+
+/* Disabled textarea inside dock */
+.coworker-conv__textarea:disabled,
+.coworker__textarea:disabled {
+    background: #f9f9f9;
+    color: #c9c7c5;
+    cursor: not-allowed;
 }

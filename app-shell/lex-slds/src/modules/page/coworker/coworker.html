@@ -4,7 +4,7 @@
         <div class="coworker coworker_turnon">
             <div class="turnon">
                 <div class="turnon__illustration">
-                    <img src="/images/agentforce-astro.png" alt="" class="turnon__img" />
+                    <img src="images/agentforce-astro.png" alt="" class="turnon__img" />
                 </div>
                 <h1 class="turnon__heading">Turn on AI</h1>
                 <div class="turnon__body">
@@ -33,7 +33,7 @@
         <div class="coworker coworker_turnon">
             <div class="turnon">
                 <div class="turnon__illustration">
-                    <img src="/images/agentforce-astro.png" alt="" class="turnon__img turnon__img_large" />
+                    <img src="images/agentforce-astro.png" alt="" class="turnon__img turnon__img_large" />
                 </div>
                 <h1 class="turnon__heading">AI is on the way!</h1>
                 <div class="turnon__body">
@@ -50,7 +50,7 @@
         <div class="coworker coworker_turnon">
             <div class="turnon">
                 <div class="turnon__illustration">
-                    <img src="/images/agentforce-astro.png" alt="" class="turnon__img turnon__img_large" />
+                    <img src="images/agentforce-astro.png" alt="" class="turnon__img turnon__img_large" />
                 </div>
                 <h1 class="turnon__heading">AI is ready!</h1>
                 <div class="turnon__body">
@@ -65,6 +65,26 @@
         </div>
     </template>
 
+    <!-- ============= AT LIMIT (full-page, return state) ============= -->
+    <template lwc:if={showAtLimitFull}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src="images/agentforce-astro.png" alt="" class="turnon__img" />
+                </div>
+                <h1 class="turnon__heading">You've reached your monthly limit</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        Your {totalMessages} included messages reset on July 1 (9 days). Upgrade your plan for more.
+                    </p>
+                </div>
+                <button class="turnon__btn" onclick={handleUpgrade}>
+                    Upgrade plan
+                </button>
+            </div>
+        </div>
+    </template>
+
     <!-- ============= COWORKER HOME (Ask experience) ============= -->
     <template lwc:if={showCoworkerHome}>
         <div class="coworker">
@@ -72,44 +92,36 @@
                 <h1 class="coworker__greeting">{greetingText}</h1>
                 <p class="coworker__subtitle">{subtitleText}</p>
 
-                <div class="coworker__input-group">
-                    <div class="coworker__input-container">
-                        <textarea
-                            class="coworker__textarea"
-                            placeholder={placeholderText}
-                            rows="4"
-                            disabled={isAtLimit}
-                            onkeydown={handleKeydown}></textarea>
-                        <template lwc:if={showInputGroup}>
-                            <button class="coworker__submit" aria-label="Submit" onclick={handleSubmit}>
-                                <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Submit"></lightning-icon>
-                            </button>
-                        </template>
-                    </div>
-                    <!-- At limit: upgrade strip replaces notification -->
-                    <template lwc:if={showAtLimitFull}>
-                        <div class="usage-notification usage-notification_limit" role="status">
-                            <div class="usage-notification__content">
-                                <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="usage-limit__icon"></lightning-icon>
-                                <p class="usage-notification__text">Monthly limit reached · Resets July 1</p>
-                            </div>
-                            <a href="javascript:void(0)" class="usage-limit__upgrade" onclick={handleUpgrade}>Upgrade plan</a>
+                <div class={homeDockClass}>
+                    <template lwc:if={isAtLimit}>
+                        <div class="conv-dock__limit-bar">
+                            <span class="conv-dock__limit-label">{limitFooterMessage}</span>
+                            <a href="javascript:void(0)" class="conv-dock__limit-link" onclick={handleUpgrade}>Upgrade plan</a>
                         </div>
                     </template>
-                    <!-- Usage notification attached to bottom of input -->
-                    <template lwc:if={showUsageNotification}>
-                        <div class={usageNotificationClass} role="status">
-                            <div class="usage-notification__content">
-                                <template lwc:if={showNotificationIcon}>
-                                    <lightning-icon icon-name="utility:warning" size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
-                                </template>
-                                <p class="usage-notification__text">{usageNotificationMessage}</p>
-                            </div>
-                            <div class="usage-notification__bar">
-                                <div class="usage-bar-track">
-                                    <div class={usageBarFillClass} style={usageBarFillStyle}></div>
-                                </div>
-                            </div>
+                    <template lwc:else>
+                        <div class="coworker__input-container">
+                            <textarea
+                                class="coworker__textarea"
+                                placeholder={placeholderText}
+                                rows="4"
+                                onkeydown={handleKeydown}></textarea>
+                            <template lwc:if={showConvInput}>
+                                <button class="coworker__submit" aria-label="Submit" onclick={handleSubmit}>
+                                    <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Submit"></lightning-icon>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <!-- Progress bar + footer: grouped at bottom -->
+                    <template lwc:if={showDockProgress}>
+                        <div class="conv-dock__progress">
+                            <div class={dockProgressFillClass} style={usageBarFillStyle}></div>
+                        </div>
+                    </template>
+                    <template lwc:if={showDockUsageText}>
+                        <div class={dockUsageTextClass}>
+                            <span>{dockUsageLabel}</span>
                         </div>
                     </template>
                 </div>
@@ -229,52 +241,41 @@
                     </template>
                 </div>
 
-                <!-- Usage notification (approaching / warning) in conversation -->
-                <template lwc:if={showUsageNotification}>
-                    <div class={usageNotificationClass} role="status">
-                        <div class="usage-notification__content">
-                            <template lwc:if={showNotificationIcon}>
-                                <lightning-icon icon-name="utility:warning" size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
-                            </template>
-                            <p class="usage-notification__text">{usageNotificationMessage}</p>
+                <!-- Unified input dock — always present, transforms through states -->
+                <div class={convDockClass}>
+                    <template lwc:if={isAtLimit}>
+                        <div class="conv-dock__limit-bar">
+                            <span class="conv-dock__limit-label">{limitFooterMessage}</span>
+                            <a href="javascript:void(0)" class="conv-dock__limit-link" onclick={handleUpgrade}>Upgrade plan</a>
                         </div>
-                        <div class="usage-notification__bar">
-                            <div class="usage-bar-track">
-                                <div class={usageBarFillClass} style={usageBarFillStyle}></div>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-
-                <!-- Inline limit: replaces input when limit hit mid-conversation -->
-                <template lwc:if={showInlineLimit}>
-                    <div class="chat-inline-limit">
-                        <div class="chat-inline-limit__content">
-                            <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="chat-inline-limit__icon"></lightning-icon>
-                            <div class="chat-inline-limit__text">
-                                <p class="chat-inline-limit__heading">You've reached your monthly limit</p>
-                                <p class="chat-inline-limit__body">Your {totalMessages} messages reset on July 1. <a href="javascript:void(0)" class="chat-inline-limit__link" onclick={handleUpgrade}>Upgrade plan</a></p>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-
-                <!-- Input area (hidden when at limit) -->
-                <template lwc:if={showConvInput}>
-                    <div class="coworker-conv__input-area">
-                        <div class="coworker-conv__input-container">
+                    </template>
+                    <template lwc:else>
+                        <div class="conv-dock__input-row">
                             <textarea
                                 class="coworker-conv__textarea"
-                                placeholder="Describe your task or ask a question..."
+                                placeholder={convPlaceholderText}
                                 rows="2"
                                 onkeydown={handleConvKeydown}
                                 oninput={handleConvInput}></textarea>
-                            <button class="coworker-conv__send-btn" aria-label="Send" onclick={handleConvSend} disabled={isSendDisabled}>
-                                <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
-                            </button>
+                            <template lwc:if={showConvInput}>
+                                <button class="coworker-conv__send-btn" aria-label="Send" onclick={handleConvSend} disabled={isSendDisabled}>
+                                    <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                                </button>
+                            </template>
                         </div>
-                    </div>
-                </template>
+                    </template>
+                    <!-- Progress bar -->
+                    <template lwc:if={showDockProgress}>
+                        <div class="conv-dock__progress">
+                            <div class={dockProgressFillClass} style={usageBarFillStyle}></div>
+                        </div>
+                    </template>
+                    <template lwc:if={showDockUsageText}>
+                        <div class={dockUsageTextClass}>
+                            <span>{dockUsageLabel}</span>
+                        </div>
+                    </template>
+                </div>
             </div>
         </div>
     </template>
