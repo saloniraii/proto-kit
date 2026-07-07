@@ -23,6 +23,18 @@ export default class CoworkerExternalHop extends LightningElement {
     @api iconUrl = '';
     @api connected = false;
 
+    // Instant "External step" tooltip — mouseenter/focus, no OS hover debounce
+    // (matches the feasibility badge; the native title= attribute is too slow when
+    // the tooltip carries the actual explanation).
+    tipOpen = false;
+
+    handleTipShow() {
+        this.tipOpen = true;
+    }
+    handleTipHide() {
+        this.tipOpen = false;
+    }
+
     get statusText() {
         return this.connected
             ? `${this.provider} connected`

@@ -10,8 +10,21 @@ import { LightningElement, api } from 'lwc';
  * Matches the sessions drawer's "Preview" pill idiom from round 4 (dashed
  * accent border, brand-base-90 fill, accent-3 text).
  *
- * @api label  override text (defaults to "Preview").
+ * @api label    override text (defaults to "Preview").
+ * @api tooltip  override tooltip copy (defaults to the gated-capability note).
  */
 export default class CoworkerPreviewBadge extends LightningElement {
     @api label = 'Preview';
+    @api tooltip = 'This surface previews a capability that is gated off in production';
+
+    // Instant tooltip — mouseenter/focus, no OS hover debounce (matches the
+    // feasibility + external-hop badges; the tooltip carries the real meaning).
+    tipOpen = false;
+
+    handleTipShow() {
+        this.tipOpen = true;
+    }
+    handleTipHide() {
+        this.tipOpen = false;
+    }
 }

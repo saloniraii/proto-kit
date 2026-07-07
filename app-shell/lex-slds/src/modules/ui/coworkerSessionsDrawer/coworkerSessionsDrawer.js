@@ -26,6 +26,17 @@ export default class CoworkerSessionsDrawer extends LightningElement {
     @api connectionsAvailable = 3;
     @api showFeasibility = false;
 
+    // Instant "Preview" tooltip — mouseenter/focus, no OS hover debounce (parity
+    // with the feasibility + external-hop + preview badges).
+    previewTipOpen = false;
+
+    handlePreviewTipShow() {
+        this.previewTipOpen = true;
+    }
+    handlePreviewTipHide() {
+        this.previewTipOpen = false;
+    }
+
     get feasibilityToggleClass() {
         return this.showFeasibility
             ? 'sessions-drawer__foot-row sessions-drawer__foot-row_on'
