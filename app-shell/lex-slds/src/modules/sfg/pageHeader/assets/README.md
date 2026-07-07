@@ -25,7 +25,11 @@ by passing an absolute URL through the `media-image-url` attribute on
 
 ## Cosmos theme
 
-Only the Lightning variants are shipped today (the feature-page header
-runs on Lightning). If a Cosmos surface needs the same media panel
-later, drop `hero-video-cosmos.svg` / etc. here and add matching
-entries to `MEDIA_SOURCES` in `pageHeader.js`.
+The Cosmos variants of the same three types are also included as
+`hero-video-cosmos.svg`, `hero-guided-tour-cosmos.svg`,
+`hero-image-cosmos.svg` — kept alongside the Lightning ones so they're
+version-controlled and ready for future use. They are **not** wired
+into `MEDIA_SOURCES` yet; the feature-page header runs on Lightning
+only. When a Cosmos surface needs them, import each with `?url` in
+`pageHeader.js` and add matching entries to `MEDIA_SOURCES` (keyed by
+whatever theme prop you introduce).
