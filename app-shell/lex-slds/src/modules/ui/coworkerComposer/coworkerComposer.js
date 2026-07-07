@@ -14,6 +14,11 @@ import { LightningElement, api } from 'lwc';
  * @api disabled  freeze input while the agent is responding.
  * @api placeholder  defaults to the SentOS placeholder.
  * @api connectedSources [{ apiName, label, iconName }] footer source chips.
+ * @api bare  drop the composer's own white surface fill + top padding. The
+ *            surface fill is correct for the sticky chat-well composer (it
+ *            occludes messages scrolling behind it), but wrong on the Ask-home
+ *            landing, where the composer floats over the page gradient — SentOS
+ *            chatLandingPage's .chat-input has no background (262-patch verified).
  *
  * Emits: 'send' { value, isRecommendation }, 'feedback'.
  */
@@ -24,6 +29,11 @@ export default class CoworkerComposer extends LightningElement {
     // SentOS Sentos_ResultsPage.ChatInputPlaceholder
     @api placeholder = 'Ask a follow-up question...';
     @api connectedSources = [];
+    @api bare = false;
+
+    get rootClass() {
+        return this.bare ? 'composer composer_bare' : 'composer';
+    }
 
     // SentOS Sentos_ResultsPage.GenerativeAIDisclaimer
     disclaimer = 'Generative AI can produce inaccurate responses. Review responses carefully.';
