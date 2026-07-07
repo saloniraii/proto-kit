@@ -1,6 +1,14 @@
 /* Feature-page header — sfg-page-header
    Figma: SFGo — Component Library, node 7107-1145 (Page Header - Feature).
-   Three states: not-owned, not-started, configuration. */
+   Three states: not-owned, not-started, configuration.
+
+   Theme: LIGHTNING (per Figma variants 7107-1266 / 7107-1215 / 7107-1241).
+   The Lightning theme uses Segoe UI as the primary display type
+   (title / cloud / description), SF Pro Display for breadcrumbs +
+   optional links, Text/Link blue #0B5CAB for link crumbs and inline
+   links, Blue-50 #0176D3 for the primary CTA, and 4px border-radius
+   on all interactive elements (rect CTA, sharp media panel corners)
+   rather than the Cosmos theme's pill CTA + 20px media radius. */
 
 :host {
     display: block;
@@ -23,66 +31,93 @@
     box-shadow: none;
 }
 
-/* Aurora hairline across the top: indigo → violet gradient. */
+/* Aurora bar across the top — 12px band, per Figma node 7107-1145
+   (ColorBar h-[12px], gradient accent-3 → indigo-40 → violet-40).
+   In normal flow (not absolute) so the breadcrumb row naturally sits
+   underneath rather than beside/under it. Card's overflow:hidden
+   clips the aurora corners against the card's border-radius. */
 .sfg-pheader__aurora {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
+    display: block;
+    width: 100%;
+    height: 12px;
     background: linear-gradient(
         90deg,
-        var(--slds-g-color-accent-3, #022ac0) 0%,
-        var(--slds-g-color-palette-indigo-40, #3a49da) 45%,
-        var(--slds-g-color-palette-violet-40, #9602c7) 100%
+        var(--slds-g-color-accent-3, #022ac0) 41%,
+        var(--slds-g-color-palette-indigo-40, #3a49da) 70%,
+        var(--slds-g-color-palette-violet-40, #9602c7) 92%
     );
 }
 
+/* Breadcrumb + top-right actions row. Padding = spacing-2 vertical,
+   spacing-6 horizontal per Figma (8px / 32px). min-height ensures the
+   32px icon buttons don't crush the row when the breadcrumb is short. */
 .sfg-pheader__topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--slds-g-spacing-3, 12px);
-    padding: 16px 24px 8px 24px;
+    padding: var(--slds-g-spacing-2, 8px) var(--slds-g-spacing-6, 32px);
     min-height: 32px;
 }
 
-/* Breadcrumb ---------------------------------------------------------------- */
+/* Breadcrumb ----------------------------------------------------------------
+   Lightning theme spec: SF Pro Display Regular 14 / 20, Text/Link blue
+   (#0B5CAB) for the link crumbs and their trailing separators; #181818
+   for the current-page crumb. 4px gap inside each crumb group, 8px
+   between groups. */
 
 .sfg-pheader__crumbs {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    gap: var(--slds-g-spacing-2, 8px);
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--slds-g-color-on-surface-1, #181818);
     min-width: 0;
 }
 
+/* A crumb "group" pairs a crumb with its trailing `>` separator so
+   the separator inherits the group's colour (blue for link crumbs).
+   The group itself is styled colour-only — hover behaviour lives on
+   the anchor via .sfg-pheader__crumb_link:hover so we don't
+   accidentally underline both the label and the separator. */
+.sfg-pheader__crumb-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 4px);
+}
+
+.sfg-pheader__crumb-group_link {
+    color: #0b5cab;
+}
+
 .sfg-pheader__crumb {
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    color: inherit;
     text-decoration: none;
 }
 
 .sfg-pheader__crumb_link {
-    color: var(--slds-g-color-accent-2, #0250d9);
+    color: #0b5cab;
 }
 
-.sfg-pheader__crumb_link:hover,
-.sfg-pheader__crumb_link:focus-visible {
+a.sfg-pheader__crumb_link:hover,
+a.sfg-pheader__crumb_link:focus-visible {
     text-decoration: underline;
     outline: none;
 }
 
 .sfg-pheader__crumb_current {
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    color: var(--slds-g-color-on-surface-1, #181818);
     font-weight: 400;
 }
 
+/* Separators inherit the group colour — blue for link crumbs, default
+   text for the current-page crumb (which has no trailing separator). */
 .sfg-pheader__crumb-sep {
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    opacity: 0.6;
+    color: inherit;
 }
 
 .sfg-pheader__actions {
@@ -113,12 +148,15 @@
 /* Content grid: two columns on wide viewports; media collapses in
    configuration state (via lwc:if) or on narrow viewports (media query). */
 
+/* Hero grid padding = 16px top / 32px sides / 32px bottom per Figma.
+   Content column and media panel sit on a 24px gap (spacing-5). */
 .sfg-pheader__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 500px);
-    gap: 24px;
+    gap: var(--slds-g-spacing-5, 24px);
     align-items: stretch;
-    padding: 4px 24px 24px 24px;
+    padding: var(--slds-g-spacing-4, 16px) var(--slds-g-spacing-6, 32px)
+        var(--slds-g-spacing-6, 32px);
 }
 
 /* Configuration state: no media panel, so content spans full width. */
@@ -126,79 +164,89 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
+/* Content column stack: 12px between cloud → title → desc → links per
+   Figma (spacing-3). Footer sits below with its own margin. */
 .sfg-pheader__content {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--slds-g-spacing-3, 12px);
     min-width: 0;
-    padding-top: 8px;
 }
 
-/* Cloud row */
+/* Cloud row — Lightning theme uses Segoe UI 14/21 in on-surface-1
+   #181818, a step darker than Cosmos's on-surface-2. */
 .sfg-pheader__cloud {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 14px;
-    line-height: 19px;
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    line-height: 21px;
+    color: var(--slds-g-color-on-surface-1, #181818);
     font-weight: 400;
 }
 
 .sfg-pheader__cloud-label {
-    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Title */
+/* Title — Lightning theme: Segoe UI Regular 42/42 in #181818.
+   Chunkier and darker than Cosmos's SF Pro Light, matching the
+   "Einstein Conversation Insights" hero in Figma nodes 7107-1266 /
+   7107-1215. Line-height matches font-size for tight setting. */
 .sfg-pheader__title {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: var(--slds-g-spacing-2, 8px);
     margin: 0;
     padding: 0;
-    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 40px;
-    line-height: 50px;
-    font-weight: 300;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 42px;
+    line-height: 42px;
+    font-weight: 400;
     color: var(--slds-g-color-on-surface-1, #181818);
     letter-spacing: 0;
     flex-wrap: wrap;
 }
 
 .sfg-pheader__title-lock {
-    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #2e2e2e);
-    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #2e2e2e);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #181818);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #181818);
     position: relative;
     top: -4px;
 }
 
-/* Body */
+/* Body — Lightning theme: Segoe UI Regular 13/20 (a step taller than
+   Cosmos's 13/18 for more breathing room). */
 .sfg-pheader__desc {
     margin: 0;
-    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 14px;
-    line-height: 19px;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 20px;
     font-weight: 400;
     color: var(--slds-g-color-on-surface-1, #181818);
     max-width: 62ch;
 }
 
-/* Optional links */
+/* Optional links — Lightning theme: SF Pro Display 13/16, Text/Link
+   blue #0B5CAB (not the accent-2 used in Cosmos). 16px gap between
+   links (spacing-4). */
 .sfg-pheader__links {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--slds-g-spacing-4, 16px);
 }
 
 .sfg-pheader__link {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    color: var(--slds-g-color-accent-2, #0250d9);
+    gap: var(--slds-g-spacing-1, 4px);
+    color: #0b5cab;
     text-decoration: none;
-    font-size: 14px;
-    line-height: 19px;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 16px;
 }
 
 .sfg-pheader__link:hover,
@@ -208,8 +256,8 @@
 }
 
 .sfg-pheader__link lightning-icon {
-    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
-    --slds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+    --sds-c-icon-color-foreground-default: #0b5cab;
+    --slds-c-icon-color-foreground-default: #0b5cab;
 }
 
 /* Footer row: CTA + badges */
@@ -229,50 +277,55 @@
     flex-wrap: wrap;
 }
 
-/* Primary CTA */
+/* Primary CTA — Lightning theme: rectangular (4px radius, NOT a pill),
+   32px tall, 16px horizontal padding, Segoe UI Regular 13/20 white
+   text on Blue-50 #0176D3 fill. Matches Figma nodes 20587-50104 /
+   7107-1266. Hover darkens the fill to the deeper #014486. */
 .sfg-pheader__cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 16px;
-    min-height: 32px;
+    padding: 0 16px;
+    height: 32px;
     border-radius: 4px;
-    border: 1px solid var(--slds-g-color-accent-container-1, #066afe);
-    background: var(--slds-g-color-accent-container-1, #066afe);
-    color: var(--slds-g-color-on-accent-1, #ffffff);
-    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 14px;
-    line-height: 19px;
-    font-weight: 590;
+    border: 1px solid #0176d3;
+    background-color: #0176d3;
+    color: #ffffff;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
     cursor: pointer;
-    transition: background 0.1s ease-out, border-color 0.1s ease-out;
+    transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
+    white-space: nowrap;
 }
 
 .sfg-pheader__cta:hover {
-    background: var(--slds-g-color-accent-2, #0250d9);
-    border-color: var(--slds-g-color-accent-2, #0250d9);
+    background-color: #014486;
+    border-color: #014486;
 }
 
 .sfg-pheader__cta:focus-visible {
-    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline: 2px solid #0176d3;
     outline-offset: 2px;
 }
 
-/* Badges */
+/* Badges — pill shape (radius: 23px per Figma). Default = neutral
+   outline for "In Progress" style states. */
 .sfg-pheader__badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    min-height: 24px;
-    border-radius: 4px;
+    gap: var(--slds-g-spacing-1, 4px);
+    padding: 2px var(--slds-g-spacing-2, 8px);
+    min-height: 22px;
+    border-radius: 23px;
     border: 1px solid rgba(0, 0, 0, 0.12);
     background: transparent;
     color: var(--slds-g-color-on-surface-1, #181818);
-    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 12px;
-    line-height: 16px;
-    font-weight: 400;
+    line-height: 18px;
+    font-weight: 700;
     white-space: nowrap;
 }
 
@@ -282,22 +335,26 @@
     color: #ffffff;
 }
 
+/* Suggested-for-You "Yukon" pill — lavender container, dark text per
+   Figma (bg #ddd0ff, text #181818, 12/18 bold Segoe UI). */
 .sfg-pheader__badge_suggested {
-    background: #ddd0ff;
-    border-color: #ddd0ff;
-    color: #390171;
+    background: var(--yukon-container, #ddd0ff);
+    border-color: var(--yukon-container, #ddd0ff);
+    color: var(--slds-g-color-on-surface-1, #181818);
 }
 
 .sfg-pheader__badge-icon {
-    --sds-c-icon-color-foreground-default: #390171;
-    --slds-c-icon-color-foreground-default: #390171;
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #181818);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #181818);
 }
 
-/* Media panel ------------------------------------------------------------- */
+/* Media panel — Lightning theme: 4px border-radius per Figma
+   (Cosmos uses 20px). Sharper corners keep the "Lightning" family
+   visually distinct from the softer Cosmos treatment. */
 
 .sfg-pheader__media {
     position: relative;
-    border-radius: 12px;
+    border-radius: 4px;
     background: linear-gradient(180deg, #b5d8ff 0%, #7fb8f7 100%);
     min-height: 240px;
     display: flex;

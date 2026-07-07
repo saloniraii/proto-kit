@@ -38,35 +38,121 @@
                         onchange={handleToolbarSearchChange}>
                     </lightning-input>
                 </div>
-                <div class="sfg-toolbar__cloud">
-                    <lightning-combobox
-                        name="cloud"
-                        label="Cloud"
-                        value={_selectedCloud}
-                        placeholder="Select"
-                        options={cloudOptions}
-                        onchange={handleCloudChange}>
-                    </lightning-combobox>
+                <div class="sfg-toolbar__filters">
+                    <template lwc:if={showExtraFilters}>
+                        <div class="sfg-toolbar__sync">
+                            <lightning-button-icon
+                                icon-name="utility:sync"
+                                variant="border-filled"
+                                size="medium"
+                                alternative-text="Sync"
+                                title="Sync"
+                                onclick={handleSyncClick}>
+                            </lightning-button-icon>
+                        </div>
+                    </template>
+                    <div class="sfg-toolbar__combos">
+                        <div class="sfg-toolbar__field">
+                            <lightning-combobox
+                                name="cloud"
+                                label="Cloud"
+                                value={_selectedCloud}
+                                placeholder="Select"
+                                options={cloudOptions}
+                                onchange={handleCloudChange}>
+                            </lightning-combobox>
+                        </div>
+                        <template lwc:if={showExtraFilters}>
+                            <div class="sfg-toolbar__field">
+                                <lightning-combobox
+                                    name="progress"
+                                    label="Progress"
+                                    value={_selectedProgress}
+                                    placeholder="Placeholder"
+                                    options={progressOptions}
+                                    onchange={handleProgressChange}>
+                                </lightning-combobox>
+                            </div>
+                            <div class="sfg-toolbar__field">
+                                <lightning-combobox
+                                    name="availability"
+                                    label="Availability"
+                                    value={_selectedAvailability}
+                                    placeholder="Placeholder"
+                                    options={availabilityOptions}
+                                    onchange={handleAvailabilityChange}>
+                                </lightning-combobox>
+                            </div>
+                            <div class="sfg-toolbar__field">
+                                <lightning-combobox
+                                    name="other"
+                                    label="Other"
+                                    value={_selectedOther}
+                                    placeholder="Placeholder"
+                                    options={otherOptions}
+                                    onchange={handleOtherChange}>
+                                </lightning-combobox>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
             <div class="sfg-body">
-                <ul class="sfg-cards" role="list">
-                    <template for:each={featureCards} for:item="card">
-                        <li key={card.id} class="sfg-cards__item">
-                            <sfg-feature-card
-                                feature-id={card.id}
-                                state={card.state}
-                                cloud={card.cloud}
-                                title={card.title}
-                                description={card.description}
-                                progress-items={card.progressItems}
-                                secondary-buttons={card.secondaryButtons}
-                                oncta={handleFeatureCta}
-                                onaction={handleFeatureAction}>
-                            </sfg-feature-card>
-                        </li>
+                <template lwc:if={hasFeatureSections}>
+                    <template for:each={featureSections} for:item="group">
+                        <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
+                            <sfg-section-divider
+                                label={group.label}
+                                count={group.count}
+                                section-id={group.id}>
+                            </sfg-section-divider>
+                            <ul class="sfg-cards" role="list">
+                                <template for:each={group.features} for:item="card">
+                                    <li key={card.id} class="sfg-cards__item">
+                                        <sfg-feature-card
+                                            feature-id={card.id}
+                                            state={card.state}
+                                            cloud={card.cloud}
+                                            title={card.title}
+                                            description={card.description}
+                                            progress-items={card.progressItems}
+                                            secondary-buttons={card.secondaryButtons}
+                                            oncta={handleFeatureCta}
+                                            onaction={handleFeatureAction}>
+                                        </sfg-feature-card>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
                     </template>
-                </ul>
+                </template>
+
+                <template lwc:else>
+                    <div class="sfg-empty" role="status">
+                        <lightning-icon
+                            class="sfg-empty__icon"
+                            icon-name="utility:filterList"
+                            size="small"
+                            alternative-text="">
+                        </lightning-icon>
+                        <template lwc:if={isCloudOnlyEmpty}>
+                            <p class="sfg-empty__text">
+                                No features available for <strong>{selectedCloudLabel}</strong>.
+                            </p>
+                        </template>
+                        <template lwc:else>
+                            <p class="sfg-empty__text">
+                                No features match the current filters.
+                            </p>
+                        </template>
+                        <button
+                            type="button"
+                            class="sfg-empty__clear"
+                            onclick={handleClearCloud}>
+                            {clearFiltersLabel}
+                        </button>
+                    </div>
+                </template>
             </div>
         </div>
     </section>

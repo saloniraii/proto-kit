@@ -1,0 +1,82 @@
+<template>
+    <section class={accordionClass}>
+        <button
+            class="sfg-po__toggle"
+            type="button"
+            aria-expanded={expandedString}
+            onclick={handleToggle}
+        >
+            <span class="sfg-po__chevron">
+                <lightning-icon
+                    icon-name={chevronIcon}
+                    size="x-small"
+                    alternative-text="">
+                </lightning-icon>
+            </span>
+            <span class="sfg-po__title">{computedTitle}</span>
+        </button>
+
+        <template lwc:if={expanded}>
+            <div class="sfg-po__body">
+                <template lwc:if={isPurchase}>
+                    <div class="sfg-po__tiers">
+                        <template for:each={computedTiers} for:item="tier" for:index="idx">
+                            <sfg-purchase-card
+                                key={tier.key}
+                                class="sfg-po__tier"
+                                data-index={idx}
+                                tag={tier.tag}
+                                description={tier.description}
+                                price={tier.price}
+                                price-unit={tier.priceUnit}
+                                primary-label={tier.primaryLabel}
+                                primary-href={tier.primaryHref}
+                                secondary-label={tier.secondaryLabel}
+                                secondary-href={tier.secondaryHref}
+                                features={tier.features}
+                                see-more-label={tier.seeMoreLabel}
+                                see-more-href={tier.seeMoreHref}
+                                onprimaryclick={handleTierPrimary}>
+                            </sfg-purchase-card>
+                        </template>
+                    </div>
+                </template>
+
+                <template lwc:if={isUpgrade}>
+                    <template lwc:if={computedUpgrade}>
+                        <div class="sfg-po__upgrade-card">
+                            <div class="sfg-po__upgrade-content">
+                                <template lwc:if={computedUpgrade.title}>
+                                    <h3 class="sfg-po__upgrade-title">{computedUpgrade.title}</h3>
+                                </template>
+                                <template lwc:if={computedUpgrade.description}>
+                                    <p class="sfg-po__upgrade-desc">{computedUpgrade.description}</p>
+                                </template>
+                            </div>
+                            <div class="sfg-po__upgrade-actions">
+                                <button
+                                    class="sfg-po__upgrade-cta"
+                                    type="button"
+                                    onclick={handleUpgradePrimary}
+                                >{computedUpgrade.primaryLabel}</button>
+                                <template lwc:if={hasUpgradeSecondary}>
+                                    <a
+                                        class="sfg-po__upgrade-video"
+                                        href={computedUpgrade.secondaryHref}
+                                    >
+                                        <lightning-icon
+                                            icon-name="utility:video"
+                                            size="x-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                        <span>{computedUpgrade.secondaryLabel}</span>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </template>
+    </section>
+</template>

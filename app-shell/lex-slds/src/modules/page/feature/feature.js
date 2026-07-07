@@ -1,6 +1,15 @@
 import { LightningElement } from 'lwc';
 import { getCurrentRoute, navigate } from '../../../router';
-import { getFeature, getPageHeaderState } from 'data/features';
+import {
+    getFeature,
+    getFeatureBenefits,
+    getFeaturePurchaseTiers,
+    getFeatureResources,
+    getFeatureSectionLabel,
+    getFeatureUpgradeInfo,
+    getPageHeaderState,
+    getPurchaseType,
+} from 'data/features';
 import { takeNavSource } from 'data/navSource';
 
 /**
@@ -38,9 +47,9 @@ export default class Feature extends LightningElement {
         return this.feature ? getPageHeaderState(this.feature.state) : 'configuration';
     }
 
-    /** Optional "Suggested for You" badge on the header CTA row. */
-    get isSuggested() {
-        return this.feature?.state === 'suggested';
+    /** Middle breadcrumb crumb: derived from the feature's section. */
+    get sectionLabel() {
+        return getFeatureSectionLabel(this.feature);
     }
 
     /** Skip the middle "Feature Set" crumb when the user came from the
@@ -48,6 +57,39 @@ export default class Feature extends LightningElement {
      * the intermediate JTBD grouping. */
     get hideFeatureSet() {
         return this.navSource === 'salesforce-go-homepage';
+    }
+
+    /** Resources shown at the bottom of every feature page. Falls back
+     *  to the shared default when the feature record doesn't override —
+     *  guarantees the card renders on any feature, present or future. */
+    get resources() {
+        return getFeatureResources(this.feature);
+    }
+
+    /** Benefits section content — 3 marketing benefits per feature,
+     *  falls back to the shared SAMPLE_BENEFITS default. The section
+     *  renders without a heading per Figma's default variant
+     *  (showTitle=false); pass `heading=` on the element to enable. */
+    get benefits() {
+        return getFeatureBenefits(this.feature);
+    }
+
+    /**
+     * Purchase Options accordion — type is derived from the card
+     * state (upsell → purchase, otherwise → upgrade). Data for
+     * either variant falls back to the shared samples so the
+     * section renders on every feature page.
+     */
+    get purchaseType() {
+        return this.feature ? getPurchaseType(this.feature.state) : 'upgrade';
+    }
+
+    get purchaseTiers() {
+        return getFeaturePurchaseTiers(this.feature);
+    }
+
+    get upgradeInfo() {
+        return getFeatureUpgradeInfo(this.feature);
     }
 
     handleHeaderCta(event) {

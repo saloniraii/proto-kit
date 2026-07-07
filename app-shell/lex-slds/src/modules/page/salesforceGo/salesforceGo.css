@@ -26,7 +26,7 @@
         var(--slds-g-color-palette-violet-40, #9602c7) 100%
     );
     color: var(--slds-g-color-on-accent-1, #ffffff);
-    padding: var(--slds-g-spacing-5, 1.5rem) var(--slds-g-spacing-6, 2rem);
+    padding: var(--slds-g-spacing-5, 1.5rem);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -93,7 +93,7 @@
     display: flex;
     align-items: stretch;
     height: 50px;
-    padding: 0 var(--slds-g-spacing-6, 2rem);
+    padding: 0 var(--slds-g-spacing-5, 1.5rem);
     background-color: var(--slds-g-color-surface-1, #ffffff);
     border-bottom: 1px solid #747474;
     overflow-x: auto;
@@ -137,16 +137,22 @@
     box-shadow: inset 0 -2px 0 0 #1589ee;
 }
 
-/* SFGo search + filter toolbar — matches SFGo Component Library
- * node 17172-21179. Sits on the page's surface-2 backdrop directly
- * below the tab bar. align-items:flex-end keeps the search input's
- * baseline aligned with the combobox's field (below its label). */
+/* SFGo search + filter toolbar — Home matches SFGo Component Library
+ * node 17172-21179 (Search + Cloud only); Features expands to node
+ * 17184-25247 (Search + Sync icon + Cloud/Progress/Availability/Other).
+ * Sits on the page's surface-2 backdrop directly below the tab bar.
+ * Padding matches the Go homepage frame (node 7152-20644): 16px top,
+ * 24px sides, 24px bottom — the extra bottom padding is the "search
+ * bar → first section" gap from the spec. align-items:flex-end keeps
+ * the search input's baseline aligned with each combobox's field
+ * (which sits below its 20px-tall label). */
 .sfg-toolbar {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: var(--slds-g-spacing-4, 1rem);
-    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-6, 2rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.5rem)
+        var(--slds-g-spacing-5, 1.5rem);
 }
 
 .sfg-toolbar__search {
@@ -155,7 +161,38 @@
     flex-shrink: 1;
 }
 
-.sfg-toolbar__cloud {
+/* Right cluster: sync button (32px gap on each side per Figma) +
+ * combo group. Wraps to a new line if the viewport can't fit all
+ * five fields at their natural widths. */
+.sfg-toolbar__filters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: var(--slds-g-spacing-6, 2rem);
+    flex-wrap: wrap;
+    row-gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Sync sits at the field baseline (32px tall) so it lines up with
+ * the combobox fields, not their labels above. padding-bottom nudges
+ * it in-line with the field row despite flex-end aligning to the
+ * bottom of the taller combobox column. */
+.sfg-toolbar__sync {
+    display: flex;
+    align-items: center;
+    height: 32px;
+}
+
+/* Combo cluster — 12px between the 160px dropdowns per Figma. */
+.sfg-toolbar__combos {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    flex-wrap: wrap;
+    row-gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.sfg-toolbar__field {
     width: 160px;
     flex-shrink: 0;
 }
@@ -168,25 +205,45 @@
     }
 
     .sfg-toolbar__search,
-    .sfg-toolbar__cloud {
+    .sfg-toolbar__filters,
+    .sfg-toolbar__combos,
+    .sfg-toolbar__field {
         width: 100%;
+    }
+
+    .sfg-toolbar__filters {
+        justify-content: flex-start;
+        gap: var(--slds-g-spacing-3, 0.75rem);
     }
 }
 
 .sfg-body {
-    padding: 0 var(--slds-g-spacing-6, 2rem) var(--slds-g-spacing-5, 1.5rem);
+    padding: 0 var(--slds-g-spacing-5, 1.5rem) var(--slds-g-spacing-5, 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-5, 1.5rem);
+}
+
+/* One section = a divider header + the grouped card grid.
+ * 16px between divider and card row per Go homepage spec (node 7152-20644). */
+.sfg-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
 }
 
 /* 3-column card grid; collapses to 2 then 1 column as space shrinks.
- * auto-fill + minmax(280px, 1fr) keeps cards from becoming too narrow
- * without hard-coding breakpoints for every intermediate width. */
+ * Row gap 16px, column gap 20px per Go homepage spec (node 7152-20644).
+ * 20px is bespoke to the SFGo layout — it isn't in the SLDS spacing
+ * scale (…, 16, 24, 32, …) so it's a raw value here on purpose. */
 .sfg-cards {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--slds-g-spacing-4, 1rem);
+    row-gap: var(--slds-g-spacing-4, 1rem);
+    column-gap: 20px;
 }
 
 .sfg-cards__item {
@@ -197,6 +254,50 @@
 .sfg-cards__item > sfg-feature-card {
     display: block;
     width: 100%;
+}
+
+/* Empty state — shown when the cloud filter matches zero features. */
+.sfg-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    text-align: center;
+    padding: var(--slds-g-spacing-6, 2rem) var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: 8px;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+.sfg-empty__icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-3, #747474);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-3, #747474);
+}
+
+.sfg-empty__text {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 0.875rem);
+    line-height: 1.4;
+}
+
+.sfg-empty__clear {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: var(--slds-g-spacing-1, 0.25rem) var(--slds-g-spacing-2, 0.5rem);
+    cursor: pointer;
+    color: var(--slds-g-color-accent-2, #0250d9);
+    font-size: var(--slds-g-font-scale-2, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 590);
+    font-family: 'SF Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.sfg-empty__clear:hover,
+.sfg-empty__clear:focus-visible {
+    text-decoration: underline;
+    outline: none;
 }
 
 @media (max-width: 1100px) {

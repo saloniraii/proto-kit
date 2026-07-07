@@ -196,6 +196,12 @@ export const routes = [
     navHighlight: 'salesforceGo',
   },
   {
+    path: '/salesforce-go/section/:id',
+    component: 'page-section',
+    title: (params) => `Section ${params.id}`,
+    navHighlight: 'salesforceGo',
+  },
+  {
     path: '/object-manager',
     component: 'page-object-manager',
     title: 'Object Manager',

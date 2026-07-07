@@ -1,7 +1,7 @@
 import { LightningElement } from 'lwc';
 import { getProfile } from 'data/profile';
 import { getCloudOptions } from 'data/clouds';
-import { getFeatures } from 'data/features';
+import { getFeatures, getFeaturesBySection } from 'data/features';
 import { setNavSource } from 'data/navSource';
 import { navigate } from '../../../router';
 
@@ -13,11 +13,48 @@ const HERO_TABS = [
     { id: 'my-clouds', label: 'My Clouds' },
 ];
 
+/**
+ * Progress dropdown options for the Features-tab toolbar. Values map
+ * directly to sfg-feature-card `state` ids so the filter is a simple
+ * equality check. The empty option clears the filter.
+ */
+const PROGRESS_OPTIONS = [
+    { label: 'All Progress', value: '' },
+    { label: 'In Progress', value: 'in-progress' },
+    { label: 'Completed', value: 'complete' },
+    { label: 'Not Started', value: 'not-started' },
+    { label: 'Suggested', value: 'suggested' },
+    { label: 'View Only', value: 'view-only' },
+    { label: 'Monitor', value: 'monitor' },
+    { label: 'Not Owned', value: 'upsell' },
+];
+
+/**
+ * Placeholder options for the Availability + Other dropdowns. These
+ * filters are wireframe-only per Figma node 17184-25247 (both fields
+ * default to "Placeholder"); they don't affect the visible cards.
+ */
+const AVAILABILITY_OPTIONS = [
+    { label: 'Any Availability', value: '' },
+    { label: 'Available now', value: 'available' },
+    { label: 'Coming soon', value: 'soon' },
+    { label: 'Included in edition', value: 'included' },
+];
+
+const OTHER_OPTIONS = [
+    { label: 'None', value: '' },
+    { label: 'Recently updated', value: 'recent' },
+    { label: 'Popular', value: 'popular' },
+];
+
 export default class SalesforceGo extends LightningElement {
     _profile = getProfile();
     _selectedTab = 'home';
     _toolbarQuery = '';
     _selectedCloud = '';
+    _selectedProgress = '';
+    _selectedAvailability = '';
+    _selectedOther = '';
 
     get welcomeLine() {
         return `Welcome ${this._profile.firstName}!`;
@@ -46,12 +83,161 @@ export default class SalesforceGo extends LightningElement {
         this._selectedTab = event.currentTarget.dataset.id;
     }
 
+    /**
+     * Cloud filter options — canonical list from data/clouds with an
+     * "All Clouds" sentinel (empty value) at the top so the user can
+     * clear the filter without a separate reset control.
+     */
     get cloudOptions() {
-        return getCloudOptions();
+        return [{ label: 'All Clouds', value: '' }, ...getCloudOptions()];
     }
 
-    get featureCards() {
-        return getFeatures();
+    /**
+     * Ordered list of section groups for the landing. Grouping depends
+     * on the active hero tab:
+     *
+     *   Home     — JTBD sections from data/features (Get Started with
+     *              Agentforce, Set Up Sales, …), each divider carries a
+     *              "View All" link into its section-detail page.
+     *   Features — two synthetic buckets, "In Progress" and "Features
+     *              in my Org", split by the card state. No "View All"
+     *              (the tab already shows every feature).
+     *
+     * All other tabs currently fall through to the Home grouping —
+     * they'll get their own layouts as they're wired up.
+     *
+     * The cloud filter from the toolbar is applied on top of whichever
+     * grouping is active: empty sections drop out, and each divider's
+     * count reflects the filtered total.
+     */
+    get featureSections() {
+        const groups =
+            this._selectedTab === 'features'
+                ? this._sectionsForFeaturesTab()
+                : this._sectionsForHomeTab();
+        return this._applyFilters(groups);
+    }
+
+    /**
+     * True on the Features tab, which unlocks the extended toolbar (sync
+     * button + Progress / Availability / Other dropdowns) per Figma
+     * node 17184-25247. Home keeps the compact Search + Cloud toolbar.
+     */
+    get showExtraFilters() {
+        return this._selectedTab === 'features';
+    }
+
+    get progressOptions() {
+        return PROGRESS_OPTIONS;
+    }
+
+    get availabilityOptions() {
+        return AVAILABILITY_OPTIONS;
+    }
+
+    get otherOptions() {
+        return OTHER_OPTIONS;
+    }
+
+    _sectionsForHomeTab() {
+        return getFeaturesBySection().map((group) => ({
+            key: group.section.id,
+            id: group.section.id,
+            label: group.section.label,
+            features: group.features,
+        }));
+    }
+
+    _sectionsForFeaturesTab() {
+        const all = getFeatures();
+        const inProgress = all.filter((f) => f.state === 'in-progress');
+        const owned = all.filter((f) => f.state !== 'in-progress');
+        return [
+            {
+                key: 'in-progress',
+                id: null,
+                label: 'In Progress',
+                features: inProgress,
+            },
+            {
+                key: 'features-in-org',
+                id: null,
+                label: 'Features in my Org',
+                features: owned,
+            },
+        ];
+    }
+
+    /**
+     * Apply the toolbar filters to each group and drop groups that end
+     * up empty. Cloud + Progress are the only wired filters right now;
+     * Availability + Other are placeholders per Figma (they render but
+     * don't affect the visible cards).
+     */
+    _applyFilters(groups) {
+        const cloud = this._selectedCloud;
+        const progress = this._selectedProgress;
+        return groups
+            .map((group) => {
+                let features = group.features;
+                if (cloud) {
+                    features = features.filter((f) => f.cloud === cloud);
+                }
+                if (progress) {
+                    features = features.filter((f) => f.state === progress);
+                }
+                return { ...group, count: features.length, features };
+            })
+            .filter((group) => group.features.length > 0);
+    }
+
+    /** True when the filtered list has at least one section to render. */
+    get hasFeatureSections() {
+        return this.featureSections.length > 0;
+    }
+
+    /** Human label for the selected cloud (for the empty-state copy). */
+    get selectedCloudLabel() {
+        if (!this._selectedCloud) return '';
+        const opt = getCloudOptions().find((o) => o.value === this._selectedCloud);
+        return opt ? opt.label : this._selectedCloud;
+    }
+
+    /**
+     * True when any filter beyond cloud is active. Used by the empty
+     * state to decide whether "No features available for {cloud}" is
+     * still an accurate story (cloud-only) or if we should show the
+     * broader "no features match the current filters" message.
+     */
+    get hasExtraFiltersActive() {
+        return Boolean(
+            this._selectedProgress ||
+                this._selectedAvailability ||
+                this._selectedOther,
+        );
+    }
+
+    /** True when cloud is the sole active filter (drives empty-state copy). */
+    get isCloudOnlyEmpty() {
+        return Boolean(this._selectedCloud) && !this.hasExtraFiltersActive;
+    }
+
+    /** Label on the empty-state reset button. */
+    get clearFiltersLabel() {
+        return this.hasExtraFiltersActive ? 'Clear all filters' : 'Show all clouds';
+    }
+
+    /**
+     * Reset every toolbar filter — cloud + the three Features-tab
+     * dropdowns. The empty-state button doesn't know which filter
+     * caused the wipeout, so clearing all of them is the safe fallback.
+     */
+    handleClearCloud(event) {
+        event.preventDefault();
+        this._selectedCloud = '';
+        this._selectedProgress = '';
+        this._selectedAvailability = '';
+        this._selectedOther = '';
     }
 
     /**
@@ -85,5 +271,27 @@ export default class SalesforceGo extends LightningElement {
 
     handleCloudChange(event) {
         this._selectedCloud = event.detail.value;
+    }
+
+    handleProgressChange(event) {
+        this._selectedProgress = event.detail.value;
+    }
+
+    handleAvailabilityChange(event) {
+        this._selectedAvailability = event.detail.value;
+    }
+
+    handleOtherChange(event) {
+        this._selectedOther = event.detail.value;
+    }
+
+    /**
+     * Sync icon is a visual affordance per Figma — it doesn't map to any
+     * real backend refresh in this prototype. Handler exists so the
+     * button dispatches a predictable, testable event.
+     */
+    handleSyncClick() {
+        // eslint-disable-next-line no-console
+        console.log('[SalesforceGo] Sync clicked (placeholder)');
     }
 }

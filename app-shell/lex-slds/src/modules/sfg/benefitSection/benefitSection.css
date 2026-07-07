@@ -1,0 +1,190 @@
+/* sfg-benefit-section — feature-page Benefits section container.
+   Figma: SFGo — Component Library, node 7107-4327.
+
+   Bordered white card (padding 16 top / 24 bottom / 16 sides, 8px
+   radius, 1px #e5e5e5 border) with an optional title row and a
+   variant-driven body:
+     - Text Only / Text + Image → grid of sfg-benefit atoms
+                                  (48px gap, 3 or 4 columns).
+     - Cloud + Lists            → flex-wrap grid of cloud cards
+                                  (36 row / 24 col gap, 4-per-row
+                                  target width). */
+
+:host {
+    display: block;
+    width: 100%;
+}
+
+.sfg-bsec {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    padding: 16px 16px 24px;
+    gap: 32px;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* Cloud + Lists uses a tighter section gap per Figma (24 vs 32). */
+.sfg-bsec_cloud-lists {
+    gap: 24px;
+}
+
+/* -------------------------------------------------------------------
+   Title row
+------------------------------------------------------------------- */
+
+.sfg-bsec__title-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.sfg-bsec__title {
+    margin: 0;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 18px;
+    line-height: 32px;
+    font-weight: 600;
+    color: #181818;
+}
+
+/* -------------------------------------------------------------------
+   Benefit row (Text Only / Text + Image)
+------------------------------------------------------------------- */
+
+/* CSS grid drives column count via a modifier class. Empty grid
+   cells preserve their width, so a 2-Up-3-Col layout renders as
+   two filled columns + one invisible empty column — matching
+   Figma's placeholder pattern without needing spacer nodes. */
+.sfg-bsec__row {
+    display: grid;
+    gap: 48px;
+    width: 100%;
+    align-items: start;
+}
+
+.sfg-bsec__row_cols-2 {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+}
+
+.sfg-bsec__row_cols-3 {
+    grid-template-columns: repeat(3, minmax(220px, 1fr));
+}
+
+.sfg-bsec__row_cols-4 {
+    grid-template-columns: repeat(4, minmax(220px, 1fr));
+}
+
+.sfg-bsec__benefit {
+    /* min-width 0 lets the atom shrink correctly inside the grid
+       track when the viewport narrows below the natural minimum. */
+    min-width: 0;
+    display: block;
+}
+
+/* -------------------------------------------------------------------
+   Cloud + Lists variant (type='cloud-lists')
+------------------------------------------------------------------- */
+
+/* Wrapping flex row per Figma. 4-per-row at wide widths (via
+   min-width: 250 / max-width: 300 constraints on each card), wraps
+   to 2/1 on narrower viewports naturally. Row gap 36, col gap 24. */
+.sfg-bsec__clouds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 36px 24px;
+    width: 100%;
+    align-items: flex-start;
+}
+
+.sfg-bsec__cloud-card {
+    flex: 1 1 250px;
+    max-width: 300px;
+    min-width: 250px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+/* Header row — icon + name. pl-4 per Figma so the icon aligns with
+   the bulleted list content below. */
+.sfg-bsec__cloud-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 4px;
+    height: 29px;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Force the cloud icon to 30×30 (Figma spec) — sfg-cloud-icon's
+   'large' preset is 32, so a tiny CSS override brings it down. */
+.sfg-bsec__cloud-icon {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    display: inline-flex;
+}
+
+.sfg-bsec__cloud-name {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    color: #181818;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Bulleted list — Segoe UI Regular 13/20 in Blue-40 #0B5CAB (looks
+   link-ish, matches Figma). Bullets are the native list-disc. */
+.sfg-bsec__cloud-list {
+    list-style: disc;
+    margin: 0;
+    padding-left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    color: #0b5cab;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+}
+
+.sfg-bsec__cloud-item {
+    padding: 0;
+    margin: 0;
+}
+
+/* -------------------------------------------------------------------
+   Responsive
+------------------------------------------------------------------- */
+
+/* Below 900px, collapse a 4-col benefit row to 2, and a 3-col to 2. */
+@media (max-width: 900px) {
+    .sfg-bsec__row_cols-3,
+    .sfg-bsec__row_cols-4 {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+        gap: 32px;
+    }
+}
+
+/* Below 600px, single column everywhere. */
+@media (max-width: 600px) {
+    .sfg-bsec__row_cols-2,
+    .sfg-bsec__row_cols-3,
+    .sfg-bsec__row_cols-4 {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
