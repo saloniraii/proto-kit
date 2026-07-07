@@ -45,38 +45,42 @@
     box-sizing: border-box;
 }
 
-/* Grid of link sections — 3 fixed columns per Figma node 20939-75037
-   (5 subsections wrap into row-1: 3 cells, row-2: 2 cells + empty
-   track). Each track is min 260 / max 351 px; row gap 32 px per
-   Figma, column gap 16 px so the tracks have breathing room when
-   the card has horizontal slack. `justify-content: start` puts any
-   leftover space on the right — which is how Figma's invisible
-   spacer trick reads visually without needing spacer records in
-   the data. Collapses to 2 columns under 900 px, single column
-   under 600 px. */
+/* Grid of link sections — 3 equal-share columns that expand to fill
+   the card, mirroring the spacing rhythm of sfg-benefit-section so
+   the two 3-column sections on the feature page read as a set.
+   Uniform 48px gap between rows and columns; each track is
+   `minmax(220px, 1fr)` so the tracks share the horizontal room
+   equally rather than pinning to a fixed 351px max. Rows 2+ (with
+   fewer than 3 items) leave their trailing tracks empty, giving the
+   same visual result as Figma's spacer-node trick without needing
+   spacer records in data. Collapses to 2 columns under 900px (32px
+   gap), single column under 600px (24px gap). */
 .sfg-rsec__grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(260px, 351px));
-    gap: 32px var(--slds-g-spacing-4, 16px);
-    justify-content: start;
+    grid-template-columns: repeat(3, minmax(220px, 1fr));
+    gap: 48px;
     width: 100%;
     align-items: start;
 }
 
 .sfg-rsec__cell {
+    /* min-width: 0 lets the link-section shrink correctly inside the
+       grid track when the viewport narrows below the natural minimum. */
     width: 100%;
-    max-width: 351px;
     min-width: 0;
+    display: block;
 }
 
 @media (max-width: 900px) {
     .sfg-rsec__grid {
-        grid-template-columns: repeat(2, minmax(260px, 351px));
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+        gap: 32px;
     }
 }
 
 @media (max-width: 600px) {
     .sfg-rsec__grid {
-        grid-template-columns: minmax(0, 351px);
+        grid-template-columns: 1fr;
+        gap: 24px;
     }
 }
