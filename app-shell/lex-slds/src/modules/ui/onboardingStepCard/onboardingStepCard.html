@@ -79,16 +79,39 @@
             </div>
         </template>
 
-        <!-- Primary CTA + skip (off-script contract §8.5). -->
+        <!-- Media Learn beats (bearings/demo): the Arcade plays externally (no
+             media/video/iframe tile in HXL). Canonically, "watch the tour" is a
+             NAVIGATION action → an SLDS text LINK, not a button and not a
+             decorative poster (SLDS Buttons: "for navigation use links"; a
+             non-actionable screenshot is a false affordance). The link opens the
+             real Arcade in a new tab AND completes the step (single click);
+             mirrors tile/link's external affordance. -->
         <template lwc:if={isActionable}>
-            <div class="step-card__actions">
-                <lightning-button variant="brand" label={ctaLabel}
-                    disabled={ctaDisabled}
-                    onclick={handleCta} class="step-card__cta"></lightning-button>
-                <button type="button" class="step-card__skip" onclick={handleSkip}>
-                    Skip for now
-                </button>
-            </div>
+            <template lwc:if={hasMedia}>
+                <div class="step-card__actions">
+                    <a href={mediaHref} target="_blank" rel="noopener noreferrer"
+                        class="step-card__media-link" onclick={handleWatch}>
+                        <span class="step-card__media-link-label">{mediaCtaLabel}</span>
+                        <lightning-icon icon-name="utility:new_window" size="xx-small"
+                            class="step-card__media-link-ext"
+                            alternative-text="Opens in a new tab"></lightning-icon>
+                    </a>
+                    <button type="button" class="step-card__skip" onclick={handleSkip}>
+                        Skip for now
+                    </button>
+                </div>
+            </template>
+            <!-- Primary CTA + skip (off-script contract §8.5). Non-media steps. -->
+            <template lwc:else>
+                <div class="step-card__actions">
+                    <lightning-button variant="brand" label={ctaLabel}
+                        disabled={ctaDisabled}
+                        onclick={handleCta} class="step-card__cta"></lightning-button>
+                    <button type="button" class="step-card__skip" onclick={handleSkip}>
+                        Skip for now
+                    </button>
+                </div>
+            </template>
         </template>
 
         <template lwc:if={busy}>

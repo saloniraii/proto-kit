@@ -297,14 +297,20 @@ export default class CoworkerViewport extends LightningElement {
             isSyncSettings: m.kind === 'syncsettings',
             isChart: m.kind === 'chart',
             isRecordDraft: m.kind === 'recorddraft',
-            // Feasibility badge (grounding view only) — resolve the record kind to
-            // its catalogue component key (vault 14 / data/coworkerFeasibility).
-            feasibility: this.showFeasibility ? this._feasibilityFor(m.kind) : null,
+            // Feasibility badge (grounding view only) — resolve the record to its
+            // catalogue component key (vault 14 / data/coworkerFeasibility).
+            feasibility: this.showFeasibility ? this._feasibilityFor(m) : null,
         }));
     }
 
-    /** Map a record kind to its feasibility catalogue entry (or null). */
-    _feasibilityFor(kind) {
+    /** Map a record to its feasibility catalogue entry (or null). */
+    _feasibilityFor(m) {
+        const kind = m.kind;
+        // A Learn step that carries a `media` descriptor renders the poster + link
+        // media beat inside the step card → badge it as the media-preview pattern.
+        if (kind === 'step' && m.step && m.step.media) {
+            return getFeasibility('mediaPreview');
+        }
         const KEY_BY_KIND = {
             intake: 'goalCard',
             diagnostic: 'diagnostic',
@@ -680,23 +686,45 @@ export default class CoworkerViewport extends LightningElement {
         this._replace(stepMsg.id, { busy: true });
         this.composerDisabled = true;
 
-        // The launch beat: the agent's "here's your tour / walkthrough" turn.
+        // The launch beat: the agent's "here's your walkthrough" turn (non-media
+        // guided-tour steps, e.g. the coach-mark first-lead step).
         const launch = step.launchNote || step.description || '';
         this._agentText(launch, TIMING.REVEAL_STAGGER_MS, () => {
-            // Mark the step complete + advance the plan model (rail ✓).
-            this.engine.advance(stepId);
-            this._replace(stepMsg.id, { busy: false, state: 'complete' });
-            this._refreshPlan();
-            // Stream the plan FIRST (reconsider point — "Change the plan"), THEN
-            // the payoff (which carries the CONTINUE / "On to Step N" action).
-            // The two are deliberately separated: plan = reconsider, payoff =
-            // proceed. Advancement is driven by the payoff's button
-            // (handlePayoffAdvance).
-            this._after(TIMING.PAYOFF_REVEAL_MS, () => {
-                this._reStreamPlan();
-                if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
-                this.composerDisabled = false;
-            });
+            this._finishGuidedTourStep(stepId, stepMsg.id, step);
+        });
+    }
+
+    /**
+     * Media Learn beats (bearings/demo) render the poster + "Watch" link INSIDE
+     * the step card (the sanctioned HXL AC-media degradation — vault 18). The link
+     * both opens the Arcade in a new tab AND completes the step, so there's a
+     * single card and a single click (no separate media card, no "launch → Done"
+     * round-trip). The step card fires `watch` on that click.
+     */
+    handleStepWatch(event) {
+        const stepId = event.detail?.stepId;
+        const stepMsg = this._records.find((m) => m.kind === 'step' && m.step?.id === stepId);
+        if (!stepMsg || stepMsg.busy || stepMsg.state === 'complete') return;
+        this._replace(stepMsg.id, { busy: true });
+        this.composerDisabled = true;
+        // The window.open already happened in the step card; go straight to
+        // completion + payoff (same sequence as a guided-tour step, no launch line).
+        this._finishGuidedTourStep(stepId, stepMsg.id, stepMsg.step);
+    }
+
+    /**
+     * Shared completion for guided-tour + media Learn beats: mark complete, advance
+     * the rail, re-stream the plan (reconsider point — "Change the plan"), then the
+     * payoff (which carries the CONTINUE / "On to Step N" action).
+     */
+    _finishGuidedTourStep(stepId, stepMsgId, step) {
+        this.engine.advance(stepId);
+        this._replace(stepMsgId, { busy: false, state: 'complete' });
+        this._refreshPlan();
+        this._after(TIMING.PAYOFF_REVEAL_MS, () => {
+            this._reStreamPlan();
+            if (step.payoff) this._push({ kind: 'payoff', payoff: step.payoff });
+            this.composerDisabled = false;
         });
     }
 
@@ -729,8 +757,11 @@ export default class CoworkerViewport extends LightningElement {
 
         // Guided-tour steps don't execute a skill — they launch a surface, the
         // user self-reports done, then the payoff posts. Route them separately.
+        // Media Learn beats (bearings/demo) have NO CTA button — they complete via
+        // the in-card "Watch" link (handleStepWatch) — so only non-media
+        // guided-tour steps (the coach-mark first-lead) reach here.
         const step = stepMsg.step;
-        if (step && step.kind === 'guided-tour') {
+        if (step && step.kind === 'guided-tour' && !step.media) {
             this._runGuidedTourStep(stepId, stepMsg);
             return;
         }

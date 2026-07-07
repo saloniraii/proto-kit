@@ -59,6 +59,43 @@ export default class OnboardingStepCard extends LightningElement {
         return this._step.kind === 'go-config';
     }
 
+    // -- media Learn beats (bearings/demo: external Arcade via a text link) ----
+    // Grounded on mosaic core-262-patch (vault 18): HXL has no media/video/iframe
+    // tile. Canonically, "watch the tour" is a NAVIGATION action → an SLDS text
+    // LINK (SLDS Buttons blueprint: "for navigation use links"; frontend-design:
+    // don't ship a non-actionable image as a false affordance). No poster — a
+    // decorative screenshot that isn't clickable would mislead. The link opens the
+    // real Arcade AND completes the step in one click.
+    get hasMedia() {
+        return !!(this._step.media && this._step.media.href);
+    }
+
+    get mediaHref() {
+        return (this._step.media && this._step.media.href) || '';
+    }
+
+    get mediaCtaLabel() {
+        return (this._step.media && this._step.media.ctaLabel) || 'Watch ↗';
+    }
+
+    /**
+     * The "Watch" link launches the Arcade in a new tab (the prototype stand-in
+     * for the host's external-navigation behavior — 262 tile/link has no target
+     * prop) AND completes the step in one action, so there's no separate "Done"
+     * round-trip. Mirrors tile/link href semantics (absolute url).
+     */
+    handleWatch(event) {
+        if (event) event.preventDefault();
+        if (this.mediaHref) {
+            window.open(this.mediaHref, '_blank', 'noopener,noreferrer');
+        }
+        this.dispatchEvent(new CustomEvent('watch', {
+            detail: { stepId: this._step.id },
+            bubbles: true,
+            composed: true,
+        }));
+    }
+
     // -- go-config form (rendered as a read-only List — HXL-legal) ---------
     get configFieldLabel() {
         return (this._step.form && this._step.form.fieldLabel) || null;

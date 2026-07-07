@@ -244,13 +244,22 @@ const COLD_START_ADOPTION = {
                 "Let's start with a quick tour of Salesforce — the App Launcher, " +
                 'a sample record, your home dashboard, and the terms worth knowing.',
             ctaLabel: 'Start the tour ↗',
-            // Grounded (vault 17 Q2): there is NO inline video/tour/iframe tile in
-            // HXL and iframes are blocked in agentic clients — the tour opens
-            // EXTERNALLY (open_external) in a new tab. The launch note says so.
+            // Grounded (vault 17 Q2 + vault 18, mosaic core-262-patch): there is NO
+            // inline video/tour/iframe tile in HXL and iframes are blocked in
+            // agentic clients — the tour opens EXTERNALLY in a new tab. Canonically
+            // (SLDS Buttons: navigation → links; frontend-design: no false
+            // affordances) the beat is a text LINK, not a decorative poster.
+            // tile/link is Beta on ACC; new-tab is host-decided (no target prop 262).
             external: true,
+            // The REAL production Arcade (core pathways-impl ArcadeCatalog.java →
+            // "Welcome to Salesforce" Tour). href opens the genuine hosted Arcade.
+            media: {
+                href: 'https://app.arcade.software/XoH7GSvhuQY5QPWNDYzt',
+                ctaLabel: 'Watch the tour',
+            },
             launchNote:
-                "I've opened the tour in a new tab. Take a look, then come back " +
-                'and let me know when you\'re done.',
+                "Here's a quick tour of Salesforce — give it a watch, then come " +
+                "back and let me know when you're done.",
             doneLabel: 'Done',
             payoff: {
                 type: 'glossary',
@@ -279,9 +288,15 @@ const COLD_START_ADOPTION = {
                 'want to use Salesforce.',
             ctaLabel: 'Watch the demo ↗',
             external: true,
+            // The REAL production Arcade (core pathways-impl ArcadeCatalog.java →
+            // "What is Salesforce?"). href opens the genuine hosted Arcade.
+            media: {
+                href: 'https://app.arcade.software/LSsoGa5z96elnWcD81OB',
+                ctaLabel: 'Watch the demo',
+            },
             launchNote:
-                "I've opened the demo in a new tab. Give it a watch, then come " +
-                'back and let me know when you\'re done.',
+                "Here's a short demo of how it all fits together — give it a " +
+                "watch, then come back and let me know when you're done.",
             doneLabel: 'Done',
             payoff: {
                 type: 'demo-recap',

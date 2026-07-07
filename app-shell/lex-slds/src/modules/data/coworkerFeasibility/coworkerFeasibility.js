@@ -169,6 +169,12 @@ const REGISTRY = Object.freeze({
         note: 'No Menu / Popover component in the HXL roster. SentOS’s own landing menu uses Lightning Base Components, not tiles; a native HXL menu needs a new AAC UEM type.',
         primitive: 'LBC lightning-button-menu (not tile-renderable)',
     },
+    mediaPreview: {
+        render: 'native-beta',
+        provenance: 'shipping',
+        note: 'The Arcade tour/demo plays externally (no media/video/iframe tile in HXL; iframes blocked; Mosaic Function is DOM-less). "Watch the tour" is a NAVIGATION action, so per SLDS (Buttons: "for navigation use links") and frontend-design (no non-actionable false affordances) it renders as an HXL tile/link (Beta on ACC, 262-patch) — a plain text link, not a decorative poster (a display-only tile/image mimicking a video player would signal an action it cannot perform). New-tab is host-decided (no target/external prop on 262 tile/link); a button that fires the open-URL is ACC roadmap ("fire-and-forget", not shipped). The mosaic Adaptive-Cards media sample DOES pair a poster with the link, but its own lostFidelity flags "inline playback / play button overlay" — we drop the poster to avoid the false affordance.',
+        primitive: 'tile/link href (ACC beta) → external Arcade; the mosaic AC-media sample is the "no media tile → external link" precedent',
+    },
 });
 
 /**
