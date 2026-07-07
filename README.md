@@ -6,7 +6,7 @@ Every prototype lives in its own space. You can iterate without breaking anyone 
 
 You talk to Claude. Claude handles the technical stuff.
 
-> **For whom:** designers, PMs, and anyone in Sona Allen's Growth UX org who wants to stand up a high-fidelity prototype.
+> **For whom:** designers, PMs, and anyone in John Mcginn's & Eddie Cliff's Growth UX & PM orgs who wants to stand up a high-fidelity prototype.
 > **Not for:** shipping production features, building new design systems from scratch, or full-stack development. See the [Non-Goals](#non-goals) section.
 
 ---
