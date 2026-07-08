@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private projects · auto-private until media is added</title>
+  <style>
+    :root {
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --bg-soft: #f5f5f7;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+      --danger: #b91c1c;
+      --warn: #c2410c;
+      --ok: #15803d;
+      --code-bg: #f6f8fa;
+      --code-border: #e1e4e8;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    h1.divider { padding-top: 32px; border-top: 1px solid var(--border); margin-top: 56px; }
+    h2 {
+      font-size: 21px; letter-spacing: -0.01em;
+      margin: 56px 0 16px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    h3 { font-size: 16px; letter-spacing: -0.005em; margin: 28px 0 10px; }
+    h4 { font-size: 13px; font-weight: 700; margin: 18px 0 6px; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 16px; padding-left: 24px; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+    }
+    .lead {
+      font-size: 15px; color: var(--text-soft);
+      max-width: 760px; line-height: 1.6;
+    }
+    .lead strong { color: var(--text); }
+    .meta-row {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin: 16px 0 0;
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .meta-row span { display: inline-flex; align-items: center; gap: 6px; }
+    .meta-row strong { color: var(--text); font-weight: 600; }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      margin: 16px 0;
+      font-size: 13.5px; line-height: 1.55;
+      border-left: 4px solid;
+    }
+    .callout strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .callout-info { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
+    .callout-info strong { color: #1e3a8a; }
+    .callout-warn { background: #fff7ed; border-color: var(--warn); color: #7c2d12; }
+    .callout-warn strong { color: var(--warn); }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .summary-card h4 {
+      margin: 0 0 6px; font-size: 13px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .summary-card .tag {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .summary-card .tag.problem { background: #fef2f2; color: var(--danger); }
+    .summary-card .tag.fix { background: #f0fdf4; color: var(--ok); }
+    .summary-card .tag.rule { background: #eff6ff; color: #1d4ed8; }
+    .summary-card p { margin: 0; font-size: 13px; color: var(--text-soft); }
+
+    .toc {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin: 24px 0 40px;
+      font-size: 13px;
+    }
+    .toc h4 {
+      margin: 0 0 8px;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .toc ul { margin: 0; padding-left: 20px; }
+    .toc a { color: var(--text-soft); text-decoration: none; }
+    .toc a:hover { color: var(--accent); }
+
+    /* States diagram */
+    .states {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      gap: 0;
+      align-items: center;
+      margin: 18px 0 28px;
+    }
+    .state-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .state-card.private { border-color: #c4b5fd; background: #faf5ff; }
+    .state-card.public { border-color: #bfdbfe; background: #eff6ff; }
+    .state-card h4 {
+      margin: 0 0 6px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px;
+    }
+    .state-tag {
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 4px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .state-tag.private { background: #ede9fe; color: #6d28d9; }
+    .state-tag.public { background: #dbeafe; color: #1d4ed8; }
+    .state-card p { margin: 0; font-size: 12.5px; color: var(--text-soft); }
+    .state-card ul { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-soft); }
+    .state-card li { margin-bottom: 3px; }
+    .state-arrow {
+      text-align: center;
+      font-size: 18px; color: var(--text-muted);
+      line-height: 1;
+    }
+    .state-arrow .label {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    /* Mock UI primitives */
+    .mock {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    .mock-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px; font-weight: 600;
+      color: var(--text-muted);
+    }
+    .mock-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: #ddd; }
+    .mock-bar .dot:nth-child(1) { background: #ff5f57; }
+    .mock-bar .dot:nth-child(2) { background: #febc2e; }
+    .mock-bar .dot:nth-child(3) { background: #28c840; }
+    .mock-bar .url {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+    .mock-body { padding: 18px 22px; }
+
+    /* Card mock */
+    .card-mock {
+      display: inline-block;
+      width: 240px;
+      vertical-align: top;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-right: 12px;
+      margin-bottom: 12px;
+    }
+    .card-cover {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: linear-gradient(135deg, #1B96FF 0%, #0a4f8a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-cover .play {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .card-cover .play svg { width: 14px; height: 14px; color: #0f172a; margin-left: 2px; }
+    .card-cover.empty {
+      background: linear-gradient(140deg, #1B96FF14 0%, #1B96FF08 50%, transparent 100%);
+    }
+    .card-private-badge {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(109,40,217,0.95);
+      color: white;
+      font-size: 10px; font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      backdrop-filter: blur(4px);
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .card-private-badge::before {
+      content: "🔒"; font-size: 9px;
+    }
+    .card-body {
+      padding: 12px 14px 14px;
+    }
+    .card-team {
+      font-size: 10px; color: var(--text-muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      font-weight: 600;
+    }
+    .card-title {
+      font-size: 13.5px; font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.005em;
+      line-height: 1.3;
+    }
+    .card-meta {
+      font-size: 11px; color: var(--text-muted);
+    }
+
+    /* Button styles */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      font-size: 13px; font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-primary:disabled,
+    .btn-primary.disabled {
+      background: #cfd8e3;
+      border-color: #cfd8e3;
+      cursor: not-allowed;
+    }
+    .btn-ghost {
+      background: transparent;
+    }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* Modal mock */
+    .modal {
+      max-width: 460px;
+      margin: 12px 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.10);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 14px; font-weight: 700;
+    }
+    .modal-body { padding: 16px 18px; }
+    .modal-body p { font-size: 13px; color: var(--text-soft); margin: 0 0 10px; }
+    .modal-body p strong { color: var(--text); }
+    .modal-foot {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-soft);
+    }
+
+    /* Avatar dropdown mock */
+    .avatar-dd {
+      max-width: 240px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.10);
+      padding: 6px;
+      margin: 14px 0;
+    }
+    .avatar-dd-head {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 4px;
+    }
+    .avatar-dd-name { font-size: 13px; font-weight: 700; }
+    .avatar-dd-email { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .avatar-dd-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .avatar-dd-row:hover { background: var(--bg-soft); }
+    .avatar-dd-row .label { color: var(--text); }
+    .avatar-dd-row .badge {
+      font-size: 11px;
+      background: var(--accent); color: white;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .avatar-dd-divider {
+      height: 1px; background: var(--border-soft);
+      margin: 4px 0;
+    }
+
+    /* My Projects layout */
+    .my-projects {
+      max-width: 920px;
+      margin: 12px 0;
+    }
+    .my-projects-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .my-projects-head h3 {
+      margin: 0; font-size: 22px; letter-spacing: -0.01em;
+    }
+    .my-projects-filters {
+      display: flex; gap: 6px;
+    }
+    .filter-chip {
+      padding: 4px 12px;
+      font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--text);
+      color: white;
+      border-color: var(--text);
+    }
+    .my-projects-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+    }
+    .empty-icon { font-size: 30px; margin-bottom: 8px; }
+    .empty h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+    .empty p { font-size: 13px; color: var(--text-soft); }
+
+    /* Step cards */
+    .step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin-bottom: 12px;
+    }
+    .step h4 { margin-top: 0; }
+    .step-num {
+      display: inline-block;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-right: 8px;
+      background: #eff6ff; color: #1d4ed8;
+    }
+
+    /* Comparison table */
+    table.compare {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin: 16px 0 24px;
+    }
+    table.compare th, table.compare td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    table.compare th {
+      background: var(--bg-soft);
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    table.compare tr:last-child td { border-bottom: none; }
+    table.compare td.private { color: #6d28d9; font-weight: 600; }
+    table.compare td.public { color: #1d4ed8; font-weight: 600; }
+    table.compare td.muted { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <h1>Private projects · auto-private until media is added</h1>
+    <p class="lead">
+      Today, every project a designer creates is immediately visible to everyone signed in to
+      Foundry — there's no "in progress" state. Designers either avoid creating until they have
+      something polished (we lose the WIP) or publish unfinished work that clutters the gallery
+      with empty cards. Proposal: <strong>auto-private any project that doesn't yet have media</strong>,
+      visible only to its creator until at least one image, video, or prototype is added.
+    </p>
+    <div class="meta-row">
+      <span>2026-06-17</span>
+      <span>Owner of fixes: <strong>Engineering</strong></span>
+      <span>Investigation: Adrian (designer)</span>
+    </div>
+
+    <h3 style="margin-top: 32px;">What's wrong (in plain English)</h3>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h4><span class="tag problem">Bug 1</span>No "in progress" state exists</h4>
+        <p>
+          Every project is visible to everyone signed in the moment it's created. There's no
+          way to start a project, save mid-flow, and come back without exposing half-finished
+          work to the gallery.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag problem">Bug 2</span>Empty cards clutter the gallery</h4>
+        <p>
+          Projects without an image, video, or prototype render with placeholder covers
+          (recently improved with the cloud-color watermark, but still visibly empty). They
+          dilute the gallery's signal — viewers can't tell at a glance which projects are
+          finished.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag fix">Fix</span>Auto-private until media is added</h4>
+        <p>
+          New project starts <strong>private</strong> (visible only to its creator). The moment
+          they add an image, video, or prototype link, it auto-publishes to the gallery. Drop
+          below the threshold, project reverts to private (with a warning).
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag rule">Hard rule</span>Public requires media</h4>
+        <p>
+          Manual override is not allowed. If a project has no image, video, or prototype, it
+          stays private — period. To publish, the creator adds one of those three. This is
+          the forcing function that keeps the gallery's bar consistent.
+        </p>
+      </div>
+    </div>
+
+    <div class="toc">
+      <h4>Contents</h4>
+      <ul>
+        <li><a href="#states">1 · The two states &amp; the rule that toggles them</a></li>
+        <li><a href="#access">2 · Who sees what · access control matrix</a></li>
+        <li><a href="#card">3 · How a private project looks to the creator</a></li>
+        <li><a href="#myprojects">4 · "My Projects" page · accessed from the avatar menu</a></li>
+        <li><a href="#flows">5 · Key flows · create, drop-below-threshold, attempt to share</a></li>
+        <li><a href="#scope">6 · Scope &amp; effort by step</a></li>
+        <li><a href="#decisions">7 · Settled decisions &amp; remaining open questions</a></li>
+      </ul>
+    </div>
+
+    <!-- ============================================================== -->
+    <h2 id="states">1 · The two states &amp; the rule that toggles them</h2>
+    <p>
+      Every project is in one of two states. Transitions between them happen automatically when
+      the project's media count crosses the threshold. There's no manual override.
+    </p>
+
+    <div class="states">
+      <div class="state-card private">
+        <h4>
+          <span class="state-tag private">🔒 Private</span>
+        </h4>
+        <p style="margin-bottom: 8px;">
+          The project exists, but only its creator can see it. Doesn't appear in any gallery
+          browse mode, search results, or filter facet counts.
+        </p>
+        <ul>
+          <li>Visible to: creator + admins</li>
+          <li>Detail-page URL: 404 for everyone else (even authenticated users)</li>
+          <li>Edit allowed (creator only)</li>
+          <li>Counted on the creator's "My Projects" page</li>
+        </ul>
+      </div>
+      <div class="state-arrow">
+        ⇄
+        <div class="label">media<br>threshold</div>
+      </div>
+      <div class="state-card public">
+        <h4>
+          <span class="state-tag public">Public</span>
+        </h4>
+        <p style="margin-bottom: 8px;">
+          Visible to everyone signed in to Foundry. Appears in browse modes, search, filters.
+          Standard gallery behavior, no different from today.
+        </p>
+        <ul>
+          <li>Visible to: everyone signed in</li>
+          <li>Detail page reachable via direct URL</li>
+          <li>Edit allowed (creator + listed contributors)</li>
+          <li>Counted in all filter facets</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout callout-info">
+      <strong>The threshold.</strong>
+      A project is eligible for public state if and only if it has at least one
+      <code>project_links</code> row of type <strong>image</strong>, <strong>video</strong>, or
+      <strong>prototype</strong>. All three count equally — a video-only project (rendered with
+      the V7 cloud-color watermark cover) is just as eligible as an image-led project.
+    </div>
+
+    <h3>State transitions are automatic</h3>
+    <ul>
+      <li>
+        <strong>Private → Public</strong> · happens silently the moment the creator adds
+        their first image, video, or prototype link. No "Publish" button, no modal — the
+        project simply appears in the gallery the next time it's queried. Creator sees the
+        Private badge disappear from their card.
+      </li>
+      <li>
+        <strong>Public → Private</strong> · happens with a warning when the creator removes
+        the last qualifying media link (e.g., deletes their only image and there's no video or
+        prototype either). The save flow surfaces the warning; if the creator proceeds, the
+        project flips back to private. The card disappears from the public gallery.
+      </li>
+    </ul>
+
+    <!-- ============================================================== -->
+    <h2 id="access">2 · Who sees what · access control matrix</h2>
+
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Surface</th>
+          <th>Private project</th>
+          <th>Public project</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Gallery grid</strong> (any browse mode)</td>
+          <td class="private">🔒 Hidden (except for the creator's own "My Projects" view)</td>
+          <td class="public">Visible to everyone signed in</td>
+        </tr>
+        <tr>
+          <td><strong>Search results</strong></td>
+          <td class="private">🔒 Hidden (except for the creator)</td>
+          <td class="public">Indexed</td>
+        </tr>
+        <tr>
+          <td><strong>Filter facet counts</strong> (clouds, personas, JTBDs)</td>
+          <td class="private">🔒 Excluded entirely</td>
+          <td class="public">Counted</td>
+        </tr>
+        <tr>
+          <td><strong>Direct detail-page URL</strong> (e.g. shared in Slack)</td>
+          <td class="private">🔒 404 for non-creators / non-admins</td>
+          <td class="public">Reachable by anyone signed in</td>
+        </tr>
+        <tr>
+          <td><strong>"My Projects" page</strong> (creator's view)</td>
+          <td class="private">Visible · with 🔒 Private badge</td>
+          <td class="public">Visible · no badge</td>
+        </tr>
+        <tr>
+          <td><strong>Admin views</strong></td>
+          <td class="private">Visible to admins (for moderation / support)</td>
+          <td class="public">Visible to admins</td>
+        </tr>
+        <tr>
+          <td><strong>Listed contributors</strong> (not the creator)</td>
+          <td class="private">🔒 Cannot see, cannot edit</td>
+          <td class="public">Can see &amp; edit (today's behavior)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-warn">
+      <strong>Sharing during the private phase isn't supported.</strong>
+      If a creator wants a colleague's eyes on a private project, they have to either (a) add
+      enough media to make it public, or (b) screenshare. Direct URL sharing won't work for
+      non-creators. This is intentional — it keeps the model simple. A "share preview"
+      affordance can be added later if the team finds the friction high.
+    </div>
+
+    <!-- ============================================================== -->
+    <h2 id="card">3 · How a private project looks to the creator</h2>
+    <p>
+      Private cards look identical to public cards in every way except for one thing: a
+      <strong>🔒 Private badge</strong> in the top-left corner. The badge is also the click
+      target — clicking it opens a small popover explaining why the project is private and what
+      to do to publish it.
+    </p>
+
+    <div style="background: var(--bg-soft); padding: 24px 24px 12px; border-radius: var(--radius-md); margin: 16px 0 20px;">
+      <p style="font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 10px;">
+        Creator's gallery view · their two private projects mixed in with their two public ones
+      </p>
+      <div>
+        <div class="card-mock">
+          <div class="card-cover empty">
+            <span class="card-private-badge">Private</span>
+          </div>
+          <div class="card-body">
+            <div class="card-team">Slack</div>
+            <div class="card-title">Shift schedule notifications · v0</div>
+            <div class="card-meta">No media yet · started today</div>
+          </div>
+        </div>
+
+        <div class="card-mock">
+          <div class="card-cover">
+            <span class="card-private-badge">Private</span>
+            <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          </div>
+          <div class="card-body">
+            <div class="card-team">Sales Cloud</div>
+            <div class="card-title">Pipeline drag &amp; drop · concept</div>
+            <div class="card-meta">Has video · why is this private?</div>
+          </div>
+        </div>
+
+        <div class="card-mock">
+          <div class="card-cover" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);">
+            <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero image of the prototype ]</span>
+          </div>
+          <div class="card-body">
+            <div class="card-team">Sales Cloud</div>
+            <div class="card-title">Forecast trust signals · v2</div>
+            <div class="card-meta">Updated 3 days ago · 7 contributors</div>
+          </div>
+        </div>
+
+        <div class="card-mock">
+          <div class="card-cover" style="background: linear-gradient(135deg, #E86DB0 0%, #7f2b52 100%);">
+            <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero image ]</span>
+          </div>
+          <div class="card-body">
+            <div class="card-team">Service Cloud</div>
+            <div class="card-title">Knowledge article suggestions</div>
+            <div class="card-meta">Updated last week</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="font-size: 12.5px; color: var(--text-muted);">
+      <strong>Note:</strong> The second private card above shows a project that <em>has</em>
+      a video but is still private. That can only happen if the creator manually unpublished
+      it after publication. Auto-publish only fires once when the threshold is first crossed —
+      after that, manual control wins. (See open question 1 in section 7.)
+    </p>
+
+    <!-- ============================================================== -->
+    <h2 id="myprojects">4 · "My Projects" page · accessed from the avatar menu</h2>
+    <p>
+      A new entry in the topbar avatar dropdown opens a dedicated page listing every project
+      the user has created — private and public mixed together. This is the canonical surface
+      for managing one's own work.
+    </p>
+
+    <h3>Avatar dropdown · new "My Projects" entry</h3>
+    <div class="avatar-dd">
+      <div class="avatar-dd-head">
+        <div class="avatar-dd-name">Adrian Rapp</div>
+        <div class="avatar-dd-email">arapp@salesforce.com</div>
+      </div>
+      <div class="avatar-dd-row">
+        <span class="label">My Projects</span>
+        <span class="badge">7</span>
+      </div>
+      <div class="avatar-dd-row">
+        <span class="label">Account settings</span>
+      </div>
+      <div class="avatar-dd-row">
+        <span class="label">Admin</span>
+      </div>
+      <div class="avatar-dd-divider"></div>
+      <div class="avatar-dd-row">
+        <span class="label" style="color: var(--text-muted);">Sign out</span>
+      </div>
+    </div>
+    <p style="font-size: 12.5px; color: var(--text-muted);">
+      The number badge on "My Projects" reflects the count of <em>all</em> the user's projects
+      (private + public), not just drafts. Useful as a quick "how much have I made?" signal.
+    </p>
+
+    <h3>The page itself · /me/projects</h3>
+    <div class="mock">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="url">/me/projects</span>
+      </div>
+      <div class="mock-body">
+        <div class="my-projects">
+          <div class="my-projects-head">
+            <h3>My Projects</h3>
+            <div class="my-projects-filters">
+              <span class="filter-chip active">All · 7</span>
+              <span class="filter-chip">🔒 Private · 2</span>
+              <span class="filter-chip">Public · 5</span>
+            </div>
+          </div>
+          <div class="my-projects-grid">
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover empty">
+                <span class="card-private-badge">Private</span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">Slack</div>
+                <div class="card-title">Shift schedule notifications · v0</div>
+                <div class="card-meta">No media yet</div>
+              </div>
+            </div>
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover">
+                <span class="card-private-badge">Private</span>
+                <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">Sales Cloud</div>
+                <div class="card-title">Pipeline drag &amp; drop · concept</div>
+                <div class="card-meta">Manually unpublished</div>
+              </div>
+            </div>
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover" style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);">
+                <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero ]</span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">Sales Cloud</div>
+                <div class="card-title">Forecast trust signals · v2</div>
+                <div class="card-meta">Updated 3 days ago</div>
+              </div>
+            </div>
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover" style="background: linear-gradient(135deg, #E86DB0 0%, #7f2b52 100%);">
+                <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero ]</span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">Service Cloud</div>
+                <div class="card-title">Knowledge suggestions</div>
+                <div class="card-meta">Last week</div>
+              </div>
+            </div>
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover" style="background: linear-gradient(135deg, #1ABC9C 0%, #0e6655 100%);">
+                <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero ]</span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">Revenue Cloud</div>
+                <div class="card-title">Quote builder rework</div>
+                <div class="card-meta">2 weeks ago</div>
+              </div>
+            </div>
+
+            <div class="card-mock" style="margin: 0;">
+              <div class="card-cover" style="background: linear-gradient(135deg, #00A0DF 0%, #0a4e7a 100%);">
+                <span style="color: white; font-weight: 700; font-size: 11px; padding: 12px;">[ Hero ]</span>
+              </div>
+              <div class="card-body">
+                <div class="card-team">MuleSoft</div>
+                <div class="card-title">API mapping flow</div>
+                <div class="card-meta">A month ago</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Empty state · user hasn't created anything yet</h3>
+    <div class="empty">
+      <div class="empty-icon">🌱</div>
+      <h4>Nothing here yet</h4>
+      <p>Once you create a gallery item, it'll show up here — public and private together.</p>
+      <button class="btn btn-primary" style="margin-top: 12px;">+ New gallery item</button>
+    </div>
+
+    <!-- ============================================================== -->
+    <h2 id="flows">5 · Key flows</h2>
+
+    <h3>Flow A · Brand-new project (most common)</h3>
+    <ol>
+      <li>User clicks "+ New gallery item" and fills in title, description, clouds, etc. but
+      doesn't add any media yet.</li>
+      <li>User clicks Save. <strong>Project is created with <code>visibility = 'private'</code>.</strong>
+      Form copy doesn't say "Saving as private" — it just says "Saved" with a small subtle
+      "🔒 Private — add an image, video, or prototype to publish" line under the toast.</li>
+      <li>User is redirected to the project's detail page (which renders normally for them
+      since they're the creator).</li>
+      <li>User uploads an image. The save handler checks: media count was 0, is now 1 → flip
+      <code>visibility = 'public'</code>. Toast: <strong>"Image added · project is now visible
+      in the gallery."</strong></li>
+    </ol>
+
+    <h3>Flow B · Public project drops below the threshold</h3>
+    <ol>
+      <li>User opens edit modal on a public project that has only one image.</li>
+      <li>User removes the image (e.g., to replace it later).</li>
+      <li>User clicks Save. The save handler detects: media count was 1, is now 0 → would flip
+      to private. <strong>Modal intercepts</strong> with a warning:
+        <div class="modal" style="margin: 8px 0;">
+          <div class="modal-head">⚠ Removing this will make the project private</div>
+          <div class="modal-body">
+            <p>
+              A project needs at least one image, video, or prototype link to appear in the
+              gallery.
+            </p>
+            <p>
+              <strong>If you continue, "Forecast trust signals · v2" will become private until
+              you add new media.</strong> No one else will be able to see it during that time.
+            </p>
+          </div>
+          <div class="modal-foot">
+            <button class="btn">Cancel</button>
+            <button class="btn btn-primary">Remove and make private</button>
+          </div>
+        </div>
+      </li>
+      <li>If user proceeds, save fires with <code>visibility = 'private'</code>. The card
+      disappears from the public gallery, reappears in the user's My Projects with the Private
+      badge.</li>
+    </ol>
+
+    <h3>Flow C · Non-creator tries to view a private project via direct URL</h3>
+    <ol>
+      <li>Someone shares the URL to a private project (intentionally or by accident).</li>
+      <li>The recipient — not the creator, not an admin — opens it.</li>
+      <li>Server-side check fails. The route returns <strong>404 Not Found</strong> (not 403),
+      so the URL doesn't even confirm the project exists. Same response a non-existent slug
+      would get.</li>
+      <li>If the recipient is the creator or an admin, they see the project normally with the
+      private badge in the hero.</li>
+    </ol>
+
+    <h3>Flow D · Manual unpublish (creator's choice)</h3>
+    <p>
+      A creator can manually flip a public project back to private at any time, even if it
+      meets the media threshold. Unpublishing is the only manual control — there's no manual
+      <em>publish</em> when the threshold isn't met (that's the hard rule).
+    </p>
+    <p>
+      Action lives in the project detail page's overflow menu: <strong>"Make private"</strong>.
+      No confirmation modal — it's reversible (they can republish anytime by saving from the
+      edit form, since the threshold is already met).
+    </p>
+
+    <!-- ============================================================== -->
+    <h2 id="scope">6 · Scope &amp; effort by step</h2>
+    <p>
+      Numbered in shipping order. Steps 1-3 are the core feature; step 4 is the "My Projects"
+      surface; step 5 is admin-side polish.
+    </p>
+
+    <div class="step">
+      <h4><span class="step-num">Step 1</span>Schema migration · add visibility column</h4>
+      <p>
+        Add <code>visibility</code> column to the <code>projects</code> table — enum
+        (<code>'private' | 'public'</code>), default <code>'private'</code>, NOT NULL.
+        Drizzle-kit generates the migration. Backfill: every existing project has at least one
+        media link (presumably; can verify via the audit script), so set every existing row to
+        <code>'public'</code> in the same migration to preserve current behavior.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~30 min · <strong>Risk:</strong> low
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 2</span>Read-side filtering on all gallery queries</h4>
+      <p>
+        Update the project read queries (<code>getProjects</code>,
+        <code>getProjectBySlug</code>) and the search/facet queries to apply
+        <code>WHERE visibility = 'public' OR createdBy = $userId OR $userIsAdmin</code>. The
+        <code>$userId</code> and <code>$userIsAdmin</code> come from the session.
+      </p>
+      <p>
+        Also: filter the public gallery's facet count queries (clouds, personas, JTBDs) to
+        exclude private projects entirely from counts.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~1-2 hours · <strong>Risk:</strong> low (additive WHERE
+        clause, well-isolated to a few query helpers)
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 3</span>Auto-publish / auto-revert logic on save</h4>
+      <p>
+        In <code>createProject</code> and <code>updateProject</code> queries, compute media
+        count = <code>links.filter(type IN ('image', 'video', 'prototype')).length</code>.
+        Apply the rule:
+      </p>
+      <ul>
+        <li>Create with media ≥ 1 → <code>visibility = 'public'</code></li>
+        <li>Create with media = 0 → <code>visibility = 'private'</code></li>
+        <li>Update from <code>private</code> with media now ≥ 1 → flip to <code>public</code>
+        (silent toast)</li>
+        <li>Update from <code>public</code> with media now = 0 → flip to <code>private</code>
+        (warning modal in the form before submit)</li>
+        <li>Manual "Make private" overflow action → flip to <code>private</code> regardless of
+        media count</li>
+      </ul>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~2 hours · <strong>Risk:</strong> low
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 4</span>"My Projects" page + avatar dropdown entry</h4>
+      <p>
+        New route <code>/me/projects</code>. Pulls every project where
+        <code>createdBy = current user</code>, regardless of visibility. Re-uses the
+        existing gallery card component, just with a different data source. Add a "My Projects"
+        entry to the topbar avatar dropdown menu with a count badge.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~2-3 hours · <strong>Risk:</strong> low (mostly UI on top of
+        existing components)
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 5</span>Private badge in the card UI</h4>
+      <p>
+        Update the gallery card component to render a "🔒 Private" badge when
+        <code>project.visibility === 'private'</code>. Same on the project detail page hero.
+        Subtle popover on the badge explaining the state and what to do to publish.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~1 hour · <strong>Risk:</strong> none
+      </p>
+    </div>
+
+    <div class="callout callout-warn" style="margin-top: 20px;">
+      <strong>Total effort estimate</strong>
+      6-9 hours of focused work, single PR. Could ship steps 1-3 alone (the core feature,
+      ~4 hours) and add steps 4-5 as a follow-up if time pressures, but the My Projects
+      surface is what makes it pleasant to use, so they're really one body of work.
+    </div>
+
+    <!-- ============================================================== -->
+    <h2 id="decisions">7 · Settled decisions &amp; remaining open questions</h2>
+
+    <h3>Settled</h3>
+    <ol>
+      <li>
+        <strong>Default state for new projects.</strong> Any project without media starts
+        private. Auto-publishes the moment any image, video, or prototype link is added.
+      </li>
+      <li>
+        <strong>Public requires media · hard rule.</strong> No manual override. To make a
+        project public, the creator adds an image, video, or prototype.
+      </li>
+      <li>
+        <strong>Visibility access for private projects.</strong> Creator + admins only.
+        Listed contributors do not see private projects, even if listed on them. Direct URL
+        access from a non-creator returns 404.
+      </li>
+      <li>
+        <strong>Drop-below-threshold behavior.</strong> Warning modal; if user proceeds,
+        project flips to private.
+      </li>
+      <li>
+        <strong>Manual unpublish.</strong> Allowed at any time via project overflow menu, no
+        confirmation needed.
+      </li>
+      <li>
+        <strong>Filter facet counts.</strong> Private projects excluded from all gallery facet
+        counts (clouds, personas, JTBDs).
+      </li>
+      <li>
+        <strong>Where the creator manages their work.</strong> Avatar dropdown → "My
+        Projects." Public and private mixed in one grid, with Private badge on the relevant
+        cards. Optional filter chip to isolate private vs. public when triaging.
+      </li>
+    </ol>
+
+    <h3>Still open</h3>
+    <ol>
+      <li>
+        <strong>Auto-publish vs. once-and-stick.</strong> When a creator manually unpublishes a
+        project that meets the threshold, what happens if they later edit it? Two
+        interpretations:
+        <ul>
+          <li>(a) Auto-publish fires again on the next save (most current behavior, simplest)</li>
+          <li>(b) Once manually unpublished, stays private until the creator manually
+          republishes (most respect for user intent)</li>
+        </ul>
+        Recommendation: <strong>(b)</strong>. If the user explicitly chose private, save
+        actions shouldn't override that. Add an <code>is_visibility_manual</code> flag on the
+        row to track whether the last visibility change was automatic or explicit.
+      </li>
+      <li>
+        <strong>What happens to a project's URL slug while it's private?</strong> Slugs are
+        currently allocated at create time. If two creators have private projects with the
+        same intended title, the second one gets a <code>-2</code> suffix even though only the
+        creator can see it. Probably fine — but worth confirming.
+      </li>
+      <li>
+        <strong>Notification when a colleague's private project becomes public.</strong>
+        Out of scope for v1, but worth noting: there's no current mechanism to notify
+        followers of a project. If we wanted "saved for later" / "follow this person's work,"
+        that'd be a separate feature.
+      </li>
+    </ol>
+
+    <p style="margin-top: 32px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-muted);">
+      <strong>Bottom line.</strong>
+      6-9 hours of focused work in a single PR. Schema migration + read-side filter are the
+      core mechanism (~4 hours); My Projects + private badge make it pleasant (~3-5 hours).
+      One open decision (auto-publish-after-manual-unpublish) shapes how respectful the system
+      is of user intent. Everything else is well-defined.
+    </p>
+
+  </div>
+</body>
+</html>

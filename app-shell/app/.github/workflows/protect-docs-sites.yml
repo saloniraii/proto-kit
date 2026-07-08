@@ -1,0 +1,100 @@
+name: Protect docs/ sites
+
+# Three GitHub Pages sites coexist in docs/ -- user-journey.html,
+# prototype.html, and gallery/. They are linked from external places
+# (Slack, Quip, email) and must not disappear without an explicit decision.
+# This workflow fails the build if any of the required files are missing
+# on main or in a PR.
+#
+# All commands below use only hardcoded paths -- no user-controlled input
+# is interpolated into shell, so the standard workflow-injection class of
+# bug does not apply here.
+#
+# See AGENTS.md and .cursor/rules/docs-structure.mdc for the full story.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-required-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required Pages files exist
+        run: |
+          set -u
+          missing=()
+
+          required=(
+            "docs/user-journey.html"
+            "docs/prototype.html"
+            "docs/prototype.css"
+            "docs/prototype.js"
+            "docs/gallery/index.html"
+            "docs/gallery/app.js"
+            "docs/gallery/styles.css"
+            "docs/gallery/teams-data.js"
+          )
+
+          for path in "${required[@]}"; do
+            if [ ! -e "$path" ]; then
+              missing+=("$path")
+            fi
+          done
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Required GitHub Pages files are missing from docs/."
+            echo ""
+            echo "These files back live URLs (see AGENTS.md):"
+            for path in "${missing[@]}"; do
+              echo "  - $path"
+            done
+            echo ""
+            echo "If you intentionally removed one of these sites, update this"
+            echo "workflow, AGENTS.md, and .cursor/rules/docs-structure.mdc in"
+            echo "the same commit."
+            exit 1
+          fi
+
+          echo "All required docs/ files present."
+
+      - name: Verify assets referenced by docs pages exist
+        run: |
+          set -u
+          missing=()
+
+          # user-journey.html loads screen captures from docs/assets/screens/
+          # via `var imgBase = 'assets/screens/'`. If the folder vanishes the
+          # page renders with broken images.
+          if [ ! -d "docs/assets/screens" ]; then
+            missing+=("docs/assets/screens/ (directory)")
+          else
+            count=$(find docs/assets/screens -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' \) | wc -l | tr -d ' ')
+            if [ "$count" -eq 0 ]; then
+              missing+=("docs/assets/screens/*.png (folder is empty)")
+            fi
+          fi
+
+          # prototype.html references these two specific images directly.
+          for path in "docs/assets/adrian-rapp.png" "docs/assets/spongebob-few-hours-later.png"; do
+            if [ ! -e "$path" ]; then
+              missing+=("$path")
+            fi
+          done
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Assets referenced by docs/ pages are missing."
+            for path in "${missing[@]}"; do
+              echo "  - $path"
+            done
+            exit 1
+          fi
+
+          echo "All referenced docs/ assets present."

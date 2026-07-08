@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forks — Implementation Plan</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-soft: #f1f3f6;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.08);
+    --accent: #1B96FF;
+    --accent-tint: #f3f9ff;
+    --pink: #e4488a;
+    --green: #16a34a;
+    --green-tint: #ecfdf5;
+    --amber: #d97706;
+    --amber-tint: #fffbeb;
+    --purple: #7c3aed;
+    --purple-tint: #f5f3ff;
+    --rose: #be123c;
+    --rose-tint: #fff1f2;
+    --teal: #0891b2;
+    --slate: #475569;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-serif: 'Libre Baskerville', Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: var(--font-ui);
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  /* ── intro ── */
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 32px 36px; margin-bottom: 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 30px; letter-spacing: -.015em; margin-bottom: 10px;
+  }
+  .intro h1 em { color: var(--accent); font-style: italic; }
+  .intro .lead {
+    font-size: 14.5px; color: var(--text-muted); max-width: 800px; line-height: 1.65;
+  }
+  .intro .lead strong { color: var(--text); }
+  .intro .stat-row {
+    display: flex; gap: 32px; margin-top: 20px; padding-top: 18px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .intro .stat { font-size: 12px; color: var(--text-muted); }
+  .intro .stat strong {
+    display: block; font-size: 22px; font-family: var(--font-serif);
+    color: var(--text); letter-spacing: -.01em; margin-bottom: 1px;
+  }
+
+  /* ── timeline overview ── */
+  .timeline-overview {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    margin-bottom: 48px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .to-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent); margin-bottom: 6px;
+  }
+  .to-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 20px; letter-spacing: -.01em; margin-bottom: 18px;
+  }
+  .gantt {
+    display: grid; grid-template-columns: 160px 1fr; gap: 14px;
+    align-items: center; font-size: 12px;
+  }
+  .gantt .row-label {
+    font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .gantt .row-label .num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--bg-soft); color: var(--text-muted);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-weight: 700; font-size: 11px;
+    border: 1px solid var(--border-soft);
+  }
+  .gantt .row-label .num.p1 { background: var(--accent); color: white; border-color: var(--accent); }
+  .gantt .row-label .num.p2 { background: var(--purple); color: white; border-color: var(--purple); }
+  .gantt .row-label .num.p3 { background: var(--green); color: white; border-color: var(--green); }
+  .gantt .row-label .num.p4 { background: var(--amber); color: white; border-color: var(--amber); }
+  .gantt .row-label .num.p5 { background: var(--rose); color: white; border-color: var(--rose); }
+  .gantt .bar-track {
+    height: 28px; background: var(--bg-soft); border-radius: 6px;
+    position: relative;
+  }
+  .gantt .bar {
+    position: absolute; top: 3px; bottom: 3px;
+    border-radius: 4px; padding: 0 10px;
+    display: flex; align-items: center;
+    color: white; font-size: 11px; font-weight: 600;
+  }
+  .gantt .bar.p1 { background: var(--accent); left: 0%; width: 18%; }
+  .gantt .bar.p2 { background: var(--purple); left: 18%; width: 28%; }
+  .gantt .bar.p3 { background: var(--green); left: 46%; width: 22%; }
+  .gantt .bar.p4 { background: var(--amber); left: 68%; width: 18%; }
+  .gantt .bar.p5 { background: var(--rose); left: 86%; width: 14%; }
+  .gantt-axis {
+    grid-column: 2; display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 10px; color: var(--text-soft);
+    padding: 4px 4px 0; margin-top: 4px;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  /* ── phase block ── */
+  .phase {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); margin-bottom: 28px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .phase-head {
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(135deg, #fafbfd 0%, #ffffff 100%);
+    display: flex; align-items: flex-start; gap: 16px;
+  }
+  .phase-num {
+    flex-shrink: 0;
+    width: 44px; height: 44px; border-radius: 10px;
+    background: var(--accent); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 18px; letter-spacing: -.01em;
+  }
+  .phase-num.p2 { background: var(--purple); }
+  .phase-num.p3 { background: var(--green); }
+  .phase-num.p4 { background: var(--amber); }
+  .phase-num.p5 { background: var(--rose); }
+
+  .phase-meta { flex: 1; }
+  .phase-row1 {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 4px;
+  }
+  .phase-name {
+    font-family: var(--font-serif); font-size: 19px; font-weight: 700;
+    letter-spacing: -.005em;
+  }
+  .phase-pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; padding: 3px 9px; border-radius: 11px;
+    background: var(--bg-soft); color: var(--text-muted);
+    border: 1px solid var(--border-soft);
+  }
+  .phase-pill.foundation { background: var(--accent-tint); color: var(--accent); border-color: #c7e2ff; }
+  .phase-pill.feature { background: var(--purple-tint); color: var(--purple); border-color: #ddd6fe; }
+  .phase-pill.surface { background: var(--green-tint); color: var(--green); border-color: #d1fae5; }
+  .phase-pill.search { background: var(--amber-tint); color: var(--amber); border-color: #fde68a; }
+  .phase-pill.polish { background: var(--rose-tint); color: var(--rose); border-color: #fecdd3; }
+
+  .phase-est {
+    margin-left: auto; font-size: 11px; color: var(--text-soft);
+    font-family: var(--font-mono);
+  }
+  .phase-blurb {
+    font-size: 13px; color: var(--text-muted); max-width: 760px;
+  }
+
+  /* ── phase body ── */
+  .phase-body {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 0;
+  }
+  .phase-deliverables { padding: 22px 28px; }
+  .phase-side {
+    padding: 22px 28px;
+    background: var(--bg-tint);
+    border-left: 1px solid var(--border-soft);
+  }
+  .ph-section {
+    margin-bottom: 18px;
+  }
+  .ph-section:last-child { margin-bottom: 0; }
+  .ph-section-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+  .ph-section ul {
+    list-style: none; padding: 0; font-size: 13px; line-height: 1.7;
+  }
+  .ph-section li {
+    padding-left: 22px; position: relative;
+    color: var(--text-muted); margin-bottom: 4px;
+  }
+  .ph-section li::before {
+    content: '☐'; position: absolute; left: 0;
+    color: var(--text-soft); font-size: 13px;
+    top: 1px;
+  }
+  .ph-section li strong { color: var(--text); font-weight: 600; }
+  .ph-section li code {
+    font-family: var(--font-mono); font-size: 11.5px;
+    background: var(--bg-soft); color: var(--rose);
+    padding: 1px 5px; border-radius: 3px;
+    border: 1px solid var(--border-soft);
+  }
+
+  /* ── dependency chips ── */
+  .dep-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .dep-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 6px;
+    background: white; border: 1px solid var(--border-soft);
+    font-size: 11px; color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+  .dep-chip.blocked { background: var(--rose-tint); color: var(--rose); border-color: #fecdd3; }
+  .dep-chip.ready { background: var(--green-tint); color: var(--green); border-color: #d1fae5; }
+  .dep-chip .dep-num {
+    background: var(--bg-soft); color: var(--text-soft);
+    padding: 0 5px; border-radius: 3px; font-weight: 700;
+  }
+  .dep-chip.ready .dep-num {
+    background: white; color: var(--green);
+  }
+
+  /* ── risk callout ── */
+  .risk-list {
+    list-style: none; padding: 0; font-size: 12px;
+  }
+  .risk-list li {
+    padding: 8px 10px; margin-bottom: 6px;
+    background: white; border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--amber);
+    border-radius: 5px; line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .risk-list li strong {
+    color: var(--text); display: block; margin-bottom: 2px;
+    font-size: 12px;
+  }
+
+  /* ── PR card ── */
+  .pr-list {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pr-card {
+    background: white; border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 8px 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px;
+  }
+  .pr-card.p2 { border-left-color: var(--purple); }
+  .pr-card.p3 { border-left-color: var(--green); }
+  .pr-card.p4 { border-left-color: var(--amber); }
+  .pr-card.p5 { border-left-color: var(--rose); }
+  .pr-card .pr-num {
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--text-soft);
+    flex-shrink: 0;
+  }
+  .pr-card .pr-title {
+    font-weight: 600; color: var(--text); flex: 1;
+  }
+
+  /* ── sequencing rationale ── */
+  .rationale {
+    background: linear-gradient(135deg, var(--accent-tint) 0%, #fff 100%);
+    border: 1px solid #d4ebff;
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    margin-bottom: 28px;
+  }
+  .rationale h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; margin-bottom: 10px; color: #003a66;
+  }
+  .rationale p {
+    font-size: 13px; color: #0e4d80; line-height: 1.65;
+    max-width: 800px;
+  }
+  .rationale p + p { margin-top: 8px; }
+  .rationale strong { color: #003a66; }
+
+  /* ── post-launch / parked ── */
+  .parked {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    margin-top: 32px;
+  }
+  .parked h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; margin-bottom: 10px;
+  }
+  .parked .parked-list {
+    list-style: none; padding: 0;
+  }
+  .parked .parked-list li {
+    padding: 8px 0; font-size: 13px;
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--text-muted); line-height: 1.55;
+  }
+  .parked .parked-list li:last-child { border: none; padding-bottom: 0; }
+  .parked .parked-list li strong { color: var(--text); }
+  .parked .parked-list li .why {
+    display: block; font-size: 12px; color: var(--text-soft);
+    margin-top: 2px; font-style: italic;
+  }
+
+  /* ── kickoff checklist ── */
+  .kickoff {
+    background: var(--green-tint); border: 1px solid #d1fae5;
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    margin-top: 32px;
+  }
+  .kickoff h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; margin-bottom: 6px; color: #064e3b;
+  }
+  .kickoff p {
+    font-size: 13px; color: #065f46; margin-bottom: 14px; max-width: 760px;
+  }
+  .kickoff ol {
+    counter-reset: step; list-style: none; padding: 0;
+  }
+  .kickoff ol li {
+    padding: 10px 14px; padding-left: 44px; margin-bottom: 6px;
+    background: white; border: 1px solid #d1fae5;
+    border-radius: 6px; font-size: 13px; color: #064e3b;
+    position: relative; line-height: 1.55;
+    counter-increment: step;
+  }
+  .kickoff ol li::before {
+    content: counter(step);
+    position: absolute; left: 14px; top: 50%;
+    transform: translateY(-50%);
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--green); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-weight: 700; font-size: 11px;
+  }
+  .kickoff ol li strong { font-weight: 700; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Forks — <em>implementation plan</em></h1>
+    <p class="lead">
+      All design decisions for forks are locked. This is the build sequence: five phases, each ending in a shippable PR. Everything below traces back to <strong><a href="DECISIONS.md" style="color: var(--accent);">mockups/DECISIONS.md</a></strong> (Versions vs Forks section). Source mockups for each phase are linked inline.
+    </p>
+    <div class="stat-row">
+      <div class="stat"><strong>5</strong>phases</div>
+      <div class="stat"><strong>5</strong>PRs (one per phase)</div>
+      <div class="stat"><strong>Phase 1</strong>blocks 2-5</div>
+      <div class="stat"><strong>Phases 3-5</strong>can ship independently after 2</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- TIMELINE OVERVIEW                        -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="timeline-overview">
+    <div class="to-label">Sequence</div>
+    <h2 class="to-title">Phase order &amp; relative size</h2>
+    <div class="gantt">
+      <div class="row-label"><span class="num p1">1</span> Data model</div>
+      <div class="bar-track"><div class="bar p1">Foundation</div></div>
+      <div class="row-label"><span class="num p2">2</span> Detail page</div>
+      <div class="bar-track"><div class="bar p2">Forks strip + lineage banner + create flow</div></div>
+      <div class="row-label"><span class="num p3">3</span> Card treatment</div>
+      <div class="bar-track"><div class="bar p3">Fork tag + meta line</div></div>
+      <div class="row-label"><span class="num p4">4</span> Source badge</div>
+      <div class="bar-track"><div class="bar p4">"N forks" on grid</div></div>
+      <div class="row-label"><span class="num p5">5</span> Polish</div>
+      <div class="bar-track"><div class="bar p5">Search, sort, edges</div></div>
+      <div class="gantt-axis">
+        <span>start</span>
+        <span>P1 done</span>
+        <span>P2 done</span>
+        <span>P3 done</span>
+        <span>P4 done</span>
+        <span>ship</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SEQUENCING RATIONALE                     -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="rationale">
+    <h3>Why this order</h3>
+    <p>
+      <strong>Phase 1</strong> is foundational — every other phase reads or writes the lineage relationship. Doing this first lets the rest of the work proceed independently.
+    </p>
+    <p>
+      <strong>Phase 2</strong> is the highest-impact user-visible feature: the place where forking actually <em>becomes possible</em>. Without the create flow and the Forks strip, the rest of the work has nothing to render.
+    </p>
+    <p>
+      <strong>Phases 3-5</strong> are surface treatments — they make existing fork data visible in different places (cards, badges, search). They depend on Phase 1 but not on each other, so they can be parallelized or reordered if priorities shift.
+    </p>
+    <p>
+      Each phase ships as <strong>one cohesive PR</strong>. No partial features behind flags. If a phase grows beyond what fits in one review, that's a signal to scope-cut.
+    </p>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 1 — DATA MODEL                     -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-head">
+      <div class="phase-num">1</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Data model + lineage relationship</div>
+          <span class="phase-pill foundation">Foundation</span>
+          <span class="phase-est">~2 days · 1 PR</span>
+        </div>
+        <p class="phase-blurb">Add the parent-pointer to projects so the database can represent "this project is forked from X · v3." Migrate existing data (no-op — no forks yet). Wire up the API.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="phase-deliverables">
+        <div class="ph-section">
+          <div class="ph-section-label">Deliverables</div>
+          <ul>
+            <li>Schema: add <code>forkedFromProjectId</code> (nullable) and <code>forkedFromVersionId</code> (nullable) to <code>projects</code> table.</li>
+            <li>Drizzle migration + types regenerated.</li>
+            <li><code>forkedFromProjectId</code> is a self-referencing FK; deleting the source preserves the fork (set null, not cascade).</li>
+            <li>API: <code>GET /projects/:id</code> includes <code>lineage</code> object (parent ref + array of fork refs).</li>
+            <li>API: <code>POST /projects</code> accepts optional <code>forkedFrom</code> payload.</li>
+            <li>Admin script: bulk-add <code>lineage</code> field to <code>list_service_instances</code> output (no rows touched yet).</li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Out of scope this phase</div>
+          <ul>
+            <li>Any UI surfaces (Phase 2-5).</li>
+            <li>Permissions logic (no permission changes — anyone with gallery access can fork).</li>
+            <li>Backfilling lineage on existing projects (none of them are forks today).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase-side">
+        <div class="ph-section">
+          <div class="ph-section-label">Dependencies</div>
+          <div class="dep-list">
+            <span class="dep-chip ready">Versioning model already shipped (PR #22)</span>
+          </div>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Risks</div>
+          <ul class="risk-list">
+            <li>
+              <strong>FK on self-reference</strong>
+              Confirm Drizzle handles self-referential FKs cleanly. If not, store the ref as a plain UUID with explicit query joins.
+            </li>
+            <li>
+              <strong>Existing version index</strong>
+              <code>forkedFromVersionId</code> must reference the source's <code>versions</code> table. Confirm versions have stable IDs (yes — added in PR #22).
+            </li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Validation</div>
+          <ul>
+            <li>Create a fork via direct SQL; <code>GET /projects/:id</code> returns lineage.</li>
+            <li>Soft-delete source; fork's <code>forkedFromProjectId</code> becomes null but fork still readable.</li>
+            <li>Re-fork (fork of a fork): chain renders correctly.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 2 — DETAIL PAGE                    -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-head">
+      <div class="phase-num p2">2</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Detail page — Forks strip, lineage banner &amp; create flow</div>
+          <span class="phase-pill feature">Feature</span>
+          <span class="phase-est">~5-6 days · 1 PR</span>
+        </div>
+        <p class="phase-blurb">Build the actual forking experience. A non-contributor lands on a project's detail page, clicks "Fork this," gets a new project with lineage attached. Source page renders the Forks strip; fork pages render the lineage banner.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="phase-deliverables">
+        <div class="ph-section">
+          <div class="ph-section-label">Deliverables</div>
+          <ul>
+            <li><strong>"Fork this" CTA</strong> on the detail page (next to the version selector). Visible to anyone with gallery access who is <em>not</em> a contributor.</li>
+            <li><strong>Fork creation flow:</strong> click "Fork" → modal asks for new title (defaults to "[Source title] — fork") → creates project with lineage prefilled → redirects to new fork's detail page.</li>
+            <li><strong>Lineage banner</strong> at top of fork detail page: "↰ Forked from [Source title] · v3 · by @author" with a "View source" link.</li>
+            <li><strong>Forks strip</strong> on source detail page below the version timeline. Heading: "Forks of this work · N". Cards use the shared primitive with fork tag (Phase 3 styling — but render simple version here, refine in P3).</li>
+            <li><strong>Empty state</strong>: source with zero forks renders no strip (not a "0 forks" placeholder).</li>
+            <li>Source mockup: <a href="version-fork-detail-variations.html">version-fork-detail-variations.html</a> (Variation A).</li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Out of scope this phase</div>
+          <ul>
+            <li>Final card visual treatment (Phase 3).</li>
+            <li>"N forks" badge on source's gallery card (Phase 4).</li>
+            <li>Search-result handling (Phase 5).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase-side">
+        <div class="ph-section">
+          <div class="ph-section-label">Dependencies</div>
+          <div class="dep-list">
+            <span class="dep-chip blocked"><span class="dep-num">P1</span> Lineage in API</span>
+          </div>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Risks</div>
+          <ul class="risk-list">
+            <li>
+              <strong>Contributor check</strong>
+              CTA visibility depends on the contributor list — make sure the auth context already has it (yes, from PR #20).
+            </li>
+            <li>
+              <strong>Re-fork visibility</strong>
+              When a fork is itself the source, lineage banner shows the immediate parent — not the whole chain. Decided: show parent only.
+            </li>
+            <li>
+              <strong>Title collisions</strong>
+              Default title "[Source] — fork" can collide if user forks twice. Append a counter; let user override.
+            </li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Validation</div>
+          <ul>
+            <li>Non-contributor can fork; sees their fork as a separate project.</li>
+            <li>Source contributor does <em>not</em> see "Fork this" (they version instead).</li>
+            <li>Forks strip renders zero, one, three, and ten forks correctly.</li>
+            <li>Fork's lineage banner click → navigates to source.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 3 — CARD TREATMENT                 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-head">
+      <div class="phase-num p3">3</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Card treatment — fork tag &amp; meta line</div>
+          <span class="phase-pill surface">Surface</span>
+          <span class="phase-est">~2-3 days · 1 PR</span>
+        </div>
+        <p class="phase-blurb">The shared project card learns one new prop: <code>fork</code>. When set, it renders a "↰ Fork" corner badge and a "from [Source] · v3" meta line. Used by the Forks strip (P2), the gallery grid, search results, and Related strips.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="phase-deliverables">
+        <div class="ph-section">
+          <div class="ph-section-label">Deliverables</div>
+          <ul>
+            <li><strong>Card component update:</strong> add optional <code>fork: { sourceTitle, sourceVersionLabel, sourceProjectId }</code> prop.</li>
+            <li><strong>Tag rendering:</strong> top-right of thumbnail. Green for the source's first-seen fork; second uses purple (deterministic hash on fork id, not first-come ordering — keeps colors stable).</li>
+            <li><strong>Meta-line addition:</strong> small "↰ from [Source title] · v3" line below the existing meta line. Same color as tag.</li>
+            <li><strong>Source name truncation:</strong> if title overflows, truncate with ellipsis. Hover reveals full title.</li>
+            <li><strong>Updates Forks strip</strong> on detail page (P2 used a placeholder card; this swaps in the final card).</li>
+            <li>Source mockup: <a href="forks-vs-related-treatment.html">forks-vs-related-treatment.html</a> (Option B).</li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Out of scope this phase</div>
+          <ul>
+            <li>Source-side "N forks" badge (Phase 4).</li>
+            <li>Search-result presentation (Phase 5 — uses this card automatically).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase-side">
+        <div class="ph-section">
+          <div class="ph-section-label">Dependencies</div>
+          <div class="dep-list">
+            <span class="dep-chip blocked"><span class="dep-num">P1</span> Lineage in API</span>
+          </div>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Risks</div>
+          <ul class="risk-list">
+            <li>
+              <strong>Color assignment</strong>
+              Hash-based color (green/purple) feels arbitrary. Confirm with Adrian once rendered. Fallback: always green.
+            </li>
+            <li>
+              <strong>Long source titles</strong>
+              "↰ from Pipeline Dashboard Refresh · v3" is ~40 chars. On narrow cards (mobile), truncates aggressively. Acceptable — full title is always one click away.
+            </li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Validation</div>
+          <ul>
+            <li>Card with no <code>fork</code> prop renders identically to today.</li>
+            <li>Card with <code>fork</code> prop renders tag + meta line.</li>
+            <li>Card in Forks strip, Related strip, and main grid all look consistent.</li>
+            <li>Hover on truncated source title reveals tooltip.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 4 — SOURCE BADGE                   -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-head">
+      <div class="phase-num p4">4</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Source-side fork-count badge</div>
+          <span class="phase-pill surface">Surface</span>
+          <span class="phase-est">~1-2 days · 1 PR</span>
+        </div>
+        <p class="phase-blurb">Add a small "↰ N forks" badge to the lower-right corner of source cards in the gallery grid. Click navigates to the source's detail page and scrolls to the Forks strip.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="phase-deliverables">
+        <div class="ph-section">
+          <div class="ph-section-label">Deliverables</div>
+          <ul>
+            <li><strong>Card prop:</strong> <code>forkCount: number</code> (optional).</li>
+            <li><strong>Badge rendering:</strong> bottom-right of thumbnail when <code>forkCount &gt; 0</code>. Style matches the existing cloud pill (translucent dark background, white text).</li>
+            <li><strong>Click behavior:</strong> deep link to <code>/projects/:id#forks</code>. Detail page scrolls to Forks strip on load.</li>
+            <li><strong>Exact count, no truncation</strong> (per decision). "247 forks" renders honestly.</li>
+            <li><strong>API:</strong> <code>GET /projects</code> response includes <code>forkCount</code> on each item (computed in query, no N+1).</li>
+            <li>Source mockup: <a href="forks-on-gallery-grid.html">forks-on-gallery-grid.html</a> (Option B + C).</li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Out of scope this phase</div>
+          <ul>
+            <li>Hover popover with fork names (decided against — click navigates instead).</li>
+            <li>Filter chip for "Forks only" (decided against in Q&amp;A).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase-side">
+        <div class="ph-section">
+          <div class="ph-section-label">Dependencies</div>
+          <div class="dep-list">
+            <span class="dep-chip blocked"><span class="dep-num">P1</span> Lineage in API</span>
+            <span class="dep-chip blocked"><span class="dep-num">P3</span> Card component</span>
+          </div>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Risks</div>
+          <ul class="risk-list">
+            <li>
+              <strong>Badge collision</strong>
+              Check that the bottom-right corner is free of other elements (cloud pill is top-left, fork tag is top-right).
+            </li>
+            <li>
+              <strong>Hash query on detail page</strong>
+              <code>#forks</code> scroll target needs the Forks strip to be in the DOM at navigation time. If lazy-loaded, scroll lands wrong.
+            </li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Validation</div>
+          <ul>
+            <li>Source card with 2 forks shows badge.</li>
+            <li>Card with 0 forks shows no badge.</li>
+            <li>Click "2 forks" → detail page opens, Forks strip in viewport.</li>
+            <li>Card with 247 forks renders without breaking layout.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 5 — POLISH                         -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-head">
+      <div class="phase-num p5">5</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Search, sort &amp; edge cases</div>
+          <span class="phase-pill polish">Polish</span>
+          <span class="phase-est">~2 days · 1 PR</span>
+        </div>
+        <p class="phase-blurb">Last-mile work: confirm sort behavior, verify search results show fork tags, handle re-forking edge cases, accessibility pass.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="phase-deliverables">
+        <div class="ph-section">
+          <div class="ph-section-label">Deliverables</div>
+          <ul>
+            <li><strong>Sort by recency</strong>: confirm fork cards use their own last-updated timestamp (not source's). Add test.</li>
+            <li><strong>Search results</strong> use the same card component, so fork tag appears automatically. Verify across queries.</li>
+            <li><strong>Re-forking:</strong> verify a fork's detail page can render its own Forks strip (the data model already supports this — confirm UI doesn't hard-code "no forks of forks").</li>
+            <li><strong>Browse modes:</strong> verify fork tag renders identically across Discover, Teams, Persona, Task, and Surface modes.</li>
+            <li><strong>Accessibility:</strong> fork tag has descriptive aria-label ("Fork — forked from Pipeline Dashboard Refresh"); fork-count badge has aria-label ("2 forks of this project").</li>
+            <li><strong>Mobile pass:</strong> verify card layout under 360px width — fork tag and source-name meta line don't break.</li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Out of scope</div>
+          <ul>
+            <li>"Compare to source" feature (parked).</li>
+            <li>Fork notifications (parked).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phase-side">
+        <div class="ph-section">
+          <div class="ph-section-label">Dependencies</div>
+          <div class="dep-list">
+            <span class="dep-chip blocked"><span class="dep-num">P3</span> Card component</span>
+            <span class="dep-chip blocked"><span class="dep-num">P4</span> Source badge</span>
+          </div>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Risks</div>
+          <ul class="risk-list">
+            <li>
+              <strong>Mobile breakage</strong>
+              Smallest viewport is the most likely place for visual regressions. Build into the mobile audit pass when it lands.
+            </li>
+          </ul>
+        </div>
+        <div class="ph-section">
+          <div class="ph-section-label">Validation</div>
+          <ul>
+            <li>Search "pipeline" returns source + 2 forks; tags render.</li>
+            <li>Sort by recency: a quiet source with active forks doesn't bury the forks.</li>
+            <li>Screen reader announces fork relationship.</li>
+            <li>360px viewport: card legible, badges don't overlap.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PR SHIP LIST                             -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase" style="margin-top: 48px;">
+    <div class="phase-head">
+      <div class="phase-num" style="background: var(--slate);">★</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">PR ship list</div>
+          <span class="phase-est">5 PRs total</span>
+        </div>
+        <p class="phase-blurb">Each phase ends in one PR. All request <code>kmanupati_sfemu</code> as reviewer. Branched from freshly-pulled main. No flags, no partial features.</p>
+      </div>
+    </div>
+    <div class="phase-body" style="grid-template-columns: 1fr;">
+      <div class="phase-deliverables" style="padding: 14px 28px 22px;">
+        <div class="pr-list">
+          <div class="pr-card">
+            <span class="pr-num">PR #1</span>
+            <span class="pr-title">Add lineage relationship to projects schema + API</span>
+            <span class="phase-pill foundation">Phase 1</span>
+          </div>
+          <div class="pr-card p2">
+            <span class="pr-num">PR #2</span>
+            <span class="pr-title">Forking flow + lineage banner + Forks strip on detail page</span>
+            <span class="phase-pill feature">Phase 2</span>
+          </div>
+          <div class="pr-card p3">
+            <span class="pr-num">PR #3</span>
+            <span class="pr-title">Project card learns the fork prop (tag + meta line)</span>
+            <span class="phase-pill surface">Phase 3</span>
+          </div>
+          <div class="pr-card p4">
+            <span class="pr-num">PR #4</span>
+            <span class="pr-title">Source-side fork-count badge on gallery grid</span>
+            <span class="phase-pill surface">Phase 4</span>
+          </div>
+          <div class="pr-card p5">
+            <span class="pr-num">PR #5</span>
+            <span class="pr-title">Sort, search, accessibility, mobile pass</span>
+            <span class="phase-pill polish">Phase 5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- KICKOFF CHECKLIST                        -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="kickoff">
+    <h3>Before starting Phase 1</h3>
+    <p>One-time setup so the dev partner can pick this up cleanly.</p>
+    <ol>
+      <li><strong>Pull latest main</strong> from <code>kmanupati_sfemu/experience-foundry</code>. Confirm we're on a clean tree.</li>
+      <li><strong>Open the spec deck</strong> (<code>design-hub/spec.html</code>) and link this plan + DECISIONS.md as the source of truth for forks.</li>
+      <li><strong>Stub the migration filename</strong> in advance: <code>0023_add_project_lineage.sql</code>. Reserves the slot.</li>
+      <li><strong>Decide PR review cadence</strong> — Adrian reviews each PR before merge; Kavya as second reviewer.</li>
+      <li><strong>Commit boundary discipline</strong> — if a phase grows beyond ~400 lines diff, scope-cut rather than chain.</li>
+    </ol>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PARKED                                   -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="parked">
+    <h3>Parked — not in this plan</h3>
+    <ul class="parked-list">
+      <li>
+        <strong>"Compare to source" view</strong>
+        <span class="why">Side-by-side diff between fork and source. Useful but discretionary; revisit after we see real usage.</span>
+      </li>
+      <li>
+        <strong>Fork notifications</strong>
+        <span class="why">Notify source contributors when their work is forked. Adds notification infra; defer until forks are common.</span>
+      </li>
+      <li>
+        <strong>"Updates available" hint when source advances past fork point</strong>
+        <span class="why">Decided against — fork is its own project; source's later progress is irrelevant.</span>
+      </li>
+      <li>
+        <strong>Fork visibility opt-out</strong>
+        <span class="why">Decided against — gallery is open-by-default; forks are public design work.</span>
+      </li>
+      <li>
+        <strong>Filter chip for "Forks only" / "Hide forks"</strong>
+        <span class="why">Decided against — toolbar stays simple; forks always show, identified by tag.</span>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>

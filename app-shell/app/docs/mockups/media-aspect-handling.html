@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media aspect-ratio handling — hero + lightbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+img { display: block; }
+
+.page-header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a1f47 100%);
+  color: #fff;
+  padding: 56px 40px 40px;
+}
+.page-header h1 {
+  font-family: 'Sora', sans-serif;
+  font-size: 2rem; font-weight: 700;
+  letter-spacing: -0.025em; margin-bottom: 10px;
+}
+.page-header p {
+  color: rgba(255,255,255,.65);
+  max-width: 780px;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 40px 100px; }
+
+.section { margin-bottom: 72px; }
+.section-header {
+  display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+}
+.section-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: var(--text); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+.section-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em;
+}
+.section-desc { color: var(--muted); margin-bottom: 22px; max-width: 740px; line-height: 1.6; }
+
+.subhead {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft); margin-bottom: 12px;
+}
+
+.cell-caption {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ========= shared hero box ========= */
+.hero-set {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+@media (max-width: 880px) { .hero-set { grid-template-columns: 1fr; } }
+
+.hero-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #7f8085, #5f6166);
+  box-shadow: 0 8px 40px rgba(0,0,0,.1), 0 2px 8px rgba(0,0,0,.06);
+  isolation: isolate;
+}
+
+/* ===== A — current behavior, object-cover ===== */
+.opt-cover img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ===== B — object-contain on neutral ===== */
+.opt-contain {
+  background: linear-gradient(135deg, #f0f0f3, #e6e7ec);
+}
+.opt-contain img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+}
+
+/* ===== C — image-blurred backdrop ===== */
+.opt-blur .bg-img {
+  position: absolute; inset: -8%;
+  width: 116%; height: 116%;
+  object-fit: cover;
+  filter: blur(50px) brightness(0.55) saturate(1.2);
+  z-index: 0;
+}
+.opt-blur::after {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(0,0,0,.18);
+  z-index: 1;
+}
+.opt-blur .fg-img {
+  position: relative; z-index: 2;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 50px rgba(0,0,0,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+}
+
+/* ===== D — adaptive (taller box for portrait) ===== */
+.opt-adaptive { aspect-ratio: 16 / 9; } /* default */
+.opt-adaptive.adapted-portrait { aspect-ratio: 5 / 6; }
+.opt-adaptive img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+/* ========= lightbox row ========= */
+.lightbox-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 880px) { .lightbox-row { grid-template-columns: 1fr; } }
+
+.lightbox-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+}
+.lightbox-frame .top-bar {
+  position: absolute; inset: 0 0 auto 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 20px; z-index: 10;
+}
+.lightbox-frame .pill {
+  background: rgba(255,255,255,.12);
+  color: rgba(255,255,255,.9);
+  font-size: 11px; padding: 4px 12px; border-radius: 99px;
+}
+.lightbox-frame .close {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  color: white; display: inline-flex;
+  align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.lightbox-frame .stage {
+  position: absolute; inset: 50px 60px 30px 60px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2;
+}
+.lightbox-frame .stage img {
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.lightbox-frame.with-blur .bg-img {
+  position: absolute; inset: -8%;
+  width: 116%; height: 116%;
+  object-fit: cover;
+  filter: blur(60px) brightness(0.45) saturate(1.2);
+  z-index: 0;
+}
+.lightbox-frame.with-blur::after {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 1;
+}
+.lightbox-frame.with-blur .stage img {
+  filter: drop-shadow(0 24px 60px rgba(0,0,0,0.6)) drop-shadow(0 4px 16px rgba(0,0,0,0.4));
+}
+
+/* tradeoffs */
+.tradeoffs {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 760px) { .tradeoffs { grid-template-columns: 1fr; } }
+.tradeoff {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: var(--surface);
+}
+.tradeoff h4 {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft);
+  margin-bottom: 10px;
+}
+.tradeoff ul { list-style: none; }
+.tradeoff li {
+  font-size: 13px; line-height: 1.55;
+  padding-left: 14px; position: relative;
+  color: #2a2a2a;
+  margin-bottom: 6px;
+}
+.tradeoff.pro li::before { content: "+"; color: #2a8a3a; position: absolute; left: 0; font-weight: 700; }
+.tradeoff.con li::before { content: "−"; color: #b03a2a; position: absolute; left: 0; font-weight: 700; }
+
+.divider { border: 0; border-top: 1px solid var(--border); margin: 56px 0; }
+
+.recommendation {
+  margin-top: 50px;
+  padding: 22px 26px;
+  border: 1px solid #c2eed6;
+  background: #f0fbf4;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.6; color: #16632c;
+}
+.recommendation strong { color: #0d471f; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+  <h1>Media aspect handling — hero + lightbox</h1>
+  <p>Today's hero is locked to 16:9 with <code>object-cover</code>, which crops portrait phone screenshots awkwardly. The lightbox uses <code>object-contain</code> but feels lonely because portrait media sits small in a wide black frame. Same root issue (mixed aspect ratios in fixed containers), shared across both surfaces. Mockups below use real seeded images — Native GIS (portrait phone shot) and New Dispatch Experience (landscape).</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 0. Today -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">0</span>
+    <span class="section-title">Today — for reference</span>
+  </div>
+  <p class="section-desc">
+    Current state. Portrait phone screenshot is stretched and the bottom is cropped. Landscape works fine.
+  </p>
+
+  <div class="hero-set">
+    <div>
+      <p class="subhead">Portrait phone screenshot (broken)</p>
+      <div class="hero-box opt-cover">
+        <img src="assets/native-gis.jpg" alt="Native GIS portrait" />
+      </div>
+      <p class="cell-caption">Phone bezels distorted, bottom of phone cut off, cursor tap target hidden.</p>
+    </div>
+    <div>
+      <p class="subhead">Landscape screenshot (works fine)</p>
+      <div class="hero-box opt-cover">
+        <img src="assets/new-dispatch-experience.jpg" alt="Dispatch landscape" />
+      </div>
+      <p class="cell-caption">Fills naturally. No issue.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- A. Contain on neutral -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">A</span>
+    <span class="section-title">Contain on neutral</span>
+  </div>
+  <p class="section-desc">
+    Keep 16:9 box. Switch to <code>object-contain</code>. Surrounding area is a soft neutral gradient. Image always fits, never crops.
+  </p>
+
+  <div class="hero-set">
+    <div>
+      <p class="subhead">Portrait — letterboxed</p>
+      <div class="hero-box opt-contain">
+        <img src="assets/native-gis.jpg" alt="Native GIS portrait" />
+      </div>
+      <p class="cell-caption">Phone is whole. Big neutral side panels.</p>
+    </div>
+    <div>
+      <p class="subhead">Landscape — fills width</p>
+      <div class="hero-box opt-contain">
+        <img src="assets/new-dispatch-experience.jpg" alt="Dispatch landscape" />
+      </div>
+      <p class="cell-caption">No change.</p>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Simplest fix — single CSS change</li>
+        <li>Image is always whole, never cropped</li>
+        <li>Box height stays consistent across pages</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Portrait images feel small in a wide frame</li>
+        <li>Neutral side panels look empty / underused</li>
+        <li>Hero loses visual punch for mobile-first projects</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- B. Image-blurred backdrop -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">B</span>
+    <span class="section-title">Contain with image-blurred backdrop</span>
+  </div>
+  <p class="section-desc">
+    Same 16:9 box. <code>object-contain</code> for the foreground image. Behind it, a heavily blurred copy of the same image fills the frame, extending the image's colors. Used by Apple Music, Spotify, Pinterest.
+  </p>
+
+  <div class="hero-set">
+    <div>
+      <p class="subhead">Portrait — colors bleed into backdrop</p>
+      <div class="hero-box opt-blur">
+        <img class="bg-img" src="assets/native-gis.jpg" alt="" aria-hidden="true" />
+        <img class="fg-img" src="assets/native-gis.jpg" alt="Native GIS portrait" />
+      </div>
+      <p class="cell-caption">Phone is whole, sits on a dark blurred field tinted by the image's own greens and blues. Drop shadow lifts the foreground.</p>
+    </div>
+    <div>
+      <p class="subhead">Landscape — backdrop barely visible</p>
+      <div class="hero-box opt-blur">
+        <img class="bg-img" src="assets/new-dispatch-experience.jpg" alt="" aria-hidden="true" />
+        <img class="fg-img" src="assets/new-dispatch-experience.jpg" alt="Dispatch landscape" />
+      </div>
+      <p class="cell-caption">Image fills the box; backdrop only peeks at the corners. Nearly identical to today.</p>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Portrait images feel intentional, never deserted</li>
+        <li>Backdrop colors come from the image — no manual styling per item</li>
+        <li>Landscape unchanged from today</li>
+        <li>Same pattern can apply to the lightbox — one consistent treatment</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Two image elements per slide — small perf cost (browser caches the second)</li>
+        <li>Bright/light images can produce a busy backdrop; needs dark overlay (~18%)</li>
+        <li>blur(50px) degrades to lower quality on older browsers — fallback works fine</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- C. Adaptive aspect ratio -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">C</span>
+    <span class="section-title">Adaptive aspect ratio</span>
+  </div>
+  <p class="section-desc">
+    Detect the cover image's natural aspect ratio on load. Resize the hero box to match (within bounds). Image always fills the box.
+  </p>
+
+  <div class="hero-set">
+    <div>
+      <p class="subhead">Portrait cover → taller hero</p>
+      <div class="hero-box opt-adaptive adapted-portrait">
+        <img src="assets/native-gis.jpg" alt="Native GIS portrait" />
+      </div>
+      <p class="cell-caption">Phone fills the hero. Page below pushes down ~30%.</p>
+    </div>
+    <div>
+      <p class="subhead">Landscape cover → 16:9 hero</p>
+      <div class="hero-box opt-adaptive">
+        <img src="assets/new-dispatch-experience.jpg" alt="Dispatch landscape" />
+      </div>
+      <p class="cell-caption">No change from today.</p>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Image fills the hero — most punch</li>
+        <li>No backdrop, no extra rendering</li>
+        <li>Mobile-first projects get a hero that respects their format</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Hero height varies page-to-page — feels inconsistent across the gallery</li>
+        <li>Carousel: if a project has both portrait + landscape, slides change height — jarring</li>
+        <li>Requires JS to read image dimensions — small flicker as ratios resolve</li>
+        <li>Page layout below shifts based on first image — content reflow</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- D. Lightbox: same blur pattern -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">D</span>
+    <span class="section-title">Lightbox — apply the same blurred-backdrop pattern</span>
+  </div>
+  <p class="section-desc">
+    The lightbox today is solid black with the image small in the middle. Same trick from option B applies — replace the black with a darkened blur of the image. The image looks larger and more intentional without changing its actual size.
+  </p>
+
+  <div class="lightbox-row">
+    <div>
+      <p class="subhead">Today — solid black</p>
+      <div class="lightbox-frame">
+        <div class="top-bar">
+          <span class="pill">2 of 5</span>
+          <span class="close">×</span>
+        </div>
+        <div class="stage">
+          <img src="assets/native-gis.jpg" alt="Native GIS portrait" />
+        </div>
+      </div>
+      <p class="cell-caption">Phone centered but the sides feel deserted.</p>
+    </div>
+    <div>
+      <p class="subhead">Proposed — image-blurred backdrop</p>
+      <div class="lightbox-frame with-blur">
+        <img class="bg-img" src="assets/native-gis.jpg" alt="" aria-hidden="true" />
+        <div class="top-bar">
+          <span class="pill">2 of 5</span>
+          <span class="close">×</span>
+        </div>
+        <div class="stage">
+          <img src="assets/native-gis.jpg" alt="Native GIS portrait" />
+        </div>
+      </div>
+      <p class="cell-caption">Same image size, but the image's colors extend out and the dark overlay keeps the foreground sharp. Feels considered.</p>
+    </div>
+  </div>
+</div>
+
+<div class="recommendation">
+  <strong>My take:</strong> Option B (contain with image-blurred backdrop) plus the same treatment in the lightbox (Option D). Three reasons:
+  <br><br>
+  <strong>1. Consistency.</strong> Hero and lightbox use the same visual language — one image, one treatment, one mental model.
+  <br>
+  <strong>2. Stable layout.</strong> Hero stays 16:9. Page below doesn't shift based on image content. Carousel slides don't change height.
+  <br>
+  <strong>3. Punch without compromise.</strong> Portrait images feel like a deliberate centerpiece. Landscape unchanged.
+  <br><br>
+  Implementation: a second <code>&lt;img&gt;</code> behind the foreground with <code>filter: blur(50-60px) brightness(0.45-0.55)</code> sized to <code>object-cover</code>. ~10 lines per surface, no new dependencies.
+</div>
+
+</div>
+
+</body>
+</html>

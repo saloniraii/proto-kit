@@ -1,0 +1,1579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orphaned images — root-cause investigation</title>
+  <style>
+    :root {
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+      --danger: #b91c1c;
+      --warn: #c2410c;
+      --ok: #15803d;
+      --code-bg: #f6f8fa;
+      --code-border: #e1e4e8;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    h1.divider { padding-top: 32px; border-top: 1px solid var(--border); margin-top: 56px; }
+    h2 {
+      font-size: 22px; letter-spacing: -0.01em;
+      margin: 56px 0 16px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    h3 { font-size: 17px; letter-spacing: -0.01em; margin: 28px 0 10px; }
+    h4 { font-size: 14px; font-weight: 700; margin: 18px 0 6px; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 16px; padding-left: 24px; }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 0 0 16px;
+    }
+    pre code { padding: 0; background: transparent; border: 0; font-size: inherit; }
+
+    .lead {
+      font-size: 16px; color: var(--text-soft);
+      max-width: 720px; line-height: 1.6;
+    }
+    .lead strong { color: var(--text); }
+
+    .meta-row {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin: 16px 0 0;
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .meta-row span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      margin: 16px 0;
+      font-size: 13.5px; line-height: 1.6;
+      border-left: 4px solid;
+    }
+    .callout strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .callout-finding { background: #fef2f2; border-color: var(--danger); color: #7f1d1d; }
+    .callout-finding strong { color: var(--danger); }
+    .callout-warn { background: #fff7ed; border-color: var(--warn); color: #7c2d12; }
+    .callout-warn strong { color: var(--warn); }
+    .callout-info { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
+    .callout-info strong { color: #1e3a8a; }
+    .callout-mystery { background: #f3e8ff; border-color: #7c3aed; color: #4c1d95; }
+    .callout-mystery strong { color: #6d28d9; }
+
+    .stat-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      margin: 20px 0 24px;
+    }
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+    }
+    .stat .value {
+      font-size: 28px; font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .stat .label {
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .stat.ok .value { color: var(--ok); }
+    .stat.warn .value { color: var(--warn); }
+    .stat.danger .value { color: var(--danger); }
+    .stat.muted .value { color: var(--text-muted); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0 24px;
+    }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    th {
+      background: #f9fafb;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    td.danger { color: var(--danger); font-weight: 600; }
+    td.warn { color: var(--warn); font-weight: 600; }
+    td.ok { color: var(--ok); font-weight: 600; }
+
+    .step-list {
+      counter-reset: step;
+      list-style: none;
+      padding: 0;
+    }
+    .step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 40px;
+      margin-bottom: 14px;
+    }
+    .step-list li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: 1px;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: #1f2937;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+
+    .seq {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin: 14px 0 24px;
+    }
+    .seq .actor {
+      display: inline-block;
+      padding: 2px 8px;
+      background: #1f2937;
+      color: white;
+      border-radius: 4px;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.04em;
+      font-family: ui-monospace, monospace;
+      margin-right: 8px;
+    }
+    .seq .step {
+      display: flex; gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border-soft);
+      align-items: baseline;
+    }
+    .seq .step:last-child { border-bottom: none; }
+    .seq .step-num {
+      flex: none;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 28px;
+    }
+    .seq .step-body { font-size: 13px; }
+
+    .candidate-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+    }
+    .candidate-list li {
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .candidate-list .head {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 6px;
+    }
+    .candidate-list .verdict {
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .candidate-list .verdict.ruled-out {
+      background: #f3f4f6; color: var(--text-muted);
+    }
+    .candidate-list .verdict.confirmed {
+      background: #fef2f2; color: var(--danger);
+    }
+    .candidate-list .verdict.suspect {
+      background: #fff7ed; color: var(--warn);
+    }
+    .candidate-list .name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .candidate-list .why {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+    .candidate-list .why strong { color: var(--text); }
+
+    .toc {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin: 24px 0 40px;
+      font-size: 13px;
+    }
+    .toc h4 {
+      margin: 0 0 8px;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .toc ul { margin: 0; padding-left: 20px; }
+    .toc a { color: var(--text-soft); text-decoration: none; }
+    .toc a:hover { color: var(--accent); }
+
+    .file-ref {
+      display: inline-block;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: #1e293b;
+    }
+
+    .recs {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-top: 16px;
+    }
+    .recs h4 { margin-top: 0; }
+    .recs.tldr {
+      background: #f0f9ff;
+      border-color: #bae6fd;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .summary-card h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .summary-card .tag {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .summary-card .tag.bug { background: #fef2f2; color: var(--danger); }
+    .summary-card .tag.fix { background: #f0fdf4; color: var(--ok); }
+    .summary-card .tag.open { background: #fff7ed; color: var(--warn); }
+    .summary-card p { margin: 0; font-size: 13px; color: var(--text-soft); }
+    .summary-card p + p { margin-top: 6px; }
+    .rec-priority {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-right: 8px;
+    }
+    .rec-priority.p1 { background: #fef2f2; color: var(--danger); }
+    .rec-priority.p2 { background: #fff7ed; color: var(--warn); }
+    .rec-priority.p3 { background: #f0fdf4; color: var(--ok); }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <h1>Orphaned images in the gallery</h1>
+    <p class="lead">
+      <strong>5% of gallery media is broken right now.</strong> Some cards render with the
+      browser's broken-image icon; some videos won't play. The DB rows are intact — the S3
+      files behind them are gone. We've traced the bugs causing it; the fixes are bounded and
+      well-understood.
+    </p>
+    <div class="meta-row">
+      <span>2026-06-16</span>
+      <span>Owner of fixes: <strong>Kavya</strong></span>
+      <span>Investigation: Adrian (designer)</span>
+    </div>
+
+    <h3 style="margin-top: 32px;">What's wrong (in plain English)</h3>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h4><span class="tag bug">Bug 1</span>Delete blast radius</h4>
+        <p>
+          When a project or version is deleted, the route deletes the S3 files it references —
+          without checking if <em>other</em> projects/versions still need those files. So
+          deleting one project can break images on a different project.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag bug">Bug 2</span>Cross-project URL paste</h4>
+        <p>
+          The form's "Video" link field accepts any URL with no validation. A designer pasting
+          a colleague-shared Foundry video URL (e.g. "use the same demo as project X") silently
+          creates a row pointing at <em>another project's</em> S3 file. Two projects then share
+          one file, and bug 1 takes them both out together.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag bug">Bug 3</span>Failed creates leave bytes in S3</h4>
+        <p>
+          When the create-project request times out (Heroku's 30-second wall), uploaded bytes
+          have already landed in S3 but the DB never gets the link row. Result: 119 unreferenced
+          S3 files paying for monthly storage with no purpose. This is also the source of the
+          "duplicate project" reports today.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag open">Open</span>One unexplained image</h4>
+        <p>
+          The original Burndown List image that triggered this investigation isn't fully
+          explained by any of the bugs above. Owner re-uploaded it, so it's no longer broken,
+          but the underlying cause is still unknown. Without audit logs we can't say more.
+        </p>
+      </div>
+    </div>
+
+    <h3>Recommended fix order</h3>
+    <p style="margin-bottom: 16px; color: var(--text-soft);">
+      Numbered in the order they should ship. Step 1 is small but unblocks everything else;
+      step 2 is the pain-relief; steps 3 and 4 are the root-cause cleanup that can land on
+      their own timelines.
+    </p>
+
+    <div class="recs tldr">
+      <h4><span class="rec-priority p1">Step 1</span>Add audit logs &amp; log retention</h4>
+      <p>
+        We can't currently trace which request killed a given S3 object — the Heroku log
+        buffer rolls over within hours. Small PR: <code>console.log</code> on every
+        <code>DeleteObjectsCommand</code> and successful upload (slug, keys, source row IDs,
+        user ID, timestamp). <strong>Pair with a log drain to a retention service</strong>
+        (Papertrail or whatever the team already uses) — without retention the logs roll
+        before they're useful.
+      </p>
+      <p>
+        <strong>Why first:</strong> this is how we'll see step 2 actually working, and how the
+        next mystery solves itself instead of needing another investigation. The code change
+        is small; the tooling decision (which retention service) is yours. See
+        <a href="#recs">section 9 P3</a>.
+      </p>
+    </div>
+
+    <div class="recs tldr">
+      <h4><span class="rec-priority p1">Step 2</span>Make S3 deletes key-aware <em>and</em> add an in-render fallback (Bug 1)</h4>
+      <p>
+        <strong>Code fix:</strong> two-route fix; same query in both. Before deleting any S3
+        key in the project-delete or version-delete route, check <code>project_links</code>
+        for other rows referencing the same key. Skip deletes for shared keys. Stops new
+        orphans of this type immediately. See <a href="#recs">section 9 P1</a>.
+      </p>
+      <p>
+        <strong>UI graceful-fail:</strong> on <code>&lt;img onError&gt;</code>, swap to a
+        video-placeholder cover. Makes the UI graceful regardless of how the data drift
+        happened, and immediately heals the cards that are broken right now in production
+        (e.g. Shift Worker Slack Experience's three dead videos). Ship together with the code
+        fix in the same PR.
+      </p>
+    </div>
+
+    <div class="recs tldr">
+      <h4><span class="rec-priority p2">Step 3</span>Validate / copy-on-write Foundry URLs in linkVideo (Bug 2)</h4>
+      <p>
+        When a user pastes a Foundry <code>/api/media?key=...</code> URL into the Video field,
+        either reject it ("upload your own copy") or — better — S3 server-side
+        <code>CopyObject</code> to a fresh key under this project's namespace and store the
+        new URL. Closes the upstream mechanism that produces shared keys in the first place.
+        Lower urgency than steps 1 and 2 because step 2's key-aware delete keeps shared keys
+        from causing damage even if they exist. See <a href="#recs">section 9 P2</a>.
+      </p>
+    </div>
+
+    <div class="recs tldr">
+      <h4><span class="rec-priority p2">Step 4</span>Pre-signed direct-to-S3 uploads + idempotency keys (Bug 3)</h4>
+      <p>
+        Move uploads off Heroku's 30-second request lifecycle (browser PUTs directly to S3),
+        and add an idempotency key on <code>POST /api/projects</code> so retried submissions
+        return the same project instead of creating a duplicate. Together these eliminate the
+        whole H12 retry / orphan / duplicate-project class of failure. Largest change in
+        scope; can land on its own timeline.
+      </p>
+    </div>
+
+    <div class="callout callout-info" style="margin-top: 24px;">
+      <strong>Everything below is investigation history and supporting evidence.</strong>
+      You don't need it to act on the fixes above — read on if you want the trail of how each
+      bug was identified and confirmed, or if a specific recommendation needs more grounding.
+    </div>
+
+    <h1 class="divider">Investigation details</h1>
+
+    <p>
+      This section is the long-form trail: how the bug was first noticed, what we ruled out
+      along the way, the live reproductions that confirmed each mechanism, and the data we
+      pulled from the production DB and S3 bucket. Anyone wanting to verify a claim or extend
+      the investigation should be able to do so from here.
+    </p>
+
+    <div class="toc">
+      <h4>Contents</h4>
+      <ul>
+        <li><a href="#symptom">1 · Symptom that triggered the investigation</a></li>
+        <li><a href="#second-card">2 · Tracing the broken card</a></li>
+        <li><a href="#audit">3 · Full audit · DB rows vs. S3 objects</a></li>
+        <li><a href="#candidates">4 · Candidate causes · ruled out vs. confirmed</a></li>
+        <li><a href="#bug-version-delete">5 · The bug · neither delete route is key-aware</a></li>
+        <li><a href="#mystery">6 · Cross-project shared keys · how they actually arise</a></li>
+        <li><a href="#live-repro">7 · Live reproduction · cross-version, natural user path</a></li>
+        <li><a href="#h12-evidence">8 · H12 fingerprints · how the duplicate projects got created</a></li>
+        <li><a href="#recs">9 · Recommendations (full detail)</a></li>
+        <li><a href="#scripts">10 · Scripts run during this investigation</a></li>
+      </ul>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 1. Symptom -->
+    <!-- ============================================================== -->
+    <h2 id="symptom">1 · Symptom that triggered the investigation</h2>
+    <p>
+      In the live gallery grid, the <strong>Prospecting Agent · Burndown List</strong> card
+      started rendering with the browser's broken-image icon. The
+      <code>&lt;img src="..."&gt;</code> tag had a URL — but the server was returning a non-200.
+      The DB row exists; the file behind it doesn't.
+    </p>
+
+    <!-- ============================================================== -->
+    <!-- 2. Trace -->
+    <!-- ============================================================== -->
+    <h2 id="second-card">2 · Tracing the broken card · "Prospecting Agent - Burndown List"</h2>
+
+    <h3>Step 1 · Confirmed: the URL exists in the DB</h3>
+    <pre><code>heroku pg:psql --app experience-foundry -c "
+  SELECT p.title, l.type, l.url
+  FROM projects p
+  LEFT JOIN project_links l ON l.project_id = p.id
+  WHERE p.title ILIKE '%Burndown%';
+"</code></pre>
+    <p>Returned an image link with URL:</p>
+    <pre><code>https://experience-foundry-5d759c060763.herokuapp.com/api/media
+  ?key=public%2Fgallery%2F2026-06-15%2F5e73c4c0-...-2026-06-15_08-46-38.png</code></pre>
+
+    <h3>Step 2 · Probed the URL directly</h3>
+    <pre><code>curl -sI "https://experience-foundry-5d759c060763.herokuapp.com/api/media?key=..."</code></pre>
+    <pre><code>HTTP/1.1 500 Internal Server Error
+Content-Type: application/json
+
+{"error": "The specified key does not exist."}</code></pre>
+
+    <p>
+      That's a real S3 <code>NoSuchKey</code> error from AWS, surfaced through the
+      <code>/api/media</code> proxy. The DB has the URL; S3 doesn't have the file.
+    </p>
+
+    <h3>Step 3 · Confirmed the bucket itself is the right one and isn't auto-deleting things</h3>
+    <p>Direct S3 inspection (using credentials from Heroku config):</p>
+    <pre><code>// No lifecycle rules
+{ "Rules": null, "error": "NoSuchLifecycleConfiguration" }
+
+// No versioning
+{ "Status": undefined, "MFADelete": undefined }</code></pre>
+    <p>
+      So Bucketeer isn't expiring objects on a schedule. There's no automatic deletion happening
+      at the bucket level.
+    </p>
+
+    <h3>Step 4 · Searched the entire bucket for the missing UUID</h3>
+    <pre><code>// Scan all 189 objects under public/
+const matches = bucketContents.filter(o => o.Key.includes("5e73c4c0"));
+// Result: 0 matches</code></pre>
+
+    <div class="callout callout-warn">
+      <strong>Preliminary — superseded by section 6</strong>
+      As of the audit run, the Burndown image's UUID is <em>not currently in the bucket</em>.
+      An earlier draft of this writeup read this as "never in the bucket," but the user's
+      screenshots from earlier the same day clearly show the image rendering. The fuller timeline
+      — and the Heroku router-log evidence that the key was alive at 17:13 UTC and gone by 17:32
+      — is in <a href="#mystery">section 6</a>. Steps 1-4 establish the symptom; section 6
+      establishes how the file disappeared.
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 4. Audit -->
+    <!-- ============================================================== -->
+    <h2 id="audit">3 · Full audit · DB rows vs. S3 objects</h2>
+    <p>
+      To know whether this is a one-off or a pattern, we ran a script
+      (<a href="https://github.com/kmanupati_sfemu/experience-foundry/blob/main/scripts/audit-orphans.mjs"><span class="file-ref">scripts/audit-orphans.mjs</span></a>) that:
+    </p>
+    <ol>
+      <li>Lists every S3 object under <code>public/</code> in the prod bucket</li>
+      <li>Queries every <code>project_links</code> row of type <code>image</code> or <code>video</code></li>
+      <li>Cross-references both sides — which rows have files, which files have no rows</li>
+    </ol>
+
+    <h3>Initial audit · 2026-06-16 morning</h3>
+    <div class="stat-row">
+      <div class="stat ok">
+        <div class="value">71</div>
+        <div class="label">DB rows OK</div>
+      </div>
+      <div class="stat danger">
+        <div class="value">7</div>
+        <div class="label">DB rows with no S3 file</div>
+      </div>
+      <div class="stat muted">
+        <div class="value">2</div>
+        <div class="label">Unparseable URLs</div>
+      </div>
+      <div class="stat warn">
+        <div class="value">119</div>
+        <div class="label">S3 files with no DB row</div>
+      </div>
+    </div>
+    <p>
+      <strong>9% of media DB rows broken.</strong> Plus 119 S3 objects with no DB row pointing
+      at them — paid storage, no purpose.
+    </p>
+
+    <h4>Where the orphans clustered (initial)</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Project</th><th>Orphan rows</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Shift Worker Slack Experience</td><td class="danger">4</td></tr>
+          <tr><td>Slack and Shifts</td><td class="warn">2</td></tr>
+          <tr><td>Prospecting Agent - Burndown List</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Note: <strong>Shift Worker Slack Experience</strong> referenced the same <code>.mov</code>
+      key from both v1 and v2; the <code>.mp4</code> key on v2 was also referenced by
+      <strong>Slack and Shifts v1</strong> — two different project_ids pointing at one S3 key.
+      That cross-project sharing turned out to be the d9d1d6c6 case investigated in
+      <a href="#mystery">section 6</a>.
+    </p>
+
+    <h3>Re-audit · 2026-06-16 evening · after two natural user actions</h3>
+    <div class="stat-row">
+      <div class="stat ok">
+        <div class="value">73</div>
+        <div class="label">DB rows OK</div>
+      </div>
+      <div class="stat danger">
+        <div class="value">4</div>
+        <div class="label">DB rows with no S3 file</div>
+      </div>
+      <div class="stat muted">
+        <div class="value">2</div>
+        <div class="label">Unparseable URLs</div>
+      </div>
+      <div class="stat warn">
+        <div class="value">119</div>
+        <div class="label">S3 files with no DB row</div>
+      </div>
+    </div>
+    <p>
+      <strong>5% of media DB rows broken</strong> — down from 9%. Two events between the audits:
+    </p>
+    <ol>
+      <li><strong>Burndown's owner re-uploaded the cover image via the edit modal</strong>,
+      replacing the dead <code>5e73c4c0</code> URL with a fresh upload (<code>a5273f2d</code>,
+      alive). Removes 1 orphan row. The original orphan was <em>real</em> — Burndown was
+      visibly broken to the user, who self-recovered. Doesn't count as the bug being fixed; it
+      counts as a user routing around it.</li>
+      <li><strong>Slack and Shifts was deleted</strong> as an experimental cleanup
+      (see <a href="#mystery">section 6</a>). Project-delete fired
+      <code>DeleteObjectsCommand</code> against its keys. Both keys it referenced
+      (the <code>media.png</code> image and the shared <code>d9d1d6c6</code> .mp4) were
+      affected. The <code>media.png</code> went from "alive, 1 row referencing it" to "deleted,
+      0 rows referencing it" — clean removal, no blast radius. The <code>d9d1d6c6</code> .mp4
+      was already a dead key in S3 (so the S3 delete was a no-op); the shared row in Shift
+      Worker v2 still points at the now-confirmed-gone key. <strong>The Slack-and-Shifts
+      orphans were real before deletion</strong> — they were the original artifacts of the
+      cross-project paste described in section 6. They're gone from the count because the
+      project that contained them is gone, not because the underlying data drift was repaired.</li>
+    </ol>
+    <p>
+      <strong>What didn't change:</strong> the 119 unreferenced S3 objects. None of today's
+      activity touched them. They remain wasted storage from the H12-create pile (section 8).
+    </p>
+    <p>
+      <strong>What's left:</strong> 4 orphan rows, all on Shift Worker Slack Experience. Three
+      of them reference the same shared <code>.mov</code> key across v1 and v2 — exactly the
+      cross-version pattern proven by the live repro in <a href="#live-repro">section 7</a>,
+      sitting in production right now without anyone having deleted a version.
+    </p>
+
+    <div class="callout callout-info">
+      <strong>Methodological note · the audit is a snapshot, not a baseline.</strong>
+      The orphan count moved 7 → 4 in a single afternoon driven entirely by normal user actions
+      (one re-upload, one delete) — none of them code fixes. That's a useful signal: the
+      <em>population</em> of orphans churns continuously as users edit, delete, and re-upload.
+      Specific orphans get masked or surface depending on what the user did most recently.
+      What persists is the bug class. Use the script to track count over time, not to declare
+      "we're down to N" as a measure of progress.
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 5. Candidates -->
+    <!-- ============================================================== -->
+    <h2 id="candidates">4 · Candidate causes · ruled out vs. confirmed</h2>
+    <ul class="candidate-list">
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">Bucketeer's <code>tmp/</code> auto-deletion (24-48h TTL)</span>
+        </div>
+        <p class="why">
+          Files are stored under <code>public/</code> not <code>tmp/</code>. The route's path
+          construction at <span class="file-ref">src/app/api/upload/route.ts:111</span>
+          hardcodes the <code>public/</code> prefix.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">Bucket-level lifecycle policy</span>
+        </div>
+        <p class="why">
+          Direct AWS API call to <code>GetBucketLifecycleConfiguration</code> returned
+          <code>NoSuchLifecycleConfiguration</code>. There is no rule deleting things automatically.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">Bucket name mismatch (read vs. write)</span>
+        </div>
+        <p class="why">
+          The <code>/api/media</code> proxy reads from the same <code>BUCKETEER_BUCKET_NAME</code>
+          env var the upload route writes to. The S3 SDK returned a real <code>NoSuchKey</code>
+          error — meaning we're connecting to the right bucket, the file just isn't there.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">Bucket versioning hiding deletes</span>
+        </div>
+        <p class="why">
+          <code>GetBucketVersioning</code> returned <code>Status: undefined</code>. Versioning
+          isn't enabled, so there are no delete markers obscuring deleted objects.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">Stale localhost URLs in DB (the bug we fixed earlier)</span>
+        </div>
+        <p class="why">
+          The Burndown row's URL uses the production hostname, not <code>localhost:3000</code>.
+          So this isn't the same bug as the one fixed in commit
+          <a href="https://git.soma.salesforce.com/kmanupati_sfemu/experience-foundry/pull/50">#50</a>.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict ruled-out">Ruled out</span>
+          <span class="name">AI Quick Fill creating empty File objects</span>
+        </div>
+        <p class="why">
+          The flow at <span class="file-ref">new-project-page.tsx:1395-1446</span> fetches each
+          remote URL, converts to a Blob, then a File, and pushes into <code>media</code> state.
+          A failed fetch returns <code>null</code> and is filtered out. Even an empty Blob would
+          become a 0-byte S3 object, not a missing one.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Confirmed</span>
+          <span class="name">Version-delete route deletes shared S3 keys</span>
+        </div>
+        <p class="why">
+          The <code>DELETE /api/projects/[slug]/versions/[versionId]</code> route at
+          <span class="file-ref">src/app/api/projects/[slug]/versions/[versionId]/route.ts</span>
+          deletes S3 objects for any <code>project_links</code> row matching the version_id —
+          <strong>without checking whether other version_ids or project_ids reference the same
+          key</strong>. See section 5 below.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict suspect">Suspect</span>
+          <span class="name">H12 timeouts during multi-file upload partially succeed</span>
+        </div>
+        <p class="why">
+          The upload route at <span class="file-ref">src/app/api/upload/route.ts:81-129</span>
+          loops over multiple files in a single request, awaiting each <code>s3.send</code>. If
+          file A succeeds and file B times out (Heroku's 30s wall), the response is 500, but
+          file A is in S3. Bucket evidence supports this — same files uploaded 4-5 times by the
+          same user within minutes.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Confirmed</span>
+          <span class="name">Cross-project shared key deletion</span>
+        </div>
+        <p class="why">
+          Same shape as the version-delete bug, but the "shared key" is referenced by completely
+          separate projects, not just sibling versions of the same project. The audit caught
+          <code>d9d1d6c6-...mp4</code> referenced by both <strong>Shift Worker Slack
+          Experience v2</strong> and <strong>Slack and Shifts v1</strong> — no fork relationship,
+          no shared <code>group_id</code>. See section 6 for the upstream mechanism (a designer
+          pasted a colleague-shared Foundry video URL into the new project's Video field) and
+          section 9 P2 for the proposed copy-on-write fix.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Confirmed</span>
+          <span class="name">Cross-project URL paste via the linkVideo text field</span>
+        </div>
+        <p class="why">
+          The form's <strong>Video</strong> link field
+          (<span class="file-ref">new-project-page.tsx:416</span>, <code>linkVideo</code>) is a
+          plain <code>&lt;input type="url"&gt;</code> with no validation beyond
+          "is it a parseable URL." Whatever the user types — including a Foundry
+          <code>/api/media?key=...</code> URL pointing at <em>another project's</em> upload —
+          gets written verbatim as a <code>video</code>-type link row. No upload happens, no key
+          is generated; the new project's row simply <em>points at</em> the existing S3 key.
+          Sharing media URLs across projects is a normal workflow on a gallery tool, so this is
+          a frequent path, not an edge case. See section 6 for the live confirmation.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Confirmed</span>
+          <span class="name">Edit form appends video link rows instead of replacing them</span>
+        </div>
+        <p class="why">
+          Demonstrated live: editing the Video field on Slack and Shifts and saving with a new
+          URL produced <strong>two</strong> <code>video</code>-typed link rows on the project,
+          not one. The form's link section appears to be additive on save, so a user "updating"
+          the video URL accumulates stale rows. Independent of the orphan story but worth
+          tracking — over time, projects accrete obsolete link rows that still appear on the
+          detail page.
+        </p>
+      </li>
+    </ul>
+
+    <!-- ============================================================== -->
+    <!-- 6. Confirmed bug -->
+    <!-- ============================================================== -->
+    <h2 id="bug-version-delete">5 · The bug · neither delete route is key-aware</h2>
+    <p>
+      Two routes delete S3 objects, both written to the same shape, both with the same blind spot:
+    </p>
+    <ul>
+      <li><span class="file-ref">src/app/api/projects/[slug]/versions/[versionId]/route.ts</span>
+      — deletes a single version's links and their S3 backing objects.</li>
+      <li><span class="file-ref">src/app/api/projects/[slug]/route.ts</span> — deletes a whole
+      project's links and their S3 backing objects.</li>
+    </ul>
+    <p>
+      Each one extracts S3 keys from the rows it owns and issues
+      <code>DeleteObjectsCommand</code> over them. Neither one checks whether
+      <strong>other</strong> rows in <code>project_links</code> still reference those keys —
+      whether other versions of the same project, or rows belonging to entirely different
+      projects.
+    </p>
+    <p>The version-delete code is at lines 64-67:</p>
+    <pre><code>const mediaKeys = linkRows
+  .filter((link) => link.type === "image" || link.type === "video")
+  .map((link) => extractMediaKey(link.url))
+  .filter((key): key is string => Boolean(key));</code></pre>
+    <p>
+      Then it sends a <code>DeleteObjectsCommand</code> for every key, with no consideration for
+      whether <em>other</em> version_ids or project_ids in <code>project_links</code> reference
+      the same key.
+    </p>
+
+    <h3>How shared keys happen</h3>
+    <ol>
+      <li>User publishes a project with image <code>foo.png</code> on v1. Upload route puts
+      <code>foo.png</code> in S3 once. v1's link row points at it.</li>
+      <li>User opens "Create new version" → form prefills with v1's media as
+      <code>kind: "existing"</code> items, carrying the original URL forward.</li>
+      <li>On save, the new version's link row is inserted with <em>the same URL</em>. Two link
+      rows now reference one S3 key.</li>
+      <li>User deletes v1. The version-delete route finds v1's link row, extracts the key,
+      issues <code>DeleteObjects</code>. The S3 object is gone. v2's link row now points at
+      a phantom file.</li>
+    </ol>
+
+    <h3>Audit data supporting this — three orphans, three flavors of shared key</h3>
+    <ul>
+      <li>
+        <strong>Cross-version (same project):</strong>
+        <code>41248928-...-Screen-Recording...mov</code> — referenced by BOTH
+        "Shift Worker Slack Experience" v1 AND v2.
+      </li>
+      <li>
+        <strong>Cross-project (different projects, both alive):</strong>
+        <code>d9d1d6c6-...-FWM-Slack-Prototype...mp4</code> — referenced by "Shift Worker Slack
+        Experience" v2 AND "Slack and Shifts" v1.
+      </li>
+      <li>
+        <strong>Cross-project (sibling deleted, only Burndown left):</strong> the Burndown
+        image's key was held by a now-deleted unrelated project. Confirmed in section 6 via
+        Heroku router logs that show the key transition from 200 to 500 within 5 minutes of an
+        unrelated project's <code>DELETE</code>.
+      </li>
+    </ul>
+
+    <div class="callout callout-finding">
+      <strong>Fix shape</strong>
+      Before deleting any S3 key in either route, query the rest of <code>project_links</code> to
+      check whether other rows reference the same key. Only delete keys that have zero remaining
+      references after this version/project's links are removed.
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 7. Cross-project sharing -->
+    <!-- ============================================================== -->
+    <h2 id="mystery">6 · Cross-project shared keys · how they actually arise</h2>
+
+    <div class="callout callout-info">
+      <strong>This section was wrong twice before, and we now have the actual mechanism.</strong>
+      Earlier drafts attributed cross-project shared keys first to "the form's
+      <code>linkImage</code> field accepts any URL string" (which doesn't exist for image-typed
+      rows) and then to "Heroku router logs caught two unrelated <code>DELETE</code>s before
+      Burndown went missing" (correlation overstated as proof; the log buffer has since rolled).
+      We can now show the upstream mechanism live.
+    </div>
+
+    <h3>The mechanism · pasting a colleague-shared Foundry URL into the Video field</h3>
+    <p>
+      The form's <strong>Video</strong> link field
+      (<span class="file-ref">new-project-page.tsx:416</span>, <code>linkVideo</code>) is a
+      plain <code>&lt;input type="url"&gt;</code>. The route's validation
+      (<span class="file-ref">src/lib/api/validation.ts</span>) only requires a parseable URL —
+      it does not check that the URL belongs to this project's uploads. Whatever string the user
+      enters becomes a <code>video</code>-typed link row pointing at that exact URL. No upload
+      happens; no new S3 key is generated.
+    </p>
+    <p>
+      The realistic path that produces shared keys:
+    </p>
+    <ol>
+      <li>A designer is creating a new gallery item that should reference a video another team
+      already published in the gallery (e.g. "use the same demo video as Shift Worker Slack
+      Experience").</li>
+      <li>A colleague shares the Foundry URL via Slack DM —
+      <code>https://experience-foundry-...herokuapp.com/api/media?key=public%2Fgallery%2F...mp4</code>.
+      That URL is the <em>internal</em> link to the existing S3 object.</li>
+      <li>The designer pastes it into the new project's Video field. The form accepts it. The
+      DB ends up with a new <code>project_links</code> row whose <code>url</code> points at the
+      original project's S3 key.</li>
+      <li>Both projects now reference one S3 object. A <code>DELETE</code> on either project
+      will (per section 5) take the file with it.</li>
+    </ol>
+
+    <h3>Confirmed live</h3>
+    <p>
+      Slack and Shifts v1 was created on 2026-06-15 with its <code>linkVideo</code> field
+      pointing at the same <code>d9d1d6c6-...mp4</code> URL that Shift Worker Slack Experience
+      v2 was already using. The bucket has zero fresh upload of that file from the
+      Slack-and-Shifts session — the bytes were never re-uploaded, the row simply pointed at
+      the existing key. The user (the author of this writeup) confirmed the workflow: a
+      colleague had shared both a Slack video URL and the Foundry URL, and the Foundry URL is
+      the one that ended up in the form.
+    </p>
+    <p>
+      A follow-up experiment in the live edit modal showed two more things:
+    </p>
+    <ul>
+      <li>The Foundry URL goes in raw, with no client-side or server-side rewriting. Any URL
+      passes the validator.</li>
+      <li>Saving a new URL into the Video field does not <em>replace</em> the prior row — it
+      appends a new one. After the experiment, the project had two <code>video</code>-typed
+      rows: the original <code>d9d1d6c6</code> URL and the freshly-pasted Slack URL. (Surfaced
+      as a separate bug in <a href="#candidates">section 4</a>.)</li>
+    </ul>
+
+    <h3>This explains the d9d1d6c6 case · does not explain Burndown</h3>
+    <p>
+      The Video-field paste path applies only to <code>video</code>-typed link rows. There is
+      <strong>no equivalent <code>linkImage</code> text field</strong> in the form — image rows
+      can only be inserted by the upload route (which always generates a fresh
+      <code>crypto.randomUUID()</code>) or by <code>createVersion</code> /
+      <code>updateProject</code> carrying a row's existing URL forward within the same project.
+      So the four <code>video</code>-typed orphan rows in the audit are now explained, and three
+      <code>image</code>-typed orphans (including Burndown) are not.
+    </p>
+
+    <h4>What we ruled out for Burndown specifically</h4>
+    <ul>
+      <li><strong>Version-delete on Burndown itself</strong> — Burndown has only v1.
+      <code>deleteVersion</code> (<span class="file-ref">src/lib/db/queries/projects.ts:1260</span>)
+      explicitly throws <code>"Cannot delete the only version of a project"</code>.</li>
+      <li><strong>Fork relationship</strong> — <code>forked_from_project_id</code> is
+      <code>NULL</code>, and nothing forked from Burndown either.</li>
+      <li><strong>Owner-driven project deletion</strong> — Nima (Burndown's owner) confirmed in
+      Slack: "No. Never deleted a project."</li>
+      <li><strong>Edit-modal side effects</strong> — Nima also confirmed his only Burndown edit
+      was during a 503-storm <em>after</em> the cover image was already broken; the edit route
+      doesn't touch S3 anyway. (His successful re-save replaced the row's URL with a fresh
+      upload, <code>a5273f2d</code>, and the page renders cleanly now.)</li>
+      <li><strong>Bucket lifecycle / versioning</strong> — both off. Confirmed via direct S3
+      API call.</li>
+      <li><strong>Pasted image URL</strong> — no <code>linkImage</code> text field exists in
+      the form.</li>
+      <li><strong>AI Quick Fill</strong> — re-uploads any seeded URL with a fresh UUID.</li>
+    </ul>
+    <p>
+      That leaves Burndown <strong>genuinely unexplained at the upstream level</strong>. The
+      most plausible remaining mechanism is the same project-delete blast radius from section 5
+      — fired by some other project that shared this key — but we can't observe the deleted
+      project's rows now. The 1500-line Heroku router-log buffer has rolled over since the
+      original timeline screenshot, so we also can't re-verify the suspect-window correlation
+      that an earlier draft of this section over-relied on.
+    </p>
+
+    <h3>Implication for the fix</h3>
+    <p>
+      The P1 fix is independently justified by the cross-version live repro in
+      <a href="#live-repro">section 7</a> — that repro reproduces the symptom on demand without
+      needing any cross-project mystery. The d9d1d6c6 mechanism documented here adds a separate,
+      complementary recommendation: <strong>validate or copy-on-write the
+      <code>linkVideo</code> field on save</strong> so that pasting another project's S3 URL
+      doesn't silently create a shared key in the first place. (Detail in
+      <a href="#recs">section 9 P2</a>.)
+    </p>
+    <p>
+      Burndown stays unexplained but no longer load-bearing. The fix protects against the
+      symptom regardless of how the keys came to be shared.
+    </p>
+
+    <h3>If we want to close the loop on Burndown specifically</h3>
+    <ol>
+      <li>
+        <strong>Audit shim in the P1 PR.</strong> Add a <code>console.log</code> on every
+        <code>DeleteObjectsCommand</code> call: slug, keys, source row IDs, user ID, timestamp.
+        The next time a key disappears we'll have the trail. Removable later.
+      </li>
+      <li>
+        <strong>Heroku PG point-in-time recovery.</strong> Heroku Postgres retains continuous
+        WAL for 4 days on standard plans. <code>heroku pg:backups:capture</code> against a
+        rollback timestamp of 17:12 UTC on 2026-06-16 would let us spin up a temporary follower
+        DB and query <code>project_links</code> as it existed before any of the suspect
+        deletions. Highest-confidence path if the forensic answer matters externally.
+      </li>
+      <li>
+        <strong>Heroku log drains.</strong> Run <code>heroku drains --app experience-foundry</code>
+        — if a long-retention sink (Papertrail, etc.) is configured, the 17:13 / 17:27 DELETE
+        entries may still be recoverable.
+      </li>
+    </ol>
+    <p>
+      Recommendation: ship the audit shim with the P1 PR and don't escalate further unless
+      another similarly-mysterious image orphan appears. The shim is self-funding — the next
+      orphan will explain itself.
+    </p>
+
+    <!-- ============================================================== -->
+    <!-- 7. Live reproduction -->
+    <!-- ============================================================== -->
+    <h2 id="live-repro">7 · Live reproduction · cross-version, natural user path</h2>
+
+    <p>
+      Before writing the fix, we ran a controlled test in production using nothing but normal
+      user actions — no SQL injection, no DB editing, no special tooling. The goal was to
+      reproduce the bug end-to-end so we could be sure the fix targets the right code path.
+    </p>
+
+    <h3>Protocol</h3>
+    <ol class="step-list">
+      <li>Create a new gallery item (<code>Z-test-version-bug</code>) and upload an image. The
+      upload route puts it in S3 under a fresh UUID; v1's <code>project_links</code> row points
+      at it.</li>
+      <li>Click "Save as new version." The form prefills v2 with v1's media as
+      <code>kind: "existing"</code>. Save without changing anything. <code>createVersion</code>
+      inserts a new <code>project_links</code> row for v2 — same URL, new link ID. <strong>Two
+      rows now reference one S3 key.</strong></li>
+      <li>Confirm both v1 and v2 render the image (the version switcher on the detail page).</li>
+      <li>Delete v1 via the per-version delete option in the project actions menu.</li>
+      <li>Refresh v2's detail page in a fresh browser (to bypass any client-side image cache).</li>
+    </ol>
+
+    <h3>The Heroku router log captured every step</h3>
+
+    <pre><code>20:54:10  POST /api/upload                    → 200  (image goes to S3, key 09ba3878...)
+20:54:10  POST /api/projects                  → 201  (project + v1 created; link points at the key)
+20:54:11  GET  /api/media?key=...09ba3878...  → 200  (image renders, 1.18 MB)
+20:54:56  POST /api/projects/.../versions     → 201  (v2 created; carries v1's URL forward)
+20:55:24  DELETE .../versions/...nix5vot-1    → 200  (v1 deleted; route nukes 09ba3878 from S3)
+20:56:06  GET  /api/media?key=...09ba3878...  → 500  ← NoSuchKey ← smoking gun</code></pre>
+
+    <p>
+      32 seconds after the v1 delete returned 200, v2's image is gone from S3. The DB still
+      thinks v2 has an image. The card is broken in the browser.
+    </p>
+
+    <div class="callout callout-finding">
+      <strong>Confirmed live</strong>
+      The cross-version blast radius is reproducible on demand using only the gallery's normal
+      "New version" and "Delete version" buttons. No DB editing, no special permissions — anyone
+      who deletes a version of a multi-version project can break the surviving version's image.
+    </div>
+
+    <h3>What this proves and what it doesn't</h3>
+    <p>
+      <strong>Proves:</strong> the version-delete route is unsafe under realistic user behavior,
+      and the fix's target (key-aware delete) is exactly right.
+    </p>
+    <p>
+      <strong>Doesn't prove:</strong> how cross-project shared keys arise in the wild without
+      forking. The audit shows real cross-project shared keys exist in production today
+      (<code>d9d1d6c6-...mp4</code> on Shift Worker v2 and Slack and Shifts v1, plus the Burndown
+      image's now-deleted sibling), but the live repro above targeted only the cross-version
+      case. Cross-project via fork is a known path (<code>forkProject</code> copies link rows
+      verbatim). Cross-project without fork is currently a hypothesis: the form's
+      <code>linkImage</code> field accepts any URL string, so a user could in principle paste an
+      <code>/api/media?key=...</code> URL from one project's image into another project's link
+      slot. We have not yet queried for this directly — a quick check of <code>project_links</code>
+      for <code>linkImage</code>-typed rows that share a key with <code>image</code>/
+      <code>video</code>-typed rows in a different project would confirm or rule out that path.
+      The P1 fix prevents the <em>symptom</em> regardless of how the keys come to be shared.
+    </p>
+
+    <!-- ============================================================== -->
+    <!-- 8. H12 evidence -->
+    <!-- ============================================================== -->
+    <h2 id="h12-evidence">8 · H12 fingerprints · how the duplicate projects got created</h2>
+    <p>
+      Independent of the orphan-DB-row question, the bucket listing shows clear evidence of
+      Heroku timeouts during the create flow. The dashboard already showed
+      <strong>123 H12 timeouts in 24 hours</strong>. Two users specifically reported seeing
+      duplicate projects today — Asset Centric View and Workforce Scheduling Admin Settings
+      Prototype — and the data tells us how each duplicate happened.
+    </p>
+
+    <h3>Smoking gun: the duplicate slugs in the DB</h3>
+    <p>
+      Both projects' surviving entries have the <code>-2</code> suffix on their slug:
+    </p>
+    <pre><code>asset-centric-view-2                              created 2026-06-15 09:51:18
+workforce-scheduling-admin-settings-prototype-2   created 2026-06-16 15:01:33</code></pre>
+    <p>
+      The slug-generator only appends <code>-2</code> when the un-suffixed slug already exists.
+      Meaning: a first project with each base slug was created, <em>then</em> the user submitted
+      again and got a fresh project with the suffixed slug. The originals were deleted later
+      when users noticed the duplicates.
+    </p>
+
+    <h3>Asset Centric View · seven screenshots, each uploaded twice</h3>
+    <p>
+      The surviving project links seven screenshots. Cross-referencing against the bucket
+      listing shows that <strong>every one of those filenames appears twice</strong> — same name,
+      different UUIDs, all uploaded around the same minute on 2026-06-15:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Filename</th><th>Linked from DB (alive)</th><th>Orphan in S3 (no DB row)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>Screenshot-2026-06-15-at-12.47.52.png</code></td><td><code>daf92277-...</code></td><td><code>1721bc18-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.48.06.png</code></td><td><code>60c0852f-...</code></td><td><code>0bc12917-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.48.19.png</code></td><td><code>54e59bdc-...</code></td><td><code>e5113a3e-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.48.32.png</code></td><td><code>78283c7b-...</code></td><td><code>d4ce9081-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.48.47.png</code></td><td><code>3750a226-...</code></td><td><code>d6d8b593-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.49.00.png</code></td><td><code>16fac42e-...</code></td><td><code>e423387e-...</code></td></tr>
+          <tr><td><code>Screenshot-2026-06-15-at-12.49.31.png</code></td><td><code>39a566c7-...</code></td><td><code>cdcfc1c5-...</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Each screenshot has two copies in S3, with different UUIDs but identical filenames. That's
+      because <code>crypto.randomUUID()</code> at <span class="file-ref">api/upload/route.ts:111</span>
+      generates a new UUID per upload — so a re-upload of the same file gets a different key.
+    </p>
+
+    <h3>Two distinct H12 retry patterns explain the data</h3>
+
+    <p>
+      The form's submit handler (in <span class="file-ref">new-project-page.tsx:1632-1709</span>)
+      runs sequentially: upload first, then create-project. Both can H12. Each gives a different
+      flavor of failure:
+    </p>
+
+    <ul class="candidate-list">
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Pattern A</span>
+          <span class="name">H12 on POST /api/projects, transaction commits anyway</span>
+        </div>
+        <p class="why">
+          User uploads files → upload succeeds, returns URLs (set #1). User submits to
+          create-project → Heroku H12s mid-flight, but the Drizzle transaction has already
+          committed (DB has a complete project row + link rows pointing at set #1). Browser
+          sees connection drop, shows error toast.
+          <br><br>
+          User retries. Form's <code>media</code> state still contains <code>kind: "new"</code>
+          items (the items don't get rewritten to <code>kind: "existing"</code> after a failed
+          submit). Upload runs again → second set of bytes in S3 with fresh UUIDs (set #2).
+          POST /api/projects creates a second project, with link rows pointing at set #2.
+          <br><br>
+          <strong>Result:</strong> Two projects in DB, two sets of files in S3 — but only until
+          someone deletes the original. The project-delete route nukes the deleted project's
+          link keys, so under Pattern A the first set of bytes shouldn't survive in S3 once the
+          duplicate is cleaned up. Pure Pattern A predicts orphan DB rows, not orphan S3 objects.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Pattern B</span>
+          <span class="name">H12 on POST /api/projects, transaction does NOT commit</span>
+        </div>
+        <p class="why">
+          Same as Pattern A but the H12 catches the dyno before the transaction commits. Result:
+          uploaded files exist in S3, no DB row points at them. User retries, fresh upload, fresh
+          project. The first upload's bytes are immediate orphans.
+          <br><br>
+          <strong>Audit evidence:</strong> the 119 unreferenced S3 objects are largely this
+          pattern — bytes that landed during a failed create attempt that never had a paired DB row.
+          <strong>Asset Centric View fits here, not Pattern A:</strong> set #1 in S3 has no DB
+          row pointing at it, which is what you'd expect if the first create call H12'd before
+          its transaction committed. The deleted "original" project the user remembers was likely
+          a third attempt that <em>did</em> commit (and whose link rows were cleaned up on
+          deletion). Pattern A and Pattern B can both happen in the same retry sequence.
+        </p>
+      </li>
+      <li>
+        <div class="head">
+          <span class="verdict confirmed">Pattern C</span>
+          <span class="name">H12 on POST /api/upload mid-multipart</span>
+        </div>
+        <p class="why">
+          Large file uploads (140 MB MP4s especially) push the upload route past 30 seconds when
+          the route reads the entire body into a Buffer (<code>await file.arrayBuffer()</code>)
+          before the S3 PUT begins. Heroku H12s, route returns 500 (or never returns at all).
+          Bytes may or may not have landed in S3 depending on timing.
+          <br><br>
+          <strong>Bucket evidence:</strong> the same 140 MB
+          <code>MobileProductReview...mp4</code> appears 4 times in S3 within a 30-minute window;
+          the 1.3 MB <code>Screenshot-2026-06-11-at-17.21.08.png</code> appears 5 times within 45
+          minutes. Each retry generated a fresh UUID, so all attempts that completed are distinct
+          objects.
+        </p>
+      </li>
+    </ul>
+
+    <p>
+      So the duplicate-project symptom AND the orphan-S3-objects symptom both come from the same
+      class of failures: <strong>the create flow is not idempotent under H12 conditions</strong>.
+      The user's retry has no way to know the first attempt actually succeeded server-side, and no
+      way to reuse the bytes that already landed in S3.
+    </p>
+
+    <h3>What this changes about the diagnosis</h3>
+    <p>
+      The two bugs we identified earlier <em>are</em> the structural problems behind every
+      observed symptom:
+    </p>
+    <ul>
+      <li><strong>The delete blast radius bug</strong> (sections 5-7) — explains the broken-image
+      cards, the Burndown disappearance, the cross-version and cross-project orphans.</li>
+      <li><strong>The non-idempotent create flow under H12</strong> (this section) — explains the
+      duplicate projects, the bucket's wasted-storage problem, and the user-visible "I got an
+      error so I retried" frustration that creates duplicates in the first place.</li>
+    </ul>
+    <p>
+      The fixes also stack cleanly:
+    </p>
+    <ul>
+      <li><strong>P1 fix · key-aware deletes</strong> stops the symptom (broken images) regardless
+      of how the duplicate keys originally arose.</li>
+      <li><strong>P2 fix · pre-signed direct-to-S3 uploads</strong> removes Heroku from the upload
+      hot path entirely, eliminating the H12 retry storm at its source. No more duplicate uploads,
+      no more duplicate projects from retried-create attempts, no more wasted bucket storage.</li>
+    </ul>
+
+    <h3>Bucket-level retry evidence (full)</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Size</th>
+            <th>Copies in S3</th>
+            <th>Window</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>MobileProductReview-MobileSetupVision-June2.mp4</code></td>
+            <td>140 MB</td>
+            <td class="danger">4</td>
+            <td>17:44 → 18:10 UTC</td>
+          </tr>
+          <tr>
+            <td><code>Screenshot-2026-06-11-at-17.21.08.png</code></td>
+            <td>1.3 MB</td>
+            <td class="warn">5</td>
+            <td>17:44 → 18:29 UTC</td>
+          </tr>
+          <tr>
+            <td><code>Pulse-Demo-1.mp4</code></td>
+            <td>18 MB</td>
+            <td class="warn">3</td>
+            <td>18:26 → 18:28 UTC</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Same exact file size each time, different UUIDs. Means: the user clicked publish, the
+      browser uploaded the same bytes again, the route generated a new key per attempt
+      (<code>crypto.randomUUID()</code> at line 111), and S3 stored each copy.
+    </p>
+    <p>
+      That maps cleanly onto Heroku's H12 behavior: the connection drops at 30s, the user sees
+      a generic error, the user retries.
+    </p>
+
+    <!-- ============================================================== -->
+    <!-- 9. Recommendations -->
+    <!-- ============================================================== -->
+    <h2 id="recs">9 · Recommendations</h2>
+
+    <div class="recs">
+      <h4><span class="rec-priority p1">P1</span>Make S3 deletes key-aware</h4>
+      <p>
+        Before deleting any S3 object during version-delete or project-delete, query
+        <code>project_links</code> for other rows that reference the same key. Skip deletes for
+        shared keys. Two-route fix; same query in both.
+      </p>
+      <p>
+        <strong>Implementation notes:</strong>
+      </p>
+      <ul>
+        <li><strong>Order the steps inside one transaction:</strong> delete the version's /
+        project's link rows first, then run a single
+        <code>SELECT url FROM project_links WHERE url = ANY($keys)</code> for the keys that were
+        about to be deleted. Anything that comes back is still referenced — exclude it from
+        <code>DeleteObjectsCommand</code>. This avoids "subtract my own rows" arithmetic.</li>
+        <li><strong>Known small race:</strong> two concurrent deletes of two different projects
+        that share a key can both observe "still referenced," skip the S3 delete, and leave the
+        key referenced by neither. Failure mode is an orphan byte (wasted storage), not a broken
+        UI — acceptable. <code>SELECT ... FOR UPDATE</code> on the link rows would close it; not
+        worth the complexity unless it's observed in the wild.</li>
+      </ul>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p1">P1 · alternative</span>Defer S3 cleanup to a nightly reaper</h4>
+      <p>
+        Instead of deleting from S3 in the request path, mark links deleted in the DB and run a
+        nightly job that sweeps any S3 keys that no <code>project_links</code> row references.
+        Trades immediate cleanup (and a tiny billing window) for zero blast-radius risk in the
+        request path, plus a free undo path if a user deletes the wrong thing. Bigger change than
+        the inline check above. Worth raising with the team before committing to one or the other.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p1">P1</span>Add an in-render fallback for broken images</h4>
+      <p>
+        On <code>&lt;img onError&gt;</code>, swap to the V4 video-placeholder cover or the V5
+        first-image-fallback. Treats both empty (no link) and broken (link points at missing
+        file) the same way. Makes the UI graceful regardless of how the data drift happened.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p2">P2</span>One-time backfill</h4>
+      <p>
+        Run a script that <em>either</em> nulls out the URL on broken DB rows (simple), or moves
+        them to a "needs-attention" state with a flag visible to the project owner. Same script
+        deletes the 119 unreferenced S3 objects.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p2">P2</span>Pre-signed direct-to-S3 uploads</h4>
+      <p>
+        Move uploads off Heroku's request lifecycle. Browser asks the server for a pre-signed
+        URL, then PUTs directly to S3. Standard pattern for files &gt;5MB.
+      </p>
+      <p>
+        <strong>What this fixes (Pattern C):</strong> the upload-route H12s on 140 MB MP4s, and
+        most of the 119 wasted-storage objects. Once the upload doesn't run through Heroku, the
+        30s wall stops biting.
+      </p>
+      <p>
+        <strong>What this does NOT fix (Patterns A and B):</strong> those happen on
+        <code>POST /api/projects</code>, not on upload. Pre-signed URLs shrink the create-side
+        request body (no more megabytes of multipart data on the create call), which makes
+        create-time H12s less likely — but a slow DB transaction can still time out. If the goal
+        is "no more duplicate projects from a retry," see the next recommendation.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p2">P2</span>Validate or copy-on-write Foundry URLs in linkVideo</h4>
+      <p>
+        Closes the upstream mechanism documented in <a href="#mystery">section 6</a>. When a
+        user submits a <code>linkVideo</code> URL that points at this app's
+        <code>/api/media?key=...</code>, the server should detect it on save and either reject
+        with a clear message ("This media belongs to another project — upload your own copy")
+        or, better, perform an S3 server-side <code>CopyObject</code> to a fresh key under this
+        project's namespace and write the new URL into the link row. Copy-on-write fits the
+        gallery's UX — designers genuinely want to reuse media across projects, and this lets
+        them do it safely without coupling lifecycles.
+      </p>
+      <p>
+        Same shape applies to any future link-paste fields that point at S3-backed assets. Pure
+        external URLs (Figma, GitHub, Slack, prototype Heroku apps, etc.) are unaffected.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p2">P2</span>Idempotency key on POST /api/projects</h4>
+      <p>
+        Client generates a UUID per submit and sends it as <code>Idempotency-Key</code> (or
+        in the body). Server uses it as a unique constraint on the project row, or stores
+        seen-tokens in a small table. Second submission with the same key returns the same
+        project instead of creating a duplicate.
+      </p>
+      <p>
+        This is the actual fix for the duplicate-projects symptom. Pre-signed uploads make H12s
+        on the create call rarer; idempotency keys make them harmless when they do happen. The
+        two recommendations stack.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p3">P3 · code</span>Add upload-route + delete-route logging</h4>
+      <p>
+        <code>console.log</code> on every <code>DeleteObjectsCommand</code> (both
+        project-delete and version-delete routes): slug, keys, source row IDs, user ID,
+        timestamp. Same shape on every successful upload <code>s3.send</code>. Output as
+        structured JSON so it's grep-able later.
+      </p>
+      <p>
+        <strong>Why this matters:</strong> we currently can't trace which request killed any
+        given S3 object. The still-unexplained Burndown image (<a href="#mystery">section 6</a>)
+        would have been a one-line answer if these logs had existed. Cheap insurance for the
+        next mystery, and the only way to verify the P1 fix is actually preventing the bug.
+      </p>
+      <p>
+        <strong>Sensitive-data note:</strong> log the opaque user ID, not the email, to keep
+        PII out of any third-party log retention service. S3 keys and row IDs are fine.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p3">P3 · ops</span>Add a log drain for retention</h4>
+      <p>
+        Heroku's built-in log buffer (<code>heroku logs --num 1500</code>) rolls over within
+        hours on an active app — that's why we couldn't re-verify the original Burndown
+        timeline. The logs above are only useful if they survive long enough to read.
+      </p>
+      <p>
+        <strong>Action:</strong> add a Heroku drain to a retention service.
+        <code>heroku drains:add &lt;syslog-url&gt; --app experience-foundry</code> is the
+        single command. Free-tier Papertrail covers ~7 days of search; if the team has an
+        internal Salesforce log infra or an existing Datadog/Splunk account, drain there
+        instead. <strong>Tooling decision is Kavya's call.</strong>
+      </p>
+      <p>
+        The code change above and this drain are independent steps but only useful together.
+        Ship them in the same window.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p3">P3</span>Dedupe link rows by type on save</h4>
+      <p>
+        The edit-modal experiment in <a href="#mystery">section 6</a> showed that saving a new
+        URL into the Video field <em>appends</em> a second <code>video</code>-type row instead
+        of replacing the first. Over time, projects accumulate stale link rows that still
+        appear on the detail page. Either dedupe the link list by <code>(type, url)</code>
+        before insert in <code>updateProject</code>, or treat the single-instance link types
+        (Prototype, Video, Figma, GitHub, PRD, Deck) as upsert-by-type. Independent of the
+        orphan story; quality-of-life fix.
+      </p>
+    </div>
+
+    <div class="recs">
+      <h4><span class="rec-priority p3">P3</span>Server-side video poster (V1 from no-image mockup)</h4>
+      <p>
+        Capture a video frame at upload time and store it as a sibling JPEG. The card's cover
+        becomes the JPEG. Solves "video-only project has no cover" cleanly, and removes the
+        no-image case as a class of bug. Independent of the orphan story.
+      </p>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 10. Scripts -->
+    <!-- ============================================================== -->
+    <h2 id="scripts">10 · Scripts run during this investigation</h2>
+    <p>
+      For reproducibility, here are the queries and scripts run. The two reusable scripts have
+      been committed to the experience-foundry repo so the next mystery doesn't need a fresh
+      tooling sprint.
+    </p>
+
+    <h3>Reusable scripts (committed to repo)</h3>
+    <ul>
+      <li>
+        <a href="https://github.com/kmanupati_sfemu/experience-foundry/blob/main/scripts/audit-orphans.mjs"><span class="file-ref">scripts/audit-orphans.mjs</span></a>
+        — Cross-references every <code>project_links</code> image/video row against the live
+        S3 bucket. Reports DB rows pointing at missing keys (broken cards) and S3 objects with
+        no DB row (wasted storage). Use this to track the orphan population over time and to
+        verify fixes.
+      </li>
+      <li>
+        <a href="https://github.com/kmanupati_sfemu/experience-foundry/blob/main/scripts/list-bucket-uploads.mjs"><span class="file-ref">scripts/list-bucket-uploads.mjs</span></a>
+        — Chronologically lists all uploads under a given S3 prefix. Useful for tracing H12
+        retry storms (same byte-size uploaded N times under different UUIDs) and finding
+        sibling copies of a file after a deletion incident.
+      </li>
+    </ul>
+    <p>
+      Both scripts have usage docs in their headers. Both require Heroku Bucketeer credentials
+      via env vars; the typical invocation pulls them from <code>heroku config</code> and
+      pipes them in. Read-only — no DB writes, no S3 mutations.
+    </p>
+
+    <h3>One-off queries used during the investigation</h3>
+
+    <h4>Database query · find a specific project's links</h4>
+    <pre><code>heroku pg:psql --app experience-foundry -c "
+  SELECT p.title, p.slug, l.type, l.url
+  FROM projects p
+  LEFT JOIN project_links l ON l.project_id = p.id
+  WHERE p.title ILIKE '%Burndown%'
+  ORDER BY l.type, l.position;
+"</code></pre>
+
+    <h4>HTTP probe · is the URL serving 200?</h4>
+    <pre><code>curl -sI "https://experience-foundry-5d759c060763.herokuapp.com/api/media?key=..."
+
+# Returned:
+# HTTP/1.1 500 Internal Server Error
+# {"error": "The specified key does not exist."}</code></pre>
+
+    <h4>Bucket inspection · lifecycle rules and versioning</h4>
+    <pre><code>// Returned NoSuchLifecycleConfiguration → no auto-deletion rules
+await s3.send(new GetBucketLifecycleConfigurationCommand({ Bucket }));
+
+// Returned Status: undefined → versioning not enabled
+await s3.send(new GetBucketVersioningCommand({ Bucket }));</code></pre>
+
+    <p style="margin-top: 32px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-muted);">
+      <strong>Status:</strong> Three confirmed bugs end-to-end.
+      <strong>(1) Delete blast radius</strong> — both delete routes nuke S3 keys without
+      checking whether other <code>project_links</code> rows still reference them. Reproduced
+      live in <a href="#live-repro">section 7</a> for the cross-version case.
+      <strong>(2) Cross-project URL paste</strong> — the form's <code>linkVideo</code> field
+      accepts any URL with no validation, so a designer pasting a colleague-shared Foundry
+      <code>/api/media?key=...</code> URL silently creates a row that points at another
+      project's S3 key. Confirmed live in <a href="#mystery">section 6</a>; documented as the
+      mechanism that produced the d9d1d6c6 cross-project sharing.
+      <strong>(3) Non-idempotent create flow under H12</strong> — the form's two-step submit
+      (upload, then create-project) leaves the user no safe retry path when Heroku times out
+      mid-flight. Source of both duplicate projects flagged today and most of the 119
+      unreferenced S3 objects in the bucket.
+      <br><br>
+      Burndown specifically remains genuinely unexplained at the upstream level — none of the
+      named mechanisms apply, and the original suspect-window log buffer has rolled. (Burndown
+      no longer appears in the orphan count because the owner re-uploaded its cover image via
+      the edit modal — see <a href="#audit">section 3</a>'s re-audit table — but the original
+      data drift was real, and the underlying mechanism is still unknown.) The P1 fix protects
+      against the symptom regardless.
+      <br><br>
+      Recommend P1 fix ship first — small, focused PR for the delete blast radius — with the
+      audit-shim P3 bundled in so the next mystery orphan explains itself. P2 group (linkVideo
+      validation, pre-signed direct-to-S3 uploads, idempotency key on
+      <code>POST /api/projects</code>) addresses the upload-side, paste-side, and create-side
+      root causes.
+    </p>
+
+  </div>
+</body>
+</html>

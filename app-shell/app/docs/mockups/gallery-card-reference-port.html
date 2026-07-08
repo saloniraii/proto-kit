@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery Card — Reference Port Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,.12);
+  --transition: 150ms ease;
+
+  --fs: #E6507A;
+  --service: #E86DB0;
+  --platform: #1764c4;
+  --data: #6366f1;
+  --sales: #1B96FF;
+  --commerce: #45C65A;
+  --industries: #8B5CF6;
+  --marketing: #FF6D3B;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+.page-header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a1f47 100%);
+  color: #fff;
+  padding: 56px 40px 40px;
+}
+.page-header h1 {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
+}
+.page-header p {
+  color: rgba(255,255,255,.65);
+  max-width: 800px;
+  font-size: 1rem;
+}
+
+.container { max-width: 1280px; margin: 0 auto; padding: 40px 40px 80px; }
+
+.section { margin-bottom: 64px; }
+.section-header {
+  display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+}
+.section-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: var(--text); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+.section-title {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
+}
+.section-desc { color: var(--muted); margin-bottom: 26px; max-width: 760px; line-height: 1.6; }
+
+.subhead {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft); margin-bottom: 14px;
+}
+
+/* ===== Layout for paired comparisons ===== */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-bottom: 26px;
+}
+@media (max-width: 880px) { .compare { grid-template-columns: 1fr; } }
+.compare-col h4 {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft); margin-bottom: 14px;
+}
+.compare-col .caption {
+  margin-top: 14px;
+  font-size: 13px; color: var(--muted); line-height: 1.5;
+}
+
+/* ===== CURRENT card (faithful copy of what's in the app) ===== */
+.cur-card {
+  background: var(--surface);
+  border: 1px solid #d0d4d8;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  display: flex; flex-direction: column;
+  cursor: pointer;
+  transition: box-shadow .25s, border-color .25s;
+}
+.cur-card:hover {
+  box-shadow: 0 6px 22px rgba(0,0,0,.08);
+  border-color: rgba(0,0,0,.18);
+}
+.cur-hero {
+  height: 128px;
+  position: relative;
+  padding: 16px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.cur-hero::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 1px;
+  background: rgba(0,0,0,.08);
+}
+.cur-product-area {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px;
+  background: rgba(255,255,255,.85);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: #333;
+}
+.cur-body { padding: 14px 20px 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.cur-date { font-size: 11px; color: var(--muted); }
+.cur-title {
+  font-size: 1.05rem; font-weight: 600;
+  line-height: 1.3;
+  min-height: 2.6em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cur-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 1.75rem; }
+.cur-tag {
+  display: inline-flex; align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px; color: #333;
+  background: var(--surface);
+}
+.cur-cloud-text {
+  font-size: 11px; color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ===== PORTED card (reference style) ===== */
+.ref-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+.ref-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.ref-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #f0f0f0;
+}
+/* tinted color wash from primary cloud — at rest VERY subtle, on hover up to 40% */
+.ref-image::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--cloud-color, transparent) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.ref-card:hover .ref-image::after { opacity: 0.4; }
+
+/* the photo / image */
+.ref-image img.cover,
+.ref-image .placeholder-cover {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.ref-card:hover .ref-image img.cover,
+.ref-card:hover .ref-image .placeholder-cover { transform: scale(1.05); }
+
+/* fallback "no image" placeholder — soft gradient that uses the cloud color */
+.placeholder-cover {
+  background:
+    radial-gradient(120% 80% at 30% 20%, color-mix(in srgb, var(--cloud-color, #999) 18%, white) 0%, color-mix(in srgb, var(--cloud-color, #999) 8%, white) 60%, white 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(0,0,0,.18);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* cloud icons (top-left, hover-revealed) */
+.ref-cloud-icons {
+  position: absolute;
+  top: 12px; left: 12px;
+  display: flex; gap: 4px;
+  z-index: 2;
+  opacity: 0; transform: scale(0.85);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.ref-card:hover .ref-cloud-icons { opacity: 1; transform: scale(1); }
+.ref-cloud-icon {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.9);
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.18));
+  font-size: 10px; font-weight: 800; color: #1a1a1a;
+  font-family: 'Sora', 'Inter', sans-serif;
+}
+
+/* product-area pill in upper-right — kept from current card */
+.ref-product-area {
+  position: absolute;
+  top: 12px; right: 12px;
+  z-index: 2;
+  display: inline-flex; align-items: center;
+  padding: 3px 10px;
+  background: rgba(255,255,255,.92);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 999px;
+  font-size: 10px; font-weight: 600; color: #333;
+  letter-spacing: 0.02em;
+}
+
+.ref-body {
+  padding: 16px 20px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.ref-date {
+  font-size: 11px; color: var(--soft);
+  letter-spacing: 0.02em;
+}
+
+.ref-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+  /* allow 2 lines for our titles which run longer */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.6em;
+  letter-spacing: -0.005em;
+}
+
+/* Cloud chips — colored, semi-transparent */
+.ref-cloud-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ref-cloud-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.ref-cloud-tag.primary {
+  font-weight: 700;
+}
+
+/* topic tags (smaller pill-outline) */
+.ref-topics { display: flex; gap: 5px; flex-wrap: wrap; }
+.ref-topic {
+  font-size: 11px; font-weight: 400;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: transparent;
+  text-transform: capitalize;
+  transition: all var(--transition);
+}
+.ref-topic:hover { border-color: var(--text-muted); color: var(--text); }
+.ref-topic-more { font-size: 10px; color: var(--soft); padding: 1px 4px; }
+
+/* ===== ROW for grids of cards ===== */
+.cards-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 8px;
+}
+@media (max-width: 1100px) { .cards-row { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px)  { .cards-row { grid-template-columns: 1fr; } }
+
+/* ===== Tradeoffs ===== */
+.tradeoffs {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 760px) { .tradeoffs { grid-template-columns: 1fr; } }
+.tradeoff {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: var(--surface);
+}
+.tradeoff h4 {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft);
+  margin-bottom: 10px;
+}
+.tradeoff ul { list-style: none; }
+.tradeoff li {
+  font-size: 13px; line-height: 1.55;
+  padding-left: 14px; position: relative;
+  color: #2a2a2a;
+  margin-bottom: 6px;
+}
+.tradeoff.pro li::before { content: "+"; color: #2a8a3a; position: absolute; left: 0; font-weight: 700; }
+.tradeoff.con li::before { content: "−"; color: #b03a2a; position: absolute; left: 0; font-weight: 700; }
+
+.divider {
+  border: 0; border-top: 1px solid var(--border); margin: 56px 0;
+}
+
+/* ===== diff legend ===== */
+.diff-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 200px 1fr 1fr;
+  gap: 14px 18px;
+  font-size: 13px; line-height: 1.55;
+}
+.diff-grid .row-label {
+  font-weight: 600; color: var(--text);
+}
+.diff-grid .col-cur { color: var(--muted); }
+.diff-grid .col-ref { color: var(--text); }
+.diff-grid .header {
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--soft);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.note {
+  margin-top: 30px;
+  padding: 18px 22px;
+  border: 1px solid #fbe7c4;
+  background: #fff8eb;
+  border-radius: 12px;
+  font-size: 13px; line-height: 1.6; color: #6b4810;
+}
+.note strong { color: #543400; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+  <h1>Reference port — gallery card study</h1>
+  <p>The reference design (your earlier prototype) leans on cover imagery, a calm tinted hover wash, colored cloud chips, and a subtle lift-on-hover. This study compares our current card against a faithful port of those traits, with explicit decisions about the bits that don't translate cleanly.</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- A — Side-by-side: same content, two treatments -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">A</span>
+    <span class="section-title">Side-by-side, same content</span>
+  </div>
+  <p class="section-desc">
+    One card, current treatment versus the ported reference treatment. Hover both to compare interaction.
+  </p>
+
+  <div class="compare">
+    <div class="compare-col">
+      <h4>Current</h4>
+      <div class="cur-card">
+        <div class="cur-hero" style="background: linear-gradient(140deg, rgba(230,80,122,.16), rgba(230,80,122,.06) 55%, transparent);">
+          <span></span>
+          <span class="cur-product-area">Release</span>
+        </div>
+        <div class="cur-body">
+          <div class="cur-date">5/22/2026</div>
+          <div class="cur-title">Unified Scheduling for In-Field</div>
+          <div class="cur-tags">
+            <span class="cur-tag">Scheduling</span>
+            <span class="cur-tag">Field Service</span>
+            <span class="cur-tag">Operating Hours</span>
+          </div>
+          <div class="cur-cloud-text">Field Service</div>
+        </div>
+      </div>
+      <p class="caption">Color band hero · footer cloud as plain text · neutral tag pills.</p>
+    </div>
+
+    <div class="compare-col">
+      <h4>Reference port</h4>
+      <div class="ref-card" style="--cloud-color: var(--fs);">
+        <div class="ref-image">
+          <div class="placeholder-cover">cover artwork</div>
+          <div class="ref-cloud-icons">
+            <span class="ref-cloud-icon" style="background: var(--fs); color: #fff;">FS</span>
+          </div>
+          <span class="ref-product-area">Release</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-date">5/22/2026</div>
+          <div class="ref-title">Unified Scheduling for In-Field</div>
+          <div class="ref-cloud-tags">
+            <span class="ref-cloud-tag primary" style="background: rgba(230,80,122,.13); color: var(--fs);">Field Service</span>
+            <span class="ref-cloud-tag" style="background: rgba(230,80,122,.10); color: var(--fs);">Release 262</span>
+          </div>
+          <div class="ref-topics">
+            <span class="ref-topic">scheduling</span>
+            <span class="ref-topic">field service</span>
+            <span class="ref-topic">operating hours</span>
+          </div>
+        </div>
+      </div>
+      <p class="caption">16:10 cover · cloud-tinted hover wash · colored cloud chip + outlined topic chips.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- B — A row of 3 ported cards (closer to gallery feel) -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">B</span>
+    <span class="section-title">Row of three — gallery feel</span>
+  </div>
+  <p class="section-desc">
+    Reference treatment applied to three of our items at once — single-cloud, multi-cloud, and "Release" variants — to see how the row reads.
+  </p>
+
+  <div class="cards-row">
+    <!-- Single cloud -->
+    <div class="ref-card" style="--cloud-color: var(--fs);">
+      <div class="ref-image">
+        <div class="placeholder-cover">cover artwork</div>
+        <div class="ref-cloud-icons">
+          <span class="ref-cloud-icon" style="background: var(--fs); color: #fff;">FS</span>
+        </div>
+        <span class="ref-product-area">Release</span>
+      </div>
+      <div class="ref-body">
+        <div class="ref-date">5/22/2026</div>
+        <div class="ref-title">Unified Scheduling for In-Field</div>
+        <div class="ref-cloud-tags">
+          <span class="ref-cloud-tag primary" style="background: rgba(230,80,122,.13); color: var(--fs);">Field Service</span>
+          <span class="ref-cloud-tag" style="background: rgba(230,80,122,.10); color: var(--fs);">Release 262</span>
+        </div>
+        <div class="ref-topics">
+          <span class="ref-topic">scheduling</span>
+          <span class="ref-topic">field service</span>
+          <span class="ref-topic">operating hours</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-cloud -->
+    <div class="ref-card" style="--cloud-color: var(--fs);">
+      <div class="ref-image">
+        <div class="placeholder-cover">cover artwork</div>
+        <div class="ref-cloud-icons">
+          <span class="ref-cloud-icon" style="background: var(--fs); color: #fff;">FS</span>
+          <span class="ref-cloud-icon" style="background: var(--industries); color: #fff;">IN</span>
+          <span class="ref-cloud-icon" style="background: var(--sales); color: #fff;">SC</span>
+        </div>
+        <span class="ref-product-area">Release</span>
+      </div>
+      <div class="ref-body">
+        <div class="ref-date">5/21/2026</div>
+        <div class="ref-title">Experience Foundry</div>
+        <div class="ref-cloud-tags">
+          <!-- Cross Cloud chip preserved as the multi-cloud signal -->
+          <span class="ref-cloud-tag primary" style="background: linear-gradient(110deg, rgba(230,80,122,.13), rgba(139,92,246,.13), rgba(27,150,255,.13)); color: #6e3aa3; border: 1px solid rgba(139,92,246,.22);">
+            ✦ Cross Cloud
+          </span>
+          <span class="ref-cloud-tag" style="background: rgba(0,0,0,.045); color: var(--muted);">3 clouds</span>
+        </div>
+        <div class="ref-topics">
+          <span class="ref-topic">discovery</span>
+          <span class="ref-topic">scheduling</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Different cloud (Industries) -->
+    <div class="ref-card" style="--cloud-color: var(--industries);">
+      <div class="ref-image">
+        <div class="placeholder-cover">cover artwork</div>
+        <div class="ref-cloud-icons">
+          <span class="ref-cloud-icon" style="background: var(--industries); color: #fff;">IN</span>
+        </div>
+        <span class="ref-product-area">Release</span>
+      </div>
+      <div class="ref-body">
+        <div class="ref-date">5/19/2026</div>
+        <div class="ref-title">Unified Operations Console</div>
+        <div class="ref-cloud-tags">
+          <span class="ref-cloud-tag primary" style="background: rgba(139,92,246,.13); color: var(--industries);">Industries</span>
+          <span class="ref-cloud-tag" style="background: rgba(139,92,246,.10); color: var(--industries);">Release 262</span>
+        </div>
+        <div class="ref-topics">
+          <span class="ref-topic">scheduling</span>
+          <span class="ref-topic">web</span>
+          <span class="ref-topic">gantt</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- C — What changes, line by line -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">C</span>
+    <span class="section-title">What's different — line by line</span>
+  </div>
+  <p class="section-desc">
+    Concrete diff between the two treatments so we can scope the work accurately.
+  </p>
+
+  <div class="diff-grid">
+    <div class="header"></div>
+    <div class="header">Current</div>
+    <div class="header">Reference port</div>
+
+    <div class="row-label">Hero treatment</div>
+    <div class="col-cur">128px tinted color band, no image. Cloud icon revealed top-left on hover.</div>
+    <div class="col-ref">16:10 cover image (uses first project link of type "image"). Cloud-tinted overlay fades from corner on hover. Image scales 1.05× on hover.</div>
+
+    <div class="row-label">Hover behavior</div>
+    <div class="col-cur">Box-shadow + border deepen. No translate.</div>
+    <div class="col-ref">Box-shadow deepens, card translates up 2px, image zooms slightly, color wash blooms in.</div>
+
+    <div class="row-label">Card border / radius</div>
+    <div class="col-cur">1px <code>#d0d4d8</code> border, 16px radius.</div>
+    <div class="col-ref">1px <code>#ebebeb</code> (lighter) border, 16px radius.</div>
+
+    <div class="row-label">Card title</div>
+    <div class="col-cur">17px / 600 weight / 2-line clamp / min-height enforced.</div>
+    <div class="col-ref">17px / 600 weight / 2-line clamp / min-height enforced. (Same — kept for our longer titles.)</div>
+
+    <div class="row-label">Cloud chip(s)</div>
+    <div class="col-cur">Plain text in footer ("Field Service"), gray.</div>
+    <div class="col-ref">Cloud-colored pill, ~13% bg alpha, full color text. Primary chip bolder weight.</div>
+
+    <div class="row-label">Topic chips</div>
+    <div class="col-cur">Bordered rounded rectangles, 11px / 5px corners, neutral.</div>
+    <div class="col-ref">Pill-shaped (full-round), 11px, lighter weight, capitalized — borders only.</div>
+
+    <div class="row-label">Body padding</div>
+    <div class="col-cur">14px 20px 16px.</div>
+    <div class="col-ref">16px 20px 18px (slightly tighter at top, more breathing room at bottom).</div>
+
+    <div class="row-label">Date</div>
+    <div class="col-cur">In-body, top of body section.</div>
+    <div class="col-ref">In-body, slightly muted gray, with a tiny letterspace.</div>
+
+    <div class="row-label">Multi-cloud handling</div>
+    <div class="col-cur">"Cross Cloud · 3 clouds" in footer.</div>
+    <div class="col-ref">Same Cross Cloud chip, but as primary cloud tag (gradient bg) — fits the chip-row visual language.</div>
+
+    <div class="row-label">Cover image data</div>
+    <div class="col-cur">N/A.</div>
+    <div class="col-ref">Reads <code>project.links</code> filtered to type "image" — same source the detail-page carousel uses.</div>
+  </div>
+
+  <div class="note">
+    <strong>Cover-image note:</strong> the reference design's most striking trait is the cover image. We already have image data — <code>project.links</code> filtered to type <code>image</code> — but it's never been surfaced on cards. For projects without any image link, the placeholder above (cloud-tinted soft gradient) takes over. That fallback is intentionally close to today's color band so the overall density doesn't change for image-less items.
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths of porting</h4>
+      <ul>
+        <li>Cards become genuinely scannable — image is the dominant signal, not the title</li>
+        <li>Cloud color reads more confidently (chip color, hover wash) without taking over the resting state</li>
+        <li>Topic chips become quieter — title and image lead, topics support</li>
+        <li>Translate-up on hover gives the row a subtle "I'm interactive" tell</li>
+        <li>Real visual continuity with detail page (same image source)</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Open questions / costs</h4>
+      <ul>
+        <li>Image-less items dominate the gallery today — placeholder needs to feel intentional, not empty</li>
+        <li>Cloud-tinted chips depend on the cloud color being readable on a 13% wash; works for most clouds, may need tweaks for Slack purple, Tableau orange</li>
+        <li>"Cross Cloud" as a chip-row member changes its visual weight (currently a footer pill); needs a call</li>
+        <li>The 1.05× image zoom + translate combine for a heavier hover; some may find it busy</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- D — proposed migration order -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">D</span>
+    <span class="section-title">Proposed migration order</span>
+  </div>
+  <p class="section-desc">
+    If we ship this, here's how I'd sequence it so each step is reversible and reviewable.
+  </p>
+
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+    <div style="border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface);">
+      <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--soft); margin-bottom: 8px;">Step 1</div>
+      <div style="font-weight: 600; margin-bottom: 8px;">Lift hover behavior</div>
+      <div style="font-size: 13px; color: var(--muted); line-height: 1.5;">Add translateY(-2px) on hover, soften shadow palette to match reference. Pure CSS, low risk.</div>
+    </div>
+    <div style="border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface);">
+      <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--soft); margin-bottom: 8px;">Step 2</div>
+      <div style="font-weight: 600; margin-bottom: 8px;">Re-style cloud + topic chips</div>
+      <div style="font-size: 13px; color: var(--muted); line-height: 1.5;">Cloud chips become colored, topic chips become outlined pills. Footer cloud-text becomes a chip in the row.</div>
+    </div>
+    <div style="border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface);">
+      <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--soft); margin-bottom: 8px;">Step 3</div>
+      <div style="font-weight: 600; margin-bottom: 8px;">Cover image + zoom + wash</div>
+      <div style="font-size: 13px; color: var(--muted); line-height: 1.5;">Pull first <code>project.links</code> image of type "image" into the hero. Add cloud-tinted hover overlay. Image zooms 1.05× on hover. Placeholder for items without images.</div>
+    </div>
+    <div style="border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface);">
+      <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--soft); margin-bottom: 8px;">Step 4</div>
+      <div style="font-weight: 600; margin-bottom: 8px;">Spacing + body proportions</div>
+      <div style="font-size: 13px; color: var(--muted); line-height: 1.5;">Tighten card-body padding to match reference. Final pass on title size, line-height, gaps.</div>
+    </div>
+  </div>
+
+  <p class="caption" style="margin-top: 18px;">Each step is its own commit on the polish branch. If a step doesn't land, revert just that one. No DB or routing changes needed — all visual.</p>
+</div>
+
+</div>
+
+</body>
+</html>
