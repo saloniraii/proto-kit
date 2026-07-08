@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Strip — Hero Transforms v2 (Scalable)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; }
+
+.label {
+    position: absolute; top: 20px; left: 32px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: rgba(255,255,255,.4);
+    background: rgba(255,255,255,.06); padding: 6px 12px; border-radius: 6px;
+}
+.note {
+    position: absolute; top: 20px; right: 32px;
+    font-size: 11px; font-weight: 500;
+    color: rgba(255,255,255,.35); max-width: 360px; text-align: right;
+    line-height: 1.5;
+}
+
+section {
+    position: relative;
+    min-height: 560px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 48px 60px;
+    background: linear-gradient(135deg, #032D60 0%, #0B1B3A 100%);
+    border-bottom: 4px solid rgba(255,255,255,.03);
+}
+
+/* ===== Browse Strip ===== */
+.strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0a1525;
+    width: 100%;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+}
+.strip-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.5);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+}
+.strip-chip:hover {
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    background: rgba(255,255,255,.08);
+}
+.strip-chip.active {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* ===== Shared hero elements ===== */
+.hero-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: rgba(255,255,255,.6);
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+}
+.hero-search {
+    width: 100%;
+    max-width: 480px;
+    padding: 12px 18px 12px 40px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 100px;
+    background: rgba(255,255,255,.04);
+    color: #fff;
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+    margin-bottom: 20px;
+    transition: border-color 0.15s;
+}
+.hero-search:focus { border-color: rgba(27,150,255,.4); background: rgba(255,255,255,.06); }
+.hero-search::placeholder { color: rgba(255,255,255,.3); }
+.search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 20px;
+}
+.search-wrap svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    stroke: rgba(255,255,255,.35);
+    fill: none;
+    stroke-width: 2;
+}
+
+/* ===== Persona Hero (scalable grid + search) ===== */
+.persona-container {
+    width: 100%;
+    max-width: 680px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+.persona-container::-webkit-scrollbar { width: 4px; }
+.persona-container::-webkit-scrollbar-track { background: transparent; }
+.persona-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
+
+.persona-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+.persona-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.persona-row:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.15);
+}
+.persona-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.persona-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.persona-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.persona-count {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,.35);
+}
+
+/* ===== Task Hero (scalable list + search) ===== */
+.task-container {
+    width: 100%;
+    max-width: 560px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+.task-container::-webkit-scrollbar { width: 4px; }
+.task-container::-webkit-scrollbar-track { background: transparent; }
+.task-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
+
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.task-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.task-row:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.15);
+}
+.task-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+}
+.task-count {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,.35);
+    white-space: nowrap;
+    margin-left: 12px;
+}
+
+/* ===== Surface Hero (visual cards, <10 items) ===== */
+.surface-row {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.surface-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 28px 32px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 130px;
+}
+.surface-card:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.15);
+    transform: translateY(-2px);
+}
+.surface-icon {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.06);
+    display: flex; align-items: center; justify-content: center;
+}
+.surface-icon svg {
+    width: 26px; height: 26px;
+    stroke: rgba(255,255,255,.7);
+    fill: none;
+    stroke-width: 1.5;
+}
+.surface-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+}
+.surface-count {
+    font-size: 0.68rem;
+    color: rgba(255,255,255,.35);
+}
+
+.divider { height: 4px; background: rgba(255,255,255,.02); }
+</style>
+</head>
+<body>
+
+<!-- PERSONA HERO -->
+<section>
+    <span class="label">Persona — Scalable grid with search</span>
+    <span class="note">Compact rows in a 3-column grid. Scrollable container with search for 20+ personas. Each row shows avatar, name, count.</span>
+
+    <p class="hero-title">Who are you designing for?</p>
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="hero-search" placeholder="Search personas..." />
+    </div>
+    <div class="persona-container">
+        <div class="persona-grid">
+            <div class="persona-row">
+                <div class="persona-avatar">👷</div>
+                <div class="persona-info">
+                    <div class="persona-name">Field Technician</div>
+                    <div class="persona-count">4 designs</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">📋</div>
+                <div class="persona-info">
+                    <div class="persona-name">Dispatcher</div>
+                    <div class="persona-count">3 designs</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">⚙️</div>
+                <div class="persona-info">
+                    <div class="persona-name">Admin</div>
+                    <div class="persona-count">2 designs</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">🎧</div>
+                <div class="persona-info">
+                    <div class="persona-name">Service Agent</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">💼</div>
+                <div class="persona-info">
+                    <div class="persona-name">Sales Rep</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">📊</div>
+                <div class="persona-info">
+                    <div class="persona-name">Analyst</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">📞</div>
+                <div class="persona-info">
+                    <div class="persona-name">Contact Center Agent</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">🛒</div>
+                <div class="persona-info">
+                    <div class="persona-name">Shopper</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">🏪</div>
+                <div class="persona-info">
+                    <div class="persona-name">Merchandiser</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">🔧</div>
+                <div class="persona-info">
+                    <div class="persona-name">Developer</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">📈</div>
+                <div class="persona-info">
+                    <div class="persona-name">Revenue Ops</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+            <div class="persona-row">
+                <div class="persona-avatar">🎯</div>
+                <div class="persona-info">
+                    <div class="persona-name">Marketing Manager</div>
+                    <div class="persona-count">1 design</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip active">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TASK HERO -->
+<section>
+    <span class="label">Task — Scrollable list with search</span>
+    <span class="note">Single-column list that scrolls. Search at top narrows results. Each row shows task + count. Works cleanly at 30+ items.</span>
+
+    <p class="hero-title">What task are you designing for?</p>
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="hero-search" placeholder="Search tasks..." />
+    </div>
+    <div class="task-container">
+        <div class="task-list">
+            <div class="task-row">
+                <span class="task-name">Schedule & Dispatch Work</span>
+                <span class="task-count">3 designs</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Complete Work in the Field</span>
+                <span class="task-count">4 designs</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Configure & Set Up</span>
+                <span class="task-count">2 designs</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Resolve Cases</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Forecast Revenue</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Analyze & Report</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Manage Inventory</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Onboard New Customers</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Create Marketing Journeys</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Monitor System Health</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Build & Deploy Integrations</span>
+                <span class="task-count">1 design</span>
+            </div>
+            <div class="task-row">
+                <span class="task-name">Process Returns & Exchanges</span>
+                <span class="task-count">1 design</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip active">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SURFACE HERO -->
+<section>
+    <span class="label">Surface — Visual cards (< 10 items)</span>
+    <span class="note">Large visual cards with device icons. No search needed — always visible at a glance. Scales fine up to ~8 items.</span>
+
+    <p class="hero-title">What surface are you designing for?</p>
+    <div class="surface-row">
+        <div class="surface-card">
+            <div class="surface-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <div class="surface-name">Desktop</div>
+            <div class="surface-count">8 designs</div>
+        </div>
+        <div class="surface-card">
+            <div class="surface-icon">
+                <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+            </div>
+            <div class="surface-name">Mobile</div>
+            <div class="surface-count">5 designs</div>
+        </div>
+        <div class="surface-card">
+            <div class="surface-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 16h.01"/></svg>
+            </div>
+            <div class="surface-name">Tablet</div>
+            <div class="surface-count">1 design</div>
+        </div>
+        <div class="surface-card">
+            <div class="surface-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z" rx="1"/><path d="M7.5 11.5h2M7.5 14h5"/></svg>
+            </div>
+            <div class="surface-name">Slack</div>
+            <div class="surface-count">1 design</div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface</span>
+    </div>
+</section>
+
+</body>
+</html>

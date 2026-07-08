@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fork CTA — by role (creator vs. non-creator)</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --amber-text: #78350f;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1.page-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.01em; margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 14px; color: var(--text-muted);
+    max-width: 760px; line-height: 1.6; margin-bottom: 28px;
+  }
+  .lead em { color: var(--text); font-style: normal; font-weight: 600; }
+
+  .roles-callout {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 32px;
+    font-size: 13px; color: var(--amber-text);
+    line-height: 1.6;
+  }
+  .roles-callout strong { display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  .roles-callout ul { margin: 6px 0 0; padding-left: 18px; }
+  .roles-callout li { margin-bottom: 2px; }
+
+  .row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .panel-head {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 6px;
+  }
+  .panel-tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+  }
+  .panel-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 16px; letter-spacing: -.005em;
+  }
+  .panel-blurb {
+    font-size: 12.5px; color: var(--text-muted);
+    line-height: 1.55; margin-bottom: 18px;
+  }
+
+  /* mock detail header */
+  .mock-header { text-align: center; padding: 8px 0 0; }
+  .eyebrow {
+    font-size: 12px; color: var(--text-soft);
+    margin-bottom: 12px; letter-spacing: .005em;
+  }
+  .eyebrow a { color: var(--text-soft); text-decoration: none; }
+  .title-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .title-row h1 {
+    font-size: 28px; font-weight: 600; letter-spacing: -.02em;
+    line-height: 1.15; margin: 0; font-family: var(--font-ui);
+  }
+  .menu-dots {
+    width: 26px; height: 26px; border-radius: 6px;
+    border: 1px solid var(--border); background: white;
+    color: var(--text-muted); font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .tags-row {
+    display: flex; gap: 6px; justify-content: center;
+    margin-top: 10px; flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 12px;
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 10px; color: var(--text-muted);
+    background: var(--bg-card);
+  }
+  .hero-placeholder {
+    margin-top: 18px; height: 120px; border-radius: 10px;
+    background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 50%, #fbcfe8 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(0,0,0,0.35); font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .14em;
+  }
+
+  /* dropdown */
+  .dropdown {
+    position: absolute; top: calc(100% + 4px); right: -8px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    min-width: 180px; padding: 6px;
+    text-align: left; z-index: 1;
+  }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px; border-radius: 5px;
+    font-size: 13px; color: var(--text); cursor: pointer;
+  }
+  .dropdown-item:hover { background: var(--bg); }
+  .dropdown-item .glyph {
+    font-size: 13px; color: var(--text-muted);
+    width: 16px; text-align: center;
+  }
+  .dropdown-item.danger { color: #b91c1c; }
+  .dropdown-divider {
+    height: 1px; background: var(--border-soft); margin: 4px 0;
+  }
+  .dropdown-section-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft);
+    padding: 6px 10px 4px;
+  }
+
+  .role-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #eff6ff; color: #1e40af;
+    border: 1px solid #bfdbfe;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 5px;
+    margin-left: auto;
+  }
+  .role-badge.guest { background: #f4f4f5; color: #52525b; border-color: #d4d4d8; }
+  .role-badge.viewer { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+
+  .takeaway {
+    margin-top: 14px;
+    font-size: 12px; color: var(--text-muted);
+    background: #f8fafc;
+    border-left: 3px solid var(--text-soft);
+    padding: 8px 12px; line-height: 1.55;
+  }
+  .takeaway strong { color: var(--text); }
+
+  .question {
+    margin-top: 28px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+  }
+  .question h2 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; letter-spacing: -.005em;
+    margin: 0 0 8px;
+  }
+  .question p {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.6; margin: 0 0 14px;
+  }
+  .question .options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .question .opt {
+    background: #f8fafc; border: 1px solid var(--border-soft);
+    border-radius: 8px; padding: 10px 12px;
+    font-size: 12.5px; color: var(--text-muted);
+    line-height: 1.55;
+  }
+  .question .opt strong {
+    display: block; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text); margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+  <h1 class="page-title">Fork CTA — by viewer role</h1>
+  <p class="lead">
+    Variant A puts Fork in the existing <code>⋯</code> menu — but that menu is gated on creator-only today, and Fork is a non-creator verb. So the menus split, they don't stack. Below: the three actually-rendered states for a signed-in creator, a signed-in non-creator, and a logged-out viewer.
+  </p>
+
+  <div class="roles-callout">
+    <strong>Action model</strong>
+    <ul>
+      <li><em>Creator</em> (you own this project) — can <strong>Edit</strong>, <strong>Delete</strong>, and <strong>publish a new Version</strong>. No Fork (you'd version it instead).</li>
+      <li><em>Non-creator</em> (signed-in gallery user) — can <strong>Fork this work</strong>. No edit/delete.</li>
+      <li><em>Logged-out viewer</em> — read-only. Fork prompts sign-in.</li>
+    </ul>
+  </div>
+
+  <!-- Row 1: Creator vs Non-creator with menu approach -->
+  <div class="row">
+    <!-- CREATOR -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-tag">State 1</span>
+        <span class="panel-title">Creator menu</span>
+        <span class="role-badge">You own this</span>
+      </div>
+      <p class="panel-blurb">Edit and Delete. <strong>"New version"</strong> joins them when versioning ships — same group, all "act on what I built."</p>
+      <div class="mock-header">
+        <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+        <div class="title-row">
+          <h1>Pipeline Dashboard Refresh</h1>
+          <button class="menu-dots" aria-label="More">
+            ⋯
+            <div class="dropdown">
+              <div class="dropdown-item"><span class="glyph">✎</span>Edit project</div>
+              <div class="dropdown-item"><span class="glyph">＋</span>Publish new version</div>
+              <div class="dropdown-divider"></div>
+              <div class="dropdown-item danger"><span class="glyph">⌫</span>Delete</div>
+            </div>
+          </button>
+        </div>
+        <div class="tags-row">
+          <span class="tag">Scheduling</span>
+          <span class="tag">Schedule &amp; Dispatch Work</span>
+        </div>
+        <div class="hero-placeholder">Hero / cover image</div>
+      </div>
+    </div>
+
+    <!-- NON-CREATOR -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-tag">State 2</span>
+        <span class="panel-title">Non-creator menu</span>
+        <span class="role-badge viewer">Signed in</span>
+      </div>
+      <p class="panel-blurb">Fork is the only available verb. Menu has just one item — that's the Variant A discoverability hit. The verb is hidden behind a glyph the user has to click to see anything.</p>
+      <div class="mock-header">
+        <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+        <div class="title-row">
+          <h1>Pipeline Dashboard Refresh</h1>
+          <button class="menu-dots" aria-label="More">
+            ⋯
+            <div class="dropdown">
+              <div class="dropdown-item"><span class="glyph">↰</span>Fork this work</div>
+            </div>
+          </button>
+        </div>
+        <div class="tags-row">
+          <span class="tag">Scheduling</span>
+          <span class="tag">Schedule &amp; Dispatch Work</span>
+        </div>
+        <div class="hero-placeholder">Hero / cover image</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Logged-out -->
+  <div class="row" style="grid-template-columns: 1fr 1fr;">
+    <!-- LOGGED OUT -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-tag">State 3</span>
+        <span class="panel-title">Logged-out viewer</span>
+        <span class="role-badge guest">Not signed in</span>
+      </div>
+      <p class="panel-blurb">No menu at all today. If we want guests to see Fork as an invitation, the menu would need to render for them too — and clicking Fork would route to sign-in, then back to the fork action.</p>
+      <div class="mock-header">
+        <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+        <div class="title-row">
+          <h1>Pipeline Dashboard Refresh</h1>
+          <!-- no menu -->
+        </div>
+        <div class="tags-row">
+          <span class="tag">Scheduling</span>
+          <span class="tag">Schedule &amp; Dispatch Work</span>
+        </div>
+        <div class="hero-placeholder">Hero / cover image</div>
+      </div>
+    </div>
+
+    <!-- TAKEAWAY -->
+    <div class="panel" style="background: #fafafa;">
+      <div class="panel-head">
+        <span class="panel-tag">Why this matters</span>
+        <span class="panel-title">Single-item menus are a smell</span>
+      </div>
+      <p class="panel-blurb">Variant A works for creators because the menu has multiple items. For non-creators, Fork sits alone behind a glyph — a UI that costs a click to reveal a single action.</p>
+      <p class="panel-blurb" style="margin-top: -8px;">Two ways to fix this:</p>
+      <ul style="font-size: 12.5px; color: var(--text-muted); line-height: 1.6; padding-left: 18px; margin: 0;">
+        <li><strong style="color: var(--text);">Promote Fork for non-creators</strong> — outline button (Variant B) when there's no menu to share. Creators keep the menu.</li>
+        <li><strong style="color: var(--text);">Add more verbs to the non-creator menu</strong> — Share, Open in tool, etc. Then Fork is one of several and the menu earns its place.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="question">
+    <h2>The decision</h2>
+    <p>The "in the actions menu" idea makes sense for creators (it joins Edit/Delete/Version). It's weak for non-creators (single-item menu). Pick one:</p>
+    <div class="options">
+      <div class="opt">
+        <strong>Option 1 — Role-split CTA</strong>
+        Creators: Fork is N/A; menu carries Edit/Delete/Version. Non-creators: Fork as outline button next to the title (Variant B), no menu.
+      </div>
+      <div class="opt">
+        <strong>Option 2 — Universal menu</strong>
+        Render the <code>⋯</code> menu for everyone. Items vary by role: creator sees Edit/Delete/Version, non-creator sees Fork (alone), guest sees Fork (sign-in flow).
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

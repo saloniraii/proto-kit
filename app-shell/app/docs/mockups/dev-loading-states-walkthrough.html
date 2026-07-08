@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detail-page loading states — stepper</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --muted: #efeff1;
+    --accent: #1B96FF;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ───────── Sticky control bar ───────── */
+  .control-bar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 14px 32px 0;
+  }
+  .control-row {
+    max-width: 1400px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; gap: 14px;
+    align-items: center; justify-content: space-between;
+  }
+  .control-row > .left,
+  .control-row > .right {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .label-pill {
+    font-size: 11px; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--text-soft);
+  }
+  select, .pill-btn {
+    border: 1px solid var(--border); background: white;
+    border-radius: var(--radius-sm); padding: 6px 10px;
+    font-size: 13px; color: var(--text);
+    font-family: inherit; cursor: pointer;
+  }
+  select { min-width: 320px; }
+  .pill-btn { font-weight: 500; }
+  .pill-btn.primary { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+  .pill-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .toggle-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+  .toggle-row input { margin: 0; }
+  .caption {
+    max-width: 1400px; margin: 12px auto 0;
+    padding: 0 0 14px;
+    font-size: 12.5px; color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  /* ───────── Stage ───────── */
+  .stage {
+    max-width: 1400px; margin: 0 auto;
+    padding: 32px 32px 60px;
+  }
+  .canvas {
+    max-width: 64rem; margin: 0 auto;
+    padding-bottom: 10vh;
+  }
+  .canvas > * + * { margin-top: 48px; }
+
+  /* Header */
+  .doc-header {
+    text-align: center; padding-top: 8px;
+    display: flex; flex-direction: column; gap: 16px; align-items: center;
+    transition: opacity 200ms;
+  }
+  .doc-header .eyebrow {
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .14em;
+  }
+  .doc-header h1 {
+    font-size: 32px; font-weight: 600; letter-spacing: -.02em;
+  }
+  .chips { display: flex; gap: 8px; justify-content: center; }
+  .chip {
+    border: 1px solid var(--border); background: white;
+    padding: 5px 10px; border-radius: var(--radius-sm);
+    font-size: 12.5px;
+  }
+
+  /* Skeleton bars */
+  .bar { background: var(--muted); border-radius: 4px; }
+
+  /* Hero bay */
+  .hero-bay {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.1), 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .hero-glow {
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  .hero-xf-wrap {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hero-xf-wrap svg {
+    width: 28%; max-width: 180px;
+    height: auto; aspect-ratio: 1 / 1;
+  }
+
+  /* Cross-fade layers */
+  .xfade-loader,
+  .xfade-bg,
+  .xfade-dim,
+  .xfade-fg {
+    position: absolute; inset: 0;
+    transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+  }
+  .xfade-bg {
+    inset: -8%; height: 116%; width: 116%; max-width: none;
+    object-fit: cover; z-index: 0;
+    filter: blur(50px) brightness(0.55) saturate(1.2);
+  }
+  .xfade-dim { background: rgba(0,0,0,0.18); z-index: 1; }
+  .xfade-fg {
+    object-fit: contain;
+    z-index: 2;
+    filter: drop-shadow(0 16px 50px rgba(0,0,0,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+    transform-origin: center;
+  }
+  .xfade-loader { z-index: 3; }
+
+  /* Body chunks (under hero) */
+  .meta-chips {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    transition: opacity 200ms;
+  }
+  .section {
+    display: flex; flex-direction: column; gap: 12px;
+    transition: opacity 200ms;
+  }
+  .section h2 {
+    font-size: 22px; font-weight: 600; letter-spacing: -.005em;
+  }
+  .body-copy {
+    display: flex; flex-direction: column; gap: 12px;
+    font-size: 14px; line-height: 1.7; color: var(--text-muted);
+  }
+  .surface {
+    height: 144px; border-radius: 12px;
+    background: var(--muted);
+  }
+  .surface.card {
+    background: white; border: 1px solid var(--border);
+    padding: 16px;
+  }
+  .grid-2 {
+    display: grid; gap: 12px;
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 720px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    select { min-width: 240px; }
+  }
+
+  /* Shimmer (for placeholder surfaces in skeleton states) */
+  @keyframes xf-skel-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .shimmer {
+    background: linear-gradient(90deg,
+      var(--muted) 0%,
+      #f6f6f8 50%,
+      var(--muted) 100%);
+    background-size: 200% 100%;
+    animation: xf-skel-shimmer 1.8s ease-in-out infinite;
+  }
+
+  /* XF mark animation (loader) */
+  .xf-mark .xf-ln { stroke-dasharray: 100 9999; }
+  .xf-mark.animated .xf-ln {
+    animation: xf-draw 4.8s linear -1.68s infinite;
+  }
+  @keyframes xf-draw {
+    0%   { stroke-dashoffset: 105; }
+    35%  { stroke-dashoffset: 0; }
+    55%  { stroke-dashoffset: 0; }
+    85%  { stroke-dashoffset: -105; }
+    100% { stroke-dashoffset: -105; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xf-mark.animated .xf-ln { animation: none; stroke-dashoffset: 0; }
+    .shimmer { animation: none; }
+    .xfade-loader, .xfade-bg, .xfade-dim, .xfade-fg { transition: none; }
+  }
+
+  /* Scrub controls (step 4 only) */
+  .scrub-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 12px;
+  }
+  .scrub-row .pill-btn { font-size: 12px; padding: 5px 12px; }
+
+  /* Step pip indicator at top */
+  .step-pips {
+    display: inline-flex; gap: 5px; align-items: center;
+    padding-left: 12px;
+  }
+  .pip {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(0,0,0,.18);
+  }
+  .pip.active { background: var(--accent); }
+  .pip.passed { background: rgba(0,0,0,.4); }
+
+  /* Back to mockups */
+  #mockup-back-to-index {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92);
+    border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+  #mockup-back-to-index:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index">← All mockups</a>
+
+<div class="control-bar">
+  <div class="control-row">
+    <div class="left">
+      <span class="label-pill">Dev · Loading states</span>
+      <select id="step-select" aria-label="Select step">
+        <option value="0">1 · Page skeleton — first 220ms (hero only)</option>
+        <option value="1">2 · Page skeleton — neutral bay (full)</option>
+        <option value="2">3 · Page skeleton — cloud accent known (full)</option>
+        <option value="3">4 · Project resolved — cover still loading</option>
+        <option value="4">5 · Cover cross-fades in</option>
+        <option value="5">6 · Loaded</option>
+      </select>
+      <div class="step-pips" id="step-pips" aria-hidden="true"></div>
+    </div>
+    <div class="right">
+      <label class="toggle-row">
+        <input type="checkbox" id="cross-cloud-toggle">
+        Cross-cloud palette
+      </label>
+      <button type="button" class="pill-btn" id="prev-btn">← Prev</button>
+      <button type="button" class="pill-btn primary" id="next-btn">Next →</button>
+    </div>
+  </div>
+  <div class="caption" id="caption"></div>
+</div>
+
+<div class="stage">
+  <div class="canvas">
+
+    <!-- ── Header ── -->
+    <header class="doc-header" id="doc-header">
+      <!-- Skeleton or real header injected by JS -->
+    </header>
+
+    <!-- ── Hero bay ── -->
+    <div id="hero-host"></div>
+
+    <!-- ── Meta chips below hero ── -->
+    <div class="meta-chips" id="meta-chips"></div>
+
+    <!-- ── Overview section ── -->
+    <section class="section" id="overview-section"></section>
+
+    <!-- ── Contributors section ── -->
+    <section class="section" id="contributors-section"></section>
+
+  </div>
+</div>
+
+<!-- Hidden template — XF mark paths -->
+<svg id="xf-mark-template" style="display:none" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="xf-ln" pathLength="100" d="M873.2 179.5 L776.7 119.3 L758.4 118.2 L401.4 324.4 L292.0 489.2 L192.4 228.7 L258.3 186.8 L268.4 186.0 L419.4 276.5"/>
+    <path class="xf-ln" pathLength="100" d="M873.2 180.0 L601.7 342.9 L598.6 780.1 L588.0 797.3 L522.7 835.2 L504.1 832.4 L400.9 560.7"/>
+    <path class="xf-ln" pathLength="100" d="M933.4 183.4 L919.6 167.9 L767.2 81.3 L364.0 312.0 L314.0 390.8"/>
+    <path class="xf-ln" pathLength="100" d="M933.1 183.7 L633.2 356.4 L630.4 794.7 L616.1 814.1 L519.3 870.1 L479.6 852.4 L374.2 578.7"/>
+    <path class="xf-ln" pathLength="100" d="M933.7 183.7 L938.2 195.0 L936.5 287.2 L729.7 408.5 L728.9 429.6"/>
+    <path class="xf-ln" pathLength="100" d="M753.1 187.6 L454.9 359.8 L319.6 578.4 L317.6 599.2 L426.5 886.2 L516.5 938.8 L687.3 838.9 L694.6 823.1 L696.3 638.0 L859.7 542.1 L860.6 511.4"/>
+    <path class="xf-ln" pathLength="100" d="M509.2 224.5 L263.0 80.5 L95.4 178.1 L218.3 523.3 L97.3 729.7 L225.9 806.8 L236.3 807.7 L247.3 797.5"/>
+    <path class="xf-ln" pathLength="100" d="M905.0 238.6 L665.0 374.2 L664.2 578.1 L678.5 576.4 L696.3 561.8"/>
+    <path class="xf-ln" pathLength="100" d="M905.3 238.6 L903.0 270.1 L698.8 389.3 L696.3 561.8"/>
+    <path class="xf-ln" pathLength="100" d="M479.6 241.9 L265.3 116.2 L130.0 193.0 L250.4 531.1 L142.9 719.3 L221.4 765.5"/>
+    <path class="xf-ln" pathLength="100" d="M449.3 259.1 L265.6 151.1 L162.0 210.4 L282.2 553.1 L186.5 710.0"/>
+    <path class="xf-ln" pathLength="100" d="M266.7 271.8 L313.4 390.8"/>
+    <path class="xf-ln" pathLength="100" d="M306.9 281.0 L363.7 312.0"/>
+    <path class="xf-ln" pathLength="100" d="M306.6 281.3 L334.5 356.4"/>
+    <path class="xf-ln" pathLength="100" d="M390.2 294.0 L269.2 220.3 L227.0 244.7 L228.1 260.2 L288.6 420.6 L299.3 421.4 L313.7 391.0"/>
+    <path class="xf-ln" pathLength="100" d="M564.6 359.8 L507.8 387.1 L494.0 400.0 L406.8 538.7 L402.8 553.4 L379.6 570.0"/>
+    <path class="xf-ln" pathLength="100" d="M564.9 360.1 L566.9 769.1 L560.4 779.3 L528.3 795.9"/>
+    <path class="xf-ln" pathLength="100" d="M528.6 379.5 L566.0 400.0"/>
+    <path class="xf-ln" pathLength="100" d="M779.0 383.4 L880.8 446.2 L887.3 456.9"/>
+    <path class="xf-ln" pathLength="100" d="M748.6 401.2 L826.5 452.6"/>
+    <path class="xf-ln" pathLength="100" d="M729.2 429.9 L768.8 452.9"/>
+    <path class="xf-ln" pathLength="100" d="M728.6 430.1 L729.2 542.9"/>
+    <path class="xf-ln" pathLength="100" d="M566.3 431.8 L514.5 408.5 L428.7 546.9 L379.6 570.0"/>
+    <path class="xf-ln" pathLength="100" d="M826.5 453.2 L729.5 510.3"/>
+    <path class="xf-ln" pathLength="100" d="M768.8 453.5 L729.5 476.6"/>
+    <path class="xf-ln" pathLength="100" d="M887.0 457.1 L696.3 561.8"/>
+    <path class="xf-ln" pathLength="100" d="M887.6 457.1 L892.3 462.5 L892.3 558.7 L728.6 656.0 L726.1 831.6 L718.5 852.7 L524.4 969.4 L508.3 970.0 L368.5 888.4 L282.2 678.5"/>
+    <path class="xf-ln" pathLength="100" d="M860.3 511.4 L665.3 620.9 L659.7 817.5 L638.3 835.8 L515.7 904.7 L451.0 869.0 L349.1 599.2 L349.1 591.1 L379.6 570.0"/>
+    <path class="xf-ln" pathLength="100" d="M428.7 546.9 L528.0 795.9"/>
+    <path class="xf-ln" pathLength="100" d="M282.4 553.4 L297.1 552.5 L428.4 341.8 L738.5 162.6 L771.4 150.5 L812.4 174.4 L812.7 184.3 L482.7 375.8 L370.8 554.2 L361.5 578.1"/>
+    <path class="xf-ln" pathLength="100" d="M286.1 608.8 L209.0 723.6"/>
+    <path class="xf-ln" pathLength="100" d="M286.7 608.8 L383.2 855.2"/>
+    <path class="xf-ln" pathLength="100" d="M281.9 678.5 L222.0 765.5"/>
+    <path class="xf-ln" pathLength="100" d="M300.8 719.7 L247.3 797.5"/>
+    <path class="xf-ln" pathLength="100" d="M304.9 743.2 L282.3 781.4"/>
+    <path class="xf-ln" pathLength="100" d="M314.8 766.3 L247.6 797.4"/>
+  </g>
+</svg>
+
+<script>
+  // ───────────── State ─────────────
+  const STEPS = [
+    {
+      key: "page-skeleton-hero-only",
+      label: "1 · Page skeleton — first 220ms (hero only)",
+      caption: "The first 220ms of any detail-page load. Only the hero bay is visible — the body stencil is gated behind a delay so fast loads never flash a skeleton. If projectQuery resolves before 220ms, the user never sees the body skeleton — it goes straight from hero bay to mounted page.",
+    },
+    {
+      key: "page-skeleton-neutral",
+      label: "2 · Page skeleton — neutral bay (full)",
+      caption: "After 220ms of sustained loading the body stencil fades in. This is the state for medium-slow connections where the data is taking a noticeable beat. Hero stays neutral slate because no accent was carried over.",
+    },
+    {
+      key: "page-skeleton-cloud",
+      label: "3 · Page skeleton — cloud accent known (full)",
+      caption: "Same as step 2, but the calling page passed a cloud accent (e.g. carried over from the gallery card that was clicked). The hero bay paints the project's cloud color immediately — no neutral flash before the cover loads.",
+    },
+    {
+      key: "hero-loader-paint",
+      label: "4 · Project resolved — cover still loading",
+      caption: "projectQuery resolves; project-detail-page mounts with the real header but the cover image is still in flight. The hero bay is identical to step 2/3 — same cloud-tinted bay, same animated XF — so the transition from skeleton to mounted page is invisible in the hero.",
+    },
+    {
+      key: "hero-loader-fading",
+      label: "5 · Cover cross-fades in",
+      caption: "img onLoad fires. The HeroMediaLoader fades out over 800ms (ease-out expo) while the real cover, its blurred background, and the dim layer fade in. The foreground image settles in from scale(1.04) → scale(1) to feel like it's arriving rather than popping. Tap Play to scrub.",
+    },
+    {
+      key: "hero-loaded",
+      label: "6 · Loaded",
+      caption: "Final state — the real cover sits on top of the dim layer.",
+    },
+  ];
+
+  const DEMO_ACCENT = "#1B96FF";
+  const CROSS_CLOUD_PALETTE = ["#1B96FF", "#e4488a", "#16a34a"];
+  const DEMO_COVER_URL = "https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=1600&q=80";
+
+  let stepIndex = 0;
+  let crossCloud = false;
+  let scrubLoaded = false;
+
+  // ───────────── Helpers ─────────────
+  function parseHex(input) {
+    const hex = String(input).replace("#", "");
+    const expanded = hex.length === 3
+      ? hex.split("").map((c) => c + c).join("")
+      : hex;
+    const num = parseInt(expanded || "000000", 16);
+    return { r: (num >> 16) & 0xff, g: (num >> 8) & 0xff, b: num & 0xff };
+  }
+  function deepTint(hex) {
+    const { r, g, b } = parseHex(hex);
+    const mix = 0.15;
+    return `rgb(${Math.round(r * mix)}, ${Math.round(g * mix)}, ${Math.round(b * mix)})`;
+  }
+  function cloudHeroBackground(accent, cloudColors) {
+    const palette = (cloudColors && cloudColors.length > 1) ? cloudColors : [accent];
+    if (palette.length === 1) return deepTint(palette[0]);
+    const stops = palette.map(deepTint);
+    if (stops.length === 2) return `linear-gradient(120deg, ${stops[0]} 0%, ${stops[1]} 100%)`;
+    if (stops.length === 3) return `linear-gradient(120deg, ${stops[0]} 0%, ${stops[1]} 50%, ${stops[2]} 100%)`;
+    return `linear-gradient(135deg, ${stops[0]} 0%, ${stops[1]} 33%, ${stops[2]} 66%, ${stops[3]} 100%)`;
+  }
+  function withAlpha(hex, alphaHex) {
+    return `${hex}${alphaHex}`;
+  }
+
+  // ───────────── XF Mark cloning ─────────────
+  function makeXFMark({ stroke, strokeWidth = 14, animated = true }) {
+    const template = document.getElementById("xf-mark-template");
+    const svg = template.cloneNode(true);
+    svg.removeAttribute("id");
+    svg.removeAttribute("style");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("xf-mark");
+    if (animated) svg.classList.add("animated");
+    const g = svg.querySelector("g");
+    g.setAttribute("stroke", stroke);
+    g.setAttribute("stroke-width", String(strokeWidth));
+    return svg;
+  }
+
+  // ───────────── Hero builders ─────────────
+  function buildHeroLoader({ accent, cloudColors }) {
+    const palette = (cloudColors && cloudColors.length > 1) ? cloudColors : [accent];
+    const stroke = palette[0];
+    const glow = withAlpha(palette[0], "38"); // ~22% alpha
+
+    const bay = document.createElement("div");
+    bay.className = "hero-bay";
+    bay.style.background = cloudHeroBackground(accent, cloudColors);
+
+    const glowEl = document.createElement("div");
+    glowEl.className = "hero-glow";
+    glowEl.style.background = `radial-gradient(ellipse at center, ${glow} 0%, transparent 55%)`;
+    bay.appendChild(glowEl);
+
+    const xfWrap = document.createElement("div");
+    xfWrap.className = "hero-xf-wrap";
+    xfWrap.appendChild(makeXFMark({ stroke, strokeWidth: 14, animated: true }));
+    bay.appendChild(xfWrap);
+
+    return bay;
+  }
+
+  function buildHeroCrossfade({ accent, cloudColors, progress, animated }) {
+    // progress: 0 = pre-load, 1 = loaded
+    const bay = document.createElement("div");
+    bay.className = "hero-bay";
+    bay.style.background = cloudHeroBackground(accent, cloudColors);
+
+    const palette = (cloudColors && cloudColors.length > 1) ? cloudColors : [accent];
+    const stroke = palette[0];
+    const glow = withAlpha(palette[0], "38");
+
+    // Loader, fading out
+    const loader = document.createElement("div");
+    loader.className = "xfade-loader";
+    loader.style.opacity = String(1 - progress);
+    if (!animated) loader.style.transition = "none";
+
+    const glowEl = document.createElement("div");
+    glowEl.className = "hero-glow";
+    glowEl.style.background = `radial-gradient(ellipse at center, ${glow} 0%, transparent 55%)`;
+    loader.appendChild(glowEl);
+
+    const xfWrap = document.createElement("div");
+    xfWrap.className = "hero-xf-wrap";
+    xfWrap.appendChild(makeXFMark({ stroke, strokeWidth: 14, animated: true }));
+    loader.appendChild(xfWrap);
+    bay.appendChild(loader);
+
+    // Blurred background image
+    const bg = document.createElement("img");
+    bg.className = "xfade-bg";
+    bg.src = DEMO_COVER_URL;
+    bg.alt = "";
+    bg.style.opacity = String(progress);
+    if (!animated) bg.style.transition = "none";
+    bay.appendChild(bg);
+
+    // Dim layer
+    const dim = document.createElement("span");
+    dim.className = "xfade-dim";
+    dim.setAttribute("aria-hidden", "true");
+    dim.style.opacity = String(progress);
+    if (!animated) dim.style.transition = "none";
+    bay.appendChild(dim);
+
+    // Foreground cover
+    const fg = document.createElement("img");
+    fg.className = "xfade-fg";
+    fg.src = DEMO_COVER_URL;
+    fg.alt = "Demo cover";
+    fg.style.opacity = String(progress);
+    fg.style.transform = progress >= 1 ? "scale(1)" : "scale(1.04)";
+    if (!animated) fg.style.transition = "none";
+    bay.appendChild(fg);
+
+    return bay;
+  }
+
+  // ───────────── Renderers ─────────────
+  function renderHeader(step) {
+    const host = document.getElementById("doc-header");
+    host.innerHTML = "";
+    host.style.opacity = step.key === "page-skeleton-hero-only" ? "0" : "1";
+
+    if (step.key === "page-skeleton-neutral" || step.key === "page-skeleton-cloud" || step.key === "page-skeleton-hero-only") {
+      const b1 = document.createElement("div"); b1.className = "bar"; b1.style.cssText = "height:12px;width:192px;";
+      const b2 = document.createElement("div"); b2.className = "bar"; b2.style.cssText = "height:40px;width:min(640px,92vw);";
+      const chips = document.createElement("div"); chips.className = "chips";
+      const c1 = document.createElement("div"); c1.className = "bar"; c1.style.cssText = "height:28px;width:96px;border-radius:6px;";
+      const c2 = document.createElement("div"); c2.className = "bar"; c2.style.cssText = "height:28px;width:80px;border-radius:6px;";
+      chips.appendChild(c1); chips.appendChild(c2);
+      host.appendChild(b1); host.appendChild(b2); host.appendChild(chips);
+      return;
+    }
+
+    const eb = document.createElement("div"); eb.className = "eyebrow"; eb.textContent = "Sales · Service · Commerce";
+    const h1 = document.createElement("h1"); h1.textContent = "Pipeline Dashboard Refresh";
+    const chips = document.createElement("div"); chips.className = "chips";
+    chips.innerHTML = '<span class="chip">Prototype</span><span class="chip">Q3 FY27</span>';
+    host.appendChild(eb); host.appendChild(h1); host.appendChild(chips);
+  }
+
+  function renderHero(step) {
+    const host = document.getElementById("hero-host");
+    host.innerHTML = "";
+
+    const accent = DEMO_ACCENT;
+    const cloudColors = crossCloud ? CROSS_CLOUD_PALETTE : undefined;
+
+    // Steps 1 + 2: neutral by default, cross-cloud toggle paints accent
+    if (step.key === "page-skeleton-hero-only" || step.key === "page-skeleton-neutral") {
+      const neutralAccent = "#475569";
+      const bayAccent = cloudColors ? accent : neutralAccent;
+      host.appendChild(buildHeroLoader({ accent: bayAccent, cloudColors }));
+      return;
+    }
+
+    // Step 3 + 4: cloud accent known, animated loader, no cover
+    if (step.key === "page-skeleton-cloud" || step.key === "hero-loader-paint") {
+      host.appendChild(buildHeroLoader({ accent, cloudColors }));
+      return;
+    }
+
+    // Step 5: scrubbable
+    if (step.key === "hero-loader-fading") {
+      const wrap = document.createElement("div");
+      wrap.style.display = "flex";
+      wrap.style.flexDirection = "column";
+      wrap.style.gap = "12px";
+
+      const bay = buildHeroCrossfade({
+        accent, cloudColors, progress: scrubLoaded ? 1 : 0, animated: true,
+      });
+      wrap.appendChild(bay);
+
+      const scrub = document.createElement("div");
+      scrub.className = "scrub-row";
+      scrub.innerHTML = `
+        <button type="button" class="pill-btn" id="scrub-reset">↺ Reset</button>
+        <button type="button" class="pill-btn primary" id="scrub-toggle">${scrubLoaded ? "Play out" : "Play in"} (800ms)</button>
+      `;
+      wrap.appendChild(scrub);
+      host.appendChild(wrap);
+
+      document.getElementById("scrub-reset").addEventListener("click", () => {
+        scrubLoaded = false; renderAll();
+      });
+      document.getElementById("scrub-toggle").addEventListener("click", () => {
+        scrubLoaded = !scrubLoaded; renderAll();
+      });
+      return;
+    }
+
+    // Step 6: fully loaded, no animation
+    host.appendChild(buildHeroCrossfade({
+      accent, cloudColors, progress: 1, animated: false,
+    }));
+  }
+
+  function renderMetaChips(step) {
+    const host = document.getElementById("meta-chips");
+    host.innerHTML = "";
+    host.style.opacity = step.key === "page-skeleton-hero-only" ? "0" : "1";
+
+    if (step.key === "page-skeleton-neutral" || step.key === "page-skeleton-cloud") {
+      const sizes = ["112px", "96px", "144px"];
+      sizes.forEach((w) => {
+        const b = document.createElement("div");
+        b.className = "bar";
+        b.style.cssText = `height:32px;width:${w};border-radius:6px;`;
+        host.appendChild(b);
+      });
+      return;
+    }
+
+    if (step.key === "page-skeleton-hero-only") return;
+
+    const labels = ["Large", "Spring '27", "Updated Jun 24, 2026"];
+    labels.forEach((l) => {
+      const s = document.createElement("span");
+      s.className = "chip";
+      s.style.fontSize = "13px";
+      s.textContent = l;
+      host.appendChild(s);
+    });
+  }
+
+  function renderOverview(step) {
+    const host = document.getElementById("overview-section");
+    host.innerHTML = "";
+    host.style.opacity = step.key === "page-skeleton-hero-only" ? "0" : "1";
+
+    if (step.key === "page-skeleton-neutral" || step.key === "page-skeleton-cloud") {
+      host.innerHTML = `
+        <div class="bar" style="height:32px;width:160px;"></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="bar" style="height:16px;width:100%;"></div>
+          <div class="bar" style="height:16px;width:94%;"></div>
+          <div class="bar" style="height:16px;width:88%;"></div>
+        </div>
+      `;
+      return;
+    }
+
+    if (step.key === "page-skeleton-hero-only") return;
+
+    host.innerHTML = `
+      <h2>Overview</h2>
+      <div class="body-copy">
+        <p>The pipeline dashboard pulls every active opportunity into a single read-out, ranked by close date and weighted by forecasted ARR.</p>
+        <p>Designers iterated on three layouts in parallel — densest-first, narrative-first, and chart-first — and the densest layout won the pilot.</p>
+        <p>Engineering scoped the work to two PRs and shipped to staging on Jun 12.</p>
+      </div>
+    `;
+  }
+
+  function renderContributors(step) {
+    const host = document.getElementById("contributors-section");
+    host.innerHTML = "";
+    host.style.opacity = step.key === "page-skeleton-hero-only" ? "0" : "1";
+
+    if (step.key === "page-skeleton-neutral" || step.key === "page-skeleton-cloud") {
+      host.innerHTML = `
+        <div class="bar" style="height:32px;width:128px;"></div>
+        <div class="grid-2">
+          <div class="surface shimmer"></div>
+          <div class="surface shimmer"></div>
+        </div>
+      `;
+      return;
+    }
+
+    if (step.key === "page-skeleton-hero-only") return;
+
+    host.innerHTML = `
+      <h2>Contributors</h2>
+      <div class="grid-2">
+        <div class="surface card">
+          <div style="font-size:14px;font-weight:500;">Adrian Rapp</div>
+          <div style="font-size:12px;color:var(--text-muted);">Design lead</div>
+        </div>
+        <div class="surface card">
+          <div style="font-size:14px;font-weight:500;">Kavya Manupati</div>
+          <div style="font-size:12px;color:var(--text-muted);">Engineering</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPips() {
+    const host = document.getElementById("step-pips");
+    host.innerHTML = "";
+    STEPS.forEach((_, i) => {
+      const p = document.createElement("span");
+      p.className = "pip" + (i === stepIndex ? " active" : i < stepIndex ? " passed" : "");
+      host.appendChild(p);
+    });
+  }
+
+  function renderAll() {
+    const step = STEPS[stepIndex];
+    document.getElementById("step-select").value = String(stepIndex);
+    document.getElementById("caption").textContent = step.caption;
+    document.getElementById("prev-btn").disabled = stepIndex === 0;
+    document.getElementById("next-btn").disabled = stepIndex === STEPS.length - 1;
+    document.getElementById("cross-cloud-toggle").checked = crossCloud;
+
+    renderHeader(step);
+    renderHero(step);
+    renderMetaChips(step);
+    renderOverview(step);
+    renderContributors(step);
+    renderPips();
+  }
+
+  // ───────────── Wiring ─────────────
+  document.getElementById("step-select").addEventListener("change", (e) => {
+    stepIndex = Number(e.target.value);
+    scrubLoaded = false;
+    renderAll();
+  });
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    if (stepIndex > 0) { stepIndex--; scrubLoaded = false; renderAll(); }
+  });
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (stepIndex < STEPS.length - 1) { stepIndex++; scrubLoaded = false; renderAll(); }
+  });
+  document.getElementById("cross-cloud-toggle").addEventListener("change", (e) => {
+    crossCloud = e.target.checked;
+    renderAll();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && /^(input|select|textarea)$/i.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight" || e.key === "j") {
+      if (stepIndex < STEPS.length - 1) { stepIndex++; scrubLoaded = false; renderAll(); }
+    } else if (e.key === "ArrowLeft" || e.key === "k") {
+      if (stepIndex > 0) { stepIndex--; scrubLoaded = false; renderAll(); }
+    }
+  });
+
+  renderAll();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surface — Magazine treatment (Option E)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 540px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; color: #1a1a1a; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+
+  .stage-row {
+    display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; justify-content: center;
+  }
+
+  .phone-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .phone-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .15em; }
+  .phone {
+    width: 375px; height: 760px;
+    background: #0d1b2e; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4), 0 0 0 12px #2a2d34, 0 0 0 13px #555;
+  }
+  .phone::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 22px; background: #2a2d34; border-radius: 0 0 14px 14px; z-index: 100;
+  }
+
+  .app { height: 100%; overflow: auto; position: relative; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 16px 12px; background: white; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #1B96FF, #4338ca); }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .new-icon-btn {
+    font-size: 18px; padding: 6px 10px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none; line-height: 1; cursor: pointer;
+  }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #c4a484; }
+
+  /* Hero */
+  .hero {
+    background: radial-gradient(95% 130% at 50% 0%, #4338ca 0%, #6d28d9 45%, #1e1b4b 100%);
+    color: white; padding: 32px 16px 48px;
+  }
+  .hero-top { text-align: center; margin-bottom: 32px; }
+  .hero-eyebrow {
+    font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); margin-bottom: 10px;
+  }
+  .hero-title { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 10px; }
+  .hero-subtitle { font-size: 14px; color: rgba(255,255,255,0.7); }
+
+  /* Magazine cards */
+  .surface-magazine {
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .surface-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 22px;
+    padding: 28px 20px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .2s, background .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .surface-card:active {
+    transform: scale(0.98);
+    border-color: rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.06);
+  }
+  .surface-card .device-wrap {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+    min-height: 200px;
+  }
+  .surface-card .meta {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .surface-card .name {
+    font-size: 18px; font-weight: 700; color: white;
+    letter-spacing: -.01em;
+  }
+  .surface-card .count {
+    font-size: 12px; color: rgba(255,255,255,0.45); font-weight: 500;
+  }
+
+  /* Device mockups — scaled up for full-width single column */
+  .base-device {
+    border: 2px solid rgba(255,255,255,0.10);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Lightning — desktop screen, big */
+  .device-lightning {
+    width: 280px; height: 178px; border-radius: 10px;
+  }
+  .device-lightning .top-bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 22px;
+    background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .device-lightning .ui-line {
+    position: absolute; height: 4px; background: rgba(27,150,255,0.22);
+    border-radius: 1px; left: 16px;
+  }
+  .device-lightning .ui-line.l1 { width: 60%; top: 38px; }
+  .device-lightning .ui-line.l2 { width: 80%; top: 50px; }
+  .device-lightning .ui-line.l3 { width: 45%; top: 62px; }
+  .device-lightning .ui-line.l4 { width: 70%; top: 74px; }
+  .device-lightning .stand {
+    position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+    width: 90px; height: 6px; border-radius: 0 0 4px 4px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  /* Mobile — phone, taller and narrower */
+  .device-mobile {
+    width: 110px; height: 220px; border-radius: 22px; border-width: 3px;
+  }
+  .device-mobile .speaker {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    top: 6px; height: 4px; width: 36px; background: rgba(255,255,255,0.08); border-radius: 2px;
+  }
+  .device-mobile .ui-line {
+    position: absolute; height: 4px; background: rgba(27,150,255,0.22);
+    border-radius: 1px; left: 10px;
+  }
+  .device-mobile .ui-line.l1 { width: 60%; top: 28px; }
+  .device-mobile .ui-line.l2 { width: 80%; top: 40px; }
+  .device-mobile .ui-line.l3 { width: 45%; top: 52px; }
+  .device-mobile .ui-line.l4 { width: 70%; top: 64px; }
+  .device-mobile .home {
+    position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    width: 30px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08);
+  }
+
+  /* Headless — chat */
+  .device-headless {
+    width: 280px; height: 178px; border-radius: 10px;
+  }
+  .device-headless .top-bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 22px;
+    background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .device-headless .bubble-l {
+    position: absolute; left: 16px; top: 40px; display: flex; flex-direction: column; gap: 4px; width: 60%;
+  }
+  .device-headless .bubble-l span { height: 5px; border-radius: 2px; }
+  .device-headless .bubble-l span:nth-child(1) { width: 90%; background: rgba(27,150,255,0.55); }
+  .device-headless .bubble-l span:nth-child(2) { width: 75%; background: rgba(27,150,255,0.4); }
+  .device-headless .bubble-l span:nth-child(3) { width: 60%; background: rgba(27,150,255,0.3); }
+  .device-headless .bubble-r {
+    position: absolute; right: 16px; top: 90px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; width: 50%;
+  }
+  .device-headless .bubble-r span { height: 5px; border-radius: 2px; }
+  .device-headless .bubble-r span:nth-child(1) { width: 80%; background: rgba(255,255,255,0.45); }
+  .device-headless .bubble-r span:nth-child(2) { width: 60%; background: rgba(255,255,255,0.28); }
+  .device-headless .input {
+    position: absolute; left: 14px; right: 14px; bottom: 14px; height: 28px;
+    border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+  }
+  .device-headless .input::before {
+    content: ""; width: 70%; height: 4px; background: rgba(255,255,255,0.18); border-radius: 2px;
+  }
+  .device-headless .input::after {
+    content: "↑"; width: 16px; height: 16px; background: rgba(27,150,255,0.7); color: white;
+    border-radius: 4px; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700;
+  }
+
+  /* Slack — square Slack logo */
+  .device-slack {
+    width: 220px; height: 178px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .device-slack svg { opacity: 0.7; }
+
+  /* Setup */
+  .device-setup {
+    width: 280px; height: 178px; border-radius: 10px;
+    display: flex;
+  }
+  .device-setup .top-bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 22px;
+    background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .device-setup .tree {
+    width: 90px; padding: 32px 8px 16px 12px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 2;
+  }
+  .device-setup .tree .row {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .device-setup .tree .row .dot { font-size: 7px; color: rgba(255,255,255,0.4); line-height: 1; }
+  .device-setup .tree .row .bar { height: 4px; border-radius: 1px; }
+  .device-setup .tree .row .bar.w-12 { width: 48px; }
+  .device-setup .tree .row .bar.w-10 { width: 40px; }
+  .device-setup .tree .row .bar.w-8 { width: 32px; }
+  .device-setup .tree .row.indent { padding-left: 10px; }
+  .device-setup .tree .row.indent .dot { color: rgba(255,255,255,0.3); }
+  .device-setup .tree .bar.dim { background: rgba(255,255,255,0.18); }
+  .device-setup .tree .bar.bright { background: rgba(255,255,255,0.3); }
+  .device-setup .tree .bar.active { background: rgba(27,150,255,0.55); }
+  .device-setup .panel {
+    flex: 1; padding: 36px 14px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .device-setup .panel .heading {
+    width: 70px; height: 6px; border-radius: 2px;
+    background: rgba(255,255,255,0.35); margin-bottom: 4px;
+  }
+  .device-setup .panel .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid rgba(255,255,255,0.10);
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px; padding: 4px 8px;
+  }
+  .device-setup .panel .toggle-row .lbl {
+    height: 4px; width: 50px; border-radius: 1px; background: rgba(255,255,255,0.30);
+  }
+  .device-setup .panel .toggle-row .pill {
+    height: 8px; width: 16px; border-radius: 3px; background: rgba(27,150,255,0.55);
+  }
+  .device-setup .panel .toggle-row.off .pill { background: rgba(255,255,255,0.15); }
+
+  /* Compare frame */
+  .compare {
+    background: white; border-radius: 14px; padding: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+    text-align: center;
+  }
+  .compare h3 { font-size: 13px; font-weight: 600; color: #1a1a1a; margin-bottom: 8px; }
+  .compare img { max-width: 100%; border-radius: 8px; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Surface picker — magazine treatment (Option E)</h1>
+  <p>Each device mockup gets its own full-width row at native scale. The Lightning frame is wide, the iPhone is tall, the Slack tile is square — and that's fine, because they each get their own real estate. Scroll down through them like a magazine spread, tap to filter.</p>
+</div>
+
+<div class="phone-stage">
+  <div class="phone-label">375px viewport — scroll to explore</div>
+  <div class="phone">
+    <div class="app">
+
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-icon-btn">＋</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-top">
+          <div class="hero-eyebrow">Experience Foundry</div>
+          <div class="hero-title">Salesforce Experience Gallery</div>
+          <div class="hero-subtitle">What surface are you designing for?</div>
+        </div>
+
+        <div class="surface-magazine">
+
+          <button class="surface-card">
+            <div class="device-wrap">
+              <div class="base-device device-lightning">
+                <div class="top-bar"></div>
+                <div class="ui-line l1"></div>
+                <div class="ui-line l2"></div>
+                <div class="ui-line l3"></div>
+                <div class="ui-line l4"></div>
+                <div class="stand"></div>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="name">Lightning</div>
+              <div class="count">2 designs</div>
+            </div>
+          </button>
+
+          <button class="surface-card">
+            <div class="device-wrap">
+              <div class="base-device device-mobile">
+                <div class="speaker"></div>
+                <div class="ui-line l1"></div>
+                <div class="ui-line l2"></div>
+                <div class="ui-line l3"></div>
+                <div class="ui-line l4"></div>
+                <div class="home"></div>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="name">Mobile</div>
+              <div class="count">5 designs</div>
+            </div>
+          </button>
+
+          <button class="surface-card">
+            <div class="device-wrap">
+              <div class="base-device device-headless">
+                <div class="top-bar"></div>
+                <div class="bubble-l"><span></span><span></span><span></span></div>
+                <div class="bubble-r"><span></span><span></span></div>
+                <div class="input"></div>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="name">Headless</div>
+              <div class="count">0 designs</div>
+            </div>
+          </button>
+
+          <button class="surface-card">
+            <div class="device-wrap">
+              <div class="base-device device-slack">
+                <svg width="64" height="64" viewBox="0 0 54 54" fill="none">
+                  <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="rgba(255,255,255,.6)" />
+                  <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="rgba(255,255,255,.6)" />
+                  <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="rgba(255,255,255,.6)" />
+                  <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="rgba(255,255,255,.6)" />
+                </svg>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="name">Slack</div>
+              <div class="count">0 designs</div>
+            </div>
+          </button>
+
+          <button class="surface-card">
+            <div class="device-wrap">
+              <div class="base-device device-setup">
+                <div class="top-bar"></div>
+                <div class="tree">
+                  <div class="row"><span class="dot">▸</span><span class="bar w-12 dim"></span></div>
+                  <div class="row indent"><span class="dot">·</span><span class="bar w-10 active"></span></div>
+                  <div class="row indent"><span class="dot">·</span><span class="bar w-8 dim"></span></div>
+                  <div class="row"><span class="dot">▸</span><span class="bar w-12 dim"></span></div>
+                  <div class="row indent"><span class="dot">·</span><span class="bar w-8 dim"></span></div>
+                </div>
+                <div class="panel">
+                  <div class="heading"></div>
+                  <div class="toggle-row"><span class="lbl"></span><span class="pill"></span></div>
+                  <div class="toggle-row off"><span class="lbl"></span><span class="pill"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="name">Setup</div>
+              <div class="count">3 designs</div>
+            </div>
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

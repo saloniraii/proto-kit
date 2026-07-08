@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud detail — refined (mobile)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 540px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; color: #1a1a1a; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+  .intro p strong { color: #1a1a1a; }
+
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .stage-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .15em; }
+
+  .phone {
+    width: 375px; height: 760px;
+    background: #0d1b2e; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4), 0 0 0 12px #2a2d34, 0 0 0 13px #555;
+  }
+  .phone::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 22px; background: #2a2d34; border-radius: 0 0 14px 14px; z-index: 100;
+  }
+
+  .app { height: 100%; overflow: auto; position: relative; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 16px 12px; background: white; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #1B96FF, #4338ca); }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .new-icon-btn {
+    font-size: 18px; padding: 6px 10px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none; line-height: 1; cursor: pointer;
+  }
+  .avatar-tb { width: 28px; height: 28px; border-radius: 50%; background: #c4a484; }
+
+  /* Service Cloud palette: rose */
+  .hero {
+    background: radial-gradient(95% 130% at 50% 0%, #b91c5c 0%, #831843 45%, #4c0519 100%);
+    color: white; padding: 32px 16px 28px;
+  }
+
+  .eyebrow {
+    font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); text-align: center; margin-bottom: 16px;
+  }
+
+  /* Hero badge: huge centered icon */
+  .badge {
+    display: flex; flex-direction: column; align-items: center; margin-bottom: 18px;
+  }
+  .badge-icon {
+    width: 96px; height: 96px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.08) 60%, transparent 100%);
+    border-radius: 50%;
+    margin-bottom: 18px;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35));
+  }
+  .badge-icon span { font-size: 64px; line-height: 1; }
+
+  .title {
+    font-size: 44px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05;
+    color: white; text-align: center;
+  }
+  .description {
+    margin-top: 14px; font-size: 14px; color: rgba(255,255,255,0.72); line-height: 1.55;
+    text-align: center; max-width: 320px; margin-left: auto; margin-right: auto;
+  }
+
+  /* Section heads */
+  .sec-head {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.55);
+    margin: 28px 0 12px;
+  }
+
+  /* Job Performer chips with avatars */
+  .performers {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .performer {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px 8px 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 100px;
+  }
+  .performer-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .performer-row .performer { padding: 4px 12px 4px 4px; }
+  .performer .av {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--av-from, #f43f5e), var(--av-to, #be123c));
+    color: white; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto;
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+  .performer-row .performer .av { width: 22px; height: 22px; font-size: 10px; }
+  .performer .name { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.92); }
+  .performer-row .performer .name { font-size: 12px; }
+
+  /* Quick links — primary cards */
+  .quick-links {
+    display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  .ql {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 14px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 14px;
+    color: white;
+    cursor: pointer;
+    transition: transform .18s, background .15s, border-color .15s;
+  }
+  .ql:active { transform: scale(0.985); }
+  .ql:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.18); }
+  .ql .ic-wrap {
+    width: 40px; height: 40px; flex: 0 0 auto;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ql .ic-wrap.canvas { background: linear-gradient(135deg, rgba(244,63,94,0.35), rgba(190,18,60,0.2)); }
+  .ql .ic-wrap.principles { background: linear-gradient(135deg, rgba(168,85,247,0.35), rgba(126,34,206,0.2)); }
+  .ql .ic-wrap.metrics { background: linear-gradient(135deg, rgba(16,185,129,0.35), rgba(4,120,87,0.2)); }
+  .ql .ic-wrap.slack { background: linear-gradient(135deg, rgba(97,31,105,0.4), rgba(56,17,71,0.2)); }
+  .ql .meta { flex: 1; min-width: 0; }
+  .ql .meta .l1 { font-size: 14px; font-weight: 700; color: white; }
+  .ql .meta .l2 { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+  .ql .arrow { color: rgba(255,255,255,0.4); font-size: 14px; flex: 0 0 auto; }
+
+  /* compare side: original */
+  .compare-original {
+    width: 375px; height: 760px;
+    background: #0d1b2e; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4), 0 0 0 12px #2a2d34, 0 0 0 13px #555;
+    opacity: 0.85;
+  }
+  .compare-original::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 22px; background: #2a2d34; border-radius: 0 0 14px 14px; z-index: 100;
+  }
+
+  .ann {
+    background: white; border-radius: 12px; padding: 16px 20px;
+    max-width: 360px; font-size: 13px; line-height: 1.55; color: #6b6b73;
+  }
+  .ann h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #1a1a1a; }
+  .ann ul { padding-left: 18px; }
+  .ann li { margin-bottom: 4px; }
+  .ann li strong { color: #1a1a1a; font-weight: 600; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Cloud detail page — refined</h1>
+  <p>Combines four moves: <strong>(A)</strong> hero icon promoted to a centered 96px badge, <strong>(B)</strong> quick links upgraded from cramped 2-col text boxes to first-class cards with icons + descriptions, <strong>(C)</strong> Job Performer pills get little avatars to feel like people not labels, <strong>(E)</strong> consistent vertical rhythm with section labels and breathing room.</p>
+</div>
+
+<div class="row">
+
+  <div class="stage">
+    <div class="stage-label">Refined</div>
+    <div class="phone">
+      <div class="app">
+        <div class="topbar">
+          <div class="logo"></div>
+          <div class="topbar-actions">
+            <button class="new-icon-btn">＋</button>
+            <div class="avatar-tb"></div>
+          </div>
+        </div>
+
+        <div class="hero">
+          <div class="eyebrow">Experience Foundry · Cloud</div>
+
+          <div class="badge">
+            <div class="badge-icon"><span>💗</span></div>
+            <div class="title">Service<br>Cloud</div>
+            <div class="description">Case management and customer support. The work shaping how this cloud is designed, end to end.</div>
+          </div>
+
+          <div class="sec-head">Job Performers</div>
+          <div class="performer-row">
+            <div class="performer" style="--av-from:#f43f5e;--av-to:#be123c"><div class="av">SA</div><div class="name">Service Agent</div></div>
+            <div class="performer" style="--av-from:#a855f7;--av-to:#7e22ce"><div class="av">SU</div><div class="name">Supervisor</div></div>
+            <div class="performer" style="--av-from:#10b981;--av-to:#047857"><div class="av">CU</div><div class="name">Customer</div></div>
+            <div class="performer" style="--av-from:#f59e0b;--av-to:#b45309"><div class="av">SA</div><div class="name">Service Admin</div></div>
+          </div>
+
+          <div class="sec-head">Working artifacts</div>
+          <div class="quick-links">
+            <button class="ql">
+              <div class="ic-wrap canvas">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <rect x="3" y="3" width="14" height="14" rx="2" stroke="white" stroke-width="1.5" />
+                  <path d="M3 7h14M7 3v14" stroke="white" stroke-width="1.5" />
+                </svg>
+              </div>
+              <div class="meta">
+                <div class="l1">Team Canvas</div>
+                <div class="l2">Mission, scope, roadmap</div>
+              </div>
+              <div class="arrow">↗</div>
+            </button>
+            <button class="ql">
+              <div class="ic-wrap principles">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 2v16M5 7l5-5 5 5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div class="meta">
+                <div class="l1">Design Principles</div>
+                <div class="l2">How we make decisions</div>
+              </div>
+              <div class="arrow">↗</div>
+            </button>
+            <button class="ql">
+              <div class="ic-wrap metrics">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M3 17l4-4 4 2 6-7" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="17" cy="6" r="1.5" fill="white" />
+                </svg>
+              </div>
+              <div class="meta">
+                <div class="l1">Adoption Metrics</div>
+                <div class="l2">Live usage telemetry</div>
+              </div>
+              <div class="arrow">↗</div>
+            </button>
+            <button class="ql">
+              <div class="ic-wrap slack">
+                <svg width="20" height="20" viewBox="0 0 54 54" fill="none">
+                  <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="white" />
+                  <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="white" />
+                  <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="white" />
+                  <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="white" />
+                </svg>
+              </div>
+              <div class="meta">
+                <div class="l1">Slack channel</div>
+                <div class="l2">#service-cloud-design</div>
+              </div>
+              <div class="arrow">↗</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ann">
+    <h3>What changed</h3>
+    <ul>
+      <li><strong>Cloud icon is now hero</strong> — 96px centered above the title (was 56px next to title), uses the empty space instead of leaving void below.</li>
+      <li><strong>Quick links promoted</strong> — colored icon tile + name + one-line context + ↗ affordance. Each is now a clear destination, not a hint.</li>
+      <li><strong>Performer chips with avatars</strong> — initials in a colored circle, name beside it. Reads as "people who use this cloud" not "tag list."</li>
+      <li><strong>Section labels</strong> — small uppercase eyebrows ("Job Performers", "Working artifacts") make the hero feel like organized hand-off, not a wall.</li>
+      <li><strong>Title big and centered</strong> — 44px, two-line wrap on "Service Cloud" reads as a chapter opener.</li>
+      <li><strong>Vertical breathing room</strong> — 28px between sections, content fills the hero naturally instead of clumping at the top.</li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>

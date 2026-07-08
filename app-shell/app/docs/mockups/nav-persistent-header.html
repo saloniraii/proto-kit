@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nav B · Persistent product header + subordinate breadcrumb</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --border: rgba(0,0,0,0.10);
+    --border-soft: rgba(0,0,0,0.06);
+    --text: #1a1a1a;
+    --text-soft: #4b5563;
+    --text-muted: #6b7280;
+    --accent: #1b96ff;
+    --accent-tint: #f3f9ff;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+
+    /* cloud accents */
+    --cloud-sales: #1B96FF;
+    --cloud-field: #e4488a;
+    --cloud-mktg: #FCE7CF;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg-page); margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    font-size: 14px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .back-link {
+    position: fixed; top: 16px; left: 16px; z-index: 100;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px; font-weight: 500;
+    color: var(--text-soft);
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .back-link:hover { color: var(--text); border-color: rgba(0,0,0,0.18); }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 80px 32px 120px; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 10px; }
+  h2 { font-size: 20px; letter-spacing: -0.01em; margin: 56px 0 4px; }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 15px; color: var(--text-soft); max-width: 760px; line-height: 1.6; }
+  .section-intro { color: var(--text-soft); max-width: 760px; margin: 0 0 24px; }
+
+  .pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    margin-top: 16px;
+  }
+  .label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .label .chip {
+    background: var(--text); color: white;
+    border-radius: 4px; padding: 1px 7px;
+    font-weight: 700; font-size: 10px;
+  }
+  .label .chip.after {
+    background: var(--accent); color: white;
+  }
+  .annot {
+    font-size: 12.5px; color: var(--text-soft);
+    margin-top: 10px; line-height: 1.55;
+    padding-left: 14px; border-left: 2px solid var(--border);
+  }
+  .annot strong { color: var(--text); font-weight: 600; }
+
+  /* ===== Mock browser chrome ===== */
+  .mock {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    background: white;
+  }
+  .mock-chrome {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px;
+    background: #f0f0f4; border-bottom: 1px solid var(--border-soft);
+  }
+  .mock-chrome .dot { width: 10px; height: 10px; border-radius: 50%; background: #cdcdd2; }
+  .mock-chrome .dot.r { background: #ff5f57; }
+  .mock-chrome .dot.y { background: #febc2e; }
+  .mock-chrome .dot.g { background: #28c840; }
+  .mock-chrome .url {
+    flex: 1; margin-left: 8px;
+    background: white; border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px; color: var(--text-muted);
+    border: 1px solid rgba(0,0,0,0.05);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ===== BEFORE: today's single-row topbar ===== */
+  .gallery-shell {
+    background: white;
+    min-height: 360px;
+    display: flex; flex-direction: column;
+  }
+  .topbar-today {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    background: white;
+    border-bottom: 1px solid var(--border-soft);
+    height: 56px;
+    flex-shrink: 0;
+  }
+  .topbar-today .left {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+  }
+  .topbar-today .right {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cloud-logo {
+    width: 28px; height: 22px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cloud-logo svg { width: 100%; height: 100%; }
+  .crumb-sep { color: var(--text-muted); font-size: 13px; padding: 0 2px; }
+  .crumb-text { color: var(--text-soft); font-size: 13px; }
+  .btn-new {
+    background: var(--text); color: white;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    padding: 6px 12px;
+    border: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-new.compact {
+    width: 28px; height: 28px; padding: 0;
+    border-radius: 8px;
+    justify-content: center;
+    font-size: 16px; font-weight: 500;
+  }
+  .avatar-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #d1d5db;
+    border: 1px solid rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+
+  /* Page body skeletons under the topbar */
+  .body-skel {
+    flex: 1; padding: 22px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .body-skel .title-bar {
+    height: 24px; width: 38%;
+    background: #e5e7eb; border-radius: 5px;
+  }
+  .body-skel .sub-bar {
+    height: 10px; width: 54%; background: #ebebef; border-radius: 4px;
+  }
+  .body-skel .grid {
+    margin-top: 10px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+  }
+  .body-skel .grid .card {
+    aspect-ratio: 16/10;
+    background: linear-gradient(135deg,#eef0f4,#dee1e7);
+    border-radius: 8px;
+  }
+  /* hero variant for cloud detail */
+  .cloud-hero {
+    height: 110px; position: relative;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .cloud-hero.sales {
+    background: linear-gradient(135deg, #0a1f3d 0%, #1e3a5f 60%, #0a1f3d 100%);
+  }
+  .cloud-hero.sales::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(27,150,255,0.55), transparent 60%);
+  }
+  .cloud-hero.field {
+    background: linear-gradient(135deg, #3a0a1e 0%, #5f1e3a 60%, #3a0a1e 100%);
+  }
+  .cloud-hero.field::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(228,72,138,0.55), transparent 60%);
+  }
+  .cloud-hero .hero-title {
+    position: absolute; left: 22px; bottom: 14px;
+    color: white;
+    font-weight: 700; letter-spacing: -0.01em;
+    font-size: 18px;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+  }
+
+  /* Project detail mock */
+  .proj-hero {
+    height: 130px; position: relative;
+    background: linear-gradient(135deg, #1a4731 0%, #2f6b4d 60%, #1a4731 100%);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .proj-hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(56,200,140,0.42), transparent 60%);
+  }
+  .proj-body {
+    padding: 16px 22px;
+  }
+  .proj-body .title {
+    font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .proj-body .meta {
+    font-size: 11px; color: var(--text-muted); margin-top: 4px;
+  }
+  .proj-body .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .proj-body .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: #eef2ff; color: #3730a3; font-weight: 600;
+  }
+  .proj-body .skel {
+    margin-top: 12px; height: 8px; background: #e5e7eb; border-radius: 4px;
+  }
+  .proj-body .skel.s { width: 60%; }
+
+  /* My projects mock body */
+  .my-body {
+    padding: 22px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .my-body .title-bar {
+    height: 22px; width: 28%;
+    background: #e5e7eb; border-radius: 5px;
+  }
+  .my-body .row {
+    height: 46px; border-radius: 8px;
+    background: white;
+    border: 1px solid var(--border-soft);
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 12px;
+  }
+  .my-body .row .row-cover {
+    width: 52px; height: 32px; border-radius: 5px;
+    background: linear-gradient(135deg,#eef0f4,#dee1e7);
+    flex-shrink: 0;
+  }
+  .my-body .row .row-lines {
+    flex: 1; display: flex; flex-direction: column; gap: 5px;
+  }
+  .my-body .row .row-lines .l1 {
+    height: 8px; width: 40%; background: #d6d8de; border-radius: 3px;
+  }
+  .my-body .row .row-lines .l2 {
+    height: 7px; width: 22%; background: #e8eaef; border-radius: 3px;
+  }
+  .my-body .row .row-status {
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+    background: #dcfce7; color: #14532d;
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .my-body .row .row-status.priv {
+    background: #f3f4f6; color: #374151;
+  }
+
+  /* ===== AFTER: two-row product header ===== */
+  .topbar-new {
+    background: white;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+  /* Row 1: product nav */
+  .row-product {
+    display: flex; align-items: center;
+    padding: 0 18px;
+    height: 52px;
+    gap: 14px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 700; letter-spacing: -0.01em;
+    font-size: 13.5px; color: var(--text);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .brand .cloud-logo { width: 24px; height: 19px; }
+  .brand-divider {
+    width: 1px; height: 18px;
+    background: var(--border);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+  .nav-strip {
+    display: inline-flex; align-items: center; gap: 2px;
+    flex-shrink: 0;
+  }
+  .nav-strip a {
+    position: relative;
+    font-size: 13px; font-weight: 500;
+    padding: 6px 10px;
+    color: var(--text-soft);
+    text-decoration: none;
+    border-radius: 6px;
+  }
+  .nav-strip a:hover { color: var(--text); background: #f4f4f7; }
+  .nav-strip a.active {
+    color: var(--text); font-weight: 600;
+  }
+  .nav-strip a.active::after {
+    content: '';
+    position: absolute;
+    left: 10px; right: 10px;
+    bottom: -15px;
+    height: 2px;
+    background: var(--text);
+    border-radius: 1px;
+  }
+  /* When the nav strip lives in a single-row variant we need the underline to sit on the bottom of the row */
+  .row-product.flat .nav-strip a.active::after {
+    bottom: -17px;
+  }
+  .search {
+    flex: 1;
+    min-width: 0;
+    max-width: 360px;
+    margin: 0 auto;
+    height: 30px;
+    background: #f4f4f7;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    font-size: 12px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .search svg { color: var(--text-muted); flex-shrink: 0; }
+  .right-cluster {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  /* Row 2: contextual breadcrumb */
+  .row-crumb {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 18px;
+    height: 34px;
+    background: #fafafb;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .row-crumb a {
+    color: var(--text-soft);
+    text-decoration: none;
+  }
+  .row-crumb a:hover { color: var(--text); }
+  .row-crumb .here {
+    color: var(--text); font-weight: 600;
+  }
+  .row-crumb .sep {
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+  .row-crumb .cloud-dot {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .row-crumb .cloud-dot .swatch {
+    width: 10px; height: 10px; border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .row-crumb .cloud-dot .swatch.sales { background: var(--cloud-sales); }
+  .row-crumb .cloud-dot .swatch.field { background: var(--cloud-field); }
+
+  /* ===== Tradeoffs ===== */
+  .tradeoffs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-top: 18px;
+  }
+  .trade-card {
+    background: white; border: 1px solid var(--border-soft); border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .trade-card h4 {
+    font-size: 13px; margin: 0 0 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .trade-card h4 .badge {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .trade-card h4 .badge.pro { background: #dcfce7; color: #14532d; }
+  .trade-card h4 .badge.con { background: #fee2e2; color: #7f1d1d; }
+  .trade-card ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-soft); line-height: 1.6; }
+  .trade-card li { margin-bottom: 4px; }
+
+  /* ===== Responsive frames ===== */
+  /* `auto 1fr` lets each .resp-mock size to its own width (phone = 200px,
+     tablet = 420px) without overflowing into the explanation column. */
+  .responsive-grid {
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 28px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  .responsive-grid .resp-mock {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    background: white;
+    width: 200px;
+    flex-shrink: 0;
+  }
+  .responsive-grid .resp-mock.tablet { width: 420px; }
+  .responsive-grid .resp-explain {
+    font-size: 13px; color: var(--text-soft); line-height: 1.55;
+  }
+  .responsive-grid .resp-explain h5 {
+    font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--text);
+  }
+
+  /* Mobile-compressed product header */
+  .row-product.mobile {
+    padding: 0 12px; gap: 8px; height: 48px;
+  }
+  .row-product.mobile .brand { font-size: 12.5px; }
+  .row-product.mobile .brand .cloud-logo { width: 20px; height: 16px; }
+  .row-product.mobile .brand-divider,
+  .row-product.mobile .nav-strip,
+  .row-product.mobile .search {
+    display: none;
+  }
+  .row-product.mobile .right-cluster .btn-new {
+    width: 26px; height: 26px; padding: 0;
+    border-radius: 7px;
+    justify-content: center;
+  }
+  .row-product.mobile .hamburger {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text);
+    background: #f4f4f7;
+    border: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+  .row-product.mobile .avatar-dot { width: 24px; height: 24px; }
+  /* compact breadcrumb on mobile */
+  .row-crumb.mobile {
+    padding: 0 12px; height: 30px; font-size: 11.5px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .row-crumb.mobile .cloud-dot { flex-shrink: 0; }
+  .row-crumb.mobile .here {
+    min-width: 0;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .row-crumb.mobile .ellipsis-seg {
+    color: var(--text-muted); padding: 0 1px;
+  }
+
+  /* Tablet variant */
+  .row-product.tablet { gap: 10px; padding: 0 14px; height: 50px; }
+  .row-product.tablet .search { max-width: 160px; }
+  .row-product.tablet .nav-strip a { padding: 5px 8px; font-size: 12.5px; }
+
+  /* small note grid below responsive examples */
+  .resp-notes {
+    margin-top: 18px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+  }
+  .resp-note {
+    background: white;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .resp-note h5 {
+    font-size: 12px; margin: 0 0 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .resp-note h5 .px {
+    background: #eef2ff; color: #3730a3;
+    font-size: 9.5px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .resp-note p {
+    font-size: 12px; color: var(--text-soft); line-height: 1.5;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<a class="back-link" href="index.html">← All mockups</a>
+
+<div class="page">
+
+  <h1>Nav B · Persistent product header + breadcrumb sub-line</h1>
+  <p class="lead">
+    Today the topbar is one row: cloud logo + a thin breadcrumb after a slash + avatar.
+    It works, but it under-sells Foundry as a product. Where am I? What else lives here?
+    The only way to learn is to click the avatar and discover <em>My Projects</em> and
+    <em>Admin</em> hiding in a dropdown.
+  </p>
+  <p class="lead" style="margin-top: 6px;">
+    This direction borrows from GitHub, Linear, and Vercel: a sturdier two-row chrome.
+    <strong>Row 1</strong> is product-level — Salesforce mark + "Experience Foundry" wordmark,
+    a horizontal nav strip with primary destinations (Gallery / My Projects / Admin), search,
+    and the "+ New" CTA. The active destination gets a subtle underline.
+    <strong>Row 2</strong> is contextual — the slash-separated path you already have
+    (Field Service / New Dispatch Experience), but now it's its own line so it can breathe
+    and the cloud color can render as a swatch beside the cloud name. Row 2 hides on pages
+    where the active nav item already says everything (e.g., Gallery home), and the row
+    doesn't restate "Gallery" since the active nav-strip tab already does.
+  </p>
+
+  <!-- ============================================================ -->
+  <!-- 1. GALLERY HOME                                              -->
+  <!-- ============================================================ -->
+
+  <h2>1 · Gallery home</h2>
+  <p class="section-intro">
+    The landing page. Today: cloud logo, nothing else. After: the nav strip's
+    <em>Gallery</em> tab is underlined and that's enough wayfinding — no breadcrumb row is
+    needed, so it collapses away entirely.
+  </p>
+
+  <div class="pair">
+
+    <!-- BEFORE -->
+    <div>
+      <div class="label"><span class="chip">Before</span> Today</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-today">
+            <div class="left">
+              <span class="cloud-logo">
+                <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                  <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                </svg>
+              </span>
+            </div>
+            <div class="right">
+              <button class="btn-new">+ New Gallery Item</button>
+              <span class="avatar-dot"></span>
+            </div>
+          </div>
+          <div class="body-skel">
+            <div class="title-bar"></div>
+            <div class="sub-bar"></div>
+            <div class="grid">
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Logo alone. No breadcrumb (we're at root). My Projects + Admin only reachable through
+        the avatar dropdown.
+      </p>
+    </div>
+
+    <!-- AFTER -->
+    <div>
+      <div class="label"><span class="chip after">After</span> Two-row chrome (row 2 hidden at root)</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-new">
+            <div class="row-product flat">
+              <a class="brand" href="#">
+                <span class="cloud-logo">
+                  <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                  </svg>
+                </span>
+                Experience Foundry
+              </a>
+              <span class="brand-divider"></span>
+              <nav class="nav-strip">
+                <a href="#" class="active">Gallery</a>
+                <a href="#">My Projects</a>
+                <a href="#">Admin</a>
+              </nav>
+              <div class="search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Search projects, personas, JTBDs…
+              </div>
+              <div class="right-cluster">
+                <button class="btn-new compact" aria-label="New gallery item">＋</button>
+                <span class="avatar-dot"></span>
+              </div>
+            </div>
+            <!-- no row-crumb on home -->
+          </div>
+          <div class="body-skel">
+            <div class="title-bar"></div>
+            <div class="sub-bar"></div>
+            <div class="grid">
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Wordmark earns its place beside the cloud. <strong>Gallery</strong> is underlined as the
+        active destination. <strong>My Projects</strong> and <strong>Admin</strong> are
+        first-class destinations instead of hidden in the avatar. Breadcrumb row is suppressed
+        because the underlined tab already says "you're in Gallery."
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 2. CLOUD DETAIL                                              -->
+  <!-- ============================================================ -->
+
+  <h2>2 · Cloud detail (Field Service)</h2>
+  <p class="section-intro">
+    A cloud-scoped browse page. Today there is no breadcrumb at all — the cloud name only
+    lives in the hero. After: the breadcrumb row turns on and shows
+    <em>Gallery / Field Service</em>, with the cloud color rendered as a tiny swatch so the
+    page header isn't the only place the cloud asserts itself.
+  </p>
+
+  <div class="pair">
+
+    <!-- BEFORE -->
+    <div>
+      <div class="label"><span class="chip">Before</span> Today</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/cloud/field-service</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-today">
+            <div class="left">
+              <span class="cloud-logo">
+                <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                  <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                </svg>
+              </span>
+            </div>
+            <div class="right">
+              <button class="btn-new">+ New Gallery Item</button>
+              <span class="avatar-dot"></span>
+            </div>
+          </div>
+          <div class="cloud-hero field">
+            <span class="hero-title">Field Service</span>
+          </div>
+          <div class="body-skel">
+            <div class="sub-bar"></div>
+            <div class="grid">
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Nothing in the topbar tells you which cloud you're in until you scan down to the hero.
+        From this view there's no quick way back to Gallery root short of clicking the logo
+        (which most people don't know does that).
+      </p>
+    </div>
+
+    <!-- AFTER -->
+    <div>
+      <div class="label"><span class="chip after">After</span> Breadcrumb row turns on</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/cloud/field-service</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-new">
+            <div class="row-product">
+              <a class="brand" href="#">
+                <span class="cloud-logo">
+                  <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                  </svg>
+                </span>
+                Experience Foundry
+              </a>
+              <span class="brand-divider"></span>
+              <nav class="nav-strip">
+                <a href="#" class="active">Gallery</a>
+                <a href="#">My Projects</a>
+                <a href="#">Admin</a>
+              </nav>
+              <div class="search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Search projects, personas, JTBDs…
+              </div>
+              <div class="right-cluster">
+                <button class="btn-new compact" aria-label="New gallery item">＋</button>
+                <span class="avatar-dot"></span>
+              </div>
+            </div>
+            <div class="row-crumb">
+              <span class="cloud-dot here">
+                <span class="swatch field"></span>
+                Field Service
+              </span>
+            </div>
+          </div>
+          <div class="cloud-hero field">
+            <span class="hero-title">Field Service</span>
+          </div>
+          <div class="body-skel">
+            <div class="sub-bar"></div>
+            <div class="grid">
+              <div class="card"></div><div class="card"></div><div class="card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        The breadcrumb is now its own row. The cloud-colored swatch
+        (<strong>pink</strong> for Field Service) pre-announces what the hero is about to
+        confirm, and ties the crumb to the cloud's identity. <em>Gallery</em> isn't restated
+        here — the underlined tab in row 1 already names the destination.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 3. PROJECT DETAIL                                            -->
+  <!-- ============================================================ -->
+
+  <h2>3 · Project detail</h2>
+  <p class="section-intro">
+    A single gallery item under Sales. Today: <em>Sales / FSI — Mobile Insights</em> in a thin
+    line beside the cloud. After: the path becomes a proper breadcrumb row —
+    <em>Sales / FSI — Mobile Insights</em> — paired with the underlined <em>Gallery</em> tab
+    in row 1.
+  </p>
+
+  <div class="pair">
+
+    <!-- BEFORE -->
+    <div>
+      <div class="label"><span class="chip">Before</span> Today — single-row crumb</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/project/fsi-mobile-insights</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-today">
+            <div class="left">
+              <span class="cloud-logo">
+                <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                  <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                </svg>
+              </span>
+              <span class="crumb-sep">/</span>
+              <span class="crumb-text">FSI — Mobile Insights</span>
+            </div>
+            <div class="right">
+              <button class="btn-new">+ New Gallery Item</button>
+              <span class="avatar-dot"></span>
+            </div>
+          </div>
+          <div class="proj-hero"></div>
+          <div class="proj-body">
+            <div class="title">FSI — Mobile Insights</div>
+            <div class="meta">Sales · Release 262 · Updated Mar 31</div>
+            <div class="tags">
+              <span class="tag">Monitor</span>
+              <span class="tag">Mobile</span>
+              <span class="tag">Analytics</span>
+            </div>
+            <div class="skel"></div>
+            <div class="skel s"></div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Only one segment. The cloud (<em>Sales</em>) is implied by the cloud icon color but
+        never named. To go "up" to the Sales cloud, the user has to know to click the
+        unlabeled logo and then re-browse from root.
+      </p>
+    </div>
+
+    <!-- AFTER -->
+    <div>
+      <div class="label"><span class="chip after">After</span> Three-segment breadcrumb row</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/project/fsi-mobile-insights</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-new">
+            <div class="row-product">
+              <a class="brand" href="#">
+                <span class="cloud-logo">
+                  <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                  </svg>
+                </span>
+                Experience Foundry
+              </a>
+              <span class="brand-divider"></span>
+              <nav class="nav-strip">
+                <a href="#" class="active">Gallery</a>
+                <a href="#">My Projects</a>
+                <a href="#">Admin</a>
+              </nav>
+              <div class="search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Search projects, personas, JTBDs…
+              </div>
+              <div class="right-cluster">
+                <button class="btn-new compact" aria-label="New gallery item">＋</button>
+                <span class="avatar-dot"></span>
+              </div>
+            </div>
+            <div class="row-crumb">
+              <a href="#" class="cloud-dot">
+                <span class="swatch sales"></span>
+                Sales
+              </a>
+              <span class="sep">/</span>
+              <span class="here">FSI — Mobile Insights</span>
+            </div>
+          </div>
+          <div class="proj-hero"></div>
+          <div class="proj-body">
+            <div class="title">FSI — Mobile Insights</div>
+            <div class="meta">Sales · Release 262 · Updated Mar 31</div>
+            <div class="tags">
+              <span class="tag">Monitor</span>
+              <span class="tag">Mobile</span>
+              <span class="tag">Analytics</span>
+            </div>
+            <div class="skel"></div>
+            <div class="skel s"></div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        The breadcrumb spells out the trail: Sales (clickable, with the blue swatch) →
+        FSI — Mobile Insights (current). The cloud is now a named, navigable level — not just
+        a hue on the logo. <em>Gallery</em> isn't restated here; the underlined tab above
+        already names the destination.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- 4. MY PROJECTS                                               -->
+  <!-- ============================================================ -->
+
+  <h2>4 · My Projects</h2>
+  <p class="section-intro">
+    Personal scope. Today: <em>cloud-logo / My Projects</em>. After: <em>My Projects</em> in
+    the nav strip is now the active destination; the breadcrumb row hides (same logic as
+    Gallery home) because there's no deeper context yet.
+  </p>
+
+  <div class="pair">
+
+    <!-- BEFORE -->
+    <div>
+      <div class="label"><span class="chip">Before</span> Today</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/me/projects</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-today">
+            <div class="left">
+              <span class="cloud-logo">
+                <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                  <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                </svg>
+              </span>
+              <span class="crumb-sep">/</span>
+              <span class="crumb-text">My Projects</span>
+            </div>
+            <div class="right">
+              <button class="btn-new">+ New Gallery Item</button>
+              <span class="avatar-dot"></span>
+            </div>
+          </div>
+          <div class="my-body">
+            <div class="title-bar"></div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status">Public</span>
+            </div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status priv">Private</span>
+            </div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status priv">Private</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        The crumb names the destination but the page itself is the only place "My Projects"
+        appears. There's no peer-level link to <em>Admin</em> or back to Gallery without
+        going through the logo or the avatar menu.
+      </p>
+    </div>
+
+    <!-- AFTER -->
+    <div>
+      <div class="label"><span class="chip after">After</span> Active tab does the wayfinding</div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">foundry.salesforce.com/me/projects</span>
+        </div>
+        <div class="gallery-shell">
+          <div class="topbar-new">
+            <div class="row-product flat">
+              <a class="brand" href="#">
+                <span class="cloud-logo">
+                  <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+                  </svg>
+                </span>
+                Experience Foundry
+              </a>
+              <span class="brand-divider"></span>
+              <nav class="nav-strip">
+                <a href="#">Gallery</a>
+                <a href="#" class="active">My Projects</a>
+                <a href="#">Admin</a>
+              </nav>
+              <div class="search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                Search my projects…
+              </div>
+              <div class="right-cluster">
+                <button class="btn-new compact" aria-label="New gallery item">＋</button>
+                <span class="avatar-dot"></span>
+              </div>
+            </div>
+            <!-- no row-crumb: active tab is enough -->
+          </div>
+          <div class="my-body">
+            <div class="title-bar"></div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status">Public</span>
+            </div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status priv">Private</span>
+            </div>
+            <div class="row">
+              <span class="row-cover"></span>
+              <span class="row-lines"><span class="l1"></span><span class="l2"></span></span>
+              <span class="row-status priv">Private</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        <em>My Projects</em> picks up the underline. Same suppression rule as the Gallery
+        home — there's nothing for a breadcrumb to add. Edit a project from here and the
+        breadcrumb row materializes with the path back.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- RESPONSIVE                                                   -->
+  <!-- ============================================================ -->
+
+  <h2>Responsive · how the two rows compress</h2>
+  <p class="section-intro">
+    The two-row chrome is heaviest at wide viewports. As space shrinks the nav strip
+    collapses first (into a hamburger), then the breadcrumb row trims its middle segments
+    to an ellipsis, and finally it disappears entirely on phone widths.
+  </p>
+
+  <div class="responsive-grid">
+    <div class="resp-mock">
+      <div class="mock-chrome" style="padding: 7px 10px;">
+        <span class="dot r" style="width:8px;height:8px;"></span>
+        <span class="dot y" style="width:8px;height:8px;"></span>
+        <span class="dot g" style="width:8px;height:8px;"></span>
+        <span class="url" style="font-size: 10px;">foundry.salesforce.com/…</span>
+      </div>
+      <div class="topbar-new">
+        <div class="row-product mobile">
+          <button class="hamburger" aria-label="Menu">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <a class="brand" href="#" style="font-size:12px;">
+            <span class="cloud-logo">
+              <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+              </svg>
+            </span>
+            Foundry
+          </a>
+          <div class="right-cluster">
+            <button class="btn-new compact" aria-label="New">＋</button>
+            <span class="avatar-dot"></span>
+          </div>
+        </div>
+        <div class="row-crumb mobile">
+          <a href="#" class="cloud-dot">
+            <span class="swatch sales"></span>
+            Sales
+          </a>
+          <span class="sep">/</span>
+          <span class="here">FSI — Mobile Insights</span>
+        </div>
+      </div>
+      <div class="proj-hero" style="height: 60px;"></div>
+      <div class="proj-body" style="padding: 10px 12px;">
+        <div class="title" style="font-size: 13px;">FSI — Mobile</div>
+        <div class="skel"></div>
+        <div class="skel s"></div>
+      </div>
+    </div>
+    <div class="resp-explain">
+      <h5>Phone (≤ 480px)</h5>
+      Nav strip → hamburger. Wordmark drops to "Foundry". Search drops entirely.
+      Breadcrumb row stays but middle segments collapse to <code>…</code> — only the
+      ancestor (truncated) and the current page are shown. On the first segment of the
+      crumb being the only one, the row hides instead. Tapping <code>…</code> expands
+      the full path as a sheet.
+    </div>
+  </div>
+
+  <div class="responsive-grid" style="margin-top: 28px;">
+    <div class="resp-mock tablet">
+      <div class="mock-chrome" style="padding: 7px 10px;">
+        <span class="dot r" style="width:8px;height:8px;"></span>
+        <span class="dot y" style="width:8px;height:8px;"></span>
+        <span class="dot g" style="width:8px;height:8px;"></span>
+        <span class="url" style="font-size: 10px;">foundry.salesforce.com/project/fsi-mobile-insights</span>
+      </div>
+      <div class="topbar-new">
+        <div class="row-product tablet">
+          <a class="brand" href="#" style="font-size: 12.5px;">
+            <span class="cloud-logo">
+              <svg viewBox="0 0 48 36" fill="none" aria-hidden="true">
+                <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#1B96FF"/>
+              </svg>
+            </span>
+            Foundry
+          </a>
+          <span class="brand-divider"></span>
+          <nav class="nav-strip">
+            <a href="#" class="active">Gallery</a>
+            <a href="#">My Projects</a>
+            <a href="#">Admin</a>
+          </nav>
+          <div class="search">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Search
+          </div>
+          <div class="right-cluster">
+            <button class="btn-new compact" aria-label="New">＋</button>
+            <span class="avatar-dot"></span>
+          </div>
+        </div>
+        <div class="row-crumb" style="height: 30px; font-size: 11.5px;">
+          <a href="#" class="cloud-dot">
+            <span class="swatch sales"></span>
+            Sales
+          </a>
+          <span class="sep">/</span>
+          <span class="here">FSI — Mobile Insights</span>
+        </div>
+      </div>
+    </div>
+    <div class="resp-explain">
+      <h5>Tablet (481–960px)</h5>
+      Wordmark shortens to "Foundry". Search collapses to an icon-only field. Nav strip
+      keeps all three tabs because the labels are short. The breadcrumb row stays at its
+      full path because that's the wayfinding payoff. Right cluster compresses to icon
+      buttons.
+    </div>
+  </div>
+
+  <div class="resp-notes">
+    <div class="resp-note">
+      <h5><span class="px">≥ 960</span> Full</h5>
+      <p>Both rows visible at full fidelity. Wordmark spelled out. Search field expanded with placeholder. Active tab underlined.</p>
+    </div>
+    <div class="resp-note">
+      <h5><span class="px">481–960</span> Tablet</h5>
+      <p>Wordmark shortens to "Foundry". Search collapses to icon. Breadcrumb row stays full. Right cluster icons only.</p>
+    </div>
+    <div class="resp-note">
+      <h5><span class="px">≤ 480</span> Phone</h5>
+      <p>Nav strip → hamburger. Search disappears (use icon in menu). Breadcrumb row trims middle segments to <code>…</code>; hidden entirely when only one crumb would remain.</p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TRADEOFFS                                                    -->
+  <!-- ============================================================ -->
+
+  <h2>Tradeoffs</h2>
+  <div class="tradeoffs">
+    <div class="trade-card">
+      <h4>Wins <span class="badge pro">Pros</span></h4>
+      <ul>
+        <li>Surfaces <em>My Projects</em> and <em>Admin</em> at the page level — users stop discovering them by accident through the avatar menu.</li>
+        <li>The wordmark + nav strip make Foundry <strong>feel like a product</strong> rather than a single browsable site.</li>
+        <li>Cloud color rendered as a swatch beside the cloud name in the breadcrumb gives the cloud a navigable identity beyond "the hex you might recognize on the hero."</li>
+        <li>Active-tab underline is a stronger orientation signal than a slash-text crumb at the same level — easier to scan peripherally.</li>
+        <li>Search has a real home rather than being hidden inside individual page bodies.</li>
+        <li>Easy to grow: <em>Admin</em> appears only when the user has the role; future destinations (e.g., <em>Activity</em>, <em>Shared with me</em>) slot in beside it.</li>
+      </ul>
+    </div>
+    <div class="trade-card">
+      <h4>Watch-outs <span class="badge con">Cons</span></h4>
+      <ul>
+        <li>Two rows is ~88–96px of chrome vs. today's 56px. That's real screen real-estate eaten on every page — especially on a project detail where the hero is the star.</li>
+        <li>Risk of <strong>double-chrome</strong> on cloud pages: the cloud hero already names the cloud, and now the breadcrumb does too. Test whether users find that confirming or redundant.</li>
+        <li>Active-tab underline pattern means the topbar can't be transparent over a dark hero (today's <code>overlay</code> tone) without re-thinking how the underline reads.</li>
+        <li>Admin tab visibility leaks the existence of admin to non-admins if not gated server-side. (Currently the dropdown gates it; nav strip must do the same.)</li>
+        <li>Sticky two-row header on scroll may feel heavier than the current sticky one-row — consider collapsing row 2 on scroll, keeping only row 1 sticky.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Open questions</h2>
+  <ul style="font-size: 13.5px; color: var(--text-soft); line-height: 1.7; max-width: 760px; margin-top: 12px;">
+    <li>Should row 1 stay sticky on scroll but row 2 release after a few hundred pixels? (mirrors GitHub's pattern)</li>
+    <li>Does the cloud swatch belong in the breadcrumb, or only in the page hero? Risk of duplicating the cue.</li>
+    <li>What goes in the right-cluster overflow if we later add notifications, theme toggle, help, etc.? Probably a single "more" icon-button menu.</li>
+    <li>Should "Pilot" feedback (currently in the avatar menu) become a fourth nav item, or stay tucked under the avatar where it doesn't compete?</li>
+  </ul>
+
+</div>
+
+</body>
+</html>

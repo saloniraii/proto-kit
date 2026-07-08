@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heroku migration drift — diagnosis &amp; rollout fix</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --surface-tint: #fafafb;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --accent-border: #cae5ff;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --green-border: #bbf7d0;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --rose-border: #fecaca;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --amber-border: #fde68a;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+  --purple-border: #ddd6fe;
+  --slate: #475569;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+
+/* ─── intro ─── */
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.intro .eyebrow {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--rose); margin-bottom: 10px;
+}
+.intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 12px; }
+.intro h1 em { color: var(--rose); font-style: italic; font-weight: 800; }
+.intro p { color: var(--muted); font-size: 14.5px; margin-bottom: 8px; max-width: 880px; line-height: 1.65; }
+.intro p strong { color: var(--text); }
+.intro code, code.inline {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12.5px;
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--rose);
+}
+
+h2.section-h {
+  font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .14em;
+  color: var(--muted);
+  margin: 36px 0 14px;
+}
+
+/* ─── failure-flow diagram ─── */
+.flow {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px 28px;
+  margin-bottom: 16px;
+}
+.flow h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; letter-spacing: -.005em; }
+.flow .deck { font-size: 12.5px; color: var(--muted); margin-bottom: 22px; }
+
+.flow-graph {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+.flow-node {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px 14px;
+  text-align: left;
+  position: relative;
+  margin: 0 7px;
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 0;
+}
+.flow-node .label {
+  font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: var(--soft);
+}
+.flow-node .name {
+  font-size: 13px; font-weight: 600; color: var(--text);
+}
+.flow-node .sub {
+  font-size: 11px; color: var(--muted); line-height: 1.45;
+}
+.flow-node.client { border-left: 3px solid var(--accent); }
+.flow-node.api    { border-left: 3px solid var(--purple); }
+.flow-node.query  { border-left: 3px solid var(--purple); }
+.flow-node.driver { border-left: 3px solid var(--amber); }
+.flow-node.db     { border-left: 3px solid var(--rose); background: var(--rose-tint); }
+.flow-node.db .label { color: var(--rose); }
+.flow-node.db .name  { color: var(--rose); }
+
+.flow-arrows {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: -2px 0 6px;
+  height: 14px;
+  align-items: center;
+}
+.flow-arrows .arr {
+  text-align: right;
+  padding-right: 12px;
+  color: var(--soft);
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+}
+.flow-arrows .arr.last { color: transparent; }
+
+.flow-error {
+  margin-top: 16px;
+  background: var(--rose-tint);
+  border: 1px solid var(--rose-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.flow-error .ex {
+  flex-shrink: 0;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--rose); color: white;
+  font-weight: 800; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.flow-error-body { flex: 1; }
+.flow-error-body .t {
+  font-size: 13px; font-weight: 700; color: #6f0a25;
+  margin-bottom: 4px;
+}
+.flow-error-body .d {
+  font-size: 12.5px; color: #6f0a25; line-height: 1.55;
+}
+.flow-error-body code {
+  background: rgba(255,255,255,.7);
+  border: 1px solid var(--rose-border);
+  color: #6f0a25;
+}
+
+/* ─── browser frame snapshot ─── */
+.snapshot {
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px 28px;
+}
+.snapshot h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.snapshot .deck { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+
+.browser {
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,.06);
+}
+.browser-bar {
+  background: #ececef;
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.browser-bar .dots { display: flex; gap: 6px; }
+.browser-bar .dots span {
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #d8d8da;
+}
+.browser-bar .dots span:nth-child(1) { background: #ff5f57; }
+.browser-bar .dots span:nth-child(2) { background: #febc2e; }
+.browser-bar .dots span:nth-child(3) { background: #28c840; }
+.browser-bar .url {
+  flex: 1;
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.browser-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 280px;
+}
+.browser-app {
+  background: #0c0814;
+  padding: 20px;
+  display: flex; align-items: center; justify-content: center;
+  border-right: 1px solid var(--border-strong);
+}
+.dialog-mini {
+  background: #1a1430;
+  color: #f3f0fa;
+  border-radius: 10px;
+  padding: 14px;
+  width: 100%; max-width: 240px;
+  box-shadow: 0 8px 22px rgba(0,0,0,.4);
+}
+.dialog-mini .t {
+  font-size: 13px; font-weight: 700; margin-bottom: 10px;
+}
+.dialog-mini .field {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 6px;
+  padding: 6px 9px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: rgba(255,255,255,.7);
+}
+.dialog-mini .field.label { background: transparent; border: 0; padding: 0 0 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.55); }
+.dialog-mini .empty {
+  background: rgba(190,18,60,.18);
+  border: 1px dashed var(--rose-border);
+  color: #ffb6c8;
+  font-size: 10.5px;
+  padding: 10px;
+  border-radius: 6px;
+  text-align: center;
+  margin-top: 8px;
+}
+.devtools {
+  background: white;
+  padding: 14px 16px;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  overflow: auto;
+}
+.devtools .dt-h {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.devtools .err {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 5px 6px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+}
+.devtools .err:hover { background: var(--rose-tint); }
+.devtools .err .x {
+  color: var(--rose); font-weight: 800;
+  flex-shrink: 0;
+}
+.devtools .err .m {
+  flex: 1; color: var(--text); line-height: 1.45;
+  word-break: break-all;
+}
+.devtools .err .code {
+  color: var(--rose); font-weight: 700;
+}
+.devtools .err .meta {
+  color: var(--soft); margin-left: 8px;
+  flex-shrink: 0;
+}
+
+/* ─── solutions grid ─── */
+.solutions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.sol {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  display: flex; flex-direction: column;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.sol.recommended {
+  border-color: var(--green-border);
+  background: linear-gradient(180deg, var(--green-tint) 0%, white 12%);
+}
+.sol .ribbon {
+  position: absolute;
+  top: -10px; right: 14px;
+  background: var(--green); color: white;
+  font-size: 9.5px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .12em;
+  padding: 4px 10px;
+  border-radius: 100px;
+  box-shadow: 0 2px 6px rgba(22,163,74,.3);
+}
+.sol-letter {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px; font-weight: 700;
+  color: var(--soft); margin-bottom: 6px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sol-letter .cohort {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--text);
+}
+.sol h4 {
+  font-size: 15.5px; font-weight: 700;
+  letter-spacing: -.005em;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.sol-meta {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sol-pill {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  padding: 3px 8px; border-radius: 100px;
+  white-space: nowrap;
+}
+.sol-pill.fast    { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-border); }
+.sol-pill.medium  { background: var(--amber-tint); color: var(--amber); border: 1px solid var(--amber-border); }
+.sol-pill.durable { background: var(--accent-tint); color: var(--accent); border: 1px solid var(--accent-border); }
+.sol-pill.risky   { background: var(--rose-tint); color: var(--rose); border: 1px solid var(--rose-border); }
+.sol-pill.cli     { background: #f1f5f9; color: var(--slate); border: 1px solid #e2e8f0; }
+.sol-pill.deploy  { background: var(--purple-tint); color: var(--purple); border: 1px solid var(--purple-border); }
+.sol-blurb {
+  font-size: 12.5px; color: var(--muted); line-height: 1.6;
+  margin-bottom: 12px;
+}
+.sol-blurb strong { color: var(--text); }
+.sol-cmd {
+  background: #0c0814;
+  color: #d4c5ff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+  margin-bottom: 12px;
+}
+.sol-cmd .c { color: #7dd3fc; }
+.sol-cmd .arg { color: #fbbf24; }
+.sol-cmd .comment { color: #6b6b73; }
+.sol-tradeoffs {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.sol-tradeoffs .pro { color: var(--green); }
+.sol-tradeoffs .con { color: var(--rose); }
+.sol-tradeoffs .pro::before { content: '+ '; font-weight: 700; }
+.sol-tradeoffs .con::before { content: '− '; font-weight: 700; }
+
+/* ─── matrix ─── */
+.matrix {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 28px 26px;
+  margin-bottom: 24px;
+}
+.matrix h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.matrix .deck { font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+.matrix table {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+}
+.matrix th, .matrix td {
+  text-align: left; padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.matrix th {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted);
+  background: var(--surface-tint);
+}
+.matrix td:first-child { width: 26%; font-weight: 600; }
+.matrix .y, .matrix .n, .matrix .p {
+  display: inline-flex;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  align-items: center; justify-content: center;
+  font-weight: 800; font-size: 12px;
+}
+.matrix .y { background: var(--green-tint); color: var(--green); }
+.matrix .n { background: var(--rose-tint); color: var(--rose); }
+.matrix .p { background: var(--amber-tint); color: var(--amber); }
+.matrix .note { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+
+/* ─── recommendation ─── */
+.rec {
+  background: linear-gradient(135deg, var(--green-tint) 0%, #fff 100%);
+  border: 1px solid var(--green-border);
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+}
+.rec h3 {
+  font-size: 17px; font-weight: 700;
+  margin-bottom: 10px; color: #064e2c;
+  letter-spacing: -.01em;
+}
+.rec p {
+  font-size: 13.5px; color: #064e2c;
+  line-height: 1.65; margin-bottom: 8px;
+  max-width: 880px;
+}
+.rec p strong { color: #052e1a; font-weight: 700; }
+.rec code {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  background: rgba(255,255,255,.7);
+  border: 1px solid var(--green-border);
+  color: #064e2c;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.rec ol {
+  margin-top: 10px;
+  padding-left: 22px;
+  color: #064e2c;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.rec ol li::marker { color: var(--green); font-weight: 700; }
+
+/* ─── parked ─── */
+.parked {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 28px;
+}
+.parked h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.parked .deck { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; max-width: 760px; }
+.parked-list { list-style: none; padding: 0; }
+.parked-list li {
+  font-size: 12.5px; color: var(--text);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.parked-list li:last-child { border-bottom: none; }
+.parked-list li::before {
+  content: '◇';
+  color: var(--soft);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.parked-list li strong { color: var(--text); font-weight: 600; }
+.parked-list li .b { color: var(--muted); }
+
+/* ─── responsive ─── */
+@media (max-width: 980px) {
+  .flow-graph, .flow-arrows { grid-template-columns: 1fr; }
+  .flow-arrows { display: none; }
+  .flow-node { margin: 4px 0; }
+  .solutions { grid-template-columns: 1fr; }
+  .browser-body { grid-template-columns: 1fr; }
+  .browser-app { border-right: 0; border-bottom: 1px solid var(--border-strong); }
+}
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="wrap">
+
+  <div class="intro">
+    <div class="eyebrow">Production incident · Heroku</div>
+    <h1>Live site is throwing <em>500s</em> on every taxonomy &amp; project call</h1>
+    <p>The "New Gallery Item" dialog opens, but Job Performers / Clouds never load and submitting the form returns <code>500 Internal Server Error</code>. Network panel shows three failures: <code>GET /api/taxonomy</code>, <code>GET /api/projects</code>, and <code>POST /api/projects</code>.</p>
+    <p>Root cause is <strong>migration drift</strong>: the recent admin work (commits <code>17530d0</code>, <code>29fb560</code>, <code>5a02b9b</code>) added new columns to <code>personas</code> and <code>jobs_to_be_done</code> via Drizzle migrations <code>0003</code> and <code>0004</code>, but the Heroku <code>Procfile</code> has no release-phase command — so deploys ship the new schema-aware code without applying the matching DB migrations.</p>
+    <p>Below: the failure chain, side-by-side of the dialog + DevTools, three rollout options, a comparison matrix, and a recommendation.</p>
+  </div>
+
+  <h2 class="section-h">What's failing &amp; why</h2>
+  <div class="flow">
+    <h3>The failure chain</h3>
+    <div class="deck">Each box is a hop in the request. The drift is at the database — but every layer above it sees a 500.</div>
+
+    <div class="flow-graph">
+      <div class="flow-node client">
+        <div class="label">1 · Client</div>
+        <div class="name">New Gallery Item dialog</div>
+        <div class="sub">React Query opens, fetches taxonomy to populate Job Performers + Clouds.</div>
+      </div>
+      <div class="flow-node api">
+        <div class="label">2 · Route handler</div>
+        <div class="name"><code class="inline">/api/taxonomy</code></div>
+        <div class="sub">App Router GET endpoint at <code class="inline">src/app/api/taxonomy/route.ts</code>.</div>
+      </div>
+      <div class="flow-node query">
+        <div class="label">3 · Query layer</div>
+        <div class="name"><code class="inline">listActiveTaxonomy()</code></div>
+        <div class="sub">Selects <code class="inline">description</code>, <code class="inline">image_key</code>, <code class="inline">glyph</code>, <code class="inline">accent_color</code> — added in <code class="inline">0003</code> + <code class="inline">0004</code>.</div>
+      </div>
+      <div class="flow-node driver">
+        <div class="label">4 · Driver</div>
+        <div class="name">drizzle-orm + pg</div>
+        <div class="sub">Builds the SELECT, asks Postgres for those columns by name.</div>
+      </div>
+      <div class="flow-node db">
+        <div class="label">5 · Postgres</div>
+        <div class="name">Heroku DATABASE_URL</div>
+        <div class="sub">Schema is at migration <code class="inline">0002</code>. New columns don't exist yet.</div>
+      </div>
+    </div>
+
+    <div class="flow-arrows">
+      <div class="arr">→</div>
+      <div class="arr">→</div>
+      <div class="arr">→</div>
+      <div class="arr">→</div>
+      <div class="arr last">·</div>
+    </div>
+
+    <div class="flow-error">
+      <div class="ex">!</div>
+      <div class="flow-error-body">
+        <div class="t">Postgres throws — drizzle bubbles it up — route returns 500</div>
+        <div class="d"><code>error: column personas.description does not exist</code> · the unhandled exception in <code>listActiveTaxonomy</code> turns into a 500 at <code>/api/taxonomy</code>. The same pattern explains <code>/api/projects</code> (it joins taxonomy on read) and <code>POST /api/projects</code> (writes reference rows the form never received).</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-h">What the user sees</h2>
+  <div class="snapshot">
+    <h3>The dialog opens, but the form is half-empty and submit fails</h3>
+    <div class="deck">Same data, two halves: the "New Gallery Item" dialog with empty Job Performers + Clouds (because the taxonomy fetch failed) and the DevTools console showing the cascade of 500s.</div>
+
+    <div class="browser">
+      <div class="browser-bar">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <div class="url">experience-foundry-5d759c060763.herokuapp.com</div>
+      </div>
+      <div class="browser-body">
+        <div class="browser-app">
+          <div class="dialog-mini">
+            <div class="t">New Gallery Item</div>
+            <div class="field label">Title</div>
+            <div class="field">Experience Foundry</div>
+            <div class="field label" style="margin-top:8px">Job Performers</div>
+            <div class="empty">Couldn't load — try again</div>
+            <div class="field label" style="margin-top:8px">Clouds</div>
+            <div class="empty">Couldn't load — try again</div>
+          </div>
+        </div>
+        <div class="devtools">
+          <div class="dt-h">Console · 6 errors · 21 issues</div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">GET /api/taxonomy <span class="code">500</span> (Internal Server Error)</span>
+            <span class="meta">@zsu5…f13.js:1</span>
+          </div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">GET /api/taxonomy <span class="code">500</span> (Internal Server Error)</span>
+            <span class="meta">@zsu5…f13.js:1</span>
+          </div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">GET /api/taxonomy <span class="code">500</span> (Internal Server Error)</span>
+            <span class="meta">@zsu5…f13.js:1</span>
+          </div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">GET /api/projects <span class="code">500</span> (Internal Server Error)</span>
+            <span class="meta">@zsu5…f13.js:1</span>
+          </div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">POST /api/projects <span class="code">500</span> (Internal Server Error)</span>
+            <span class="meta">@zsu5…f13.js:1</span>
+          </div>
+          <div class="err">
+            <span class="x">⊘</span>
+            <span class="m">Form submission failed: Error: Request failed (500): Internal Server Error</span>
+            <span class="meta">@n-en…tku_18.js:162</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-h">Three ways to fix it</h2>
+  <div class="solutions">
+    <!-- A -->
+    <div class="sol">
+      <div class="sol-letter">Option <span class="cohort">A</span> · One-shot</div>
+      <h4>Run migrations once on the live dyno</h4>
+      <div class="sol-meta">
+        <span class="sol-pill fast">Fast</span>
+        <span class="sol-pill cli">CLI</span>
+      </div>
+      <div class="sol-blurb">Kavya runs <code class="inline">heroku run</code> to apply <code class="inline">0003</code> + <code class="inline">0004</code> against the prod DB. Schema catches up to the running code; site recovers in &lt; 60s. No deploy.</div>
+      <div class="sol-cmd"><span class="c">heroku</span> run <span class="arg">--app</span> experience-foundry-5d759c060763 \
+  pnpm db:migrate</div>
+      <div class="sol-tradeoffs">
+        <div class="pro">stops the bleeding now</div>
+        <div class="con">happens again next migration</div>
+        <div class="pro">no PR, no review</div>
+        <div class="con">manual; easy to forget</div>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="sol recommended">
+      <div class="ribbon">Recommend</div>
+      <div class="sol-letter">Option <span class="cohort">B</span> · Permanent</div>
+      <h4>Add a Heroku release phase</h4>
+      <div class="sol-meta">
+        <span class="sol-pill durable">Durable</span>
+        <span class="sol-pill deploy">Deploy</span>
+      </div>
+      <div class="sol-blurb">One-line PR to <code class="inline">Procfile</code>. Heroku runs <code class="inline">release</code> after every successful build, before swapping <code class="inline">web</code> dynos. <strong>Migrations apply on every deploy automatically</strong>; if they fail, the deploy is rejected — code never ships ahead of schema again.</div>
+      <div class="sol-cmd"><span class="comment"># Procfile</span>
+<span class="c">release:</span> pnpm db:migrate
+<span class="c">web:</span>     pnpm start</div>
+      <div class="sol-tradeoffs">
+        <div class="pro">prevents the whole class of bug</div>
+        <div class="con">first deploy still needs A first</div>
+        <div class="pro">tiny diff, easy review</div>
+        <div class="con">slightly longer deploys</div>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="sol">
+      <div class="sol-letter">Option <span class="cohort">C</span> · Belt &amp; braces</div>
+      <h4>Release phase + GitHub Actions guard</h4>
+      <div class="sol-meta">
+        <span class="sol-pill durable">Durable</span>
+        <span class="sol-pill medium">Medium effort</span>
+      </div>
+      <div class="sol-blurb">Everything in B, plus a CI check that runs <code class="inline">drizzle-kit check</code> on every PR — fails the build if the generated migrations don't match the schema, or if a PR ships schema code without a matching migration file. Catches drift <em>before</em> Heroku ever sees it.</div>
+      <div class="sol-cmd"><span class="comment"># .github/workflows/db-check.yml</span>
+- run: pnpm db:generate <span class="arg">--check</span>
+- run: <span class="c">git diff --exit-code</span> drizzle/</div>
+      <div class="sol-tradeoffs">
+        <div class="pro">surfaces drift in PR review</div>
+        <div class="con">extra CI minutes</div>
+        <div class="pro">protects against forgotten migrations</div>
+        <div class="con">no value until B is in place</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-h">Comparison matrix</h2>
+  <div class="matrix">
+    <h3>What each option actually buys you</h3>
+    <div class="deck">B is the durable answer. A is the right thing to do <em>right now</em> while B is in review.</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>A · One-shot</th>
+          <th>B · Release phase</th>
+          <th>C · + CI guard</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Recovers prod today</td>
+          <td><span class="y">✓</span></td>
+          <td><span class="p">~</span><span class="note">only after first deploy</span></td>
+          <td><span class="p">~</span><span class="note">only after first deploy</span></td>
+        </tr>
+        <tr>
+          <td>Prevents recurrence</td>
+          <td><span class="n">✗</span></td>
+          <td><span class="y">✓</span></td>
+          <td><span class="y">✓</span></td>
+        </tr>
+        <tr>
+          <td>Catches drift in PR</td>
+          <td><span class="n">✗</span></td>
+          <td><span class="n">✗</span></td>
+          <td><span class="y">✓</span></td>
+        </tr>
+        <tr>
+          <td>Time to ship</td>
+          <td>~1 min (CLI)</td>
+          <td>~10 min (1-line PR)</td>
+          <td>~30 min (CI workflow)</td>
+        </tr>
+        <tr>
+          <td>Risk of bad migration</td>
+          <td>contained — manual run</td>
+          <td>blocks deploy if migration fails</td>
+          <td>blocks PR <em>and</em> deploy</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section-h">Recommendation</h2>
+  <div class="rec">
+    <h3>Do A right now, then ship B as a small PR. C is optional follow-up.</h3>
+    <p>Production is broken; the new-item flow is dead. <strong>A is the priority</strong> — Kavya runs <code>heroku run pnpm db:migrate</code> against <code>experience-foundry-5d759c060763</code> and the site comes back. Total fix time: under a minute.</p>
+    <p>Then <strong>open a one-line PR</strong> against <code>experience-foundry</code> adding <code>release: pnpm db:migrate</code> to the <code>Procfile</code>. The cost is one extra build step on every deploy. The benefit is that <em>this exact bug can never happen again</em>: Heroku will refuse to swap dynos to a build whose migrations failed.</p>
+    <p><strong>C is overkill for now.</strong> Drift was rare before — only became a problem because admin work shipped 2 migrations in 2 weeks. Worth revisiting if drift recurs after B lands, but otherwise it's earning marginal safety for ongoing CI cost.</p>
+    <p style="margin-top:14px"><strong>Order of operations:</strong></p>
+    <ol>
+      <li>Kavya runs <code>heroku run --app experience-foundry-5d759c060763 pnpm db:migrate</code></li>
+      <li>Verify <code>/api/taxonomy</code> returns 200 and the dialog loads Job Performers</li>
+      <li>Open PR: 1-line <code>Procfile</code> change adding the release phase</li>
+      <li>Reviewer: Kavya; merge to main; Heroku auto-deploys with the release phase active</li>
+    </ol>
+  </div>
+
+  <h2 class="section-h">Parked / out of scope</h2>
+  <div class="parked">
+    <h3>Worth knowing about, not part of this fix</h3>
+    <div class="deck">Things adjacent to this incident that we're consciously not solving today.</div>
+    <ul class="parked-list">
+      <li><span><strong>Migration rollback strategy.</strong> <span class="b">drizzle-kit doesn't generate down-migrations. If a release-phase migration fails halfway through, recovery is manual. Acceptable for a small team; revisit if we ever ship a destructive migration.</span></span></li>
+      <li><span><strong>Staging environment.</strong> <span class="b">There isn't one. Migrations get their first prod run when they hit Heroku. A staging app would catch schema-vs-code mismatches before users do, but it's a multi-hour setup and outside the scope of this incident.</span></span></li>
+      <li><span><strong>Admin endpoint visibility.</strong> <span class="b">The new admin work added <code>/api/admin/taxonomy</code> + friends without auth-aware error states in the UI. Worth a separate pass on "what does the admin shell show when a write 500s?" but doesn't change the migration strategy.</span></span></li>
+      <li><span><strong>Better dev → prod parity for DB schema.</strong> <span class="b">Local Postgres gets <code>db:push</code>; prod gets <code>db:migrate</code>. Two paths, two opportunities for drift. Not solving today.</span></span></li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>

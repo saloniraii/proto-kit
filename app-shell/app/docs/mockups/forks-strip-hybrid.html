@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Forks strip — B + E hybrid (desktop + mobile)</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1.page-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.01em; margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 14px; color: var(--text-muted);
+    max-width: 760px; line-height: 1.6; margin-bottom: 32px;
+  }
+  .lead em { color: var(--text); font-style: normal; font-weight: 600; }
+
+  /* device frames */
+  .frames {
+    display: grid;
+    grid-template-columns: 1fr 412px;
+    gap: 28px;
+    align-items: start;
+    margin-bottom: 24px;
+  }
+  .device-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--text-soft);
+    margin-bottom: 10px;
+  }
+  .device-label .size {
+    font-weight: 500; color: var(--text-soft); margin-left: 8px; letter-spacing: 0;
+    text-transform: none; font-size: 11px;
+  }
+
+  .desktop-frame {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 32px 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .phone-frame {
+    width: 412px;
+    background: #1a1a1a;
+    border-radius: 38px;
+    padding: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+  .phone-screen {
+    background: white;
+    border-radius: 28px;
+    padding: 16px;
+    overflow: hidden;
+    height: 720px;
+  }
+  .phone-notch {
+    height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 4px;
+  }
+  .phone-notch .pill {
+    width: 100px; height: 6px; border-radius: 4px;
+    background: #1a1a1a;
+  }
+
+  /* section heading shared */
+  .section-heading {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 22px; letter-spacing: -.01em;
+    margin: 0 0 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-heading .count {
+    font-family: var(--font-ui); font-weight: 500;
+    font-size: 13px; color: var(--text-soft);
+    letter-spacing: 0;
+  }
+  .section-heading .view-all {
+    margin-left: auto;
+    font-family: var(--font-ui); font-weight: 500;
+    font-size: 13px; color: var(--accent);
+    text-decoration: none;
+  }
+  .section-sub {
+    font-size: 13px; color: var(--text-muted);
+    margin: 0 0 16px;
+  }
+
+  /* avatar stack */
+  .avatar-stack { display: inline-flex; align-items: center; }
+  .avatar-stack .av {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    margin-right: -8px;
+  }
+  .avatar-stack .av:nth-child(2) {
+    background: linear-gradient(135deg, #fb7185, #e11d48);
+  }
+  .avatar-stack .av:nth-child(3) {
+    background: linear-gradient(135deg, #34d399, #047857);
+  }
+  .avatar-stack .av-more {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 9px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-right: 0;
+  }
+
+  /* card primitive */
+  .card-mini {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    text-decoration: none; color: inherit;
+    transition: border-color .15s ease;
+    flex-shrink: 0;
+  }
+  .card-mini:hover { border-color: var(--text-soft); }
+  .card-mini .thumb {
+    height: 84px; border-radius: 7px;
+    background: linear-gradient(135deg, #c7d2fe, #ddd6fe, #fbcfe8);
+    position: relative;
+  }
+  .card-mini .thumb.b { background: linear-gradient(135deg, #fde68a, #fbbf24, #f97316); }
+  .card-mini .thumb.c { background: linear-gradient(135deg, #a7f3d0, #6ee7b7, #34d399); }
+  .card-mini .thumb.d { background: linear-gradient(135deg, #bfdbfe, #60a5fa, #2563eb); }
+  .card-mini .fork-tag {
+    position: absolute; bottom: 6px; left: 6px;
+    background: var(--green); color: white;
+    font-size: 9px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 2px 6px; border-radius: 3px;
+    line-height: 1;
+  }
+  .card-mini .meta-eyebrow {
+    font-size: 11px; color: var(--text-soft);
+    letter-spacing: .005em;
+  }
+  .card-mini .title {
+    font-size: 13.5px; font-weight: 600;
+    line-height: 1.3; color: var(--text);
+  }
+  .card-mini .meta-foot {
+    font-size: 11px; color: var(--text-muted);
+    display: flex; gap: 6px; align-items: center;
+  }
+  .card-mini .avatar {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    display: inline-block;
+  }
+
+  /* horizontal scroll strip */
+  .scroll-strip {
+    display: flex; gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+    margin-right: -16px;
+  }
+  .scroll-strip > * { scroll-snap-align: start; }
+  .scroll-strip::-webkit-scrollbar { height: 4px; }
+  .scroll-strip::-webkit-scrollbar-track { background: var(--border-soft); border-radius: 2px; }
+  .scroll-strip::-webkit-scrollbar-thumb { background: var(--text-soft); border-radius: 2px; }
+
+  /* preceding context placeholders */
+  .stub {
+    background: #f8fafc;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px; color: var(--text-soft);
+    text-transform: uppercase; letter-spacing: .1em;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  /* phone-specific overrides */
+  .phone-screen .section-heading { font-size: 18px; gap: 8px; margin-bottom: 4px; }
+  .phone-screen .section-heading .count { font-size: 12px; }
+  .phone-screen .section-heading .view-all { font-size: 12px; }
+  .phone-screen .section-sub { font-size: 12px; margin-bottom: 12px; }
+  .phone-screen .card-mini { padding: 8px 10px 10px; }
+  .phone-screen .card-mini .thumb { height: 70px; }
+  .phone-screen .card-mini .title { font-size: 13px; }
+  .phone-screen .card-mini .meta-eyebrow,
+  .phone-screen .card-mini .meta-foot { font-size: 10.5px; }
+  .phone-screen .stub { font-size: 10px; padding: 10px; }
+
+  /* tradeoffs */
+  .takeaway {
+    margin-top: 18px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .takeaway h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 15px; margin: 0 0 10px;
+  }
+  .takeaway p {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.6; margin: 0 0 8px;
+  }
+  .takeaway p strong { color: var(--text); font-weight: 600; }
+  .takeaway ul {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.7; margin: 0; padding-left: 20px;
+  }
+  .takeaway li strong { color: var(--text); font-weight: 600; }
+
+  /* tabs to switch counts */
+  .count-controls {
+    display: flex; gap: 6px;
+    margin-bottom: 18px;
+  }
+  .count-controls button {
+    background: white; border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px;
+    font-size: 12px; font-weight: 500; color: var(--text-muted);
+    font-family: var(--font-ui);
+    cursor: pointer;
+  }
+  .count-controls button.active {
+    background: var(--text); color: white; border-color: var(--text);
+  }
+
+  .scenario-block { display: none; }
+  .scenario-block.active { display: block; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+  <h1 class="page-title">Forks strip — B + E hybrid</h1>
+  <p class="lead">
+    Section header from <em>Variant B</em> (count + avatars + "View all") sits above a horizontal scroll strip of cards from <em>Variant E</em>. The header carries the social/quantitative signal; the strip carries the visual preview. Both stay compact on mobile — desktop just gets a wider strip with more cards visible. Pick a fork count to see how the layout absorbs it.
+  </p>
+
+  <div class="count-controls">
+    <button class="active" data-scenario="3">3 forks</button>
+    <button data-scenario="8">8 forks</button>
+    <button data-scenario="1">1 fork</button>
+  </div>
+
+  <!-- 3 forks scenario -->
+  <div class="scenario-block active" data-scenario="3">
+    <div class="frames">
+      <!-- DESKTOP -->
+      <div>
+        <div class="device-label">Desktop <span class="size">~1100px wide</span></div>
+        <div class="desktop-frame">
+          <div class="stub">Hero / pills / Overview / version timeline …</div>
+          <h2 class="section-heading">
+            Forks
+            <span class="count">3</span>
+            <div class="avatar-stack" style="margin-left: 4px;">
+              <span class="av"></span>
+              <span class="av"></span>
+              <span class="av"></span>
+            </div>
+            <a href="#" class="view-all">View all →</a>
+          </h2>
+          <p class="section-sub">3 designers have explored variations of this work.</p>
+          <div class="scroll-strip">
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v3</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v2</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> James Chen · 12d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v1</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Priya Patel · 28d ago</div>
+            </a>
+          </div>
+          <div class="stub" style="margin-top: 14px; margin-bottom: 0;">Related projects · Spec deck · …</div>
+        </div>
+      </div>
+
+      <!-- PHONE -->
+      <div>
+        <div class="device-label">Mobile <span class="size">~390px wide</span></div>
+        <div class="phone-frame">
+          <div class="phone-notch"><div class="pill"></div></div>
+          <div class="phone-screen">
+            <div class="stub">Hero · pills · Overview · timeline …</div>
+            <h2 class="section-heading">
+              Forks
+              <span class="count">3</span>
+              <div class="avatar-stack" style="margin-left: 4px;">
+                <span class="av"></span>
+                <span class="av"></span>
+                <span class="av"></span>
+              </div>
+              <a href="#" class="view-all">All →</a>
+            </h2>
+            <p class="section-sub">3 designers have explored this work.</p>
+            <div class="scroll-strip">
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v3</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Sarah K. · 4d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v2</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> James C. · 12d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v1</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Priya P. · 28d</div>
+              </a>
+            </div>
+            <div class="stub" style="margin-top: 12px;">Related projects …</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 forks scenario -->
+  <div class="scenario-block" data-scenario="8">
+    <div class="frames">
+      <!-- DESKTOP -->
+      <div>
+        <div class="device-label">Desktop <span class="size">~1100px wide · 8 forks</span></div>
+        <div class="desktop-frame">
+          <div class="stub">Hero / pills / Overview / version timeline …</div>
+          <h2 class="section-heading">
+            Forks
+            <span class="count">8</span>
+            <div class="avatar-stack" style="margin-left: 4px;">
+              <span class="av"></span>
+              <span class="av"></span>
+              <span class="av"></span>
+              <span class="av-more">+5</span>
+            </div>
+            <a href="#" class="view-all">View all →</a>
+          </h2>
+          <p class="section-sub">8 designers have explored variations of this work.</p>
+          <div class="scroll-strip">
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v3</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v2</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> James Chen · 12d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v1</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Priya Patel · 28d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb d"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v3</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Marco Diaz · 32d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v2</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Tara Lin · 45d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v1</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Erik Nash · 52d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v3</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Linh Tran · 68d ago</div>
+            </a>
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb d"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v2</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Omar Reed · 76d ago</div>
+            </a>
+          </div>
+          <div class="stub" style="margin-top: 14px; margin-bottom: 0;">Related projects · Spec deck · …</div>
+        </div>
+      </div>
+
+      <!-- PHONE -->
+      <div>
+        <div class="device-label">Mobile <span class="size">~390px wide · 8 forks</span></div>
+        <div class="phone-frame">
+          <div class="phone-notch"><div class="pill"></div></div>
+          <div class="phone-screen">
+            <div class="stub">Hero · pills · Overview · timeline …</div>
+            <h2 class="section-heading">
+              Forks
+              <span class="count">8</span>
+              <div class="avatar-stack" style="margin-left: 4px;">
+                <span class="av"></span>
+                <span class="av"></span>
+                <span class="av-more">+6</span>
+              </div>
+              <a href="#" class="view-all">All →</a>
+            </h2>
+            <p class="section-sub">8 designers have explored this work.</p>
+            <div class="scroll-strip">
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v3</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Sarah K. · 4d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v2</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> James C. · 12d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v1</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Priya P. · 28d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb d"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v3</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Marco D. · 32d</div>
+              </a>
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v2</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Tara L. · 45d</div>
+              </a>
+            </div>
+            <div class="stub" style="margin-top: 12px;">Related projects …</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1 fork scenario -->
+  <div class="scenario-block" data-scenario="1">
+    <div class="frames">
+      <!-- DESKTOP -->
+      <div>
+        <div class="device-label">Desktop <span class="size">~1100px wide · 1 fork</span></div>
+        <div class="desktop-frame">
+          <div class="stub">Hero / pills / Overview / version timeline …</div>
+          <h2 class="section-heading">
+            Forks
+            <span class="count">1</span>
+            <div class="avatar-stack" style="margin-left: 4px;">
+              <span class="av"></span>
+            </div>
+          </h2>
+          <p class="section-sub">Sarah Kim has forked this work to explore a variation.</p>
+          <div class="scroll-strip">
+            <a href="#" class="card-mini" style="flex: 0 0 240px;">
+              <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+              <div class="meta-eyebrow">Field Service · v3</div>
+              <div class="title">Support for Generic Visits</div>
+              <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+            </a>
+          </div>
+          <div class="stub" style="margin-top: 14px; margin-bottom: 0;">Related projects · Spec deck · …</div>
+        </div>
+      </div>
+
+      <!-- PHONE -->
+      <div>
+        <div class="device-label">Mobile <span class="size">~390px wide · 1 fork</span></div>
+        <div class="phone-frame">
+          <div class="phone-notch"><div class="pill"></div></div>
+          <div class="phone-screen">
+            <div class="stub">Hero · pills · Overview · timeline …</div>
+            <h2 class="section-heading">
+              Forks
+              <span class="count">1</span>
+              <div class="avatar-stack" style="margin-left: 4px;">
+                <span class="av"></span>
+              </div>
+            </h2>
+            <p class="section-sub">Sarah Kim has forked this work.</p>
+            <div class="scroll-strip">
+              <a href="#" class="card-mini" style="flex: 0 0 200px;">
+                <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+                <div class="meta-eyebrow">v3</div>
+                <div class="title">Support for Generic Visits</div>
+                <div class="meta-foot"><span class="avatar"></span> Sarah K. · 4d</div>
+              </a>
+            </div>
+            <div class="stub" style="margin-top: 12px;">Related projects …</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <h3>Why this hybrid earns its keep</h3>
+    <ul>
+      <li><strong>One pattern, both sizes</strong> — The strip is a horizontal scroll on every device. Card width adjusts (240px desktop, 200px mobile) and the eyebrow truncates ("Field Service · v3" → "v3"), but the rendering primitive is the same. No layout fork.</li>
+      <li><strong>Constant page composition</strong> — Whether there are 1 or 50 forks, this section is always one row tall. The page below it doesn't shift around.</li>
+      <li><strong>"View all" only when needed</strong> — Hides at small counts (1–3) to avoid implying there's a list to discover. Appears at 4+ once the strip starts clipping.</li>
+      <li><strong>Header carries weight even before the strip is scanned</strong> — Avatars + count answer "is this a thing?" before the user has to engage with the cards.</li>
+      <li><strong>Mobile-first wins</strong> — Horizontal swipe is native on mobile. Avoiding the 3-up grid means no breakpoint-specific layout work.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  document.querySelectorAll('.count-controls button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const scenario = btn.dataset.scenario;
+      document.querySelectorAll('.count-controls button').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.scenario-block').forEach(s => {
+        s.classList.toggle('active', s.dataset.scenario === scenario);
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

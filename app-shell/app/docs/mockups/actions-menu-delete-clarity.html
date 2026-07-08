@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actions menu — delete clarity variations</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-deep: #f1f1f4;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-strong: rgba(0,0,0,0.16);
+    --accent: #1B96FF;
+    --accent-light: #eaf6ff;
+    --accent-tint: #f3f9ff;
+    --rose: #d4183d;          /* shadcn destructive */
+    --rose-soft: #ef4d6e;      /* less intense */
+    --rose-bg: #fef2f4;
+    --rose-bg-strong: #fde2e7;
+    --rose-border: #f9c7d2;
+    --amber: #d97706;
+    --green: #16a34a;
+    --purple: #7c3aed;
+    --slate: #475569;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent); margin-bottom: 6px;
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 10px; }
+  .intro .lead { font-size: 14px; color: var(--text-muted); max-width: 760px; }
+  .intro .lead strong { color: var(--text); }
+  .intro .principle {
+    margin-top: 14px; padding: 12px 16px;
+    background: var(--accent-tint); border: 1px solid #d4ebff;
+    border-radius: var(--radius-md); font-size: 13px; color: #0e4d80;
+    max-width: 760px;
+  }
+  .intro .principle strong { color: #003a66; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+  .variant {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 24px 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .variant-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .variant-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .variant-tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; padding: 3px 8px; border-radius: 5px;
+    background: var(--bg-deep); color: var(--text-muted);
+  }
+  .variant-tag.current { background: var(--accent-light); color: #0a5fa0; }
+  .variant-tag.recommended { background: #dcfce7; color: var(--green); }
+  .variant-blurb { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+  .variant-blurb strong { color: var(--text); font-weight: 600; }
+
+  /* Stage = the framed surface where the menu floats */
+  .stage {
+    position: relative;
+    background: linear-gradient(180deg, #fafafb 0%, #f1f1f4 100%);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    height: 360px; padding: 22px;
+    display: flex; align-items: flex-start; justify-content: flex-end;
+    overflow: hidden;
+  }
+  .stage::before {
+    /* hint of a project header, just for context */
+    content: ''; position: absolute; left: 22px; top: 22px;
+    width: 60%; height: 14px; border-radius: 4px;
+    background: rgba(0,0,0,0.07);
+  }
+  .stage::after {
+    content: ''; position: absolute; left: 22px; top: 44px;
+    width: 36%; height: 8px; border-radius: 3px;
+    background: rgba(0,0,0,0.04);
+  }
+  .trigger {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .trigger svg { width: 14px; height: 14px; }
+
+  /* The dropdown itself */
+  .menu {
+    position: absolute; top: 60px; right: 22px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.04);
+    width: 240px;
+    padding: 6px;
+    overflow: hidden;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 6px;
+    font-size: 13.5px; color: var(--text);
+    cursor: default;
+  }
+  .menu-item .glyph {
+    width: 14px; height: 14px; flex-shrink: 0;
+    color: var(--text-muted);
+  }
+  .menu-item.destructive { color: var(--rose); }
+  .menu-item.destructive .glyph { color: var(--rose); }
+  .menu-item.destructive-soft { color: var(--rose-soft); }
+  .menu-item.destructive-soft .glyph { color: var(--rose-soft); }
+  .menu-divider {
+    height: 1px; background: var(--border-soft); margin: 5px 4px;
+  }
+  .menu-section-label {
+    padding: 8px 10px 4px;
+    font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft);
+  }
+  .menu-section-label.danger { color: var(--rose); }
+
+  /* Submenu indicator */
+  .menu-item .submenu-arrow {
+    margin-left: auto; color: var(--text-soft);
+    width: 10px; height: 10px;
+  }
+
+  /* Variant 4 — danger zone with tinted footer */
+  .menu-danger-zone {
+    margin: 6px -6px -6px;
+    padding: 6px;
+    background: var(--rose-bg);
+    border-top: 1px solid var(--rose-border);
+  }
+  .menu-danger-zone .menu-item:hover { background: var(--rose-bg-strong); }
+
+  /* Variant 1B — single-row tinted destructive */
+  .menu-item.destructive-tinted {
+    color: var(--rose);
+    background: var(--rose-bg);
+  }
+  .menu-item.destructive-tinted .glyph { color: var(--rose); }
+  .menu-item.destructive-tinted:hover { background: var(--rose-bg-strong); }
+
+  /* Variant 5 — full-bleed destructive footer with bg fill */
+  .menu-fullbleed-delete-project {
+    margin: 6px -6px -6px;
+    padding: 10px 14px;
+    background: var(--rose);
+    color: #fff;
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .menu-fullbleed-delete-project .glyph { color: #fff; }
+  .menu-fullbleed-delete-project:hover { background: #b51234; }
+
+  /* Variant 6 — submenu drilldown */
+  .menu-shadow-secondary {
+    position: absolute; top: 60px; right: 22px;
+    transform: translate(-260px, 92px);
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.04);
+    width: 220px;
+    padding: 6px;
+  }
+  .menu-shadow-secondary::before {
+    content: ''; position: absolute; left: 100%; top: 18px;
+    width: 8px; height: 0; border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 6px solid var(--border-soft);
+  }
+
+  /* Variant 7 — subtle scope label inline */
+  .scope-tag {
+    margin-left: auto; font-size: 10px; font-weight: 600;
+    color: var(--text-soft); text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .menu-item.destructive .scope-tag { color: var(--rose); opacity: 0.7; }
+
+  /* Notes block under each variant */
+  .pros-cons {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    font-size: 12.5px;
+  }
+  .pros-cons > div {
+    padding: 10px 12px; border-radius: 8px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+  }
+  .pros-cons h4 {
+    font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft); margin-bottom: 6px;
+  }
+  .pros-cons ul { margin-left: 14px; color: var(--text-muted); }
+  .pros-cons li { margin-bottom: 3px; line-height: 1.5; }
+
+  /* Footer with summary */
+  .summary {
+    margin-top: 56px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .summary h2 { font-size: 18px; letter-spacing: -.01em; margin-bottom: 14px; }
+  .summary p { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+  .summary p strong { color: var(--text); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="intro">
+      <div class="eyebrow">Phase 3 · destructive action clarity</div>
+      <h1>Actions menu — distinguishing version vs. project delete</h1>
+      <p class="lead">
+        Today the kebab menu shows two destructive items in identical visual treatment: <strong>Delete v07</strong>
+        and <strong>Delete project</strong>. The blast radius is wildly different (one prototype version vs. the
+        whole gallery item with all its versions), but the menu treats them the same.
+      </p>
+      <div class="principle">
+        <strong>Goal:</strong> the user shouldn't have to read carefully to tell these apart. Scope and severity
+        should be obvious in a glance — color, hierarchy, position, or grouping should signal "this one is the big one."
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <!-- ───────── Variant 0 — current ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">0. Current — flat list</div>
+          <div class="variant-tag current">Live in main</div>
+        </div>
+        <div class="variant-blurb">
+          Both delete items use the same destructive red. Order is fine, but they read as siblings of equal weight.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">Delete v07</div>
+            <div class="menu-item destructive">Delete project</div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Why it's the baseline</h4>
+            <ul>
+              <li>Cheap; works with shadcn destructive variant out of the box</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Problem</h4>
+            <ul>
+              <li>"Delete v07" and "Delete project" feel like peers</li>
+              <li>Big blast radius blends in with small one</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 1 — divider + label ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">1. Divider + section labels</div>
+          <div class="variant-tag">Lightest touch</div>
+        </div>
+        <div class="variant-blurb">
+          Group menu items by scope. Same red on both, but a clear "version" / "project" header
+          establishes that they belong to different worlds.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-section-label">This version (v07)</div>
+            <div class="menu-item">Edit</div>
+            <div class="menu-item destructive">Delete</div>
+            <div class="menu-divider"></div>
+            <div class="menu-section-label">Project</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">Delete project</div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Scope is impossible to miss</li>
+              <li>"Delete" is short again — context lives in the header</li>
+              <li>Naturally explains why two deletes exist at all</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Taller menu (~6 rows + 2 labels)</li>
+              <li>Section labels are unfamiliar in our menus today</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 1B — labels + tinted project-delete row ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">1B. Divider + labels + tinted project row</div>
+          <div class="variant-tag recommended">Hybrid pick</div>
+        </div>
+        <div class="variant-blurb">
+          Variant 1's structure with the danger-zone tint applied to <strong>just</strong> the project-delete row.
+          Scope hierarchy is established by the section labels; the rose-tinted background turns
+          "Delete project" into the visual anchor of the menu without expanding into a full footer band.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-section-label">This version (v07)</div>
+            <div class="menu-item">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+              </svg>
+              Edit
+            </div>
+            <div class="menu-item destructive">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 5h9M6 5V3.5h4V5M5 5l.5 8h5L11 5"/>
+              </svg>
+              Delete
+            </div>
+            <div class="menu-divider"></div>
+            <div class="menu-section-label">Project</div>
+            <div class="menu-item">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3v10M3 8h10"/>
+              </svg>
+              Create new version
+            </div>
+            <div class="menu-item destructive-tinted">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 1.5L1 14h14z"/><path d="M8 6v4M8 12v.5"/>
+              </svg>
+              Delete project
+            </div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Inherits all of Variant 1's structural wins</li>
+              <li>Tinted row makes project-delete the heaviest item without a full footer band</li>
+              <li>"Delete project" still aligns with the rest of the menu rows</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Single tinted row can feel like an unintentional hover state</li>
+              <li>Slightly less of a "this is a dedicated zone" read than Variant 4</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 2 — severity tiers ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">2. Severity tiers (soft red → full red)</div>
+          <div class="variant-tag">Color only</div>
+        </div>
+        <div class="variant-blurb">
+          Version delete uses a softer rose; project delete keeps full destructive red.
+          The eye reads danger as a gradient.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive-soft">Delete v07</div>
+            <div class="menu-item destructive">Delete project</div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Zero structural change — same 4 rows</li>
+              <li>Reinforces that version delete is "smaller" damage</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Two reds can read as a bug, not a system</li>
+              <li>Color-only signal fails for color-blind / a11y</li>
+              <li>Soft red can dilute the warning for version delete</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 3 — icons differentiate scope ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">3. Icons signal scope</div>
+          <div class="variant-tag">Glyph + label</div>
+        </div>
+        <div class="variant-blurb">
+          Version delete uses a "remove from history" glyph (clock arrow). Project delete uses a trash can.
+          Reading the symbols already tells you which is bigger.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+              </svg>
+              Edit v07
+            </div>
+            <div class="menu-item">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3v10M3 8h10"/>
+              </svg>
+              Create new version
+            </div>
+            <div class="menu-item destructive">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/>
+              </svg>
+              Delete v07
+            </div>
+            <div class="menu-item destructive">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 5h9M6 5V3.5h4V5M5 5l.5 8h5L11 5"/>
+              </svg>
+              Delete project
+            </div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Adds redundancy — color + symbol</li>
+              <li>Trash icon for project signals "the big one"</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Our menus are otherwise iconless — adds visual noise</li>
+              <li>Clock-arrow for "delete version" isn't a standard glyph</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 4 — danger zone tinted footer ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">4. Danger zone (tinted footer)</div>
+          <div class="variant-tag">GitHub-style</div>
+        </div>
+        <div class="variant-blurb">
+          Project delete is physically isolated in a tinted footer area, with a "Danger zone" eyebrow
+          borrowed from GitHub's settings pages. Version delete stays inline — same scope as Edit / Create.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">Delete v07</div>
+            <div class="menu-danger-zone">
+              <div class="menu-section-label danger">Danger zone</div>
+              <div class="menu-item destructive">Delete project (all versions)</div>
+            </div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Strongest visual separation of the three options</li>
+              <li>Familiar pattern (GitHub, GitLab, Linear)</li>
+              <li>"(all versions)" tail reinforces blast radius</li>
+              <li>Hard to "miss" the project-delete weight</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Most CSS to introduce</li>
+              <li>"Danger zone" copy can feel heavy on a single row</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 5 — full-bleed footer ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">5. Full-bleed destructive footer</div>
+          <div class="variant-tag">Boldest</div>
+        </div>
+        <div class="variant-blurb">
+          The project-delete row is treated as a destructive button stripe — solid red background, white text.
+          Maximum visual weight for the worst action.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">Delete v07</div>
+            <div class="menu-fullbleed-delete-project">
+              <svg class="glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 1.5L1 14h14z"/><path d="M8 6v4M8 12v.5"/>
+              </svg>
+              Delete entire project
+            </div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Impossible to mistake for the version delete</li>
+              <li>The aggressive treatment matches the action's blast radius</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Inverts a kebab-menu's quiet language — feels alarmist</li>
+              <li>Easy to misclick if the user mouses past it on the way to the destructive item above</li>
+              <li>No precedent in our system today</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 6 — submenu drilldown ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">6. Submenu drilldown</div>
+          <div class="variant-tag">Most clicks</div>
+        </div>
+        <div class="variant-blurb">
+          A single "Delete…" item opens a submenu where the user picks the scope explicitly.
+          Trades visual density for an extra click.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">
+              Delete…
+              <svg class="submenu-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 1l4 4-4 4"/>
+              </svg>
+            </div>
+          </div>
+          <div class="menu-shadow-secondary">
+            <div class="menu-section-label">Scope</div>
+            <div class="menu-item destructive">Just v07</div>
+            <div class="menu-item destructive">Entire project (all versions)</div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Forces an explicit choice on scope</li>
+              <li>Top-level menu is shorter and quieter</li>
+              <li>Hardest to fat-finger the wrong scope</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>Two clicks instead of one for both common cases</li>
+              <li>Submenus are clumsy on mobile / touch</li>
+              <li>"Delete…" hides the scope distinction one level deeper</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────── Variant 7 — inline scope tag ───────── -->
+      <div class="variant">
+        <div class="variant-head">
+          <div class="variant-name">7. Trailing scope tag</div>
+          <div class="variant-tag">Minimal change</div>
+        </div>
+        <div class="variant-blurb">
+          Same flat list, but each destructive row gets a right-aligned uppercase tag —
+          <em>VERSION</em> / <em>PROJECT</em> — answering "what does this affect?" without re-architecting.
+        </div>
+        <div class="stage">
+          <div class="trigger">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 2.5l2 2-7.5 7.5h-2v-2z"/><path d="M9.5 4.5l2 2"/>
+            </svg>
+          </div>
+          <div class="menu">
+            <div class="menu-item">Edit v07</div>
+            <div class="menu-item">Create new version</div>
+            <div class="menu-item destructive">
+              Delete <span class="scope-tag">v07</span>
+            </div>
+            <div class="menu-item destructive">
+              Delete <span class="scope-tag">all</span>
+            </div>
+          </div>
+        </div>
+        <div class="pros-cons">
+          <div>
+            <h4>Strengths</h4>
+            <ul>
+              <li>Zero structural change</li>
+              <li>"v07" / "all" is genuinely the cheapest read</li>
+              <li>Action label stays a single short verb</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Trade-offs</h4>
+            <ul>
+              <li>"all" is ambiguous without nearby context</li>
+              <li>Right-aligned tag breaks the menu's left-edge rhythm</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="summary">
+      <h2>Where I'd land</h2>
+      <p>
+        <strong>Variant 1B (labels + tinted project row)</strong> is the pick. The scope hierarchy comes
+        from section labels — the strongest non-color signal we can give — and the rose-tinted row turns
+        "Delete project" into the menu's visual anchor without devoting a full footer band to it. It's the
+        smallest visual change that does the job.
+      </p>
+      <p>
+        <strong>Variant 4 (Danger zone)</strong> is the heavier alternative if the single tinted row in 1B
+        starts to read like an unintended hover state in the wild. <strong>Variant 1</strong> stays
+        available as a tint-free fallback if the rose ever feels too loud.
+      </p>
+      <p>
+        Avoid <strong>Variant 5</strong> — the inverted-button treatment for project delete fights the
+        kebab menu's visual register and is easy to misclick when reaching for the version delete above it.
+      </p>
+    </div>
+
+  </div>
+</body>
+</html>

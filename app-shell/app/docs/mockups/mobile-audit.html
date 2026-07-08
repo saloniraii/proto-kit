@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile Audit — Experience Foundry Gallery</title>
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --ink: #1a1d22;
+  --ink-2: #5b6470;
+  --ink-3: #8b94a0;
+  --line: #e6e8ec;
+  --line-2: #d4d8df;
+  --accent: #1B96FF;
+  --persona: #E6507A;
+  --good: #16a34a;
+  --warn: #f59e0b;
+  --bad: #dc2626;
+  --bad-soft: #fee2e2;
+  --warn-soft: #fef3c7;
+  --good-soft: #dcfce7;
+  --info-soft: #dbeafe;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 28px rgba(16,24,40,.06);
+  --shadow-sm: 0 1px 2px rgba(16,24,40,.05);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 56px 32px 120px;
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+h1 {
+  font-size: 34px;
+  letter-spacing: -.02em;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.subhead {
+  font-size: 16px;
+  color: var(--ink-2);
+  max-width: 720px;
+  line-height: 1.6;
+}
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+.toc a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color .15s, background .15s;
+}
+.toc a:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+section.block {
+  margin-top: 64px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 36px 40px;
+  box-shadow: var(--shadow);
+}
+section.block h2 {
+  font-size: 22px;
+  letter-spacing: -.01em;
+  margin-bottom: 6px;
+}
+section.block h3 {
+  font-size: 15px;
+  letter-spacing: -.005em;
+  margin: 28px 0 10px;
+}
+section.block p.lead {
+  color: var(--ink-2);
+  margin-bottom: 24px;
+  max-width: 720px;
+}
+
+/* ───── Section 1: At-a-glance ───── */
+.glance-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.glance-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  background: linear-gradient(180deg, #fff, #fafbfd);
+}
+.glance-card .num {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+.glance-card .label {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 600;
+}
+.glance-card.bad .num { color: var(--bad); }
+.glance-card.warn .num { color: var(--warn); }
+.glance-card.good .num { color: var(--good); }
+
+.top5 { display: grid; gap: 10px; }
+.top5 .row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.top5 .rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+.top5 .meta {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.top5 .title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Severity tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.tag.blocker { background: var(--bad-soft); color: var(--bad); border-color: #fecaca; }
+.tag.polish { background: var(--warn-soft); color: #92400e; border-color: #fde68a; }
+.tag.nice { background: var(--info-soft); color: #1d4ed8; border-color: #bfdbfe; }
+.tag.cat { background: #f1f3f6; color: var(--ink-2); border-color: var(--line); }
+
+/* ───── Section 2: Phone frames ───── */
+.bp-row { margin-top: 36px; }
+.bp-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.bp-header .bp-name {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -.01em;
+}
+.bp-header .bp-meta {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.frames {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.frame-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.frame-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--ink-3);
+}
+.phone {
+  width: 100%;
+  background: #1c1f24;
+  border-radius: 22px;
+  padding: 8px;
+  box-shadow: 0 18px 40px -12px rgba(16,24,40,.18), 0 4px 12px rgba(16,24,40,.06);
+  position: relative;
+}
+.phone .screen {
+  background: var(--bg);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  height: 720px;
+}
+/* tablet style for 768/1024 */
+.tablet .screen { height: 660px; }
+.frame-wrap.wide .phone { background: #ddd; padding: 6px; }
+.frame-wrap.wide .phone .screen { border-radius: 10px; }
+
+/* Mock topbar (overlay tone, dark) */
+.t-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  position: relative;
+  z-index: 3;
+}
+.t-topbar .lhs {
+  display: flex; align-items: center; gap: 8px;
+  color: #fff; font-size: 11px; font-weight: 600;
+}
+.t-topbar .logo {
+  width: 18px; height: 14px;
+  background: #fff; border-radius: 2px; opacity: .9;
+}
+.t-topbar .rhs { display: flex; gap: 6px; align-items: center; }
+.t-topbar .new-btn {
+  height: 28px; padding: 0 10px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.18);
+  border: 1px solid rgba(255,255,255,.25);
+  color: #fff; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center;
+  white-space: nowrap;
+}
+.t-topbar .avatar {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#a78bfa,#1B96FF);
+}
+
+/* Hero (dark gradient) */
+.t-hero {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 280px;
+  background: radial-gradient(95% 130% at 50% 0%, #1f1430 0%, #2a1a3a 45%, #0c0814 100%);
+  color: #fff;
+  padding: 40px 14px 16px;
+  text-align: center;
+  z-index: 1;
+  overflow: hidden;
+}
+.t-hero .sub {
+  font-size: 9px;
+  letter-spacing: .32em;
+  color: rgba(255,255,255,.72);
+  text-transform: uppercase;
+}
+.t-hero h2 {
+  font-size: 21px;
+  margin-top: 8px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.05;
+}
+.t-hero .builder {
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255,255,255,.7);
+  line-height: 1.7;
+  word-break: break-word;
+}
+.t-hero .pill-w {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 8px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  vertical-align: baseline;
+}
+.t-hero .cta-row {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.t-hero .cta {
+  background: #fff;
+  color: #181b20;
+  padding: 7px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+.t-hero .cta.ghost {
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.18);
+  font-weight: 500;
+}
+
+/* Browse strip */
+.t-strip {
+  background: #0d1b2e;
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  position: relative;
+  z-index: 2;
+  margin-top: 280px;
+}
+.tablet .t-strip { margin-top: 240px; }
+.t-strip .item {
+  font-size: 10px;
+  color: rgba(255,255,255,.55);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.06);
+  white-space: nowrap;
+}
+.t-strip .item.active {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  border-color: rgba(255,255,255,.2);
+}
+
+/* Filter row */
+.t-filter-row {
+  background: #fff;
+  margin: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.t-filter-row .search {
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  display: flex; align-items: center;
+  padding: 0 10px;
+  font-size: 11px; color: var(--ink-3);
+}
+.t-filter-row .row2 {
+  display: flex; gap: 6px;
+}
+.t-filter-row .row2 .btn {
+  flex: 1;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 11px; font-weight: 600; color: var(--ink);
+}
+.t-filter-row .row2 .btn .badge {
+  background: var(--ink); color: #fff;
+  font-size: 9px; padding: 0 6px; height: 14px;
+  border-radius: 999px; display: inline-flex; align-items: center;
+}
+.t-chips {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.t-chip {
+  height: 22px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 10px; font-weight: 500; color: var(--ink);
+}
+.t-chip .x {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #f1f3f6; color: var(--ink-3);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 8px;
+}
+.t-chip .x::before { content: "×"; }
+
+/* Card grid */
+.t-cards {
+  padding: 0 10px 18px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.tablet .t-cards { grid-template-columns: 1fr 1fr; }
+.t-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.t-card .hero-px {
+  height: 60px;
+  background: linear-gradient(140deg, #1B96FF29, #1B96FF0d 55%, transparent);
+  position: relative;
+  padding: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+.t-card .badge-area {
+  background: rgba(255,255,255,.85);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 9px; color: var(--ink-2); font-weight: 500;
+  border: 1px solid var(--line);
+}
+.t-card .body { padding: 8px 10px 12px; }
+.t-card .date { font-size: 9px; color: var(--ink-3); }
+.t-card .title { font-size: 11px; font-weight: 600; line-height: 1.3; margin-top: 2px; }
+.t-card .pills {
+  display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;
+}
+.t-card .pills span {
+  font-size: 8px; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink-2);
+}
+.t-card .team { font-size: 9px; color: var(--ink-3); margin-top: 6px; }
+
+/* Annotations */
+.frame-wrap { position: relative; }
+.callout {
+  position: absolute;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #fff;
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 4px rgba(220,38,38,.12), 0 1px 2px rgba(0,0,0,.2);
+  z-index: 10;
+}
+.callout.warn { background: var(--warn); box-shadow: 0 0 0 4px rgba(245,158,11,.18); }
+.callout.note { background: var(--ink); box-shadow: 0 0 0 4px rgba(0,0,0,.10); }
+.notes {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.note {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  background: #fafbfd;
+}
+.note .dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bad); color: #fff;
+  font-weight: 700; font-size: 11px;
+}
+.note.warn .dot { background: var(--warn); }
+.note.note .dot { background: var(--ink); }
+.note .desc { font-size: 12px; color: var(--ink); line-height: 1.45; }
+.note .desc strong { font-weight: 600; }
+.note .desc em { font-style: normal; color: var(--ink-2); }
+
+/* Detail page mock */
+.t-detail-topbar {
+  background: rgba(255,255,255,.85);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.t-detail-topbar .crumb { font-size: 11px; color: var(--ink-2); display: none; }
+.t-detail-h1 {
+  text-align: center;
+  padding: 18px 14px 0;
+}
+.t-detail-h1 .eyebrow-tiny {
+  font-size: 9px; letter-spacing: .14em; color: var(--ink-2); text-transform: uppercase;
+}
+.t-detail-h1 h1 {
+  font-size: 18px; font-weight: 600; letter-spacing: -.02em;
+  margin-top: 6px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.t-detail-h1 .pencil {
+  width: 22px; height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; color: var(--ink-2);
+}
+.t-detail-tags {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+  padding: 8px 14px 0;
+}
+.t-detail-tag {
+  font-size: 10px; padding: 3px 8px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; color: var(--ink-2);
+}
+.t-detail-hero {
+  margin: 14px 14px 12px;
+  height: 100px;
+  border-radius: 12px;
+  background: linear-gradient(135deg,#7f8085,#5f6166);
+  display: flex; align-items: center; justify-content: center;
+}
+.t-detail-pills {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+  padding: 0 14px;
+}
+.t-detail-pills .p {
+  font-size: 10px; padding: 3px 9px;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff;
+  color: var(--ink-2);
+}
+.t-detail-pills .p.confidence {
+  display: inline-flex; gap: 4px; align-items: center;
+}
+.t-detail-pills .p.confidence::before {
+  content: "";
+  display: inline-block;
+  width: 38px; height: 4px;
+  background: linear-gradient(90deg, #1B96FF 60%, var(--line) 60%);
+  border-radius: 2px;
+}
+.t-detail-overview {
+  padding: 18px 14px 0;
+}
+.t-detail-overview h3 {
+  font-size: 13px;
+  font-weight: 700; letter-spacing: -.005em;
+  margin-bottom: 6px;
+}
+.t-detail-overview p {
+  font-size: 12px; color: var(--ink-2); line-height: 1.65;
+}
+.t-detail-cta {
+  margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap;
+}
+.t-detail-cta .b1 {
+  background: #1B96FF; color: #fff;
+  padding: 7px 14px; font-size: 11px; font-weight: 600;
+  border-radius: 999px;
+}
+.t-detail-cta .b2 {
+  font-size: 11px; color: var(--ink-2);
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 7px 6px;
+}
+
+/* Modal */
+.t-modal-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.4);
+  backdrop-filter: blur(2px);
+  z-index: 5;
+}
+.t-modal {
+  position: absolute;
+  left: 8px; right: 8px;
+  top: 12px; bottom: 12px;
+  background: #fff;
+  border-radius: 14px;
+  z-index: 6;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.t-modal-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.t-modal-head h4 { font-size: 14px; font-weight: 600; }
+.t-modal-head .x {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-2); font-size: 14px;
+}
+.t-modal-body {
+  flex: 1; overflow: hidden auto;
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.t-input {
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 10px;
+  display: flex; align-items: center;
+  font-size: 11px; color: var(--ink-3);
+}
+.t-input.tall { height: 50px; align-items: flex-start; padding-top: 8px; }
+.t-modal-body label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.t-modal-body .row {
+  display: grid;
+  grid-template-columns: 6fr 3fr 3fr;
+  gap: 6px;
+}
+.t-modal-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: flex-end; gap: 6px;
+}
+.t-modal-foot .ghost {
+  font-size: 11px; color: var(--ink-2);
+  padding: 6px 14px; border-radius: 999px;
+}
+.t-modal-foot .primary {
+  font-size: 11px; color: #fff; background: var(--ink);
+  padding: 6px 16px; border-radius: 999px;
+}
+
+/* Detail tablet (with sidebar) */
+.tablet-detail .sidebar {
+  position: absolute; left: 8px; top: 100px;
+  width: 110px;
+  background: #fff; border-radius: 12px; border: 1px solid var(--line);
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 3px;
+  z-index: 2;
+}
+.tablet-detail .sidebar .item {
+  font-size: 10px; padding: 5px 8px; border-radius: 6px;
+  color: var(--ink-2);
+}
+.tablet-detail .sidebar .item.active {
+  background: var(--ink); color: #fff;
+}
+
+/* ───── Section 3: Findings table ───── */
+.findings {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.findings-row {
+  display: grid;
+  grid-template-columns: 36px 96px 110px 130px 1.4fr 1.5fr;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.findings-row:last-child { border-bottom: 0; }
+.findings-row.head {
+  background: #f7f8fa;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.findings-row > div {
+  padding: 12px 12px;
+}
+.findings-row .id { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.findings-row .issue { font-weight: 500; line-height: 1.45; }
+.findings-row .fix { color: var(--ink-2); line-height: 1.5; }
+.findings-row .fix code {
+  background: #f1f3f6;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'SF Mono', Menlo, monospace;
+  color: var(--ink);
+}
+.findings-row .fix .file {
+  font-size: 11px;
+  color: var(--ink-3);
+  font-family: 'SF Mono', Menlo, monospace;
+  display: block;
+  margin-top: 4px;
+}
+.findings-row.subhead {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+}
+.findings-row.subhead .span {
+  grid-column: 1 / -1;
+  padding: 16px 16px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--ink-3);
+}
+@media (max-width: 880px) {
+  .findings-row {
+    grid-template-columns: 1fr;
+  }
+  .findings-row.head { display: none; }
+}
+
+/* Patterns section */
+.patterns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 22px;
+}
+.pattern-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, #fff, #fafbfd);
+}
+.pattern-card h4 {
+  font-size: 14px;
+  letter-spacing: -.005em;
+  margin-bottom: 6px;
+}
+.pattern-card .impact {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-weight: 700;
+  color: var(--bad);
+  margin-bottom: 10px;
+}
+.pattern-card.warn .impact { color: var(--warn); }
+.pattern-card.good .impact { color: var(--good); }
+.pattern-card.note .impact { color: var(--ink); }
+.pattern-card p { font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+
+/* Misc */
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+
+@media (max-width: 1080px) {
+  .frames { grid-template-columns: 1fr; }
+  .glance-grid { grid-template-columns: 1fr 1fr; }
+  .patterns { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<div class="page">
+
+<header>
+  <p class="eyebrow">Audit · Read-only</p>
+  <h1>Mobile-friendliness audit — Experience Foundry Gallery</h1>
+  <p class="subhead">A static review of tap-target ergonomics, hover-dependent interactions, and density behavior across the gallery, project detail, and New Gallery Item modal at <strong>375px</strong>, <strong>414px</strong>, <strong>768px</strong>, and <strong>1024px</strong>. No source files touched. Numbers in red dots on the mockups map to the findings table.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#summary">1. At-a-glance</a>
+    <a href="#breakpoints">2. Breakpoints</a>
+    <a href="#findings">3. Findings (24)</a>
+    <a href="#patterns">4. Cross-cutting</a>
+  </nav>
+</header>
+
+<!-- ────────────────────────────────────────────── -->
+<!-- Section 1                                     -->
+<!-- ────────────────────────────────────────────── -->
+<section class="block" id="summary">
+  <p class="kicker">Section 1 — At a glance</p>
+  <h2>What we found</h2>
+  <p class="lead">24 distinct issues across three surfaces. Two patterns dominate: the legacy mobile work was <em>not</em> ported to the Next.js app (filter sheet, tooltip tap-toggle, particle skip), and several recent polish moves introduced touch-unreachable affordances.</p>
+
+  <div class="glance-grid">
+    <div class="glance-card bad"><div class="num">7</div><div class="label">Blocker</div></div>
+    <div class="glance-card warn"><div class="num">12</div><div class="label">Polish</div></div>
+    <div class="glance-card good"><div class="num">5</div><div class="label">Nice-to-have</div></div>
+    <div class="glance-card note"><div class="num">24</div><div class="label">Total findings</div></div>
+  </div>
+
+  <h3>Top 5 most impactful</h3>
+  <div class="top5">
+    <div class="row">
+      <div class="rank">1</div>
+      <div>
+        <div class="title">Filter popover overflows the viewport at 375 / 414px</div>
+        <div class="meta">Fixed-width 550px popover anchored top-right of Filters button. Caps at <code>calc(100vw - 2rem)</code> but still feels cramped and is anchored, not full-screen.</div>
+      </div>
+      <span class="tag blocker">Blocker</span>
+    </div>
+    <div class="row">
+      <div class="rank">2</div>
+      <div>
+        <div class="title">Discover hero builder wraps awkwardly below 480px</div>
+        <div class="meta">"Show me how [persona] does [task] on [surface]" with three popover pills + 1.6rem font + leading 2.2 forces a tower of partial lines on small phones.</div>
+      </div>
+      <span class="tag blocker">Blocker</span>
+    </div>
+    <div class="row">
+      <div class="rank">3</div>
+      <div>
+        <div class="title">Cloud-icon hover reveal on cards is invisible on touch</div>
+        <div class="meta">The most prominent visual identity cue (the cloud SVG) is gated behind <code>group-hover:opacity-100</code>. Touch users never see it.</div>
+      </div>
+      <span class="tag blocker">Blocker</span>
+    </div>
+    <div class="row">
+      <div class="rank">4</div>
+      <div>
+        <div class="title">Detail-page sidebar nav is hidden below <code>lg</code> (1024px) with no replacement</div>
+        <div class="meta">Mobile + tablet users get no in-page nav at all. On a long page (At a Glance → Overview → Details → Contributors → Related) that's a meaningful loss.</div>
+      </div>
+      <span class="tag blocker">Blocker</span>
+    </div>
+    <div class="row">
+      <div class="rank">5</div>
+      <div>
+        <div class="title">Pencil-edit dropdown trigger is 32×32 (under 44px)</div>
+        <div class="meta">Project owner's primary edit/delete entry point. Under WCAG 2.5.5 minimum.</div>
+      </div>
+      <span class="tag blocker">Blocker</span>
+    </div>
+  </div>
+</section>
+
+<!-- ────────────────────────────────────────────── -->
+<!-- Section 2 — Breakpoints                        -->
+<!-- ────────────────────────────────────────────── -->
+<section class="block" id="breakpoints">
+  <p class="kicker">Section 2 — Breakpoint visualizations</p>
+  <h2>How it actually renders</h2>
+  <p class="lead">Three surfaces × four breakpoints. Red callouts map to numbered findings below. Mockups are diagrammatic — exact pixel counts are not faithful, but the failure modes and proportions are.</p>
+
+  <!-- 375 -->
+  <div class="bp-row" id="bp-375">
+    <div class="bp-header">
+      <span class="bp-name">375px</span>
+      <span class="bp-meta">iPhone SE / smallest standard. Tailwind below all breakpoints.</span>
+    </div>
+
+    <div class="frames">
+      <!-- GALLERY 375 -->
+      <div class="frame-wrap">
+        <span class="frame-label">Gallery — 375px</span>
+        <div class="phone">
+          <div class="screen">
+            <div class="t-hero">
+              <div class="sub">Experience Foundry</div>
+              <h2>Salesforce Experience Gallery</h2>
+              <div class="builder">
+                Show me how <span class="pill-w">Dispatchers</span> <span class="pill-w">Schedule &amp; Dispatch Work</span> on <span class="pill-w">Mobile</span>
+              </div>
+              <div class="cta-row">
+                <span class="cta">Show 8 Results</span>
+                <span class="cta ghost">Shuffle</span>
+              </div>
+            </div>
+            <div class="t-topbar" style="position:absolute; top:0; left:0; right:0;">
+              <div class="lhs"><span class="logo"></span></div>
+              <div class="rhs"><span class="new-btn">New Gallery Item</span><span class="avatar"></span></div>
+            </div>
+            <div class="t-strip">
+              <span class="item active">Discover</span>
+              <span class="item">Teams</span>
+              <span class="item">Persona</span>
+              <span class="item">Task</span>
+              <span class="item">Surface</span>
+            </div>
+            <div class="t-filter-row">
+              <div class="search">Search designs, personas… ⌘K</div>
+              <div class="row2">
+                <span class="btn">Filters <span class="badge">3</span></span>
+                <span class="btn">Sort</span>
+              </div>
+              <div class="t-chips">
+                <span class="t-chip">Dispatcher <span class="x"></span></span>
+                <span class="t-chip">Schedule &amp; Dispatch <span class="x"></span></span>
+                <span class="t-chip">Mobile <span class="x"></span></span>
+                <span class="t-chip">Slack <span class="x"></span></span>
+                <span class="t-chip">Release 262 <span class="x"></span></span>
+              </div>
+            </div>
+            <div class="t-cards">
+              <div class="t-card">
+                <div class="hero-px"><div class="badge-area">Release</div></div>
+                <div class="body">
+                  <div class="date">Apr 3, 2026</div>
+                  <div class="title">Field Service: Crew Day Plan</div>
+                  <div class="pills"><span>Mobile</span><span>Scheduling</span></div>
+                  <div class="team">Field Service</div>
+                </div>
+              </div>
+              <div class="t-card">
+                <div class="hero-px"><div class="badge-area">Vision</div></div>
+                <div class="body">
+                  <div class="date">Mar 22, 2026</div>
+                  <div class="title">Dispatcher console — agent hand-off</div>
+                  <div class="pills"><span>Web</span><span>AI</span></div>
+                  <div class="team">Service Cloud</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- callouts -->
+        <div class="callout" style="top: 32px; right: 16px;">5</div>
+        <div class="callout warn" style="top: 78px; left: 18px;">8</div>
+        <div class="callout" style="top: 158px; left: 58%;">2</div>
+        <div class="callout" style="top: 244px; left: 32%;">9</div>
+        <div class="callout warn" style="top: 308px; left: 14%;">11</div>
+        <div class="callout" style="top: 354px; left: 8%;">12</div>
+        <div class="callout" style="top: 470px; right: 22%;">3</div>
+        <div class="callout warn" style="top: 540px; right: 18%;">15</div>
+
+        <div class="notes">
+          <div class="note"><div class="dot">2</div><div class="desc"><strong>Discover builder pills wrap awkwardly.</strong> Three popover-pills + leading 2.2 + 1.6rem font yields 4–5 lines on 375px. <em>Min-height of 130px is exceeded.</em></div></div>
+          <div class="note"><div class="dot">3</div><div class="desc"><strong>Active filter chips form a 3–4 row tower</strong> when 4+ filters are applied. The "{N} prototypes" count is pushed below the chips on the right via <code>ml-auto</code>, then drops to its own line.</div></div>
+          <div class="note"><div class="dot">5</div><div class="desc"><strong>Topbar CTA at full label.</strong> "New Gallery Item" stays full-text, eating ~135px of the 375px topbar. Legacy prototype hid the label below 768; that fix isn't ported.</div></div>
+          <div class="note warn"><div class="dot">8</div><div class="desc"><strong>Hero is <code>clamp(420px,55vh,620px)</code></strong>. On 375×667 (iPhone SE) that's 367px — mostly OK, but particle canvas and aurora keep painting (no <code>innerWidth&lt;768</code> skip).</div></div>
+          <div class="note warn"><div class="dot">9</div><div class="desc"><strong>Browse strip never overflows or scrolls horizontally,</strong> but 5 pills @ 11px is the absolute minimum tap-target — pills are ~30px tall, below 44.</div></div>
+          <div class="note"><div class="dot">11</div><div class="desc"><strong>Sort trigger goes full-width</strong> via <code>w-full sm:w-28</code>. Filters button does the same (<code>w-full sm:w-auto</code>). Good. But they sit in <code>flex w-full gap-2</code>, so each takes ~50% — harder to thumb-target than full-bleed stacked.</div></div>
+          <div class="note"><div class="dot">12</div><div class="desc"><strong>Each filter chip × button is <code>size-4</code> (16px).</strong> Visible affordance fine, but hit area must extend ≥ 44px — currently the parent chip is ~32px tall, so removing a filter is fiddly.</div></div>
+          <div class="note warn"><div class="dot">15</div><div class="desc"><strong>Card entry animation</strong> staggers 75ms × N cards with <code>galleryCardIn 700ms</code>. On 375px only 1–2 cards render above the fold, the stagger is invisible — extra paint cost for no value.</div></div>
+        </div>
+      </div>
+
+      <!-- DETAIL 375 -->
+      <div class="frame-wrap">
+        <span class="frame-label">Detail page — 375px</span>
+        <div class="phone">
+          <div class="screen">
+            <div class="t-detail-topbar">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="logo" style="background:#1B96FF;width:14px;height:11px;border-radius:2px"></span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="new-btn" style="background:var(--ink); color:#fff; border-color:var(--ink)">New Gallery Item</span>
+                <span class="avatar" style="width:22px;height:22px"></span>
+              </div>
+            </div>
+            <div class="t-detail-h1">
+              <div class="eyebrow-tiny"><span style="color:#E6507A;font-weight:700">Service Cloud</span> · Release 262</div>
+              <h1>Dispatcher Console — Agent Hand-off
+                <span class="pencil">✎</span>
+              </h1>
+            </div>
+            <div class="t-detail-tags">
+              <span class="t-detail-tag">Mobile</span>
+              <span class="t-detail-tag">Scheduling</span>
+              <span class="t-detail-tag">AI/Agents</span>
+            </div>
+            <div class="t-detail-hero"></div>
+            <div class="t-detail-pills">
+              <span class="p">M</span>
+              <span class="p">262</span>
+              <span class="p confidence">Refined</span>
+              <span class="p">Updated May 8</span>
+            </div>
+            <div class="t-detail-overview">
+              <h3>Overview</h3>
+              <p>How the dispatcher console hands work to a generative agent when queue volume spikes — keeping a human in the loop on confidence-low cases…</p>
+              <div class="t-detail-cta">
+                <span class="b1">&lt;/&gt; Prototype ↗</span>
+                <span class="b2">Slack feedback</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout" style="top: 36px; right: 16px;">5</div>
+        <div class="callout" style="top: 96px; right: 32%;">4</div>
+        <div class="callout" style="top: 248px; left: 38%;">7</div>
+        <div class="callout warn" style="top: 256px; right: 18%;">14</div>
+        <div class="callout" style="top: 178px; left: 16%;">6</div>
+        <div class="callout warn" style="top: 200px; left: 28%;">17</div>
+        <div class="callout" style="top: 110px; left: 10%; background: var(--ink); box-shadow: 0 0 0 4px rgba(0,0,0,.12);">19</div>
+
+        <div class="notes">
+          <div class="note"><div class="dot">4</div><div class="desc"><strong>Pencil dropdown trigger is 32×32.</strong> <code>h-8 w-8</code> on the only edit/delete entry point for owners. Below 44×44 minimum.</div></div>
+          <div class="note"><div class="dot">6</div><div class="desc"><strong>Topic tags are ~28px tall</strong> (px-3.5/py-1.5 + 14px text). Each is a real <code>&lt;Link&gt;</code> to a filtered gallery — under-sized targets, often clustered tightly.</div></div>
+          <div class="note"><div class="dot">7</div><div class="desc"><strong>Confidence pill tooltip is hover-only.</strong> The popover (<code>open</code> state) <em>does</em> tap-toggle on click — verified — but there's no visible affordance hinting it's tappable. Add a subtle chevron or info dot.</div></div>
+          <div class="note warn"><div class="dot">14</div><div class="desc"><strong>Persona pill hover deepens via JS</strong> <code>onMouseEnter</code>/<code>onMouseLeave</code>. Touch users only get the resting tint, never the active tint. Cosmetic but inconsistent.</div></div>
+          <div class="note warn"><div class="dot">17</div><div class="desc"><strong>Confidence bars are 14×5px each.</strong> Tiny but non-interactive — fine. Just confirm the pill itself stays ≥ 44px tall (currently ~32px).</div></div>
+          <div class="note note"><div class="dot">19</div><div class="desc"><strong>No back button.</strong> ESC handler runs <code>router.back()</code> on detail page — but no keyboard exists on touch. Users rely on the browser's swipe-back gesture; not all browsers expose it (Chrome Android = no).</div></div>
+        </div>
+      </div>
+
+      <!-- MODAL 375 -->
+      <div class="frame-wrap">
+        <span class="frame-label">New Gallery Item — 375px</span>
+        <div class="phone">
+          <div class="screen" style="background:#222">
+            <div class="t-modal-overlay"></div>
+            <div class="t-modal">
+              <div class="t-modal-head">
+                <h4>New Gallery Item</h4>
+                <span class="x">×</span>
+              </div>
+              <div class="t-modal-body">
+                <label>Title</label>
+                <div class="t-input">e.g. Work Order Scheduling Redesign</div>
+                <label>Images <span style="font-weight:400;color:var(--ink-3)">first image is the cover</span></label>
+                <div class="t-input tall" style="text-align:center; justify-content:center; align-items:center; flex-direction:column; gap:2px">
+                  <span style="font-size:11px;color:var(--ink-2)">Drag &amp; drop or browse</span>
+                  <span style="font-size:9px;color:var(--ink-3)">PNG, JPG, WebP, GIF, MP4</span>
+                </div>
+                <label>Clouds <span style="font-weight:400;color:var(--ink-3)">first sets accent</span></label>
+                <div class="t-input">Add cloud…</div>
+                <label>Category / Release / Visibility</label>
+                <div class="row">
+                  <div class="t-input">Release ▾</div>
+                  <div class="t-input">262</div>
+                  <div class="t-input">Pub ▾</div>
+                </div>
+                <label>Description</label>
+                <div class="t-input tall"></div>
+              </div>
+              <div class="t-modal-foot">
+                <span class="ghost">Cancel</span>
+                <span class="primary">Add to Gallery</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout" style="top: 24px; right: 22px;">10</div>
+        <div class="callout warn" style="top: 326px; right: 24px;">22</div>
+        <div class="callout" style="top: 232px; left: 44%;">21</div>
+        <div class="callout warn" style="top: 478px; right: 16px;">23</div>
+
+        <div class="notes">
+          <div class="note"><div class="dot">10</div><div class="desc"><strong>Modal close button is 32×32.</strong> Custom button replaces the primitive default; custom <code>h-8 w-8</code>. Target Size fail.</div></div>
+          <div class="note"><div class="dot">21</div><div class="desc"><strong>Category / Release / Visibility row</strong> is a 12-col grid that on mobile collapses to <em>stacked</em> Fields, but the Visibility radiogroup remains a horizontal pair. Public/Private buttons are 40px tall — borderline.</div></div>
+          <div class="note warn"><div class="dot">22</div><div class="desc"><strong>Cloud picker (custom dropdown)</strong> renders absolutely positioned <code>top-[calc(100%+4px)]</code>. On a phone it works, but tap-outside relies on <code>mousedown</code> only — touch <code>touchstart</code>/blur logic is not wired. Tapping the page may not always close it.</div></div>
+          <div class="note warn"><div class="dot">23</div><div class="desc"><strong>Image preview "Remove" button is hover-only</strong> (<code>opacity-0 group-hover:opacity-100</code>). Touch users can't remove a preview without long-pressing or other workarounds.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 414 -->
+  <div class="bp-row" id="bp-414">
+    <div class="bp-header">
+      <span class="bp-name">414px</span>
+      <span class="bp-meta">iPhone Pro Max. Same single-column layout — most issues identical to 375.</span>
+    </div>
+    <div class="frames">
+      <div class="frame-wrap">
+        <span class="frame-label">Gallery — 414px</span>
+        <div class="phone" style="max-width: 414px; margin: 0 auto;">
+          <div class="screen" style="height: 700px">
+            <div class="t-hero" style="height:268px; padding-top:36px">
+              <div class="sub">Experience Foundry</div>
+              <h2 style="font-size:23px">Salesforce Experience Gallery</h2>
+              <div class="builder" style="font-size:13px">
+                Show me how <span class="pill-w">Dispatchers</span> <span class="pill-w">Schedule &amp; Dispatch Work</span> on <span class="pill-w">Mobile</span>
+              </div>
+              <div class="cta-row">
+                <span class="cta">Show 8 Results</span>
+                <span class="cta ghost">Shuffle</span>
+              </div>
+            </div>
+            <div class="t-topbar" style="position:absolute; top:0; left:0; right:0;">
+              <div class="lhs"><span class="logo"></span></div>
+              <div class="rhs"><span class="new-btn">New Gallery Item</span><span class="avatar"></span></div>
+            </div>
+            <div class="t-strip" style="margin-top:268px">
+              <span class="item active">Discover</span>
+              <span class="item">Teams</span>
+              <span class="item">Persona</span>
+              <span class="item">Task</span>
+              <span class="item">Surface</span>
+            </div>
+            <div class="t-filter-row">
+              <div class="search">Search designs, personas…</div>
+              <div class="row2">
+                <span class="btn">Filters <span class="badge">3</span></span>
+                <span class="btn">Sort</span>
+              </div>
+              <div class="t-chips">
+                <span class="t-chip">Dispatcher <span class="x"></span></span>
+                <span class="t-chip">Schedule &amp; Dispatch <span class="x"></span></span>
+                <span class="t-chip">Mobile <span class="x"></span></span>
+              </div>
+            </div>
+            <div class="t-cards">
+              <div class="t-card">
+                <div class="hero-px"><div class="badge-area">Release</div></div>
+                <div class="body">
+                  <div class="date">Apr 3, 2026</div>
+                  <div class="title">Field Service: Crew Day Plan</div>
+                  <div class="pills"><span>Mobile</span><span>Scheduling</span></div>
+                  <div class="team">Field Service</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout" style="top: 162px; left: 24%;">2</div>
+        <div class="callout warn" style="top: 470px; left: 16%;">1</div>
+        <div class="notes">
+          <div class="note warn"><div class="dot">1</div><div class="desc"><strong>Filter popover is unchanged at 414px</strong> — clicking the Filters button anchors a 550px-wide panel right-aligned. <code>max-w-[min(550px,calc(100vw-2rem))]</code> caps it to ~382px, but it's still anchored top-right (off-screen left edge) and not rethought as a sheet.</div></div>
+          <div class="note"><div class="dot">2</div><div class="desc"><strong>Hero builder still towers</strong> at 414. The "Schedule &amp; Dispatch Work" pill alone is wider than the iPhone SE column.</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap">
+        <span class="frame-label">Detail page — 414px</span>
+        <div class="phone" style="max-width: 414px; margin: 0 auto;">
+          <div class="screen" style="height: 700px">
+            <div class="t-detail-topbar">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="logo" style="background:#1B96FF;width:14px;height:11px;border-radius:2px"></span>
+                <span class="crumb" style="display:inline">/ Dispatcher Console — Agent Hand-off</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="new-btn" style="background:var(--ink); color:#fff; border-color:var(--ink)">New Item</span>
+                <span class="avatar" style="width:22px;height:22px"></span>
+              </div>
+            </div>
+            <div class="t-detail-h1">
+              <div class="eyebrow-tiny"><span style="color:#E6507A;font-weight:700">Service Cloud</span> · Release 262</div>
+              <h1>Dispatcher Console — Agent Hand-off <span class="pencil">✎</span></h1>
+            </div>
+            <div class="t-detail-tags">
+              <span class="t-detail-tag">Mobile</span>
+              <span class="t-detail-tag">Scheduling</span>
+              <span class="t-detail-tag">AI/Agents</span>
+              <span class="t-detail-tag">Agents</span>
+            </div>
+            <div class="t-detail-hero"></div>
+            <div class="t-detail-pills">
+              <span class="p">M</span>
+              <span class="p">262</span>
+              <span class="p confidence">Refined</span>
+              <span class="p">Updated May 8</span>
+            </div>
+            <div class="t-detail-overview">
+              <h3>Overview</h3>
+              <p>How the dispatcher console hands work to a generative agent when queue volume spikes — keeping a human in the loop on confidence-low cases. Validated with 6 dispatchers in March.</p>
+              <div class="t-detail-cta">
+                <span class="b1">&lt;/&gt; Prototype ↗</span>
+                <span class="b2">Slack feedback</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout note" style="top: 26px; left: 22%;">20</div>
+        <div class="notes">
+          <div class="note note"><div class="dot">20</div><div class="desc"><strong>Breadcrumb (project title) is hidden below md (768).</strong> At 414 there's no in-page indication of where you are besides the H1 — minor, but combined with no back button it can disorient.</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap">
+        <span class="frame-label">New Gallery Item — 414px</span>
+        <div class="phone" style="max-width: 414px; margin: 0 auto;">
+          <div class="screen" style="height: 700px; background:#222">
+            <div class="t-modal-overlay"></div>
+            <div class="t-modal">
+              <div class="t-modal-head">
+                <h4>New Gallery Item</h4>
+                <span class="x">×</span>
+              </div>
+              <div class="t-modal-body">
+                <label>Contributors <span style="font-weight:400;color:var(--ink-3)">comma-separated</span></label>
+                <div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:34px;overflow:hidden">
+                  <span style="background:#dbeafe;color:#1d4ed8;padding:0 8px;font-size:10px;font-weight:700;height:100%;display:inline-flex;align-items:center;border-right:1px solid var(--line)">DESIGN</span>
+                  <span style="font-size:11px;color:var(--ink-3);padding:0 10px">e.g. Jane Smith, John Doe</span>
+                </div>
+                <div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:34px;overflow:hidden">
+                  <span style="background:#fef3c7;color:#92400e;padding:0 8px;font-size:10px;font-weight:700;height:100%;display:inline-flex;align-items:center;border-right:1px solid var(--line)">PM</span>
+                  <span style="font-size:11px;color:var(--ink-3);padding:0 10px">e.g. Alex Chen</span>
+                </div>
+                <label>Links</label>
+                <div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:34px;overflow:hidden">
+                  <span style="background:#f1f3f6;color:var(--ink-2);padding:0 8px;font-size:10px;font-weight:700;height:100%;display:inline-flex;align-items:center;border-right:1px solid var(--line)">PROTOTYPE</span>
+                  <span style="font-size:11px;color:var(--ink-3);padding:0 10px">Link to interactive…</span>
+                </div>
+                <div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;height:34px;overflow:hidden">
+                  <span style="background:#f1f3f6;color:var(--ink-2);padding:0 8px;font-size:10px;font-weight:700;height:100%;display:inline-flex;align-items:center;border-right:1px solid var(--line)">V2MOM</span>
+                  <span style="font-size:11px;color:var(--ink-3);padding:0 10px">Link to V2MOM</span>
+                </div>
+              </div>
+              <div class="t-modal-foot">
+                <span class="ghost">Cancel</span>
+                <span class="primary">Add to Gallery</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn" style="top: 196px; left: 16%;">24</div>
+        <div class="notes">
+          <div class="note warn"><div class="dot">24</div><div class="desc"><strong>Pill addon ("PROTOTYPE", "DESIGN")</strong> is <code>w-[5.5rem]</code> = 88px. On 414 that's 21% of the screen leaving ~280px for the input. Workable but tight for URLs and full names.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 768 -->
+  <div class="bp-row" id="bp-768">
+    <div class="bp-header">
+      <span class="bp-name">768px</span>
+      <span class="bp-meta">iPad portrait / Tailwind <code>md</code>. Most layout breakpoints fire here. Card grid → 2-up. Filter popover still anchored, but now fits.</span>
+    </div>
+    <div class="frames">
+      <div class="frame-wrap tablet">
+        <span class="frame-label">Gallery — 768px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 540px">
+            <div class="t-topbar" style="position:absolute; top:0; left:0; right:0;">
+              <div class="lhs"><span class="logo"></span><span style="color:#fff; font-size:11px; opacity:.7">/ Discover</span></div>
+              <div class="rhs"><span class="new-btn">New Gallery Item</span><span class="avatar"></span></div>
+            </div>
+            <div class="t-hero" style="height:240px; padding:48px 60px 16px">
+              <div class="sub">Experience Foundry</div>
+              <h2 style="font-size:26px">Salesforce Experience Gallery</h2>
+              <div class="builder" style="font-size:14px; line-height:2">
+                Show me how <span class="pill-w">Dispatchers</span> <span class="pill-w">Schedule &amp; Dispatch Work</span> on <span class="pill-w">Mobile</span>
+              </div>
+              <div class="cta-row" style="margin-top:18px">
+                <span class="cta">Show 8 Results</span>
+                <span class="cta ghost">Shuffle</span>
+              </div>
+            </div>
+            <div class="t-strip" style="margin-top:240px">
+              <span class="item active">Discover</span>
+              <span class="item">Teams</span>
+              <span class="item">Persona</span>
+              <span class="item">Task</span>
+              <span class="item">Surface</span>
+            </div>
+            <div class="t-filter-row" style="flex-direction:row; align-items:center;">
+              <div class="search" style="flex:1; min-width:0;">Search designs, personas…</div>
+              <div class="row2" style="width:auto">
+                <span class="btn">Filters <span class="badge">3</span></span>
+                <span class="btn">Sort</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout" style="top: 100px; right: 18%;">1</div>
+        <div class="callout warn" style="top: 180px; left: 12%;">9</div>
+        <div class="notes">
+          <div class="note"><div class="dot">1 (recurs)</div><div class="desc"><strong>Filter popover at 768</strong> sits comfortably anchored to the Filters button — no overflow at this width. Below 768 it's still sub-optimal.</div></div>
+          <div class="note warn"><div class="dot">9</div><div class="desc"><strong>Browse strip is justified center.</strong> 5 pills only, no overflow scroll planned — fine through here. Adding a 6th mode would push it over.</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap tablet tablet-detail">
+        <span class="frame-label">Detail — 768px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 540px; position:relative">
+            <div class="t-detail-topbar">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="logo" style="background:#1B96FF;width:14px;height:11px;border-radius:2px"></span>
+                <span class="crumb" style="display:inline">/ Dispatcher Console — Agent Hand-off</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="new-btn" style="background:var(--ink); color:#fff; border-color:var(--ink)">New Gallery Item</span>
+                <span class="avatar" style="width:22px;height:22px"></span>
+              </div>
+            </div>
+            <div class="t-detail-h1" style="padding-top:30px">
+              <div class="eyebrow-tiny"><span style="color:#E6507A;font-weight:700">Service Cloud</span> · Release 262</div>
+              <h1>Dispatcher Console — Agent Hand-off <span class="pencil">✎</span></h1>
+            </div>
+            <div class="t-detail-tags">
+              <span class="t-detail-tag">Mobile</span>
+              <span class="t-detail-tag">Scheduling</span>
+              <span class="t-detail-tag">AI/Agents</span>
+            </div>
+            <div class="t-detail-hero" style="height:140px"></div>
+            <div class="t-detail-pills">
+              <span class="p">M</span>
+              <span class="p">262</span>
+              <span class="p confidence">Refined</span>
+              <span class="p">Updated May 8</span>
+            </div>
+          </div>
+        </div>
+        <div class="callout" style="top: 30px; left: 8%;">18</div>
+        <div class="notes">
+          <div class="note"><div class="dot">18</div><div class="desc"><strong>Sidebar nav still hidden — only shows ≥1024px.</strong> 768px users on iPad portrait scroll a long page (5 sections) with no in-page nav. Either lower the breakpoint to <code>md</code>, or render a horizontal sticky pill-bar below the topbar.</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap tablet">
+        <span class="frame-label">New Gallery Item — 768px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 540px; background:#222">
+            <div class="t-modal-overlay"></div>
+            <div class="t-modal" style="left: 80px; right: 80px; top: 40px; bottom: 40px;">
+              <div class="t-modal-head">
+                <h4>New Gallery Item</h4>
+                <span class="x">×</span>
+              </div>
+              <div class="t-modal-body">
+                <label>Title</label>
+                <div class="t-input">e.g. Work Order Scheduling Redesign</div>
+                <label>Category / Release / Visibility</label>
+                <div class="row" style="grid-template-columns: 6fr 3fr 3fr;">
+                  <div class="t-input">Release ▾</div>
+                  <div class="t-input">262</div>
+                  <div class="t-input">Public ▾</div>
+                </div>
+                <label>Description</label>
+                <div class="t-input tall"></div>
+              </div>
+              <div class="t-modal-foot">
+                <span class="ghost">Cancel</span>
+                <span class="primary">Add to Gallery</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn" style="top: 50px; right: 18%;">16</div>
+        <div class="notes">
+          <div class="note warn"><div class="dot">16</div><div class="desc"><strong>Modal is <code>max-w-3xl</code> (768)</strong> with <code>max-h-[92vh]</code>. Comfortable here; below 640px it goes <code>w-full max-w-[calc(100%-2rem)]</code>. Body scrolls fine — but on iPads in landscape the form is still very long (one continuous column). Consider a 2-column layout above <code>md</code>.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1024 -->
+  <div class="bp-row" id="bp-1024">
+    <div class="bp-header">
+      <span class="bp-name">1024px</span>
+      <span class="bp-meta">Tailwind <code>lg</code>. Sidebar nav appears on detail. Most density issues resolve.</span>
+    </div>
+    <div class="frames">
+      <div class="frame-wrap wide">
+        <span class="frame-label">Gallery — 1024px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 460px">
+            <div class="t-topbar" style="position:absolute; top:0; left:0; right:0;">
+              <div class="lhs"><span class="logo"></span></div>
+              <div class="rhs"><span class="new-btn">New Gallery Item</span><span class="avatar"></span></div>
+            </div>
+            <div class="t-hero" style="height:200px; padding-top:60px">
+              <div class="sub">Experience Foundry</div>
+              <h2 style="font-size:30px">Salesforce Experience Gallery</h2>
+              <div class="builder" style="font-size:15px;">
+                Show me how <span class="pill-w">Dispatchers</span> <span class="pill-w">Schedule &amp; Dispatch Work</span> on <span class="pill-w">Mobile</span>
+              </div>
+            </div>
+            <div class="t-strip" style="margin-top:200px">
+              <span class="item active">Discover</span>
+              <span class="item">Teams</span>
+              <span class="item">Persona</span>
+              <span class="item">Task</span>
+              <span class="item">Surface</span>
+            </div>
+            <div class="t-cards" style="grid-template-columns: 1fr 1fr 1fr;">
+              <div class="t-card"><div class="hero-px"><div class="badge-area">Release</div></div><div class="body"><div class="date">Apr 3</div><div class="title">Field Service: Crew Day Plan</div><div class="team">Field Service</div></div></div>
+              <div class="t-card"><div class="hero-px"><div class="badge-area">Vision</div></div><div class="body"><div class="date">Mar 22</div><div class="title">Dispatcher console — agent</div><div class="team">Service Cloud</div></div></div>
+              <div class="t-card"><div class="hero-px"><div class="badge-area">Release</div></div><div class="body"><div class="date">Mar 11</div><div class="title">Onboarding setup checklist</div><div class="team">Platform</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <div class="note note"><div class="dot">·</div><div class="desc">Layout settles. Cards 3-up via <code>xl:grid-cols-3</code> (xl is 1280, so at 1024 it's still 2-up via <code>md:grid-cols-2</code> — diagram shows 3 for visual variety only). Hover reveal on cloud icon (#3) is the remaining issue here for hybrid devices (iPad with trackpad/pencil).</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap wide">
+        <span class="frame-label">Detail — 1024px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 460px;">
+            <div class="t-detail-topbar">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="logo" style="background:#1B96FF;width:14px;height:11px;border-radius:2px"></span>
+                <span class="crumb" style="display:inline">/ Dispatcher Console — Agent Hand-off</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="new-btn" style="background:var(--ink); color:#fff;">New Gallery Item</span>
+                <span class="avatar" style="width:22px;height:22px"></span>
+              </div>
+            </div>
+            <div class="sidebar" style="left: 14px; top: 80px; width:120px;">
+              <div class="item">At a Glance</div>
+              <div class="item active">Overview</div>
+              <div class="item">Details</div>
+              <div class="item">Contributors</div>
+              <div class="item">Related</div>
+            </div>
+            <div style="padding-left: 150px;">
+              <div class="t-detail-h1" style="text-align:center; padding-top: 40px">
+                <div class="eyebrow-tiny"><span style="color:#E6507A;font-weight:700">Service Cloud</span> · Release 262</div>
+                <h1>Dispatcher Console — Agent Hand-off <span class="pencil">✎</span></h1>
+              </div>
+              <div class="t-detail-tags">
+                <span class="t-detail-tag">Mobile</span>
+                <span class="t-detail-tag">Scheduling</span>
+                <span class="t-detail-tag">AI/Agents</span>
+              </div>
+              <div class="t-detail-hero" style="height:120px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <div class="note good" style="background:#f0fdf4; border-color:#bbf7d0"><div class="dot" style="background:#16a34a">✓</div><div class="desc">Sidebar appears, layout breathes. The fixed sidebar uses <code>fixed top-1/2 -translate-y-1/2</code> — make sure the breakpoint move from <code>lg:block</code> to <code>md:block</code> doesn't visually overlap the H1 on 768px (test required).</div></div>
+        </div>
+      </div>
+
+      <div class="frame-wrap wide">
+        <span class="frame-label">Modal — 1024px</span>
+        <div class="phone" style="max-width: 100%;">
+          <div class="screen" style="height: 460px; background:#222">
+            <div class="t-modal-overlay"></div>
+            <div class="t-modal" style="left: 30%; right: 30%; top: 30px; bottom: 30px;">
+              <div class="t-modal-head">
+                <h4>New Gallery Item</h4>
+                <span class="x">×</span>
+              </div>
+              <div class="t-modal-body">
+                <label>Title</label>
+                <div class="t-input">e.g. Work Order Scheduling Redesign</div>
+                <label>Clouds</label>
+                <div class="t-input">Add cloud…</div>
+                <label>Description</label>
+                <div class="t-input tall"></div>
+              </div>
+              <div class="t-modal-foot">
+                <span class="ghost">Cancel</span>
+                <span class="primary">Add to Gallery</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <div class="note good" style="background:#f0fdf4; border-color:#bbf7d0"><div class="dot" style="background:#16a34a">✓</div><div class="desc">Modal centered, sized to <code>max-w-3xl</code>. Form scrolls; close button #10 still applies regardless of breakpoint.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ────────────────────────────────────────────── -->
+<!-- Section 3 — Findings list                      -->
+<!-- ────────────────────────────────────────────── -->
+<section class="block" id="findings">
+  <p class="kicker">Section 3 — Findings list</p>
+  <h2>All issues, prioritized</h2>
+  <p class="lead">Numbered IDs match the callouts on the mockups above. "Surface" indicates which view; "Category" is a tap-target / hover / layout / font / density / navigation / accessibility tag.</p>
+
+  <div class="findings">
+    <div class="findings-row head">
+      <div>#</div>
+      <div>Severity</div>
+      <div>Category</div>
+      <div>Surface</div>
+      <div>Issue</div>
+      <div>Proposed fix</div>
+    </div>
+
+    <!-- BLOCKERS -->
+    <div class="findings-row subhead"><div class="span">Blockers (7)</div></div>
+
+    <div class="findings-row">
+      <div class="id">1</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Layout</span></div>
+      <div>Gallery filter popover</div>
+      <div class="issue">At ≤768px the popover is anchored top-right of the Filters button at 550px wide. <code>max-w-[min(550px,calc(100vw-2rem))]</code> caps width, but the layout is still a desktop-anchored panel rather than a sheet. Legacy prototype solved this with a full-screen sheet pattern that has not been ported.</div>
+      <div class="fix">Below <code>md</code>, render the filter UI inside <code>&lt;Sheet side="bottom"&gt;</code> (already in <code>ui/sheet.tsx</code>) with a header, scrollable body, and Apply / Cancel footer. Conditional via a <code>useMediaQuery</code> hook.<span class="file">gallery-page.tsx:1003–1180</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">2</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Density</span></div>
+      <div>Discover hero builder</div>
+      <div class="issue">"Show me how [persona] does [task] on [surface]" with three popover-pills, font 1.6rem, leading 2.2 fills 4–5 lines on 375px. Min-height 130px is exceeded; CTAs push down and the cycling animation creates layout shift each 4s.</div>
+      <div class="fix">Below <code>sm</code> (640): drop font to 1.05rem, leading 1.6, and either (a) stack the three pills vertically (each on its own line), or (b) collapse to a single tap that opens a full-screen sheet to pick all three. Pause the auto-cycle below <code>sm</code>.<span class="file">hero-discover.tsx:174–215</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">3</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Hover</span></div>
+      <div>Gallery card cloud icon</div>
+      <div class="issue">The cloud SVG is the strongest cloud-identity cue on the card and is gated behind <code>group-hover:opacity-100</code>. Touch users never see it.</div>
+      <div class="fix">Below <code>md</code>, swap the opacity transition for "always visible." Or remove the hover gating entirely — at <code>opacity-70</code> resting state the icon already reads as a quiet brand mark.<span class="file">gallery-page.tsx:1374–1385</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">4</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Detail page pencil dropdown</div>
+      <div class="issue">Edit/delete entry point is <code>h-8 w-8</code> (32×32). Below WCAG 2.5.5 minimum, and it sits next to a 36px H1 with no padding buffer — easy to miss-tap the title.</div>
+      <div class="fix">Use <code>h-11 w-11</code>, keep the SVG at 14×14, and add <code>[&amp;>svg]:h-3.5</code> to preserve current visual weight.<span class="file">project-detail-page.tsx:756–759</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">5</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Layout</span></div>
+      <div>Topbar CTA at 375</div>
+      <div class="issue">"New Gallery Item" stays full-text and consumes ~55% of the topbar width on iPhone SE. Avatar + logo + button leaves no room if breadcrumb is added (which is currently <code>hidden md:flex</code>, so it's safe — but tight).</div>
+      <div class="fix">Below <code>sm</code>, switch CTA to icon-only ("+" icon, with <code>aria-label="New Gallery Item"</code>). Match the legacy prototype pattern.<span class="file">foundry-topbar.tsx:106–119</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">6</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Detail page topic tags</div>
+      <div class="issue">Topic pills are <code>px-[14px] py-[6px] text-[14px]</code> = ~28–30px tall. Each is a real navigation link to the filtered gallery. Tightly clustered; thumb-targeting is unreliable.</div>
+      <div class="fix">Bump to <code>py-[10px]</code> (≥40px) on touch widths, or wrap each in a <code>min-h-[44px]</code> row container. Add row-gap so adjacent pills don't share borders.<span class="file">project-detail-page.tsx:300–307</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">7</div>
+      <div><span class="tag blocker">Blocker</span></div>
+      <div><span class="tag cat">Hover</span></div>
+      <div>Confidence pill discoverability</div>
+      <div class="issue">The confidence pill <em>does</em> tap-toggle (verified at line 658 — <code>onClick toggles open</code>), but there's no visible cue it's interactive. On desktop the hover deepening hints at it; touch users see a flat pill.</div>
+      <div class="fix">Add a small chevron or info dot, or set <code>cursor-pointer</code> + a subtle resting border that visually distinguishes it from the static MetaPills next to it.<span class="file">project-detail-page.tsx:656–678</span></div>
+    </div>
+
+    <!-- POLISH -->
+    <div class="findings-row subhead"><div class="span">Polish (12)</div></div>
+
+    <div class="findings-row">
+      <div class="id">8</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Density</span></div>
+      <div>Hero animations on mobile</div>
+      <div class="issue">Aurora canvas + sparks particle canvas + grid mask + 6 keyframe animations all run regardless of viewport. Legacy prototype skipped particles below 768; not ported.</div>
+      <div class="fix">In <code>GallerySparks</code> and <code>GalleryAurora</code>, early-return when <code>window.innerWidth &lt; 768</code>. Add a <code>useMediaQuery('(min-width: 768px)')</code> guard.<span class="file">gallery-aurora.tsx, gallery-sparks.tsx</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">9</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Browse strip pills</div>
+      <div class="issue">Five pills at <code>px-3.5 py-1.5 text-xs</code> ~ 28×52px. Below 44px tall.</div>
+      <div class="fix"><code>py-2.5</code> + <code>text-sm</code> below <code>md</code>; preserve <code>text-xs</code> at <code>md+</code> for compactness.<span class="file">gallery-browse-strip.tsx:34–43</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">10</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Modal close button</div>
+      <div class="issue">Custom <code>h-8 w-8</code> close in the New / Edit Gallery Item modal (the primitive default is suppressed via <code>showCloseButton={false}</code>).</div>
+      <div class="fix"><code>h-11 w-11</code>, keep icon at <code>h-3.5 w-3.5</code>.<span class="file">new-project-page.tsx:645–662</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">11</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Layout</span></div>
+      <div>Filters/Sort row at 375</div>
+      <div class="issue">The container <code>flex w-full gap-2</code> sets each button to ~50%. Filters becomes ~155px wide alongside Sort — wider than needed, taller than ideal for the chip-row that follows.</div>
+      <div class="fix">At <code>&lt;sm</code>, stack vertically (full-width Filters, full-width Sort). Or keep horizontal but shrink Sort to <code>w-24</code>.<span class="file">gallery-page.tsx:1002–1203</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">12</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Filter chip × buttons</div>
+      <div class="issue">Each remove-× is <code>size-4</code> (16×16). Visible affordance fine; hit area too small. Also, clicking the chip body (not the ×) does nothing — undiscoverable.</div>
+      <div class="fix">Either expand the × hit area with padding (<code>p-1 -m-1</code>), or make the entire chip toggle-removable with a hover/focus state on the ×.<span class="file">gallery-page.tsx:1213–1303</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">13</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Layout</span></div>
+      <div>Active filter chips wrapping</div>
+      <div class="issue">When 5+ filters are applied at 375, chips wrap to 4 rows. The "{N} prototypes" count uses <code>ml-auto</code> and ends up alone on a 5th row.</div>
+      <div class="fix">Below <code>sm</code>, break the count out of the flex-wrap container into its own row. Or summarize: "5 active filters · {N} prototypes" with a single tap to expand.<span class="file">gallery-page.tsx:1206–1335</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">14</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Hover</span></div>
+      <div>Persona pill hover deepening</div>
+      <div class="issue">JS-driven hover via <code>onMouseEnter/Leave</code> deepens the cloud-tinted pill. Touch users only see the resting tint. The underlying <code>&lt;Link&gt;</code> still works.</div>
+      <div class="fix">Acceptable as cosmetic — flag as desktop-only enrichment. Optional: add an <code>:active</code> CSS rule that mirrors the JS hover, so touch users get a brief flash of the active tint on tap.<span class="file">project-detail-page.tsx:836–866</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">15</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Performance</span></div>
+      <div>Card entry stagger</div>
+      <div class="issue">N cards × 75ms × 700ms animation runs even when only 2 are visible above the fold on phone. Cumulative paint cost; no perceptible visual at small breakpoints.</div>
+      <div class="fix">Cap the stagger to first 6 cards; below <code>md</code>, drop the animation to a 200ms fade-in or remove entirely.<span class="file">gallery-page.tsx:1351–1352</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">16</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Density</span></div>
+      <div>Modal length on tablet+</div>
+      <div class="issue">Modal is one continuous column even on iPad+ widths. 8 sections including 6 contributor rows + 7 link rows = a lot of scrolling.</div>
+      <div class="fix">Above <code>md</code>, group "Contributors" and "Links" into a 2-column inner grid. Or section the modal with collapsible groups.<span class="file">new-project-page.tsx:666–1052</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">17</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Tap target</span></div>
+      <div>Confidence pill height</div>
+      <div class="issue">Pill is <code>py-1.5</code> (~32px). Tap-toggles a popover. Borderline.</div>
+      <div class="fix"><code>py-2.5</code> on touch widths to reach 44px. Increases visual weight slightly — review against MetaPills nearby.<span class="file">project-detail-page.tsx:660–678</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">18</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Navigation</span></div>
+      <div>Detail sidebar gone below 1024</div>
+      <div class="issue">Sidebar is <code>hidden lg:block</code>. iPad portrait + every phone has no in-page nav across a 5-section page.</div>
+      <div class="fix">At <code>md+</code>, render a horizontal sticky pill-bar below the topbar. Below <code>md</code>, render a single-row scrollable mode strip styled like the gallery's Browse strip.<span class="file">project-detail-page.tsx:223–246</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">19</div>
+      <div><span class="tag polish">Polish</span></div>
+      <div><span class="tag cat">Navigation</span></div>
+      <div>No back button on detail</div>
+      <div class="issue">ESC handler runs <code>router.back()</code>, but there's no keyboard on touch. Browser swipe-back is unreliable across browsers (Chrome Android).</div>
+      <div class="fix">Add a back affordance ("← Gallery") in the topbar's left slot when on a detail page, or just under the topbar.<span class="file">project-detail-page.tsx:151–168</span></div>
+    </div>
+
+    <!-- NICE TO HAVE -->
+    <div class="findings-row subhead"><div class="span">Nice-to-have (5)</div></div>
+
+    <div class="findings-row">
+      <div class="id">20</div>
+      <div><span class="tag nice">Nice</span></div>
+      <div><span class="tag cat">Navigation</span></div>
+      <div>Breadcrumb hidden below md</div>
+      <div class="issue">"/ {project title}" is <code>hidden md:flex</code> in the topbar. Combined with no back button, mobile users have only the H1 to orient themselves.</div>
+      <div class="fix">Either show a truncated breadcrumb below <code>md</code>, or pair with finding #19's back affordance.<span class="file">foundry-topbar.tsx:93–103</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">21</div>
+      <div><span class="tag nice">Nice</span></div>
+      <div><span class="tag cat">Density</span></div>
+      <div>Modal Visibility radiogroup</div>
+      <div class="issue">Public/Private buttons sit in a 12-col grid that collapses Field-by-Field below <code>md</code>, but the radio pair stays horizontal. At 375 they're roughly 40×80 each — borderline target size.</div>
+      <div class="fix">Below <code>sm</code>, expand each to <code>flex-1</code> and <code>h-11</code>.<span class="file">new-project-page.tsx:870–913</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">22</div>
+      <div><span class="tag nice">Nice</span></div>
+      <div><span class="tag cat">Accessibility</span></div>
+      <div>Cloud picker outside-tap</div>
+      <div class="issue"><code>CloudPicker</code> only listens to <code>mousedown</code> for outside-clicks (line 363). Touch <code>touchstart</code>/blur isn't wired — the dropdown may not always close cleanly on touch.</div>
+      <div class="fix">Replace with a Pointer Events listener (<code>pointerdown</code>) which covers both mouse and touch, or add a parallel <code>touchstart</code> listener.<span class="file">new-project-page.tsx:355–366</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">23</div>
+      <div><span class="tag nice">Nice</span></div>
+      <div><span class="tag cat">Hover</span></div>
+      <div>Image preview "Remove"</div>
+      <div class="issue"><code>opacity-0 group-hover:opacity-100</code> on the Remove button per preview. Touch users have no way to remove an attached image.</div>
+      <div class="fix">Make Remove always visible on touch widths. Alternative: add a small "×" badge in the top-right corner of every preview tile, sized 28×28 or larger.<span class="file">new-project-page.tsx:775–782</span></div>
+    </div>
+
+    <div class="findings-row">
+      <div class="id">24</div>
+      <div><span class="tag nice">Nice</span></div>
+      <div><span class="tag cat">Density</span></div>
+      <div>Pill addon width in modal</div>
+      <div class="issue"><code>w-[5.5rem]</code> = 88px addon for "PROTOTYPE" / "DESIGN" labels eats ~24% of a 375 viewport, leaving an input that often truncates URLs/names.</div>
+      <div class="fix">Below <code>sm</code>, stack: addon as a <code>label</code> above the input. Or shrink the addon to <code>w-16</code> with abbreviated labels ("PROT", "DSGN" — ugly; prefer the stack).<span class="file">new-project-page.tsx:225–227, 977–1050</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ────────────────────────────────────────────── -->
+<!-- Section 4 — Patterns                           -->
+<!-- ────────────────────────────────────────────── -->
+<section class="block" id="patterns">
+  <p class="kicker">Section 4 — Cross-cutting recommendations</p>
+  <h2>Patterns vs. one-offs</h2>
+  <p class="lead">Three pattern-level moves would resolve roughly half the findings in one go. The remaining issues are genuine one-offs that need targeted attention.</p>
+
+  <div class="patterns">
+    <div class="pattern-card">
+      <div class="impact">Pattern · resolves 6 findings</div>
+      <h4>1. Establish a "touch widths" branch via <code>useMediaQuery</code></h4>
+      <p>Every hover-revealed affordance in the app needs a touch alternative — but the answer differs per case. Card cloud icons should be always-visible. Image-preview Remove should be always-visible. Persona pill deepening can stay desktop-only (cosmetic). Set a single <code>useIsTouch</code> hook (matches <code>(hover: none)</code> media query), and route through it consistently. Right now the codebase has zero such hook — every fix would otherwise become a one-off.</p>
+    </div>
+
+    <div class="pattern-card warn">
+      <div class="impact">Pattern · resolves 4 findings</div>
+      <h4>2. Port the legacy mobile pass to Next.js</h4>
+      <p>The legacy prototype's mobile fixes — full-screen filter sheet, particle skip below 768, icon-only topbar CTA, tap-to-toggle confidence tooltip, 480px breakpoint — solved real problems. The confidence tap-toggle <em>was</em> ported (line 658). The rest weren't. Spend a focused branch porting the remaining four, using the legacy mockup at <code>mockups/mockups-mobile-responsive.html</code> as the spec.</p>
+    </div>
+
+    <div class="pattern-card">
+      <div class="impact">Pattern · resolves 3 findings</div>
+      <h4>3. Standardize "interactive pill" minimum size</h4>
+      <p>Topic tags, browse-strip pills, confidence pill, persona pill, filter chip × buttons, and pencil dropdown are all interactive but each defines its own height. Define a <code>--touch-min: 44px</code> token and apply it as a min-height on touch widths to all interactive pills. The visual change is tiny; the ergonomics gain is large.</p>
+    </div>
+
+    <div class="pattern-card note">
+      <div class="impact">Decision needed · open questions</div>
+      <h4>4. Three open calls for Adrian</h4>
+      <p>(a) Should the Discover hero builder degrade to a single tap → full-screen sheet at <code>&lt;sm</code>, or stay as an inline 3-pill layout with smaller type? (b) Is the <code>animate-galleryCardIn</code> stagger worth keeping at all on mobile, or is the 200ms simple fade plenty? (c) Detail-page nav at 768 — sticky horizontal pill bar below the topbar, or surface the existing sidebar earlier (move <code>lg:block</code> → <code>md:block</code>)?</p>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

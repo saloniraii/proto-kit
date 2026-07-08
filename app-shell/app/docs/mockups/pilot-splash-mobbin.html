@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pilot splash — Mobbin-style</title>
+<style>
+  :root {
+    /* Mobbin-style cream + charcoal palette */
+    --bg: #f5f1ea;
+    --bg-soft: #ede8df;
+    --bg-card: #ffffff;
+    --ink: #15130f;
+    --ink-soft: #3d3a35;
+    --muted: #7a766f;
+    --faint: #a8a39a;
+    --border: rgba(21, 19, 15, 0.08);
+    --border-soft: rgba(21, 19, 15, 0.05);
+    --warn: #c0633a;
+    --warn-soft: #f3e3d3;
+    --slack: #5a2a63;
+    --slack-soft: #ece2ee;
+    --rust: #b04a2f;
+    --rust-soft: #f4e1d8;
+    --sage: #5e7a55;
+    --sage-soft: #e3ebde;
+
+    --radius-pill: 999px;
+    --radius-card: 18px;
+    --shadow-card: 0 1px 2px rgba(21,19,15,.04), 0 6px 18px rgba(21,19,15,.04);
+    --shadow-cta: 0 1px 2px rgba(21,19,15,.1), 0 8px 24px rgba(21,19,15,.12);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body { padding: 56px 24px 160px; }
+
+  .serif { font-family: 'Cormorant Garamond', 'Charter', Georgia, 'Times New Roman', serif; }
+
+  /* Intro */
+  .intro {
+    max-width: 880px; margin: 0 auto 48px;
+    padding: 32px 36px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--muted); margin-bottom: 14px;
+  }
+  .intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; font-weight: 600; }
+  .intro p { font-size: 14px; line-height: 1.65; color: var(--ink-soft); margin-bottom: 12px; }
+  .intro p:last-of-type { margin-bottom: 18px; }
+  .intro code, code.inline {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--bg-soft); padding: 2px 6px; border-radius: 4px; color: var(--ink);
+  }
+  .intro-meta {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 16px; border-top: 1px dashed var(--border-soft);
+    font-size: 12px; color: var(--muted);
+  }
+  .intro-meta b { font-weight: 600; color: var(--ink); }
+
+  /* Stage (browser-frame) */
+  .stage {
+    max-width: 1240px; margin: 0 auto 24px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: 14px; box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .stage-chrome {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; background: var(--bg-soft); border-bottom: 1px solid var(--border-soft);
+  }
+  .stage-chrome .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .stage-chrome .dot.r { background: #d4866b; }
+  .stage-chrome .dot.y { background: #e0b96e; }
+  .stage-chrome .dot.g { background: #95b687; }
+  .stage-chrome .url {
+    margin-left: 14px; padding: 4px 12px;
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px;
+    background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 6px;
+    color: var(--muted);
+  }
+  .stage-body {
+    position: relative; min-height: 880px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  /* Subtle grain — barely visible, gives the cream warmth */
+  .stage-body::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(192, 99, 58, .04) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(94, 122, 85, .04) 0%, transparent 40%);
+  }
+
+  /* Top utility bar */
+  .topbar {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 40px 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 600; letter-spacing: -.005em; color: var(--ink);
+  }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: var(--ink); color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', 'Charter', Georgia, serif;
+    font-size: 16px; font-weight: 600; font-style: italic;
+  }
+  .topbar-right {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .topbar-right a {
+    color: var(--ink); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 1px;
+    transition: border 150ms ease;
+  }
+  .topbar-right a:hover { border-bottom-color: var(--ink); }
+
+  /* Hero */
+  .hero {
+    position: relative; z-index: 2;
+    max-width: 980px; margin: 0 auto;
+    padding: 80px 40px 0;
+    text-align: center;
+  }
+  .pilot-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 28px;
+    box-shadow: 0 1px 2px rgba(21,19,15,.03);
+  }
+  .pilot-pill .ring {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--warn);
+    box-shadow: 0 0 0 3px rgba(192, 99, 58, .15);
+  }
+
+  .hero h1 {
+    font-size: 64px; line-height: 1.05; letter-spacing: -.03em;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero h1 em {
+    font-style: normal; font-weight: 600; color: var(--rust);
+  }
+  .hero .lede {
+    font-size: 18px; line-height: 1.55; color: var(--ink-soft);
+    max-width: 600px; margin: 0 auto 48px;
+    font-weight: 400;
+  }
+
+  /* Three-up cards */
+  .three-up {
+    max-width: 1080px; margin: 0 auto 56px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    padding: 0 40px;
+  }
+  .card {
+    text-align: left;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card);
+    padding: 24px 24px 26px;
+    box-shadow: var(--shadow-card);
+    transition: transform 200ms cubic-bezier(.22,1,.36,1), box-shadow 200ms ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(21,19,15,.04), 0 12px 28px rgba(21,19,15,.06); }
+  .card .glyph {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  .card.a .glyph { background: var(--warn-soft); color: var(--warn); }
+  .card.b .glyph { background: var(--slack-soft); color: var(--slack); }
+  .card.c .glyph { background: var(--rust-soft); color: var(--rust); }
+  .card h4 {
+    font-size: 15px; font-weight: 600; letter-spacing: -.005em;
+    margin-bottom: 6px; color: var(--ink);
+  }
+  .card p {
+    font-size: 13.5px; line-height: 1.55; color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .card p code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12.5px;
+    background: var(--bg-soft); padding: 1px 6px; border-radius: 4px; color: var(--ink);
+  }
+
+  /* CTAs */
+  .actions {
+    display: flex; gap: 12px; align-items: center; justify-content: center;
+    margin-bottom: 28px;
+  }
+  .btn-primary {
+    background: var(--ink); color: var(--bg);
+    padding: 15px 30px; border-radius: var(--radius-pill); border: 0;
+    font-size: 14.5px; font-weight: 600; letter-spacing: -.005em;
+    cursor: pointer;
+    box-shadow: var(--shadow-cta);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(21,19,15,.12), 0 12px 28px rgba(21,19,15,.16); }
+  .btn-secondary {
+    background: var(--bg-card); color: var(--ink);
+    padding: 14px 24px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    font-size: 13.5px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background 150ms ease;
+  }
+  .btn-secondary:hover { background: var(--bg-soft); }
+
+  .footnote {
+    text-align: center; font-size: 12.5px; color: var(--muted);
+    margin-bottom: 64px;
+  }
+
+  /* Subtle "peek" of the gallery underneath */
+  .peek-strip {
+    max-width: 1080px; margin: 0 auto;
+    padding: 0 40px 48px;
+  }
+  .peek-strip-label {
+    text-align: center; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .14em;
+    color: var(--faint); margin-bottom: 18px;
+  }
+  .peek-strip-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    opacity: .55;
+    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+  }
+  .peek-card {
+    aspect-ratio: 4/3;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 14px; display: flex; flex-direction: column;
+    box-shadow: 0 1px 2px rgba(21,19,15,.03);
+  }
+  .peek-card .thumb {
+    flex: 1; border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .peek-card.a .thumb { background: linear-gradient(135deg, #e3ebde 0%, #c8d6c0 100%); }
+  .peek-card.b .thumb { background: linear-gradient(135deg, #f3e3d3 0%, #e0c4ad 100%); }
+  .peek-card.c .thumb { background: linear-gradient(135deg, #ece2ee 0%, #c9b3cd 100%); }
+  .peek-card.d .thumb { background: linear-gradient(135deg, #f4e1d8 0%, #d8b5a3 100%); }
+  .peek-card .meta {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .peek-card .meta .tag {
+    font-size: 9px; padding: 2px 6px; border-radius: 4px;
+    background: var(--bg-soft); color: var(--muted);
+    font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .peek-card .meta .title {
+    height: 6px; flex: 1; background: var(--border-soft); border-radius: 2px;
+  }
+
+  /* Notes */
+  .notes {
+    max-width: 1240px; margin: 32px auto 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft); border-radius: 14px;
+    padding: 22px 26px;
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 22px;
+  }
+  .notes h4 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--muted); margin-bottom: 8px; font-weight: 600;
+  }
+  .notes p { font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .notes p code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px;
+    background: var(--bg-soft); padding: 1px 5px; border-radius: 3px;
+  }
+
+  /* What changed */
+  .compare {
+    max-width: 1240px; margin: 32px auto 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft); border-radius: 14px;
+    padding: 26px 30px;
+  }
+  .compare h2 { font-size: 18px; margin-bottom: 14px; letter-spacing: -.01em; font-weight: 600; }
+  .compare table { width: 100%; border-collapse: collapse; }
+  .compare th, .compare td {
+    padding: 10px 12px; text-align: left; font-size: 13px; vertical-align: top;
+  }
+  .compare th {
+    background: var(--bg-soft); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .compare td {
+    border-bottom: 1px solid var(--border-soft); color: var(--ink-soft); line-height: 1.55;
+  }
+  .compare td:first-child {
+    color: var(--ink); font-weight: 600; width: 200px;
+  }
+  .compare tr:last-child td { border-bottom: 0; }
+
+  .gico { width: 18px; height: 18px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<!-- ─────── INTRO ─── -->
+<div class="intro">
+  <div class="eyebrow">Pilot splash · Visual restyle</div>
+  <h1>Option 1, in a Mobbin-style visual treatment</h1>
+  <p>
+    Same structure as Option 1 (marquee takeover, single CTA, three labeled facets), restyled with cues borrowed from <a href="https://mobbin.com" target="_blank" style="color:var(--ink)">mobbin.com</a>: a warm cream background, soft pastel-tinted icon bubbles (warn / slack / rust), a single dark pill primary CTA, and a generous, magazine-style layout.
+  </p>
+  <p>
+    Things to note: the three icon swatches use earthy, muted accents instead of saturated brand colors, and the borders are nearly invisible — depth comes from soft shadows and tonal contrast, not lines. One word in the headline is colored (not italicized) for emphasis.
+  </p>
+  <div class="intro-meta">
+    <span><b>Source:</b> Option 1 (Marquee takeover)</span>
+    <span><b>Palette:</b> Cream · Charcoal · Earthy accents</span>
+    <span><b>Type:</b> Inter throughout</span>
+    <span><b>Emphasis:</b> Color, not italic</span>
+  </div>
+</div>
+
+<!-- ─────── STAGE ─── -->
+<div class="stage">
+  <div class="stage-chrome">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    <div class="url">localhost:3000  ⟶  /welcome</div>
+  </div>
+  <div class="stage-body">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">F</div>
+        <div>Experience Foundry</div>
+      </div>
+      <div class="topbar-right">
+        <span style="opacity:.7">Need help?</span>
+        <a href="#">Open Slack →</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="pilot-pill">
+        <span class="ring"></span>Pilot · Beta
+      </div>
+      <h1>Welcome to the<br>Foundry — <em>in pilot</em>.</h1>
+      <p class="lede">
+        You're one of a small group helping shape this before it goes wide. The bones are here, but the floors creak — and we want to hear about it.
+      </p>
+    </div>
+
+    <div class="three-up">
+      <div class="card a">
+        <div class="glyph">
+          <svg class="gico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm0 6 7.5 13h-15L12 8zm-1 4v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
+        </div>
+        <h4>Expect rough edges</h4>
+        <p>You'll find bugs and half-finished bits. Logging an issue is the most useful thing you can do here.</p>
+      </div>
+      <div class="card b">
+        <div class="glyph">
+          <svg class="gico" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+        </div>
+        <h4>Tell us in Slack</h4>
+        <p>Share thoughts in <code>#xf-gallery-pilot</code>. Use <code>/feedback</code> for structured reports.</p>
+      </div>
+      <div class="card c">
+        <div class="glyph">
+          <svg class="gico" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </div>
+        <h4>Content gets wiped</h4>
+        <p>Anything you create here will be deleted before production launch. Experiment freely.</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary">
+        Got it — let me in
+        <svg class="gico" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+      <button class="btn-secondary">
+        <svg class="gico" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;color:var(--slack)"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z"/></svg>
+        Open Slack channel
+      </button>
+    </div>
+
+    <div class="footnote">You'll see this once. Re-open it from the help menu anytime.</div>
+  </div>
+</div>
+
+<div class="notes">
+  <div>
+    <h4>Type</h4>
+    <p><code>Inter</code> throughout, with the headline at 64px, weight 600, tight tracking. Single rust-colored word for emphasis instead of italics.</p>
+  </div>
+  <div>
+    <h4>Color</h4>
+    <p>Cream base (<code>#f5f1ea</code>). Earthy accents — terracotta, plum, rust — in low-saturation tints for the icon bubbles. Black ink on cream is the only high-contrast pair.</p>
+  </div>
+  <div>
+    <h4>Depth</h4>
+    <p>Borders are 5–8% opacity. Cards rely on soft shadows and tonal cards-on-cream contrast for separation, not lines.</p>
+  </div>
+  <div>
+    <h4>Emphasis</h4>
+    <p>Headline accent uses color (rust) rather than italic. Quieter and more in keeping with the rest of the type system.</p>
+  </div>
+</div>
+
+<div class="compare">
+  <h2>What changed from the original Option 1</h2>
+  <table>
+    <thead>
+      <tr><th>Element</th><th>Original (dark hero)</th><th>Mobbin-style</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Background</td>
+        <td>Dark navy radial — matches gallery hero</td>
+        <td>Warm cream with subtle tonal washes</td>
+      </tr>
+      <tr>
+        <td>Headline</td>
+        <td>Geometric sans, 56px, all-roman</td>
+        <td>Inter, 64px, weight 600, color-emphasized accent word</td>
+      </tr>
+      <tr>
+        <td>Icon bubbles</td>
+        <td>Translucent over-dark with neon accents (warn / pink)</td>
+        <td>Earthy pastel fills (terracotta / plum / rust) on white cards</td>
+      </tr>
+      <tr>
+        <td>Primary CTA</td>
+        <td>White pill on dark</td>
+        <td>Black pill on cream — same shape, inverted contrast</td>
+      </tr>
+      <tr>
+        <td>Brand presence</td>
+        <td>Logo + name, top-left</td>
+        <td>Same, plus a "Need help? Open Slack →" affordance top-right</td>
+      </tr>
+      <tr>
+        <td>Tone</td>
+        <td>Confident, brand-forward, launch-event</td>
+        <td>Editorial, considered, magazine-style</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

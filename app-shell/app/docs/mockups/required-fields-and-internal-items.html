@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Required fields + internal item treatment</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-page: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+
+  --fs: #E6507A;
+  --industries: #8B5CF6;
+  --sales: #1B96FF;
+
+  --required-mark: #c2410c;
+  --encouraged-mark: #2563eb;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg-page); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+.page-header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a1f47 100%);
+  color: #fff;
+  padding: 56px 40px 40px;
+}
+.page-header h1 {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
+}
+.page-header p {
+  color: rgba(255,255,255,.65);
+  max-width: 800px;
+  font-size: 1rem;
+}
+
+.container { max-width: 1280px; margin: 0 auto; padding: 40px 40px 100px; }
+
+.section { margin-bottom: 80px; }
+.section-header {
+  display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+}
+.section-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: var(--text); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+.section-title {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
+}
+.section-desc { color: var(--muted); margin-bottom: 26px; max-width: 760px; line-height: 1.6; }
+
+/* ============================================================ */
+/* MODAL MOCKUP */
+/* ============================================================ */
+.modal-frame {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 28px 32px;
+  max-width: 640px;
+  margin: 0 auto;
+  box-shadow: 0 20px 50px rgba(0,0,0,.07);
+}
+.modal-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+/* Form field */
+.field { margin-bottom: 20px; }
+.field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.req-mark {
+  color: var(--required-mark);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+.field-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.field-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fafafa;
+  color: var(--text);
+  font-family: inherit;
+}
+.field-input.empty { color: var(--soft); font-style: italic; }
+.field-input.tall {
+  height: 70px;
+  padding: 10px 12px;
+  resize: none;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Cover-image dropzone */
+.field-cover {
+  width: 100%;
+  height: 80px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  background: #fafafa;
+}
+.field-cover .plus {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.05);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--soft);
+}
+
+/* Encouraged-but-not-required nudge below the field */
+.encouraged-nudge {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--encouraged-mark);
+  line-height: 1.4;
+}
+.encouraged-nudge::before {
+  content: "›";
+  color: var(--encouraged-mark);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Encouraged label-tag style */
+.label-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-left: 4px;
+}
+.label-tag.required {
+  background: rgba(194,65,12,.08);
+  color: var(--required-mark);
+  border: 1px solid rgba(194,65,12,.18);
+}
+.label-tag.encouraged {
+  background: rgba(37,99,235,.08);
+  color: var(--encouraged-mark);
+  border: 1px solid rgba(37,99,235,.18);
+}
+
+/* Selected chip preview (clouds, personas) */
+.chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #efefef;
+  color: var(--text);
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.chip-x { font-size: 9px; opacity: 0.5; }
+
+/* Form footer */
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.btn {
+  font-size: 13px;
+  font-weight: 600;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+.btn-primary { background: var(--text); color: #fff; }
+.btn-secondary { background: transparent; color: var(--muted); }
+
+.completeness {
+  display: flex; align-items: center; gap: 8px;
+  margin-right: auto;
+  font-size: 11px; color: var(--muted);
+}
+.completeness-track {
+  width: 80px; height: 4px;
+  background: rgba(0,0,0,.06);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.completeness-track::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 50%;
+  background: linear-gradient(90deg, var(--required-mark), #f59e0b);
+}
+
+/* Modal-style annotations */
+.callout-row {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 16px;
+  margin: 4px 0 14px;
+}
+.callout-text {
+  background: #fffbeb;
+  border-left: 3px solid #f59e0b;
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  color: #6b4810;
+  line-height: 1.5;
+}
+
+/* ============================================================ */
+/* GALLERY CARD MOCKUPS */
+/* ============================================================ */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+.card-hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/10;
+  background: linear-gradient(135deg, rgba(230,80,122,.18), rgba(230,80,122,.06));
+  overflow: hidden;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 12px;
+}
+.card-hero.placeholder {
+  background:
+    radial-gradient(120% 80% at 30% 20%, color-mix(in srgb, var(--cloud-color, #999) 18%, white) 0%, color-mix(in srgb, var(--cloud-color, #999) 8%, white) 60%, white 100%);
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(0,0,0,.18); font-size: 11px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.card-hero.tool-bg {
+  background: linear-gradient(135deg, #f6f7f9, #eef0f3);
+}
+.card-hero.tool-bg-stripe {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      #f4f5f8 0px,
+      #f4f5f8 8px,
+      #ebedf0 8px,
+      #ebedf0 16px
+    );
+}
+
+.product-area-pill {
+  background: rgba(255,255,255,.92);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  color: #333;
+  letter-spacing: 0.02em;
+}
+
+.tool-pill {
+  background: rgba(0,0,0,.04);
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  color: #555;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.tool-pill::before {
+  content: "✦";
+  font-size: 10px;
+  color: #888;
+}
+
+.card-body { padding: 14px 18px 16px; flex: 1; display: flex; flex-direction: column; gap: 9px; }
+.card-date { font-size: 11px; color: var(--soft); letter-spacing: 0.02em; }
+.card-title {
+  font-size: 17px; font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+}
+.cloud-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cloud-chip {
+  font-size: 11px; padding: 3px 8px; border-radius: 5px; font-weight: 700;
+}
+.cloud-chip.fs { background: rgba(230,80,122,.13); color: var(--fs); }
+.cloud-chip.industries { background: rgba(139,92,246,.13); color: var(--industries); }
+.cloud-chip.muted-release { background: rgba(0,0,0,.045); color: var(--muted); font-weight: 500; }
+.topic-row {
+  display: flex; gap: 5px; flex-wrap: wrap;
+}
+.topic {
+  font-size: 11px; font-weight: 400;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.card-caption {
+  font-size: 12px; color: var(--muted);
+  text-align: center;
+  margin-top: 14px;
+  line-height: 1.5;
+  max-width: 280px;
+  margin-left: auto; margin-right: auto;
+}
+
+/* Tradeoffs */
+.tradeoffs {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 760px) { .tradeoffs { grid-template-columns: 1fr; } }
+.tradeoff {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: var(--surface);
+}
+.tradeoff h4 {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft);
+  margin-bottom: 10px;
+}
+.tradeoff ul { list-style: none; }
+.tradeoff li {
+  font-size: 13px; line-height: 1.55;
+  padding-left: 14px; position: relative;
+  color: #2a2a2a;
+  margin-bottom: 6px;
+}
+.tradeoff.pro li::before { content: "+"; color: #2a8a3a; position: absolute; left: 0; font-weight: 700; }
+.tradeoff.con li::before { content: "−"; color: #b03a2a; position: absolute; left: 0; font-weight: 700; }
+
+.divider {
+  border: 0; border-top: 1px solid var(--border); margin: 64px 0;
+}
+
+.recommendation {
+  margin-top: 60px;
+  padding: 22px 26px;
+  border: 1px solid #c2eed6;
+  background: #f0fbf4;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.6; color: #16632c;
+}
+.recommendation strong { color: #0d471f; }
+
+.subhead {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft); margin-bottom: 14px;
+}
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+  <h1>Required fields + internal item treatment</h1>
+  <p>Working through the proposal to require Title / Cover / Description, "encourage" Clouds + Personas + Links, and accommodate internal tools that don't fit the cloud taxonomy. Two surfaces: the New / Edit Gallery Item form, and the gallery card itself when an item lacks clouds + personas.</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- A. The form — required vs. encouraged -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">A</span>
+    <span class="section-title">Form: required + encouraged tiers</span>
+  </div>
+  <p class="section-desc">
+    Three signal levels: <strong>required</strong> (red asterisk + a small "Required" tag), <strong>encouraged</strong> (blue tag + soft inline hint when empty), and <strong>optional</strong> (no marker). The completeness track in the footer is a passive nudge — fills as the user adds fields, never blocks save.
+  </p>
+
+  <div class="modal-frame">
+    <div class="modal-title">Edit Gallery Item</div>
+
+    <!-- Title — required -->
+    <div class="field">
+      <div class="field-label">
+        Title
+        <span class="req-mark">*</span>
+        <span class="label-tag required">required</span>
+      </div>
+      <input type="text" class="field-input" value="Salesforce Experience Gallery">
+    </div>
+
+    <!-- Cover image — required -->
+    <div class="field">
+      <div class="field-label">
+        Cover image
+        <span class="req-mark">*</span>
+        <span class="label-tag required">required</span>
+        <span class="field-hint">first image becomes the cover</span>
+      </div>
+      <div class="field-cover">
+        <span class="plus">+</span>
+        <span>Drag &amp; drop or browse</span>
+      </div>
+    </div>
+
+    <!-- Description — required -->
+    <div class="field">
+      <div class="field-label">
+        Description
+        <span class="req-mark">*</span>
+        <span class="label-tag required">required</span>
+      </div>
+      <textarea class="field-input tall">An internal gallery for designers to publish prototypes, share progress, and find each other's work across releases.</textarea>
+    </div>
+
+    <!-- Clouds — encouraged -->
+    <div class="field">
+      <div class="field-label">
+        Clouds
+        <span class="label-tag encouraged">encouraged</span>
+      </div>
+      <input type="text" class="field-input empty" value="" placeholder="Add cloud...">
+      <div class="encouraged-nudge">
+        Adding a cloud lets this item appear in the cloud browse mode and inherit the cloud's color across cards.
+      </div>
+    </div>
+
+    <!-- Job Performers — encouraged -->
+    <div class="field">
+      <div class="field-label">
+        Job Performers
+        <span class="label-tag encouraged">encouraged</span>
+        <span class="field-hint">who this work is for</span>
+      </div>
+      <input type="text" class="field-input empty" value="" placeholder="Search job performers...">
+      <div class="encouraged-nudge">
+        Helps the item surface in the persona browse mode and persona filters.
+      </div>
+    </div>
+
+    <!-- Links — encouraged "at least one" -->
+    <div class="field">
+      <div class="field-label">
+        Links
+        <span class="label-tag encouraged">add at least one</span>
+        <span class="field-hint">prototype, Figma, deck, GUS, etc.</span>
+      </div>
+      <input type="text" class="field-input empty" value="" placeholder="Prototype URL">
+      <div class="encouraged-nudge">
+        At least one artifact link makes the item navigable for visitors. We'll prompt softly on save if all are empty.
+      </div>
+    </div>
+
+    <!-- Footer with completeness -->
+    <div class="modal-footer">
+      <div class="completeness">
+        <div class="completeness-track"></div>
+        3 of 6 dimensions filled
+      </div>
+      <button class="btn btn-secondary">Cancel</button>
+      <button class="btn btn-primary">Save changes</button>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Why this works</h4>
+      <ul>
+        <li>Two-tier visual language — easy to scan: red = blocking, blue = "we'll let you skip but consider"</li>
+        <li>Encouraged nudges teach the *why* without lecturing</li>
+        <li>Completeness meter rewards filling without gating</li>
+        <li>Internal items legitimately pass with just title + cover + description</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Costs / open questions</h4>
+      <ul>
+        <li>Two distinct visual treatments (asterisk + tag) is more chrome than a single asterisk</li>
+        <li>"Encouraged" is fluffy language — could substitute "Recommended" or "Suggested"</li>
+        <li>Completeness meter implies a max — what's "100%"? Need a clear definition</li>
+        <li>"At least one link" is the hardest to communicate without reading the hint</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- B. Internal item — three card treatments -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">B</span>
+    <span class="section-title">Gallery card: internal items without cloud or persona</span>
+  </div>
+  <p class="section-desc">
+    Three options for how the gallery card looks when a project has no clouds. All show the same item ("Salesforce Experience Gallery" — this app itself). The current behavior already gracefully handles missing clouds (renders no chip), but doesn't distinguish *why* — these mockups give that absence a deliberate visual.
+  </p>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-bottom: 8px;">
+
+    <!-- Option 1: do nothing special -->
+    <div>
+      <p class="subhead">Option 1 — do nothing special</p>
+      <div class="card">
+        <div class="card-hero placeholder" style="--cloud-color: #888;">cover artwork</div>
+        <div class="card-body">
+          <div class="card-date">5/26/2026</div>
+          <div class="card-title">Salesforce Experience Gallery</div>
+          <div class="cloud-chips">
+            <span class="cloud-chip muted-release">Release 262</span>
+          </div>
+          <div class="topic-row">
+            <span class="topic">internal</span>
+            <span class="topic">gallery</span>
+          </div>
+        </div>
+      </div>
+      <p class="card-caption">No cloud chip, no extra signal. Card looks "incomplete" but works.</p>
+    </div>
+
+    <!-- Option 2: explicit Internal pill -->
+    <div>
+      <p class="subhead">Option 2 — "Internal" pill in place of cloud chip</p>
+      <div class="card">
+        <div class="card-hero placeholder" style="--cloud-color: #888;">cover artwork</div>
+        <div class="card-body">
+          <div class="card-date">5/26/2026</div>
+          <div class="card-title">Salesforce Experience Gallery</div>
+          <div class="cloud-chips">
+            <span class="tool-pill">Internal Tool</span>
+            <span class="cloud-chip muted-release">Release 262</span>
+          </div>
+          <div class="topic-row">
+            <span class="topic">internal</span>
+            <span class="topic">gallery</span>
+          </div>
+        </div>
+      </div>
+      <p class="card-caption">Stand-in chip with a star glyph. Says "this is a different kind of item" without inventing a cloud.</p>
+    </div>
+
+    <!-- Option 3: subtle treatment via hero pattern -->
+    <div>
+      <p class="subhead">Option 3 — neutral hero + Internal pill</p>
+      <div class="card">
+        <div class="card-hero tool-bg-stripe">
+          <span></span>
+          <span class="product-area-pill">Internal</span>
+        </div>
+        <div class="card-body">
+          <div class="card-date">5/26/2026</div>
+          <div class="card-title">Salesforce Experience Gallery</div>
+          <div class="cloud-chips">
+            <span class="tool-pill">Internal Tool</span>
+            <span class="cloud-chip muted-release">Release 262</span>
+          </div>
+          <div class="topic-row">
+            <span class="topic">internal</span>
+            <span class="topic">gallery</span>
+          </div>
+        </div>
+      </div>
+      <p class="card-caption">Diagonal-stripe hero plus the chip. Clearly signals a different category at a glance.</p>
+    </div>
+
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>What internal-item treatment buys us</h4>
+      <ul>
+        <li>Internal tools become first-class citizens with deliberate visual language</li>
+        <li>Could power a future "Internal" filter or browse mode if these grow</li>
+        <li>Clear signal to viewers: "this isn't customer-facing" — sets expectations</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>The honest costs</h4>
+      <ul>
+        <li>New concept to learn — "Internal Tool" vs. cloud-affiliated items</li>
+        <li>Risk of over-categorizing — most items will still have clouds</li>
+        <li>Detail page eyebrow needs an equivalent treatment (today it'd just be empty)</li>
+        <li>Today nothing distinguishes internal from cloud-less by mistake — we'd need either an explicit toggle on the form or an inferred rule</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- C. Detail page eyebrow when internal -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">C</span>
+    <span class="section-title">Detail page eyebrow when internal</span>
+  </div>
+  <p class="section-desc">
+    Brief look at how the detail page eyebrow handles a no-cloud item. Currently it'd render just "RELEASE 262" with the title below. Adding the "Internal Tool" treatment makes that consistent with the card.
+  </p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px;">
+    <div>
+      <p class="subhead">Today (no cloud)</p>
+      <div style="background: var(--surface); padding: 32px 24px; border-radius: 12px; border: 1px solid var(--border); text-align: center;">
+        <p style="font-size: 11px; font-weight: 500; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase;">RELEASE 262</p>
+        <h2 style="font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; margin-top: 14px;">Salesforce Experience Gallery</h2>
+      </div>
+      <p class="card-caption">No cloud chip — just release + title. Subtle to read as "internal."</p>
+    </div>
+
+    <div>
+      <p class="subhead">Proposed</p>
+      <div style="background: var(--surface); padding: 32px 24px; border-radius: 12px; border: 1px solid var(--border); text-align: center;">
+        <p style="font-size: 11px; font-weight: 500; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase;">
+          <span class="tool-pill" style="font-size: 10px; padding: 3px 8px;">Internal Tool</span>
+          <span style="margin: 0 8px; color: var(--soft);">·</span>
+          RELEASE 262
+        </p>
+        <h2 style="font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; margin-top: 14px;">Salesforce Experience Gallery</h2>
+      </div>
+      <p class="card-caption">Same treatment as the card — explicit pill plus the release.</p>
+    </div>
+  </div>
+</div>
+
+<div class="recommendation">
+  <strong>My take:</strong> the form proposal is solid as-is — three tiers is the right amount of structure for a creator who needs to publish quickly but should be reminded that clouds + personas + links pay off. For the card treatment I lean Option 2 (chip-only, no hero stripe) because Option 3's diagonal-stripe hero is a heavier visual that introduces a fourth distinct hero language (cover image, color band, gradient, now stripes). Option 2 reuses the chip-row pattern we already have.
+
+  <br><br>
+
+  <strong>The unresolved question:</strong> how do we *know* an item is internal? Options:
+  <br>· (a) Inferred — no clouds + no personas = "Internal" pill auto-renders
+  <br>· (b) Explicit — toggle or category in the form ("Customer-facing" vs "Internal tool")
+  <br>· (c) Hybrid — inferred by default, with a manual override
+
+  <br><br>
+
+  Inference is the cheapest (no new field, no form work) and probably right ~80% of the time. The risk: an item missing clouds by *mistake* (incomplete creation) gets falsely tagged as "Internal." That's resolvable with the encouraged nudge — most users will fill in clouds. Worth picking before writing code.
+</div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gallery Card v3 — Cloud icon hover reveal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #f5f5f7;
+    --surface: #fff;
+    --text: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-muted: #86868b;
+    --border: #e5e5e7;
+    --accent: #E6507A;
+    --line: #C2410C;
+    --code-bg: #f5f5f7;
+    --code-border: #e5e5e7;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+}
+
+.page { min-height: 100vh; padding: 48px 32px 80px; }
+
+.title-block { max-width: 1100px; margin: 0 auto 40px; }
+.title-block .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 6px;
+}
+.title-block h1 {
+    font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px;
+}
+.title-block p {
+    font-size: 14px; color: var(--text-secondary); max-width: 720px; line-height: 1.6;
+}
+.title-block .change-note {
+    margin-top: 12px;
+    font-size: 12px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 3px solid #d97706;
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: #78350f;
+    line-height: 1.55;
+}
+.title-block .change-note b { font-weight: 700; }
+
+.diagram-layout {
+    max-width: 1100px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 56px;
+    align-items: start;
+}
+
+/* ───────── Card replica ───────── */
+.card-stage {
+    position: sticky; top: 32px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    padding: 24px;
+}
+.gallery-card {
+    width: 320px;
+    background: var(--surface);
+    border: 1px solid #e5e5e7;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    position: relative;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.gallery-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,.06);
+    border-color: rgba(0,0,0,.18);
+}
+.gallery-card .header-band {
+    height: 128px;
+    padding: 16px;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    background: linear-gradient(140deg, rgba(230, 80, 122, 0.16), rgba(230, 80, 122, 0.05) 55%, transparent);
+}
+.gallery-card .header-band::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: rgba(230, 80, 122, 0.33);
+}
+
+/* Cloud icon at top-left, hover-revealed — matching legacy prototype spec */
+.cloud-icon-slot {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+.gallery-card:hover .cloud-icon-slot {
+    opacity: 1;
+    transform: scale(1);
+}
+.cloud-icon-slot svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.25));
+}
+
+.badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.85);
+    color: var(--text);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.gallery-card .body { padding: 16px 20px; }
+.gallery-card .date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+.gallery-card .title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 6px;
+}
+.gallery-card .desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    margin-bottom: 12px;
+}
+.gallery-card .tags {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.tag {
+    font-size: 10px; font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+.gallery-card .meta {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* ───────── Hotspots ───────── */
+.hotspot {
+    position: absolute;
+    width: 22px; height: 22px;
+    background: var(--line);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(194,65,12,0.4), 0 0 0 4px rgba(194,65,12,0.12);
+    z-index: 2;
+    transition: transform 0.2s ease;
+}
+.hotspot:hover { transform: scale(1.15); }
+
+/* ───────── Annotations ───────── */
+.annotations { display: flex; flex-direction: column; gap: 14px; }
+.annotation {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.annotation:hover {
+    border-color: rgba(194,65,12,0.4);
+    box-shadow: 0 2px 12px rgba(194,65,12,0.08);
+}
+.annotation-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.annotation-num {
+    width: 22px; height: 22px;
+    background: var(--line); color: #fff;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+}
+.annotation-label {
+    font-size: 13px; font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.005em;
+}
+.annotation-source {
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+.annotation-source code,
+.annotation-detail code,
+.legend code {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text);
+}
+.annotation-detail {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    border-top: 1px solid #ededef;
+    padding-top: 8px;
+}
+.annotation-detail strong { color: var(--text); font-weight: 600; }
+
+.preview-states {
+    margin-top: 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: center;
+}
+.state-card {
+    width: 156px;
+    background: var(--surface);
+    border: 1px solid #e5e5e7;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.state-card .header-band {
+    height: 64px;
+    padding: 8px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    background: linear-gradient(140deg, rgba(230, 80, 122, 0.16), rgba(230, 80, 122, 0.05) 55%, transparent);
+    position: relative;
+}
+.state-card .header-band::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0; bottom: 0; height: 1px;
+    background: rgba(230,80,122,0.33);
+}
+.state-card .body {
+    padding: 8px;
+    font-size: 9px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+.state-card .body .ttl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+}
+.state-card .small-cloud-icon {
+    width: 16px;
+    height: 16px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
+}
+.state-card .small-badge {
+    font-size: 8px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.85);
+    color: var(--text);
+    font-weight: 600;
+}
+.state-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-top: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.legend {
+    margin: 32px auto 0;
+    max-width: 1100px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+.legend strong { color: var(--text); font-weight: 700; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page">
+
+<div class="title-block">
+    <div class="eyebrow">Diagrammed UI · v3 · cloud-icon hover reveal</div>
+    <h1>Cloud icon shows on hover</h1>
+    <p>Category badge moves to top-right. Cloud icon (the same SVG used in the New / Edit form's cloud picker) takes the top-left and only fades in when the card is hovered. Card defaults to a clean header band with one badge in the top-right; on hover it gains a 64px illustrated icon to reinforce the cloud identity.</p>
+
+    <div class="change-note">
+        <b>Try it:</b> hover over the big card on the left to see the cloud icon fade and scale in. Move your cursor away to see it return to rest.
+    </div>
+</div>
+
+<div class="diagram-layout">
+
+    <!-- ─────────── CARD REPLICA ─────────── -->
+    <div class="card-stage">
+        <div class="gallery-card">
+            <div class="header-band">
+
+                <!-- Cloud icon at top-left, hover-revealed -->
+                <div class="cloud-icon-slot" style="position: relative;">
+                    <svg id="Icons" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                        <defs>
+                            <style>.cls-1{fill:#fe7298;}.cls-2{fill:#fff;}.cls-3{fill:#8a033e;}.cls-4{fill:#e3066a;}</style>
+                        </defs>
+                        <path class="cls-4" d="M31.41,46.405C16.61,41.559,7.212,30.378,10.53,14.048c-2.378,3.246-3.753,7.069-3.753,11.165,0,5.449,2.429,10.419,6.424,14.183v.065c5.935,5.854,11.365,12.218,16.217,19.023l.557.577c1.133,1.172,3.011,1.172,4.144,0l.013-.014c2.735-3.875,5.663-7.602,8.758-11.182-3.758.237-7.648-.205-11.48-1.459Z"/>
+                        <path class="cls-1" d="M50.734,39.456c4.033-3.771,6.489-8.765,6.489-14.244,0-11.749-11.293-21.273-25.223-21.273-9.074,0-17.026,4.043-21.47,10.109-3.319,16.331,6.08,27.512,20.88,32.358,3.832,1.255,7.721,1.696,11.48,1.459,2.506-2.898,5.118-5.701,7.844-8.39v-.018Z"/>
+                        <circle class="cls-3" cx="32" cy="26.786" r="10.502"/>
+                        <path class="cls-2" d="M51.204,18.287c-1.21-6.071-7.094-10.014-13.141-8.809-.84.167-.772,1.256.04,1.53,4.398,1.483,8.305,4.226,11.209,7.886.72.908,2.118.529,1.892-.607Z"/>
+                    </svg>
+                    <span class="hotspot" style="top: -10px; left: -10px;">1</span>
+                </div>
+
+                <!-- Category badge moved to top-right -->
+                <span class="badge" style="position: relative;">
+                    Release
+                    <span class="hotspot" style="top: -10px; right: -10px;">2</span>
+                </span>
+            </div>
+            <div class="body">
+                <p class="date" style="position: relative;">
+                    5/19/2026
+                    <span class="hotspot" style="top: -6px; right: -10px;">3</span>
+                </p>
+                <h3 class="title" style="position: relative;">
+                    Testing the gallery create modal
+                    <span class="hotspot" style="top: -6px; right: -10px;">4</span>
+                </h3>
+                <p class="desc" style="position: relative;">
+                    Exploratory gallery item
+                    <span class="hotspot" style="top: -6px; right: -10px;">5</span>
+                </p>
+                <div class="tags" style="position: relative;">
+                    <span style="font-size: 11px; color: var(--text-muted); font-style: italic;">tags appear here when set</span>
+                    <span class="hotspot" style="top: -10px; right: -10px;">6</span>
+                </div>
+                <p class="meta" style="position: relative;">
+                    Field Service
+                    <span class="hotspot" style="top: -6px; right: -10px;">7</span>
+                </p>
+            </div>
+        </div>
+
+        <p style="margin-top: 16px; font-size: 11px; color: var(--text-muted); line-height: 1.5;">
+            <strong style="color: var(--text);">Spec (matches legacy prototype):</strong> 28×28 SVG positioned at <code>top: 10px; left: 10px</code>. Resting state <code>opacity: 0</code>, <code>scale(0.8)</code>; hover state <code>opacity: 1</code>, <code>scale(1)</code>. Transition 300ms ease. Neutral black drop shadow <code>drop-shadow(0 1px 3px rgba(0,0,0,.25))</code>. Pointer events disabled so the icon doesn't intercept clicks.
+        </p>
+
+        <!-- Side-by-side rest vs hover preview -->
+        <div class="preview-states">
+            <div>
+                <div class="state-card">
+                    <div class="header-band">
+                        <div></div>
+                        <span class="small-badge">Release</span>
+                    </div>
+                    <div class="body">
+                        <div class="ttl">Testing…</div>
+                        <div>Field Service</div>
+                    </div>
+                </div>
+                <div class="state-label">Rest</div>
+            </div>
+            <div>
+                <div class="state-card">
+                    <div class="header-band">
+                        <svg class="small-cloud-icon" id="Icons-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+                            <defs>
+                                <style>.csa-1{fill:#fe7298;}.csa-2{fill:#fff;}.csa-3{fill:#8a033e;}.csa-4{fill:#e3066a;}</style>
+                            </defs>
+                            <path class="csa-4" d="M31.41,46.405C16.61,41.559,7.212,30.378,10.53,14.048c-2.378,3.246-3.753,7.069-3.753,11.165,0,5.449,2.429,10.419,6.424,14.183v.065c5.935,5.854,11.365,12.218,16.217,19.023l.557.577c1.133,1.172,3.011,1.172,4.144,0l.013-.014c2.735-3.875,5.663-7.602,8.758-11.182-3.758.237-7.648-.205-11.48-1.459Z"/>
+                            <path class="csa-1" d="M50.734,39.456c4.033-3.771,6.489-8.765,6.489-14.244,0-11.749-11.293-21.273-25.223-21.273-9.074,0-17.026,4.043-21.47,10.109-3.319,16.331,6.08,27.512,20.88,32.358,3.832,1.255,7.721,1.696,11.48,1.459,2.506-2.898,5.118-5.701,7.844-8.39v-.018Z"/>
+                            <circle class="csa-3" cx="32" cy="26.786" r="10.502"/>
+                            <path class="csa-2" d="M51.204,18.287c-1.21-6.071-7.094-10.014-13.141-8.809-.84.167-.772,1.256.04,1.53,4.398,1.483,8.305,4.226,11.209,7.886.72.908,2.118.529,1.892-.607Z"/>
+                        </svg>
+                        <span class="small-badge">Release</span>
+                    </div>
+                    <div class="body">
+                        <div class="ttl">Testing…</div>
+                        <div>Field Service</div>
+                    </div>
+                </div>
+                <div class="state-label">Hover</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ─────────── ANNOTATION LIST ─────────── -->
+    <div class="annotations">
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">1</span>
+                <span class="annotation-label">Cloud icon — top-left, hover-revealed</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>cloudIconMap[primaryCloudKey]</code> (the SVG from <code>src/assets/icons/clouds/&lt;cloud&gt;.svg</code>, same file referenced by the New / Edit form's cloud picker)
+            </p>
+            <p class="annotation-detail">
+                <strong>Replicating the legacy prototype.</strong> The same 28×28 SVG, same hover behavior, same drop-shadow as the original. <strong>Hidden by default</strong> (<code>opacity: 0</code>, <code>scale(0.8)</code>); fades and scales to <code>1</code> on card hover (300ms ease). Identity reinforcement at the moment of intent (hover) without competing for attention in the rest state. <code>pointer-events: none</code> so it doesn't interfere with the card click target.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">2</span>
+                <span class="annotation-label">Category badge — moved to top-right</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.productArea</code>
+            </p>
+            <p class="annotation-detail">
+                <strong>Repositioned.</strong> Same data and same pill style as before, just relocated from top-left to top-right. Becomes the only persistent badge in the resting state, anchoring the upper-right corner.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">3</span>
+                <span class="annotation-label">Date — last updated</span>
+            </div>
+            <p class="annotation-source">
+                Derived: <code>new Date(project.updatedAt).toLocaleDateString()</code>
+            </p>
+            <p class="annotation-detail">
+                Auto-refreshes via Drizzle's <code>$onUpdate</code> hook. Locale-formatted by the browser.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">4</span>
+                <span class="annotation-label">Title</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.title</code>
+            </p>
+            <p class="annotation-detail">
+                Form's <strong>Title</strong> field. Required (min 3 chars). Stored in <code>projects.title</code>.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">5</span>
+                <span class="annotation-label">Description — line-clamped to 3 lines</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.story.summary</code>
+            </p>
+            <p class="annotation-detail">
+                Form's <strong>Description</strong> textarea. Stored in <code>stories.summary</code>. Falls back to "Exploratory gallery item" when empty. Truncates with ellipsis if longer than 3 lines.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">6</span>
+                <span class="annotation-label">Topic tags</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.tags[]</code>
+            </p>
+            <p class="annotation-detail">
+                Set via the <strong>Topics</strong> field (comma-separated). Stored in the <code>tags</code> table joined via <code>project_tags</code>. Empty by default.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">7</span>
+                <span class="annotation-label">Cloud — bottom meta</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.team</code>
+            </p>
+            <p class="annotation-detail">
+                The <strong>first cloud picked</strong> in the form. Drives the bottom label, the header band's accent tint, the bottom hairline, and the cloud icon at top-left (hover state). Multi-cloud projects only show the primary cloud here.
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="legend">
+    <strong>Why hover-only on the cloud icon?</strong> The card's resting state stays clean and uncluttered — the cloud-tinted background already conveys cloud identity through color alone. The icon adds a layer of identity for users who are *considering* a card (hovering = intent), without competing with the title and description for attention in the default rest state.
+    <br><br>
+    <strong>Implementation note for code:</strong> use Tailwind's <code>group</code>/<code>group-hover</code> pattern on the Card element so the icon container can listen to hover from the parent. The existing <code>cloudIconMap</code> in <code>new-project-page.tsx</code> can be lifted to a shared file (or duplicated in <code>gallery-page.tsx</code>) so both card and form use the same SVG imports.
+</div>
+
+</div>
+
+</body>
+</html>
