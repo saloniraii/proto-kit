@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Detail page — full mockup with forks strip in context</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --text-faint: #c1c1c8;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --amber: #b45309;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page-frame {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 32px 80px;
+  }
+
+  /* top global nav stub */
+  .topnav {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 32px;
+    display: flex; align-items: center; gap: 24px;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .topnav .logo {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 16px; color: var(--text);
+  }
+  .topnav .crumbs { color: var(--text-soft); }
+  .topnav .right { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+  .topnav .avatar-me {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #fbbf24, #f97316);
+  }
+
+  /* layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 32px;
+    padding-top: 18px;
+  }
+  .toc {
+    position: sticky; top: 24px;
+    align-self: start;
+  }
+  .toc-list {
+    list-style: none; padding: 0; margin: 0;
+    border-left: 2px solid var(--border-soft);
+    padding-left: 14px;
+  }
+  .toc-list li {
+    font-size: 13px; color: var(--text-muted);
+    padding: 6px 0;
+    cursor: default;
+  }
+  .toc-list li.active {
+    color: var(--text); font-weight: 600;
+    border-left: 2px solid var(--text);
+    margin-left: -16px; padding-left: 14px;
+  }
+
+  /* hero header */
+  .header-block {
+    text-align: center;
+    padding: 24px 0 4px;
+  }
+  .eyebrow {
+    font-size: 12px; color: var(--text-soft);
+    margin-bottom: 14px; letter-spacing: .005em;
+  }
+  .eyebrow a { color: var(--text-soft); text-decoration: none; }
+  .eyebrow a:hover { color: var(--text); }
+  .title-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .title-row h1 {
+    font-size: 36px; font-weight: 600; letter-spacing: -.02em;
+    line-height: 1.1; margin: 0; font-family: var(--font-ui);
+  }
+  .menu-dots {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid var(--border); background: white;
+    color: var(--text-muted); font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .tags-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 12px; flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 13px;
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 12px; color: var(--text-muted);
+    background: var(--bg-card);
+  }
+  .pills-row {
+    margin-top: 18px;
+    display: flex; gap: 8px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: white; border: 1px solid var(--border);
+    border-radius: 18px; padding: 6px 12px;
+    font-size: 12px; color: var(--text-muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+  }
+  .pill .stage-bar {
+    display: inline-flex; gap: 2px;
+  }
+  .pill .stage-bar .seg {
+    width: 14px; height: 6px; border-radius: 1px;
+    background: var(--green);
+  }
+  .pill .stage-bar .seg.muted {
+    background: var(--border);
+  }
+  .pill.fork-count {
+    background: var(--green-tint); color: #166534;
+    border-color: #bbf7d0; font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.fork-count:hover { background: #bbf7d0; }
+
+  .hero {
+    margin: 28px 0 0;
+    height: 320px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 50%, #fbcfe8 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(0,0,0,0.35); font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .14em;
+    position: relative;
+  }
+
+  /* sections */
+  section {
+    margin-top: 56px;
+    scroll-margin-top: 24px;
+  }
+  section h2 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 22px; letter-spacing: -.01em;
+    margin: 0 0 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  section h2 .count {
+    font-family: var(--font-ui); font-weight: 500;
+    font-size: 13px; color: var(--text-soft); letter-spacing: 0;
+  }
+  section h2 .view-all {
+    margin-left: auto;
+    font-family: var(--font-ui); font-weight: 500;
+    font-size: 13px; color: var(--accent);
+    text-decoration: none;
+  }
+  .section-sub {
+    font-size: 13px; color: var(--text-muted);
+    margin: -10px 0 16px;
+  }
+
+  /* overview */
+  .overview-text {
+    max-width: 780px;
+    font-size: 15px; line-height: 1.7;
+    color: var(--text);
+  }
+  .overview-text p {
+    margin: 0 0 14px;
+  }
+  .overview-text .jtbd {
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 14px; color: var(--text-muted);
+    line-height: 1.6;
+    margin: 12px 0;
+  }
+  .overview-text .jtbd strong {
+    display: block; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--accent); margin-bottom: 4px;
+  }
+
+  /* version timeline stub */
+  .version-timeline {
+    background: white; border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 22px;
+    margin-top: 18px;
+  }
+  .vt-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+    font-size: 12px; color: var(--text-soft);
+    text-transform: uppercase; letter-spacing: .1em; font-weight: 700;
+  }
+  .vt-stepper {
+    display: flex; gap: 8px;
+  }
+  .vt-step {
+    flex: 1; padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px; color: var(--text-muted);
+    text-align: center; line-height: 1.4;
+    cursor: pointer;
+  }
+  .vt-step.current {
+    background: var(--text); color: white; border-color: var(--text);
+  }
+  .vt-step strong {
+    display: block; font-size: 13px; color: inherit;
+    font-weight: 600; margin-bottom: 2px;
+  }
+  .vt-step.current strong { color: white; }
+
+  /* details grid */
+  .details-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;
+  }
+  .detail-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .detail-card .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+  .detail-card .value {
+    font-size: 14px; color: var(--text); line-height: 1.5;
+  }
+  .detail-card .value-muted {
+    font-size: 13px; color: var(--text-muted); line-height: 1.5;
+    margin-top: 4px;
+  }
+
+  /* contributors */
+  .contributors-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .contributor-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px 5px 5px;
+    font-size: 13px; color: var(--text);
+  }
+  .contributor-chip .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+  }
+  .contributor-chip:nth-child(2) .avatar { background: linear-gradient(135deg, #fb7185, #e11d48); }
+  .contributor-chip:nth-child(3) .avatar { background: linear-gradient(135deg, #34d399, #047857); }
+
+  /* avatar stack (forks heading) */
+  .avatar-stack { display: inline-flex; align-items: center; }
+  .avatar-stack .av {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    margin-right: -8px;
+  }
+  .avatar-stack .av:nth-child(2) { background: linear-gradient(135deg, #fb7185, #e11d48); }
+  .avatar-stack .av:nth-child(3) { background: linear-gradient(135deg, #34d399, #047857); }
+  .avatar-stack .av-more {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 9px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-right: 0;
+  }
+
+  /* fork strip cards */
+  .scroll-strip {
+    display: flex; gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+  }
+  .scroll-strip > * { scroll-snap-align: start; }
+  .scroll-strip::-webkit-scrollbar { height: 4px; }
+  .scroll-strip::-webkit-scrollbar-track { background: var(--border-soft); border-radius: 2px; }
+  .scroll-strip::-webkit-scrollbar-thumb { background: var(--text-soft); border-radius: 2px; }
+
+  .card-mini {
+    flex: 0 0 240px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    text-decoration: none; color: inherit;
+    transition: border-color .15s ease;
+  }
+  .card-mini:hover { border-color: var(--text-soft); }
+  .card-mini .thumb {
+    height: 110px; border-radius: 7px;
+    background: linear-gradient(135deg, #c7d2fe, #ddd6fe, #fbcfe8);
+    position: relative;
+  }
+  .card-mini .thumb.b { background: linear-gradient(135deg, #fde68a, #fbbf24, #f97316); }
+  .card-mini .thumb.c { background: linear-gradient(135deg, #a7f3d0, #6ee7b7, #34d399); }
+  .card-mini .thumb.d { background: linear-gradient(135deg, #bfdbfe, #60a5fa, #2563eb); }
+  .card-mini .fork-tag {
+    position: absolute; bottom: 6px; left: 6px;
+    background: var(--green); color: white;
+    font-size: 9px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 2px 6px; border-radius: 3px;
+    line-height: 1;
+  }
+  .card-mini .meta-eyebrow {
+    font-size: 11px; color: var(--text-soft);
+    letter-spacing: .005em;
+  }
+  .card-mini .title {
+    font-size: 14px; font-weight: 600; line-height: 1.3;
+    color: var(--text);
+  }
+  .card-mini .meta-foot {
+    font-size: 11px; color: var(--text-muted);
+    display: flex; gap: 6px; align-items: center;
+  }
+  .card-mini .avatar {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+  }
+
+  /* highlight box for the section in focus */
+  #forks {
+    border: 2px dashed var(--green);
+    border-radius: 14px;
+    padding: 22px 24px 18px;
+    margin-top: 56px;
+    background: rgba(220, 252, 231, 0.18);
+    position: relative;
+  }
+  #forks::before {
+    content: "the new section";
+    position: absolute;
+    top: -10px; left: 22px;
+    background: var(--green); color: white;
+    font-size: 10px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px;
+  }
+  #forks h2 { margin-top: 0; }
+
+  /* Related stub */
+  .related-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;
+  }
+  .related-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .related-card .thumb {
+    height: 140px;
+    background: linear-gradient(135deg, #fce7f3, #fbcfe8, #f9a8d4);
+  }
+  .related-card .body { padding: 14px 16px 16px; }
+  .related-card .title {
+    font-size: 14px; font-weight: 600; margin-bottom: 4px;
+  }
+  .related-card .meta {
+    font-size: 12px; color: var(--text-muted);
+  }
+
+  /* annotation rail */
+  .annotation {
+    background: #fefce8;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 24px auto 0;
+    max-width: 1400px;
+    font-size: 13px; color: #78350f;
+    line-height: 1.6;
+  }
+  .annotation strong { color: var(--text); }
+
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<!-- top nav stub -->
+<div class="topnav">
+  <div class="logo">Foundry Gallery</div>
+  <span class="crumbs">Field Service / Pipeline Dashboard Refresh</span>
+  <div class="right">
+    <span style="font-size: 13px;">Search</span>
+    <div class="avatar-me"></div>
+  </div>
+</div>
+
+<div class="annotation">
+  <strong>This is a full-page mockup.</strong> The Forks strip (highlighted in green dashes) sits between Contributors and Related. Everything else is the live page's existing structure: At a Glance → Overview → Version Timeline → Details → Contributors → <em>Forks (new)</em> → Related. The hero header includes the "↰ 3 forks" pill in the metadata row as a secondary entry point.
+</div>
+
+<div class="page-frame">
+
+  <div class="layout">
+
+    <!-- TOC -->
+    <aside class="toc">
+      <ul class="toc-list">
+        <li>At a Glance</li>
+        <li class="active">Overview</li>
+        <li>Details</li>
+        <li>Contributors</li>
+        <li style="color: var(--green); font-weight: 600;">Forks</li>
+        <li>Related</li>
+      </ul>
+    </aside>
+
+    <!-- main -->
+    <main>
+      <!-- HEADER -->
+      <header class="header-block">
+        <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+        <div class="title-row">
+          <h1>Pipeline Dashboard Refresh</h1>
+          <button class="menu-dots" aria-label="More">⋯</button>
+        </div>
+        <div class="tags-row">
+          <span class="tag">Scheduling</span>
+          <span class="tag">Schedule &amp; Dispatch Work</span>
+          <span class="tag">Visits</span>
+        </div>
+        <div class="pills-row">
+          <span class="pill"><span class="dot"></span> Active</span>
+          <span class="pill">Confidence
+            <span class="stage-bar">
+              <span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg muted"></span>
+            </span>
+          </span>
+          <span class="pill">Updated 4d ago</span>
+          <span class="pill fork-count">↰ 3 forks</span>
+        </div>
+        <div class="hero">Hero / cover image</div>
+      </header>
+
+      <!-- AT A GLANCE (skipping, just stub) -->
+      <section id="at-a-glance">
+        <h2>At a Glance</h2>
+        <div class="details-grid">
+          <div class="detail-card">
+            <div class="label">Persona</div>
+            <div class="value">Service Dispatcher</div>
+            <div class="value-muted">3 personas served</div>
+          </div>
+          <div class="detail-card">
+            <div class="label">Job to be done</div>
+            <div class="value">Schedule &amp; Dispatch Work</div>
+          </div>
+          <div class="detail-card">
+            <div class="label">Cloud · Release</div>
+            <div class="value">Field Service · 262</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <h2>Overview</h2>
+        <div class="overview-text">
+          <p>This refresh aligns the pipeline dashboard with the new metric framework introduced in Release 262. The previous layout buried real-time queue depth behind two clicks; the new design surfaces it as the first thing dispatchers see when they open the workspace.</p>
+          <div class="jtbd">
+            <strong>Job to be done</strong>
+            When my queue is changing in real time, help me see what needs my attention <em>right now</em> so I don't have to context-switch between three different views to triage.
+          </div>
+          <p>Builds on patterns established in the Release 261 dispatcher work. Coordinates with the routing team's parallel changes to the assignment pane.</p>
+        </div>
+
+        <div class="version-timeline">
+          <div class="vt-head">Version Timeline</div>
+          <div class="vt-stepper">
+            <div class="vt-step"><strong>v1</strong> Initial concept · 12 Mar</div>
+            <div class="vt-step"><strong>v2</strong> Validation pass · 28 Mar</div>
+            <div class="vt-step current"><strong>v3</strong> Current · 18 Apr</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DETAILS -->
+      <section id="details">
+        <h2>Details</h2>
+        <div class="details-grid">
+          <div class="detail-card">
+            <div class="label">Open items</div>
+            <div class="value">3 design questions</div>
+            <div class="value-muted">1 ENG ticket</div>
+          </div>
+          <div class="detail-card">
+            <div class="label">Design feedback loop</div>
+            <div class="value">2 reviews</div>
+            <div class="value-muted">Last 4 days ago</div>
+          </div>
+          <div class="detail-card">
+            <div class="label">Spec deck</div>
+            <div class="value">Quip · 12 slides</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTRIBUTORS -->
+      <section id="contributors">
+        <h2>Contributors <span class="count">3</span></h2>
+        <div class="contributors-row">
+          <div class="contributor-chip"><span class="avatar"></span> Adrian Rapp</div>
+          <div class="contributor-chip"><span class="avatar"></span> Kavya Manupati</div>
+          <div class="contributor-chip"><span class="avatar"></span> Jordan Lee</div>
+        </div>
+      </section>
+
+      <!-- FORKS — the new section -->
+      <section id="forks">
+        <h2>
+          Forks
+          <span class="count">3</span>
+          <div class="avatar-stack" style="margin-left: 4px;">
+            <span class="av"></span>
+            <span class="av"></span>
+            <span class="av"></span>
+          </div>
+        </h2>
+        <p class="section-sub">3 designers have explored variations of this work.</p>
+        <div class="scroll-strip">
+          <a href="#" class="card-mini">
+            <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+            <div class="meta-eyebrow">Field Service · v3</div>
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+          </a>
+          <a href="#" class="card-mini">
+            <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+            <div class="meta-eyebrow">Field Service · v2</div>
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="meta-foot"><span class="avatar"></span> James Chen · 12d ago</div>
+          </a>
+          <a href="#" class="card-mini">
+            <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+            <div class="meta-eyebrow">Field Service · v1</div>
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="meta-foot"><span class="avatar"></span> Priya Patel · 28d ago</div>
+          </a>
+        </div>
+      </section>
+
+      <!-- RELATED -->
+      <section id="related">
+        <h2>Related <span class="count">3</span></h2>
+        <p class="section-sub">Other projects working on Schedule &amp; Dispatch Work.</p>
+        <div class="related-grid">
+          <a href="#" class="related-card">
+            <div class="thumb"></div>
+            <div class="body">
+              <div class="title">Routing &amp; Assignment Pane</div>
+              <div class="meta">Field Service · v2 · Marco Diaz</div>
+            </div>
+          </a>
+          <a href="#" class="related-card">
+            <div class="thumb" style="background: linear-gradient(135deg, #fef3c7, #fde68a);"></div>
+            <div class="body">
+              <div class="title">Service Resource Capacity View</div>
+              <div class="meta">Field Service · v1 · Tara Lin</div>
+            </div>
+          </a>
+          <a href="#" class="related-card">
+            <div class="thumb" style="background: linear-gradient(135deg, #ccfbf1, #99f6e4);"></div>
+            <div class="body">
+              <div class="title">Visit Window Negotiation</div>
+              <div class="meta">Field Service · v3 · Erik Nash</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+</div>
+
+</body>
+</html>

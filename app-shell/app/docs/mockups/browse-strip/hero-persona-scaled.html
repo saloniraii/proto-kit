@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persona Hero — Curated Top + Compact Overflow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; }
+
+section {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 60px 48px 70px;
+    background: linear-gradient(135deg, #032D60 0%, #0B1B3A 100%);
+}
+
+.strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0a1525;
+    width: 100%;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+}
+.strip-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.5);
+    cursor: pointer;
+    font-family: inherit;
+}
+.strip-chip.active {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+
+.hero-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: rgba(255,255,255,.6);
+    margin-bottom: 24px;
+    letter-spacing: -0.01em;
+}
+
+/* Top personas — prominent photo cards */
+.top-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 780px;
+    width: 100%;
+    margin-bottom: 20px;
+}
+.card {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.card:hover {
+    transform: scale(1.04);
+    z-index: 2;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+.card img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,.8) 0%, rgba(0,0,0,.1) 40%, transparent 70%);
+    transition: opacity 0.2s;
+}
+.card:hover .card-overlay {
+    background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.2) 50%, transparent 70%);
+}
+.card-info {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 14px;
+    text-align: center;
+}
+.card-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 2px;
+}
+.card-count {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,.5);
+}
+
+/* Divider between sections */
+.section-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 780px;
+    margin-bottom: 16px;
+}
+.section-divider::before,
+.section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,.08);
+}
+.section-divider span {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: rgba(255,255,255,.3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+/* Search */
+.search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 780px;
+    margin-bottom: 12px;
+}
+.search-wrap svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px; height: 13px;
+    stroke: rgba(255,255,255,.3);
+    fill: none;
+    stroke-width: 2;
+}
+.search-input {
+    width: 100%;
+    padding: 10px 16px 10px 36px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px;
+    background: rgba(255,255,255,.03);
+    color: #fff;
+    font-size: 0.8rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+}
+.search-input::placeholder { color: rgba(255,255,255,.25); }
+.search-input:focus { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.05); }
+
+/* Compact overflow list */
+.overflow-container {
+    width: 100%;
+    max-width: 780px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.overflow-container::-webkit-scrollbar { width: 4px; }
+.overflow-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 2px; }
+
+.overflow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.overflow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.04);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.overflow-row:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.12);
+}
+.overflow-photo {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.overflow-photo img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+.overflow-name {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgba(255,255,255,.7);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.overflow-count {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,.3);
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* Placeholder gradients for personas without photos */
+.ph-1 { background: linear-gradient(135deg, #667eea, #764ba2); }
+.ph-2 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.ph-3 { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+.ph-4 { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+.ph-5 { background: linear-gradient(135deg, #fa709a, #fee140); }
+.ph-6 { background: linear-gradient(135deg, #a18cd1, #fbc2eb); }
+.ph-7 { background: linear-gradient(135deg, #fccb90, #d57eeb); }
+.ph-8 { background: linear-gradient(135deg, #e0c3fc, #8ec5fc); }
+.ph-9 { background: linear-gradient(135deg, #30cfd0, #330867); }
+.ph-10 { background: linear-gradient(135deg, #a8edea, #fed6e3); }
+</style>
+</head>
+<body>
+
+<section>
+    <p class="hero-title">Who are you designing for?</p>
+
+    <!-- Top 8: Prominent photo cards -->
+    <div class="top-grid">
+        <div class="card">
+            <img src="../../assets/avatars/steve-goforth.jpg" alt="Field Technician" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Field Technician</div><div class="card-count">4 designs</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/dana-jones.jpg" alt="Dispatcher" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Dispatcher</div><div class="card-count">3 designs</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/daniel-clark.jpg" alt="Admin" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Admin</div><div class="card-count">2 designs</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/emily-yang.jpg" alt="Service Agent" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Service Agent</div><div class="card-count">1 design</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/james-barnes.jpg" alt="Sales Rep" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Sales Rep</div><div class="card-count">1 design</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/miranda-morgan.jpg" alt="Analyst" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Analyst</div><div class="card-count">1 design</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/rachael-parekh.jpg" alt="Contact Center Agent" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Contact Center Agent</div><div class="card-count">1 design</div></div>
+        </div>
+        <div class="card">
+            <img src="../../assets/avatars/caroline-shen.jpg" alt="Merchandiser" />
+            <div class="card-overlay"></div>
+            <div class="card-info"><div class="card-name">Merchandiser</div><div class="card-count">1 design</div></div>
+        </div>
+    </div>
+
+    <!-- Divider -->
+    <div class="section-divider">
+        <span>42 more personas</span>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="search-input" placeholder="Search all personas..." />
+    </div>
+
+    <!-- Compact overflow list -->
+    <div class="overflow-container">
+        <div class="overflow-grid">
+            <div class="overflow-row">
+                <div class="overflow-photo ph-1"></div>
+                <span class="overflow-name">Developer</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-2"></div>
+                <span class="overflow-name">Revenue Ops</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-3"></div>
+                <span class="overflow-name">Marketing Manager</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-4"></div>
+                <span class="overflow-name">Shopper</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-5"></div>
+                <span class="overflow-name">Store Associate</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-6"></div>
+                <span class="overflow-name">IT Admin</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-7"></div>
+                <span class="overflow-name">Campaign Manager</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-8"></div>
+                <span class="overflow-name">Data Steward</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-9"></div>
+                <span class="overflow-name">Product Manager</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-10"></div>
+                <span class="overflow-name">Partner Manager</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-1"></div>
+                <span class="overflow-name">Recruiter</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-2"></div>
+                <span class="overflow-name">HR Specialist</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-3"></div>
+                <span class="overflow-name">Account Executive</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-4"></div>
+                <span class="overflow-name">Solutions Engineer</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-5"></div>
+                <span class="overflow-name">Customer Success Mgr</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-6"></div>
+                <span class="overflow-name">Compliance Officer</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-7"></div>
+                <span class="overflow-name">Warehouse Worker</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-8"></div>
+                <span class="overflow-name">Finance Controller</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-9"></div>
+                <span class="overflow-name">Operations Manager</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-10"></div>
+                <span class="overflow-name">Content Editor</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-1"></div>
+                <span class="overflow-name">UX Researcher</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-2"></div>
+                <span class="overflow-name">Security Analyst</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-3"></div>
+                <span class="overflow-name">Inventory Planner</span>
+                <span class="overflow-count">1</span>
+            </div>
+            <div class="overflow-row">
+                <div class="overflow-photo ph-4"></div>
+                <span class="overflow-name">Logistics Coordinator</span>
+                <span class="overflow-count">1</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip active">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+</body>
+</html>

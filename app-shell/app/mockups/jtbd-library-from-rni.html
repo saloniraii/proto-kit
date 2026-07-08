@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — JTBD library, sourced from R&I Job Domains</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-rail: #fbfbfd;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --text-faint: #a8a8b0;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-hairline: rgba(0,0,0,0.05);
+    --accent: #1B96FF;
+    --accent-light: #f3f3f5;
+    --accent-bg: #eef7ff;
+    --pink: #e4488a;
+    --field-service: #E6507A;
+    --service: #E86DB0;
+    --sales: #1B96FF;
+    --platform: #032E61;
+    --data: #FBC65A;
+    --industries: #6B4FBB;
+    --slack: #611F69;
+    --good: #2db96b;
+    --warn: #d99033;
+    --danger: #d4183d;
+    --info: #3b82f6;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-elev: 0 4px 16px rgba(0,0,0,0.08);
+    --transition: .15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 56px 24px 160px; }
+
+  /* Page intro */
+  .intro {
+    max-width: 880px; margin: 0 auto 64px;
+    padding: 32px 36px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 14px;
+  }
+  .intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; }
+  .intro p { font-size: 14px; line-height: 1.65; color: var(--text-muted); margin-bottom: 10px; }
+  .intro p:last-of-type { margin-bottom: 18px; }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+  .intro-meta {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 16px; border-top: 1px dashed var(--border-soft);
+    font-size: 12px; color: var(--text-soft);
+  }
+  .intro-meta b { font-weight: 600; color: var(--text); }
+
+  /* Section header */
+  .section-header { max-width: 1180px; margin: 0 auto 20px; padding: 0 8px; }
+  .section-header .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 6px;
+  }
+  .section-header h2 { font-size: 22px; letter-spacing: -.01em; margin-bottom: 6px; }
+  .section-header p { font-size: 14px; color: var(--text-muted); max-width: 760px; line-height: 1.55; }
+
+  /* Combo card */
+  .combo { max-width: 1180px; margin: 0 auto 56px; }
+  .combo-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .combo-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .combo-toolbar .name { font-size: 13px; font-weight: 600; }
+  .combo-toolbar .verdict {
+    font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+    background: var(--accent-bg); color: var(--accent);
+  }
+  .combo-toolbar .verdict.warn { background: #fdf2e1; color: var(--warn); }
+
+  .annotation {
+    padding: 16px 24px; font-size: 13px; line-height: 1.6; color: var(--text-muted);
+    border-top: 1px solid var(--border-soft); background: #fcfcfd;
+  }
+  .annotation b { color: var(--text); font-weight: 600; }
+
+  /* Mock app shell */
+  .shell {
+    background: var(--bg-page);
+    height: 760px;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+  }
+  .topbar {
+    grid-column: 1 / -1;
+    height: 56px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+  }
+  .topbar .logo { font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+  .topbar .logo span { color: var(--text-faint); font-weight: 400; margin-left: 4px; }
+  .topbar .nav { display: flex; gap: 4px; margin-left: 28px; }
+  .topbar .nav a {
+    font-size: 13px; color: var(--text-muted); padding: 6px 10px; border-radius: 6px;
+    text-decoration: none; font-weight: 500;
+  }
+  .topbar .nav a.active { color: var(--text); background: var(--accent-light); }
+  .topbar .spacer { flex: 1; }
+  .topbar .user-chip {
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px;
+    border: 1px solid var(--border-soft); border-radius: 999px;
+  }
+  .topbar .user-chip .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg,#1B96FF,#7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 11px; font-weight: 600;
+  }
+  .topbar .user-chip span { font-size: 12px; color: var(--text-muted); }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border-soft);
+    padding: 24px 16px;
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-soft); padding: 0 10px 10px;
+  }
+  .sidebar nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; color: var(--text); text-decoration: none; font-weight: 500;
+    margin-bottom: 2px; cursor: pointer;
+  }
+  .sidebar nav a:hover { background: rgba(0,0,0,0.04); }
+  .sidebar nav a.active { background: var(--accent-bg); color: var(--accent); }
+  .sidebar nav a .count {
+    margin-left: auto; font-size: 11px; color: var(--text-soft);
+    background: rgba(0,0,0,0.04); padding: 1px 7px; border-radius: 999px;
+  }
+  .sidebar nav a.active .count { background: rgba(27,150,255,0.16); color: var(--accent); }
+  .sidebar nav a svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar .section-divider { height: 1px; background: var(--border-soft); margin: 16px 8px; }
+
+  /* Main */
+  .main { overflow-y: auto; padding: 28px 36px 56px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 6px; }
+  .page-head .title { font-size: 24px; letter-spacing: -.01em; font-weight: 600; line-height: 1.2; }
+  .page-head .actions { display: flex; gap: 8px; }
+  .page-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+  .page-sub a { color: var(--accent); text-decoration: none; }
+
+  .btn {
+    font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-card); cursor: pointer; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn .plus { font-weight: 600; }
+  .btn svg { width: 14px; height: 14px; }
+
+  /* Source-status banner */
+  .source-banner {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: linear-gradient(135deg, #fafbfd 0%, #f3f6fa 100%);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+  .source-banner .icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--accent-bg); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .source-banner .icon svg { width: 18px; height: 18px; }
+  .source-banner .body { flex: 1; }
+  .source-banner .body .head {
+    font-size: 13px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .source-banner .body .head .pill {
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    background: rgba(45,185,107,0.15); color: var(--good);
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .source-banner .body p {
+    font-size: 12.5px; color: var(--text-muted); line-height: 1.5;
+  }
+  .source-banner .body p code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11.5px;
+    background: rgba(0,0,0,0.05); padding: 1px 5px; border-radius: 3px;
+  }
+  .source-banner .check {
+    margin-left: auto; flex-shrink: 0; align-self: center;
+    font-size: 12px; color: var(--text-soft); white-space: nowrap;
+  }
+
+  /* Filterbar (mirrors persona admin) */
+  .filterbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 18px;
+  }
+  .search-input {
+    flex: 1; max-width: 320px;
+    padding: 7px 12px 7px 32px;
+    border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    background: var(--bg-card)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E")
+      no-repeat 10px 50%;
+  }
+  .filter-pill {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;
+    background: var(--bg-card); display: inline-flex; align-items: center; gap: 6px;
+  }
+  .filter-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .filter-pill .swatch { width: 8px; height: 8px; border-radius: 50%; }
+  .filterbar .spacer { flex: 1; }
+  .sort-control { font-size: 12px; color: var(--text-muted); }
+  .sort-control b { color: var(--text); font-weight: 600; }
+
+  /* Cloud group header */
+  .cloud-group {
+    margin-bottom: 32px;
+  }
+  .cloud-group-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 14px;
+  }
+  .cloud-group-head .swatch {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 11px; font-weight: 700;
+  }
+  .cloud-group-head .name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .cloud-group-head .source-link {
+    font-size: 12px; color: var(--text-soft);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .cloud-group-head .source-link a { color: var(--accent); text-decoration: none; }
+  .cloud-group-head .source-link svg { width: 11px; height: 11px; }
+  .cloud-group-head .count {
+    font-size: 11px; font-weight: 600; color: var(--text-soft);
+    background: var(--accent-light); padding: 2px 8px; border-radius: 999px;
+  }
+  .cloud-group-head .meta-spacer { flex: 1; }
+  .cloud-group-head .refreshed {
+    font-size: 11px; color: var(--text-soft);
+  }
+  .cloud-group-head .refreshed.warn { color: var(--warn); }
+  .cloud-group-head .refreshed b { color: var(--text); font-weight: 600; }
+
+  /* JTBD list (matches existing admin pattern) */
+  .jtbd-list { display: flex; flex-direction: column; gap: 6px; }
+  .jtbd-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .jtbd-row:hover {
+    border-color: var(--border);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .jtbd-row.imported { border-left: 3px solid var(--good); padding-left: 11px; }
+  .jtbd-row.new      { border-left: 3px solid var(--info); padding-left: 11px; background: #f6faff; }
+  .jtbd-row.changed  { border-left: 3px solid var(--warn); padding-left: 11px; background: #fdf9f0; }
+  .jtbd-row.dropped  { border-left: 3px solid var(--danger); padding-left: 11px; background: #fdf3f5; opacity: .9; }
+  .jtbd-row.draft    { border-left: 3px solid var(--text-faint); padding-left: 11px; opacity: .85; }
+
+  .jtbd-glyph {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .jtbd-glyph svg { width: 20px; height: 20px; }
+  .jtbd-text .name {
+    font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; margin-bottom: 2px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .jtbd-text .name .delta-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .jtbd-text .name .delta-badge.new     { background: rgba(59,130,246,0.15); color: var(--info); }
+  .jtbd-text .name .delta-badge.changed { background: #fdf2e1; color: var(--warn); }
+  .jtbd-text .name .delta-badge.dropped { background: rgba(212,24,61,0.12); color: var(--danger); }
+  .jtbd-text .name .delta-badge.draft   { background: rgba(0,0,0,0.06); color: var(--text-soft); }
+  .jtbd-text .desc { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+  .jtbd-text .desc .strike { text-decoration: line-through; color: var(--text-faint); }
+  .jtbd-text .desc .arrow { color: var(--warn); font-weight: 600; padding: 0 4px; }
+
+  .jtbd-count {
+    font-size: 11px; font-weight: 600; color: var(--text-soft);
+    background: var(--bg-soft); padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .jtbd-count.empty { color: var(--warn); background: #fdf2e1; }
+
+  .jtbd-actions { display: flex; gap: 4px; }
+  .jtbd-actions button {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid transparent; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-soft); cursor: pointer;
+  }
+  .jtbd-actions button:hover { background: var(--bg-soft); color: var(--text); border-color: var(--border-soft); }
+  .jtbd-actions svg { width: 14px; height: 14px; }
+
+  /* Source manager */
+  .source-table {
+    width: 100%; border-collapse: collapse;
+  }
+  .source-table th {
+    text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700;
+    color: var(--text-soft); text-transform: uppercase; letter-spacing: .08em;
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .source-table td {
+    padding: 12px 14px; font-size: 13px;
+    border-bottom: 1px solid var(--border-hairline);
+    vertical-align: middle;
+  }
+  .source-table tr:last-child td { border-bottom: none; }
+  .source-table .cloud-cell { display: flex; align-items: center; gap: 10px; }
+  .source-table .cloud-cell .swatch {
+    width: 18px; height: 18px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 9px; font-weight: 700;
+  }
+  .source-table .source-link {
+    color: var(--accent); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px;
+  }
+  .source-table .source-link svg { width: 11px; height: 11px; }
+  .source-table .source-type {
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    background: var(--accent-light); color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .04em; font-weight: 600;
+  }
+  .source-table .domain-count {
+    font-variant-numeric: tabular-nums; color: var(--text);
+    font-weight: 500;
+  }
+  .source-table .status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px;
+  }
+  .source-table .status .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .source-table .status.synced .dot   { background: var(--good); }
+  .source-table .status.stale .dot    { background: var(--warn); }
+  .source-table .status.refresh .dot  { background: var(--info); }
+  .source-table .status.draft .dot    { background: var(--text-faint); }
+  .source-table .status.synced  { color: var(--good); }
+  .source-table .status.stale   { color: var(--warn); }
+  .source-table .status.refresh { color: var(--info); }
+  .source-table .status.draft   { color: var(--text-soft); }
+  .source-table .row-actions { text-align: right; }
+  .source-table .row-actions button {
+    font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    border: 1px solid var(--border-soft); background: var(--bg-card); cursor: pointer;
+    color: var(--text-muted); margin-left: 4px;
+  }
+  .source-table .row-actions button:hover { background: var(--bg-soft); color: var(--text); }
+  .source-table .row-actions button.primary {
+    background: var(--text); color: #fff; border-color: var(--text);
+  }
+
+  /* Diff modal */
+  .modal-frame {
+    background: rgba(0,0,0,0.4);
+    padding: 32px;
+    height: 720px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .modal {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-elev);
+    width: 760px; max-width: 100%;
+    max-height: 100%;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .modal-head .title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 4px; }
+  .modal-head .sub { font-size: 12.5px; color: var(--text-muted); }
+  .modal-body { padding: 14px 24px 4px; overflow-y: auto; flex: 1; }
+  .modal-foot {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-foot .summary { font-size: 12px; color: var(--text-muted); }
+  .modal-foot .summary b { color: var(--text); font-weight: 600; }
+  .modal-foot .actions { display: flex; gap: 8px; }
+
+  .diff-section { margin-bottom: 18px; }
+  .diff-section .head {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .diff-section .head .swatch { width: 8px; height: 8px; border-radius: 50%; }
+  .diff-section .head.new .swatch     { background: var(--info); }
+  .diff-section .head.changed .swatch { background: var(--warn); }
+  .diff-section .head.dropped .swatch { background: var(--danger); }
+  .diff-section .head.kept .swatch    { background: var(--good); }
+  .diff-section .head .count {
+    font-size: 11px; font-weight: 600; color: var(--text);
+    background: rgba(0,0,0,0.05); padding: 1px 7px; border-radius: 999px; margin-left: auto;
+  }
+
+  .diff-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px; align-items: center;
+    padding: 8px 10px;
+    background: #fafafa;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    font-size: 12.5px;
+  }
+  .diff-row .from { color: var(--text-faint); text-decoration: line-through; }
+  .diff-row .to { color: var(--text); font-weight: 500; }
+  .diff-row .impact {
+    font-size: 11px; color: var(--text-soft); white-space: nowrap;
+  }
+  .diff-row .impact b { color: var(--warn); font-weight: 600; }
+
+  /* Inline glyph palette (reused) */
+  .glyph-palette { display: flex; gap: 8px; flex-wrap: wrap; }
+  .glyph-chip {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: 1px solid transparent;
+    transition: border-color var(--transition);
+  }
+  .glyph-chip:hover { border-color: var(--border); }
+  .glyph-chip.selected { border-color: var(--text); }
+  .glyph-chip svg { width: 16px; height: 16px; }
+
+  /* Mapping flow (decision 1 visual) */
+  .map-diagram {
+    padding: 32px 24px;
+    background: linear-gradient(135deg,#fafbfd 0%,#f3f6fa 100%);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .map-diagram .row {
+    display: grid;
+    grid-template-columns: 1fr 64px 1fr 64px 1fr;
+    align-items: center;
+    gap: 0;
+  }
+  .map-diagram .col {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .map-diagram .col .head {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft); margin-bottom: 10px;
+  }
+  .map-diagram .col .item {
+    font-size: 13px; padding: 6px 8px; border-radius: 5px;
+    color: var(--text); margin-bottom: 4px;
+    background: var(--bg-soft);
+  }
+  .map-diagram .col .item .rel {
+    font-size: 11px; color: var(--text-soft); display: block; margin-top: 2px;
+  }
+  .map-diagram .arrow {
+    display: flex; flex-direction: column; align-items: center;
+    color: var(--text-faint);
+    font-size: 11px; padding: 0 8px;
+  }
+  .map-diagram .arrow svg { width: 32px; height: 32px; }
+  .map-diagram .arrow span { margin-top: 4px; }
+
+  .map-diagram .col.gallery { border-color: rgba(27,150,255,0.3); background: #fafdff; }
+  .map-diagram .col.gallery .head { color: var(--accent); }
+
+  .map-legend {
+    padding: 14px 24px; font-size: 12px; color: var(--text-muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--border-soft);
+  }
+  .map-legend b { color: var(--text); font-weight: 600; }
+  .map-legend code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11.5px;
+    background: rgba(0,0,0,0.05); padding: 1px 5px; border-radius: 3px;
+  }
+
+  /* Mini-tab top bar inside admin shell (mirrors persona admin) */
+  .admin-tabs {
+    display: flex; gap: 4px;
+    border-bottom: 1px solid var(--border-soft);
+    margin: 0 -36px 24px;
+    padding: 0 36px;
+  }
+  .admin-tabs .tab {
+    font-size: 13px; padding: 10px 14px;
+    color: var(--text-muted); cursor: pointer; font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .admin-tabs .tab.active {
+    color: var(--text); border-bottom-color: var(--text);
+  }
+  .admin-tabs .tab .count {
+    font-size: 11px; color: var(--text-soft);
+    background: var(--accent-light); padding: 1px 6px; border-radius: 999px;
+    margin-left: 6px; font-weight: 500;
+  }
+  .admin-tabs .tab.active .count {
+    background: var(--accent-bg); color: var(--accent);
+  }
+
+  /* Bullet list utility */
+  ul.tight { padding-left: 18px; font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+  ul.tight b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<!-- ─────────────────────────────────────────── INTRO ─── -->
+<div class="intro">
+  <div class="eyebrow">Admin / JTBD library — sourced from R&amp;I Job Domains</div>
+  <h1>Repointing the JTBD library at the source of truth</h1>
+  <p>
+    Up to now, the Gallery's Jobs-to-Be-Done browse mode has been seeded by hand from a small
+    flat list (~9 verbs). The May 2026 R&amp;I compilation now gives us <b>~210 Job Domains</b>
+    across Sales, Service, Marketing, Commerce, Revenue, and 11 Industries — already maintained
+    by a real cross-functional team, with notes about which are stable and which are mid-refresh.
+  </p>
+  <p>
+    The proposal: keep the surface label <b>"Jobs to Be Done"</b> (the team knows this term),
+    but switch the <em>source</em> to <b>R&amp;I Job Domains</b>. Each cloud or industry contributes
+    its Domains; <code>Main Job (JTBD)</code> rows from the source become Sub-Jobs nested under
+    each Domain. This page is what the admin uses to wire that up, monitor drift, and resolve
+    refreshes when sources update.
+  </p>
+  <div class="intro-meta">
+    <div><b>Status:</b> Mockup</div>
+    <div><b>Source:</b> JTBD Domains &amp; Main Jobs — R&amp;I (May 26, 2026)</div>
+    <div><b>Depends on:</b> <code>admin-personas-jtbds.html</code> Decisions 1, 4</div>
+    <div><b>Phase:</b> 3 (after JTBD/tag schema split)</div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── DECISION 1: MAPPING ─── -->
+<div class="section-header">
+  <div class="label">Decision 1 — How R&amp;I shape maps onto Gallery shape</div>
+  <h2>Job Domain becomes the Gallery's Jobs to Be Done; Main Jobs become Sub-Jobs</h2>
+  <p>
+    R&amp;I uses a 2-, 3-, or 4-level hierarchy depending on the cloud (Sales is flat
+    Domain → Main Job; Health and Public Sector use Function → Job Domain → Main Job). We collapse
+    everything to the same shape: pick the level R&amp;I calls <b>Job Domain</b> as our JTBD,
+    and pick what they call <b>Main Job</b> as our Sub-Job. Function (where it exists) becomes a
+    grouping label, not a node.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">Mapping diagram — Sales (flat) and Health (3-level) onto the same Gallery shape</div>
+      <div class="verdict">Recommended: Domain → JTBD, Main Job → Sub-Job</div>
+    </div>
+    <div class="map-diagram">
+      <div class="row">
+        <div class="col">
+          <div class="head">R&amp;I — Sales (flat)</div>
+          <div class="item">Domain: <b>Nurture &amp; Close</b><span class="rel">6 Main Jobs</span></div>
+          <div class="item">Domain: <b>Prospect</b><span class="rel">3 Main Jobs</span></div>
+          <div class="item">Domain: <b>Retain &amp; Grow Customers</b><span class="rel">6 Main Jobs</span></div>
+        </div>
+        <div class="arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+          <span>direct</span>
+        </div>
+        <div class="col gallery">
+          <div class="head">Gallery — JTBD library</div>
+          <div class="item"><b>Nurture &amp; Close</b><span class="rel">6 sub-jobs · cloud: sales</span></div>
+          <div class="item"><b>Prospect</b><span class="rel">3 sub-jobs · cloud: sales</span></div>
+          <div class="item"><b>Retain &amp; Grow Customers</b><span class="rel">6 sub-jobs · cloud: sales</span></div>
+        </div>
+        <div class="arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+          <span>shown</span>
+        </div>
+        <div class="col">
+          <div class="head">Gallery — UI (browse mode)</div>
+          <div class="item">JTBD card: <b>Nurture &amp; Close</b><span class="rel">"Get deals across the line"</span></div>
+          <div class="item">JTBD card: <b>Prospect</b><span class="rel">"Find and qualify new opportunities"</span></div>
+          <div class="item">…</div>
+        </div>
+      </div>
+      <div style="height: 18px;"></div>
+      <div class="row">
+        <div class="col">
+          <div class="head">R&amp;I — Health (3-level)</div>
+          <div class="item">Function: Health Systems<span class="rel">parent grouping</span></div>
+          <div class="item">Domain: <b>Clinical Care Delivery</b><span class="rel">2 Main Jobs</span></div>
+          <div class="item">Domain: <b>Documentation &amp; Reporting</b><span class="rel">3 Main Jobs</span></div>
+        </div>
+        <div class="arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+          <span>collapse Function → label</span>
+        </div>
+        <div class="col gallery">
+          <div class="head">Gallery — JTBD library</div>
+          <div class="item"><b>Clinical Care Delivery</b><span class="rel">2 sub-jobs · industry: health · function: Health Systems</span></div>
+          <div class="item"><b>Documentation &amp; Reporting</b><span class="rel">3 sub-jobs · industry: health · function: Health Systems</span></div>
+        </div>
+        <div class="arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+          <span>filtered by industry</span>
+        </div>
+        <div class="col">
+          <div class="head">Gallery — UI (browse mode)</div>
+          <div class="item">JTBD card: <b>Clinical Care Delivery</b><span class="rel">tag: industries</span></div>
+          <div class="item">JTBD card: <b>Documentation &amp; Reporting</b><span class="rel">tag: industries</span></div>
+          <div class="item">…</div>
+        </div>
+      </div>
+    </div>
+    <div class="map-legend">
+      <b>What we're doing.</b> Domain rows become JTBD cards. Main Jobs become sub-jobs nested
+      under each Domain (rendered on the JTBD detail page, not the browse-mode card). Function
+      (3-level industries) is preserved as a <code>function</code> string field for filtering and
+      breadcrumb display, but it's not a separate browseable layer — that would multiply our
+      browse-mode cards from ~210 to "too many."
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── SOURCE MANAGER ─── -->
+<div class="section-header">
+  <div class="label">Surface 1 — /admin/jtbds/sources</div>
+  <h2>Source manager — pick the doc, pick the level</h2>
+  <p>
+    R&amp;I publishes Job Domains across 18 Slides and Sheets. The admin connects each one once,
+    chooses which level to import (Domain vs Function vs Main Job), then re-runs imports on
+    demand. Each source has a status: synced, stale, mid-refresh, or never-imported.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">/admin/jtbds/sources — connect, configure, re-import</div>
+      <div class="verdict">Phase 3 — admin-only</div>
+    </div>
+    <div class="shell">
+      <div class="topbar">
+        <div class="logo">Experience Foundry <span>/ admin</span></div>
+        <div class="nav">
+          <a>Gallery</a><a>Curator</a><a class="active">Admin</a>
+        </div>
+        <div class="spacer"></div>
+        <div class="user-chip"><div class="avatar">AR</div><span>Adrian</span></div>
+      </div>
+      <aside class="sidebar">
+        <h3>Catalogs</h3>
+        <nav>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Personas <span class="count">32</span>
+          </a>
+          <a class="active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Jobs to Be Done <span class="count">214</span>
+          </a>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Tags <span class="count">147</span>
+          </a>
+        </nav>
+        <div class="section-divider"></div>
+        <h3>JTBDs</h3>
+        <nav>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Library
+          </a>
+          <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            Sources <span class="count">18</span>
+          </a>
+          <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Refresh history
+          </a>
+        </nav>
+      </aside>
+      <main class="main">
+        <div class="page-head">
+          <div>
+            <div class="title">JTBD sources</div>
+            <div class="page-sub">From <a href="#">JTBD Domains &amp; Main Jobs — Salesforce R&amp;I</a> · compiled May 26, 2026 · re-checked 6 hours ago</div>
+          </div>
+          <div class="actions">
+            <button class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M3.51 15a9 9 0 0014.85 3.36L23 14"/></svg>
+              Re-check all
+            </button>
+            <button class="btn primary"><span class="plus">+</span>Connect source</button>
+          </div>
+        </div>
+
+        <div class="source-banner">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div class="body">
+            <div class="head">2 sources need your attention <span class="pill">Refresh available</span></div>
+            <p>
+              <b>Marketing Cloud</b> source is mid-refresh — current Job Domains map an older Jobs Map; R&amp;I has flagged it as <b>about to be republished</b>.
+              <b>Life Sciences (MedTech)</b> has 3 Domains that are <code>(Not yet populated in source)</code> — those rows will skip on next import unless you keep their drafts.
+            </p>
+          </div>
+          <div class="check">Last checked: 6h ago</div>
+        </div>
+
+        <table class="source-table">
+          <thead>
+            <tr>
+              <th>Cloud / Industry</th>
+              <th>Source doc</th>
+              <th style="text-align:right;">Domains</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#1B96FF;">S</div>
+                  <div>
+                    <div style="font-weight:500;">Sales</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Sales JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">6</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#E86DB0;">S</div>
+                  <div>
+                    <div style="font-weight:500;">Customer Service</div>
+                    <div style="font-size:11px;color:var(--text-soft);">themes (no Domains)</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Customer Service JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">2</td>
+              <td><span class="status synced"><span class="dot"></span>Synced (themes)</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#E86DB0;">S</div>
+                  <div>
+                    <div style="font-weight:500;">Back Office</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Back Office JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">7</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#E6507A;">F</div>
+                  <div>
+                    <div style="font-weight:500;">Field Service</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Field Service JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">7</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#7c3aed;">M</div>
+                  <div>
+                    <div style="font-weight:500;">Marketing Cloud</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Marketing Jobs Map (AI-for-Marketing appendix)
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">5</td>
+              <td><span class="status refresh"><span class="dot"></span>Refresh available</span></td>
+              <td class="row-actions">
+                <button class="primary">Review diff</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#FF6D3B;">C</div>
+                  <div>
+                    <div style="font-weight:500;">Commerce Cloud</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Commerce JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">5</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#0D9F6E;">R</div>
+                  <div>
+                    <div style="font-weight:500;">Revenue Cloud</div>
+                    <div style="font-size:11px;color:var(--text-soft);">flat: Domain → Main Job</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Revenue Cloud JTBDs deck
+                </a>
+                <span class="source-type" style="margin-left:8px;">Slides</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">5</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#6B4FBB;">I</div>
+                  <div>
+                    <div style="font-weight:500;">Health</div>
+                    <div style="font-size:11px;color:var(--text-soft);">3-level · 3 sectors · 23 Domains</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                  Health JTBDs sheet
+                </a>
+                <span class="source-type" style="margin-left:8px;">Sheets</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">23</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#6B4FBB;">I</div>
+                  <div>
+                    <div style="font-weight:500;">Life Sciences</div>
+                    <div style="font-size:11px;color:var(--text-soft);">2 sectors · Pharma full · MedTech partial</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                  Pharma + MedTech (2 sheets)
+                </a>
+                <span class="source-type" style="margin-left:8px;">Sheets</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">15</td>
+              <td><span class="status stale"><span class="dot"></span>3 Domains undefined</span></td>
+              <td class="row-actions">
+                <button class="primary">Review diff</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#6B4FBB;">I</div>
+                  <div>
+                    <div style="font-weight:500;">Public Sector</div>
+                    <div style="font-size:11px;color:var(--text-soft);">3-level · 8 sectors · 53 Domains</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="source-link" href="#">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                  Public Sector tab
+                </a>
+                <span class="source-type" style="margin-left:8px;">Sheets</span>
+              </td>
+              <td style="text-align:right;" class="domain-count">53</td>
+              <td><span class="status synced"><span class="dot"></span>Synced</span></td>
+              <td class="row-actions">
+                <button>Re-import</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cloud-cell">
+                  <div class="swatch" style="background:#6B4FBB;">I</div>
+                  <div>
+                    <div style="font-weight:500;">Net Zero</div>
+                    <div style="font-size:11px;color:var(--text-soft);">working framework</div>
+                  </div>
+                </div>
+              </td>
+              <td><span style="color:var(--text-soft); font-style: italic;">Not connected</span></td>
+              <td style="text-align:right;" class="domain-count">—</td>
+              <td><span class="status draft"><span class="dot"></span>Never imported</span></td>
+              <td class="row-actions">
+                <button class="primary">Connect</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </main>
+    </div>
+    <div class="annotation">
+      <b>Notes.</b> Source rows mirror what we already know about R&amp;I: which use a flat
+      Domain → Main Job model, which use Function → Domain → Main Job, and which are mid-refresh.
+      Status uses the same dot palette as the rest of the app — green=synced, amber=stale, blue=refresh
+      pending review, gray=never imported. Row click drills into the source detail (next surface).
+      "Connect source" is a hand-pick: pick the cloud, paste the doc URL, choose the level to import.
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── DIFF MODAL ─── -->
+<div class="section-header">
+  <div class="label">Surface 2 — Refresh diff modal</div>
+  <h2>Review what changed before the import lands</h2>
+  <p>
+    When R&amp;I republishes (e.g. the noted Marketing Cloud refresh), the admin sees a clear diff
+    instead of a destructive overwrite. Each Domain is classified as <b>kept</b>, <b>renamed</b>,
+    <b>new</b>, or <b>dropped</b>; impact is annotated where projects already reference the JTBD.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">Marketing Cloud — refresh diff</div>
+      <div class="verdict warn">5 → 7 Domains, 2 renamed</div>
+    </div>
+    <div class="modal-frame">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="title">Review Marketing Cloud refresh</div>
+          <div class="sub">R&amp;I republished this source on May 26, 2026. Compared with library snapshot from May 12, 2026.</div>
+        </div>
+        <div class="modal-body">
+
+          <div class="diff-section">
+            <div class="head new">
+              <span class="swatch"></span>
+              New Domains
+              <span class="count">+2</span>
+            </div>
+            <div class="diff-row">
+              <div class="from"></div>
+              <div class="to"><b>Operate (cross-cutting)</b> · 5 Main Jobs</div>
+              <div class="impact">no projects yet</div>
+            </div>
+            <div class="diff-row">
+              <div class="from"></div>
+              <div class="to"><b>Learn (Measure &amp; Optimize)</b> · 3 Main Jobs</div>
+              <div class="impact">no projects yet</div>
+            </div>
+          </div>
+
+          <div class="diff-section">
+            <div class="head changed">
+              <span class="swatch"></span>
+              Renamed
+              <span class="count">2</span>
+            </div>
+            <div class="diff-row">
+              <div class="from">Plan (Analyze &amp; Understand)</div>
+              <div class="to"><b>Plan (Analyze &amp; Understand / Strategize &amp; Plan)</b></div>
+              <div class="impact">3 projects · no relink needed</div>
+            </div>
+            <div class="diff-row">
+              <div class="from">Build</div>
+              <div class="to"><b>Build (Build &amp; Manage)</b></div>
+              <div class="impact">2 projects · no relink needed</div>
+            </div>
+          </div>
+
+          <div class="diff-section">
+            <div class="head dropped">
+              <span class="swatch"></span>
+              Dropped
+              <span class="count">1</span>
+            </div>
+            <div class="diff-row">
+              <div class="from"><b>Activate (Trigger Campaign)</b></div>
+              <div class="to" style="color: var(--warn);">→ folded into <b>Run (Stage &amp; Deploy)</b></div>
+              <div class="impact"><b>1 project</b> needs relink</div>
+            </div>
+          </div>
+
+          <div class="diff-section">
+            <div class="head kept">
+              <span class="swatch"></span>
+              Kept (no change)
+              <span class="count">3</span>
+            </div>
+            <div class="diff-row">
+              <div class="from"></div>
+              <div class="to">Run (Stage &amp; Deploy)</div>
+              <div class="impact">2 projects</div>
+            </div>
+            <div class="diff-row">
+              <div class="from"></div>
+              <div class="to">+ 2 more unchanged</div>
+              <div class="impact"></div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-foot">
+          <div class="summary"><b>1 project</b> needs relink before this refresh can land cleanly.</div>
+          <div class="actions">
+            <button class="btn">Cancel</button>
+            <button class="btn primary">Apply &amp; relink (1)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Notes.</b> Diff modal mirrors the kind of detail GitHub shows on a PR: classify, count,
+      annotate impact. The bottom-line affordance — "1 project needs relink" — keeps the admin
+      from quietly orphaning gallery entries on import. Renamed Domains relink automatically by
+      stable ID (we keep the old <code>name</code> as <code>aliases[]</code>); only true drops
+      need manual remap.
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── LIBRARY VIEW ─── -->
+<div class="section-header">
+  <div class="label">Surface 3 — /admin/jtbds (library, after import)</div>
+  <h2>The JTBD library, organized by cloud</h2>
+  <p>
+    Same row pattern as the existing JTBD admin surface (glyph + name + count + actions), but
+    grouped by source cloud, with provenance: each Domain shows where it came from and when
+    it was last imported. Adopts the badge palette from the diff modal so the library doubles
+    as a "what changed recently" view.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">/admin/jtbds — grouped by cloud, provenance visible</div>
+      <div class="verdict">Replaces handwritten 9-JTBD list</div>
+    </div>
+    <div class="shell">
+      <div class="topbar">
+        <div class="logo">Experience Foundry <span>/ admin</span></div>
+        <div class="nav">
+          <a>Gallery</a><a>Curator</a><a class="active">Admin</a>
+        </div>
+        <div class="spacer"></div>
+        <div class="user-chip"><div class="avatar">AR</div><span>Adrian</span></div>
+      </div>
+      <aside class="sidebar">
+        <h3>Catalogs</h3>
+        <nav>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Personas <span class="count">32</span>
+          </a>
+          <a class="active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Jobs to Be Done <span class="count">214</span>
+          </a>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Tags <span class="count">147</span>
+          </a>
+        </nav>
+        <div class="section-divider"></div>
+        <h3>JTBDs</h3>
+        <nav>
+          <a class="active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Library
+          </a>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            Sources <span class="count">18</span>
+          </a>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Refresh history
+          </a>
+        </nav>
+      </aside>
+      <main class="main">
+        <div class="page-head">
+          <div>
+            <div class="title">Jobs to Be Done</div>
+            <div class="page-sub">214 Domains imported across 11 sources · last sync 6 hours ago · <a href="#">manage sources</a></div>
+          </div>
+          <div class="actions">
+            <button class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <button class="btn primary"><span class="plus">+</span>Custom JTBD</button>
+          </div>
+        </div>
+
+        <div class="filterbar">
+          <input class="search-input" placeholder="Search Domains and Main Jobs…">
+          <button class="filter-pill active">All clouds</button>
+          <button class="filter-pill"><span class="swatch" style="background:#1B96FF;"></span>Sales</button>
+          <button class="filter-pill"><span class="swatch" style="background:#E86DB0;"></span>Service</button>
+          <button class="filter-pill"><span class="swatch" style="background:#7c3aed;"></span>Marketing</button>
+          <button class="filter-pill"><span class="swatch" style="background:#6B4FBB;"></span>Industries</button>
+          <div class="spacer"></div>
+          <div class="sort-control">Group by <b>Cloud</b> ▾</div>
+        </div>
+
+        <!-- ── Sales group ── -->
+        <div class="cloud-group">
+          <div class="cloud-group-head">
+            <div class="swatch" style="background:#1B96FF;">S</div>
+            <div class="name">Sales</div>
+            <div class="count">6 Domains · 27 Main Jobs</div>
+            <div class="meta-spacer"></div>
+            <div class="source-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <a href="#">Sales JTBDs deck</a>
+            </div>
+            <div class="refreshed">imported <b>2 days ago</b></div>
+          </div>
+          <div class="jtbd-list">
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Strategize &amp; Manage Operations</div>
+                <div class="desc">6 Main Jobs — Set vision &amp; strategy · Perform sales planning · Strategize on book of business · …</div>
+              </div>
+              <div class="jtbd-count">on 7 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Prospect</div>
+                <div class="desc">3 Main Jobs — Find leads · Qualify leads · Discover customer needs &amp; fit</div>
+              </div>
+              <div class="jtbd-count">on 4 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Nurture &amp; Close</div>
+                <div class="desc">6 Main Jobs — Develop &amp; pitch · Sell as a team · Negotiate · Nurture deals · Close · Monitor pipeline</div>
+              </div>
+              <div class="jtbd-count">on 6 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-3-3.87"/><path d="M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Build &amp; Develop Sales Teams</div>
+                <div class="desc">5 Main Jobs — Hire · Onboard new hires · Train talent · Coach talent · Motivate teams</div>
+              </div>
+              <div class="jtbd-count">on 2 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Field Service group ── -->
+        <div class="cloud-group">
+          <div class="cloud-group-head">
+            <div class="swatch" style="background:#E6507A;">F</div>
+            <div class="name">Field Service</div>
+            <div class="count">7 Domains · 35 Main Jobs</div>
+            <div class="meta-spacer"></div>
+            <div class="source-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <a href="#">Field Service deck</a>
+            </div>
+            <div class="refreshed">imported <b>2 days ago</b></div>
+          </div>
+          <div class="jtbd-list">
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#fbe9ef;color:#E6507A;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Triage, Assign &amp; Dispatch Jobs</div>
+                <div class="desc">6 Main Jobs — Verify customer inquiry · Identify skills/equipment needed · Schedule appointment · Optimize schedule · …</div>
+              </div>
+              <div class="jtbd-count">on 9 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#fbe9ef;color:#E6507A;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.79 3.79z"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Perform Service</div>
+                <div class="desc">7 Main Jobs — Prepare · Navigate to work site · Provide service · Assess additional services · Close · Process returns · Invoice</div>
+              </div>
+              <div class="jtbd-count">on 7 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#fbe9ef;color:#E6507A;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 110 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Set Up Asset</div>
+                <div class="desc">3 Main Jobs — Install asset or equipment · Configure asset · Create maintenance plan</div>
+              </div>
+              <div class="jtbd-count">on 3 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Marketing Cloud group (with refresh badges) ── -->
+        <div class="cloud-group">
+          <div class="cloud-group-head">
+            <div class="swatch" style="background:#7c3aed;">M</div>
+            <div class="name">Marketing Cloud</div>
+            <div class="count">7 Domains · 21 Main Jobs</div>
+            <div class="meta-spacer"></div>
+            <div class="source-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <a href="#">AI-for-Marketing appendix</a>
+            </div>
+            <div class="refreshed warn">refreshed <b>just now</b></div>
+          </div>
+          <div class="jtbd-list">
+
+            <div class="jtbd-row changed">
+              <div class="jtbd-glyph" style="background:#f1ecfd;color:#7c3aed;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">
+                  Plan (Analyze &amp; Understand / Strategize &amp; Plan)
+                  <span class="delta-badge changed">Renamed</span>
+                </div>
+                <div class="desc">
+                  <span class="strike">Plan (Analyze &amp; Understand)</span>
+                  <span class="arrow">→</span>
+                  Plan (Analyze &amp; Understand / Strategize &amp; Plan)
+                  · 7 Main Jobs
+                </div>
+              </div>
+              <div class="jtbd-count">on 3 projects</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row new">
+              <div class="jtbd-glyph" style="background:#f1ecfd;color:#7c3aed;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">
+                  Operate (cross-cutting)
+                  <span class="delta-badge new">New</span>
+                </div>
+                <div class="desc">5 Main Jobs — Empower cross-functional teams · Collaborate · Govern data · Integrate data sources · Access KPIs</div>
+              </div>
+              <div class="jtbd-count empty">unused</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row new">
+              <div class="jtbd-glyph" style="background:#f1ecfd;color:#7c3aed;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">
+                  Learn (Measure &amp; Optimize)
+                  <span class="delta-badge new">New</span>
+                </div>
+                <div class="desc">3 Main Jobs — Measure marketing ROI · Identify lessons learned · Share learnings across organization</div>
+              </div>
+              <div class="jtbd-count empty">unused</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── MedTech group with draft row ── -->
+        <div class="cloud-group">
+          <div class="cloud-group-head">
+            <div class="swatch" style="background:#6B4FBB;">I</div>
+            <div class="name">Life Sciences — MedTech</div>
+            <div class="count">8 Domains · 25 Main Jobs · 3 partial</div>
+            <div class="meta-spacer"></div>
+            <div class="source-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+              <a href="#">MedTech sheet</a>
+            </div>
+            <div class="refreshed">imported <b>2 days ago</b></div>
+          </div>
+          <div class="jtbd-list">
+
+            <div class="jtbd-row imported">
+              <div class="jtbd-glyph" style="background:#f1ecfd;color:#6B4FBB;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">Quality &amp; Regulatory</div>
+                <div class="desc">9 Main Jobs — Determine if product is medical device · Determine intended use/risks · Submit human device exemption (HDE) · …</div>
+              </div>
+              <div class="jtbd-count">on 1 project</div>
+              <div class="jtbd-actions">
+                <button title="Edit description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+            <div class="jtbd-row draft">
+              <div class="jtbd-glyph" style="background:#f0f0f3;color:#888;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <div class="jtbd-text">
+                <div class="name">
+                  Patient Services
+                  <span class="delta-badge draft">Not yet defined in source</span>
+                </div>
+                <div class="desc">Source row exists but has no Main Jobs populated. Hidden from public browse modes until source defines it.</div>
+              </div>
+              <div class="jtbd-count empty">draft only</div>
+              <div class="jtbd-actions">
+                <button title="View source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+    <div class="annotation">
+      <b>Notes.</b> The library page reuses the existing JTBD admin row (glyph + name + project count
+      + actions) but adds <b>cloud grouping</b> and <b>provenance metadata</b>: source link, last
+      import, and per-row delta badges (<em>New</em>, <em>Renamed</em>, <em>Dropped</em>, <em>Draft</em>).
+      Custom JTBDs (created in-app, not from R&amp;I) get their own group at the bottom — same row
+      shape, no source link. The "View source" button on each row deep-links to the cell in the R&amp;I
+      sheet/deck the Domain came from, so a curator can verify the upstream context in one click.
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────── DECISION 5: SCHEMA ─── -->
+<div class="section-header">
+  <div class="label">Decision — Schema impact</div>
+  <h2>What gets added to the <code>jtbds</code> table</h2>
+  <p>
+    Assumes Decision 4 from <code>admin-personas-jtbds.html</code> already split JTBDs from <code>tags</code>.
+    This adds source-of-truth fields onto each JTBD row, plus a small <code>jtbd_sources</code>
+    table and a join from JTBDs to their imported Main Jobs.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">Schema additions</div>
+      <div class="verdict">Phase 3</div>
+    </div>
+    <div style="padding: 24px 24px 8px;">
+      <ul class="tight">
+        <li><b><code>jtbds.source_id</code></b> (nullable text FK) — null for in-app custom JTBDs, populated for imported Domains.</li>
+        <li><b><code>jtbds.source_external_id</code></b> (text) — stable ID R&amp;I uses for the Domain. Drives rename detection.</li>
+        <li><b><code>jtbds.aliases</code></b> (text[]) — old display names so renamed Domains relink projects without manual remap.</li>
+        <li><b><code>jtbds.cloud</code></b> (text) — Sales/Service/Marketing/Industries/etc. Drives library grouping and the home-page browse-mode filter.</li>
+        <li><b><code>jtbds.function</code></b> (text, nullable) — preserved for 3-level industries (Health, Public Sector, Manufacturing, Automotive, Energy &amp; Utilities). Used as breadcrumb, not a node.</li>
+        <li><b><code>jtbds.last_imported_at</code></b> (timestamp) — drives "imported X days ago" display and stale detection.</li>
+        <li><b><code>jtbds.import_status</code></b> (enum: synced, draft, dropped) — gallery hides <code>draft</code> and <code>dropped</code> from public browse modes.</li>
+        <li><b><code>jtbd_sources</code></b> (new table) — one row per R&amp;I doc: id, cloud, name, doc_url, source_type (slides/sheets), level (domain/main_job), connected_by, created_at, last_synced_at.</li>
+        <li><b><code>jtbd_main_jobs</code></b> (new table) — sub-jobs imported from the R&amp;I "Main Job (JTBD)" column. Belongs-to <code>jtbds.id</code>. Renders on the JTBD detail page.</li>
+      </ul>
+    </div>
+    <div class="annotation">
+      <b>What we don't add.</b> Sectors (Provider/Payer/Disease Surveillance for Health; the 8 PSL
+      sectors) stay in source — not modeled. They're useful filters inside the source spreadsheet
+      but adding a Sector dimension to every JTBD row makes the schema asymmetric (some rows have
+      it, most don't). If we ever need sector-level browse, we layer it via tags later. Same call
+      for <code>Function</code>: stored as a string field, never as its own table.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

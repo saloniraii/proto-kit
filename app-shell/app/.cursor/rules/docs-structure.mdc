@@ -1,0 +1,32 @@
+---
+description: Protects the three coexisting GitHub Pages sites in docs/ from accidental removal during restructuring.
+alwaysApply: true
+---
+
+# `docs/` hosts three live sites — never delete them
+
+This repo publishes via GitHub Pages from `main` / `/docs`. **Three independent
+sites live there side-by-side.** All three are linked from external places
+(Slack, Quip, email). Removing or renaming any of them breaks live links.
+
+| Live URL | Required files |
+| --- | --- |
+| `…/experience-foundry/user-journey.html` | `docs/user-journey.html` + `docs/assets/screens/*.png` |
+| `…/experience-foundry/prototype.html` | `docs/prototype.{html,css,js}` + `docs/assets/{adrian-rapp,spongebob-few-hours-later}.png` |
+| `…/experience-foundry/gallery/` | `docs/gallery/` (self-contained: `index.html`, `app.js`, `styles.css`, `teams-data.js`, `assets/`) |
+
+## Hard rules
+
+- **Never delete `docs/user-journey.html`, `docs/prototype.html`, or `docs/gallery/index.html`.** A CI check enforces this; deletion will fail the build.
+- **Never "flatten" `docs/` into the repo root.** The repo root has its own copy of the gallery source (`app.js`, `styles.css`, `teams-data.js`, `index.html`, `assets/`) used for development; `docs/gallery/` is the deployed mirror, kept in sync by explicit sync commits.
+- **Add to `docs/` — do not reorganize it** unless the user explicitly asks for a restructure of all three sites.
+
+## Before any structural change
+
+1. Run `git pull` first. This repo is edited from multiple machines/sessions.
+2. If you see commits from another session you don't recognize as your own, treat the repo as shared state and inspect those commits before deleting anything.
+3. Prefer additive commits over sweeping reorganizations.
+
+A previous "flatten" pass silently removed `user-journey.html` and `prototype.html` when only the gallery was being moved; restoring them was a multi-step recovery (see commits `3a968a4`, `db4a74b`). Do not repeat this.
+
+See `AGENTS.md` for a fuller layout summary.

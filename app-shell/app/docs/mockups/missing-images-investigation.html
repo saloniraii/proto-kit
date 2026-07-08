@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missing images on prod — investigation &amp; recovery plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --surface-tint: #fafafb;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --accent-border: #cae5ff;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --green-border: #bbf7d0;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --rose-border: #fecaca;
+  --rose-deep: #991b1b;
+  --rose-bg: #fef2f2;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --amber-border: #fde68a;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+  --purple-border: #ddd6fe;
+  --slate: #475569;
+  --slate-tint: #f1f5f9;
+  --slate-border: #cbd5e1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  background: #f0f0f0;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+}
+
+/* ─── intro / hero ─── */
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  border-left: 4px solid var(--rose);
+}
+.intro .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--rose);
+  margin-bottom: 10px;
+}
+.intro h1 { font-size: 30px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; }
+.intro h1 em { color: var(--rose); font-style: italic; font-weight: 800; }
+.intro p.lead { color: var(--muted); font-size: 14.5px; margin-bottom: 0; max-width: 880px; line-height: 1.65; }
+.intro p.lead strong { color: var(--text); }
+
+.stat-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 22px;
+  padding-top: 22px; border-top: 1px solid var(--border);
+}
+.stat .v { display:block; font-size: 24px; color: var(--text); font-weight: 700; letter-spacing:-.01em; margin-bottom: 2px; }
+.stat .v.bad { color: var(--rose); }
+.stat .v.warn { color: var(--amber); }
+.stat .v.ok { color: var(--green); }
+.stat .l { font-size: 11.5px; color: var(--muted); }
+
+/* ─── verdict / TL;DR ─── */
+.verdict {
+  background: var(--rose-tint);
+  border: 1px solid var(--rose-border);
+  border-radius: 14px;
+  padding: 22px 26px;
+  margin-bottom: 36px;
+}
+.verdict .label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--rose-deep); margin-bottom: 8px;
+}
+.verdict .body { font-size: 15px; color: var(--text); line-height: 1.65; }
+.verdict .body strong { color: var(--rose-deep); }
+
+/* ─── damage panel ─── */
+.damage-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  margin-bottom: 36px;
+}
+.damage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  border-top: 4px solid var(--rose);
+}
+.damage-card .frac {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--rose-deep);
+  margin-bottom: 4px;
+  line-height: 1;
+}
+.damage-card .frac .denom { color: var(--muted); font-weight: 600; }
+.damage-card .frac .of { color: var(--muted); font-size: 16px; font-weight: 600; margin: 0 4px; }
+.damage-card h3 {
+  font-size: 13.5px; font-weight: 700; margin: 8px 0 6px;
+  letter-spacing: -.005em;
+}
+.damage-card p {
+  font-size: 12.5px; color: var(--muted); line-height: 1.55;
+}
+.damage-card.unrecoverable { border-top-color: var(--rose-deep); }
+.damage-card.recoverable { border-top-color: var(--amber); }
+.damage-card.recoverable .frac { color: var(--amber); }
+.damage-card.fixable { border-top-color: var(--accent); }
+.damage-card.fixable .frac { color: var(--accent); }
+
+/* ─── section header ─── */
+.section-head {
+  margin: 56px 0 18px;
+  display: flex; align-items: baseline; gap: 14px;
+}
+.section-head .num {
+  font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--accent); padding: 4px 10px; background: var(--accent-tint);
+  border: 1px solid var(--accent-border); border-radius: 999px;
+}
+.section-head h2 { font-size: 22px; letter-spacing: -.015em; font-weight: 700; }
+.section-head .sub { color: var(--muted); font-size: 13.5px; margin-left: auto; }
+
+/* ─── layer card ─── */
+.layer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+.layer-head {
+  display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--border);
+}
+.layer-num {
+  flex-shrink: 0;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--rose-tint); color: var(--rose-deep);
+  border: 1px solid var(--rose-border);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800;
+}
+.layer-head .titles { flex: 1; }
+.layer-head h3 {
+  font-size: 17px; font-weight: 700; letter-spacing: -.005em;
+  line-height: 1.3; margin-bottom: 4px;
+}
+.layer-head .file {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11.5px; color: var(--muted);
+}
+.layer-head .file a { color: var(--accent); }
+
+.layer-body {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  font-size: 13px; line-height: 1.6;
+}
+.layer-body h4 {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--slate); margin-bottom: 8px;
+}
+.layer-body h4.fix { color: var(--green); }
+.layer-body p { color: var(--muted); margin-bottom: 10px; }
+.layer-body p strong { color: var(--text); }
+.layer-body p:last-child { margin-bottom: 0; }
+
+.evidence {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text);
+  line-height: 1.55;
+  margin-top: 4px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.evidence .h { color: var(--rose-deep); font-weight: 700; }
+.evidence .ok { color: var(--green); font-weight: 700; }
+.evidence .v { color: var(--accent); font-weight: 700; }
+
+/* ─── data shape diagram ─── */
+.data-shape {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+}
+.data-shape h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 16px; }
+.shape-table {
+  display: grid; grid-template-columns: 220px 80px 1fr 110px;
+  gap: 10px 16px;
+  font-size: 13px;
+  align-items: center;
+}
+.shape-table > div { padding: 7px 0; }
+.shape-table .head {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--slate);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px !important;
+}
+.shape-table .row.bad { color: var(--rose-deep); }
+.shape-table .row .table-name {
+  font-family: ui-monospace, monospace; font-size: 12px; font-weight: 600; color: var(--text);
+}
+.shape-table .row .count {
+  font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700;
+}
+.shape-table .row .count.bad { color: var(--rose-deep); }
+.shape-table .row .count.ok { color: var(--green); }
+.shape-table .row .desc { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.shape-table .row .verdict {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+  padding: 3px 7px; border-radius: 4px; text-align: center;
+}
+.shape-table .row .verdict.empty { background: var(--rose-tint); color: var(--rose-deep); border: 1px solid var(--rose-border); }
+.shape-table .row .verdict.live { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-border); }
+.shape-table .row .verdict.legacy { background: var(--amber-tint); color: var(--amber); border: 1px solid var(--amber-border); }
+.shape-table .row .verdict.broken { background: var(--rose-tint); color: var(--rose-deep); border: 1px solid var(--rose-border); }
+
+/* ─── failure-mode bar ─── */
+.failure-mode {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+}
+.failure-mode h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 12px; }
+.failure-mode p.sub {
+  font-size: 12.5px; color: var(--muted); margin-bottom: 18px; line-height: 1.55;
+}
+.bar-79 {
+  display: flex; height: 28px; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.bar-79 .seg {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: white;
+  letter-spacing: .04em;
+}
+.bar-79 .seg.broken { background: var(--rose); }
+.bar-79 .seg.lost { background: var(--rose-deep); }
+.bar-79 .legend-list {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  margin-top: 10px;
+}
+.legend-row {
+  display: grid; grid-template-columns: 16px 1fr;
+  gap: 10px; align-items: flex-start; font-size: 13px;
+}
+.legend-row .swatch { width: 12px; height: 12px; border-radius: 3px; margin-top: 4px; }
+.legend-row .swatch.broken { background: var(--rose); }
+.legend-row .swatch.lost { background: var(--rose-deep); }
+.legend-row .text { line-height: 1.5; }
+.legend-row .text strong { color: var(--text); }
+.legend-row .text .muted { color: var(--muted); font-size: 12px; }
+
+/* ─── recovery threads ─── */
+.threads {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-bottom: 16px;
+}
+.thread-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px 28px;
+}
+.thread-col.urgent { border-color: var(--rose-border); background: var(--rose-bg); }
+.thread-col.fix    { border-color: var(--accent-border); background: #f3faff; }
+.thread-col.guard  { border-color: var(--purple-border); background: #fbfaff; }
+.thread-col.lost   { border-color: var(--amber-border); background: #fffbeb; }
+.thread-col h3 {
+  font-size: 14.5px; font-weight: 700; margin-bottom: 4px;
+}
+.thread-col h3 .pill {
+  display: inline-block; vertical-align: middle; margin-left: 6px;
+  font-size: 10px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; padding: 3px 8px; border-radius: 4px;
+}
+.thread-col.urgent h3 .pill { background: var(--rose-tint); color: var(--rose-deep); border: 1px solid var(--rose-border); }
+.thread-col.fix    h3 .pill { background: var(--accent-tint); color: var(--accent); border: 1px solid var(--accent-border); }
+.thread-col.guard  h3 .pill { background: var(--purple-tint); color: var(--purple); border: 1px solid var(--purple-border); }
+.thread-col.lost   h3 .pill { background: var(--amber-tint); color: var(--amber); border: 1px solid var(--amber-border); }
+.thread-col p.timing-hint { font-size: 12px; color: var(--muted); margin-bottom: 14px; font-style: italic; }
+.thread-col ol { padding-left: 22px; }
+.thread-col ol li { font-size: 13.5px; margin-bottom: 12px; line-height: 1.55; color: var(--text); }
+.thread-col ol li strong { font-weight: 700; }
+.thread-col ol li code { font-size: 11.5px; }
+.thread-col ol li .why { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* ─── decision callout ─── */
+.decision {
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 18px 24px;
+  margin-bottom: 32px;
+}
+.decision .label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+}
+.decision p { font-size: 13.5px; color: var(--text); line-height: 1.65; }
+.decision p strong { color: var(--accent); }
+.decision ol { margin-top: 8px; padding-left: 22px; }
+.decision ol li { font-size: 13.5px; margin-bottom: 6px; }
+
+/* ─── ruled-out ─── */
+.ruled-out {
+  background: var(--green-tint);
+  border: 1px solid var(--green-border);
+  border-radius: 12px;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+}
+.ruled-out .label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: #166534; margin-bottom: 8px;
+}
+.ruled-out p { font-size: 13.5px; color: var(--text); line-height: 1.6; }
+.ruled-out p strong { color: #166534; }
+
+.method {
+  font-size: 12px; color: var(--muted); margin-top: 28px;
+  padding-top: 16px; border-top: 1px solid var(--border);
+  line-height: 1.7;
+}
+.method strong { color: var(--text); }
+
+@media (max-width: 760px) {
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .layer-body { grid-template-columns: 1fr; }
+  .threads { grid-template-columns: 1fr; }
+  .damage-grid { grid-template-columns: 1fr; }
+  .shape-table { grid-template-columns: 1fr; }
+  .shape-table .head:nth-child(n+2) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="wrap">
+
+  <!-- ─── intro ─── -->
+  <div class="intro">
+    <div class="eyebrow">Incident investigation · Jun 18, 2026 · severity: total loss</div>
+    <h1>Why every gallery card is <em>missing its image</em></h1>
+    <p class="lead">
+      What looked like a slow bleed is a <strong>complete wipe</strong>. As of today, every project on the live site has <code>rootMediaAssetId = null</code> and zero rows in <code>project_media_items</code> — the new normalized asset model is empty. The only surviving image references are <strong>79 legacy URLs</strong> stored in <code>project_links</code> of the form <code>/api/media?key=…</code> — and the <code>db-refine-assets</code> PR <strong>renamed that param to <code>?assetId=</code> with no backwards compatibility</strong>, so all 79 return HTTP 400. On top of that, when we HEAD the underlying S3 keys directly, <strong>20 of the 79 files are physically gone from Bucketeer</strong>, all dated 2026-06-12 and clustered on duplicate-slug projects — the cascade-delete bug ate them. Three layers of breakage stacked on top of each other.
+    </p>
+    <div class="stat-row">
+      <div class="stat"><span class="v bad">31 / 31</span><span class="l">Projects with no cover</span></div>
+      <div class="stat"><span class="v bad">79 / 79</span><span class="l">Legacy URLs returning 400</span></div>
+      <div class="stat"><span class="v warn">20 / 79</span><span class="l">S3 files physically deleted</span></div>
+      <div class="stat"><span class="v">2</span><span class="l">media_assets rows survive (orphaned)</span></div>
+    </div>
+  </div>
+
+  <!-- ─── verdict ─── -->
+  <div class="verdict">
+    <div class="label">Verdict</div>
+    <div class="body">
+      <strong>This isn't the slow-bleed pattern we hypothesized.</strong> The cascade-delete bug exists in the code — but FK integrity on prod is clean, no dangling pointers in either direction, which is the signature of a <strong>one-shot wipe</strong> (TRUNCATE / migration ran on empty schema / data-only DELETE), not steady-state attrition. The cascade bug then ate 20 S3 files independently, on June 12, when one of a duplicate-slug pair was deleted and the wrong-shaped reference check let S3 nuke the surviving sibling's keys. Restoring the gallery requires <strong>three threads in parallel</strong>: data restore from a Heroku PG backup, a backwards-compat shim for legacy <code>?key=</code> URLs, and a code fix to stop the cascade bug from re-eating things post-restore.
+    </div>
+  </div>
+
+  <!-- ─── damage at a glance ─── -->
+  <div class="section-head">
+    <div class="num">Damage</div>
+    <h2>What's recoverable, what isn't</h2>
+  </div>
+
+  <div class="damage-grid">
+    <div class="damage-card recoverable">
+      <div class="frac">31<span class="of">/</span><span class="denom">31</span></div>
+      <h3>Projects can be re-linked from the legacy URLs</h3>
+      <p>Every project still has its <code>project_links</code> rows of <code>type='image'</code> — those rows encode the original <code>storage_key</code>. A backfill script can walk them and rebuild <code>media_assets</code>, <code>project_media_items</code>, and <code>projects.root_media_asset_id</code>.</p>
+    </div>
+    <div class="damage-card fixable">
+      <div class="frac">59<span class="of">/</span><span class="denom">79</span></div>
+      <h3>S3 files still present — code fix unblocks them</h3>
+      <p>Direct AWS HEADs against Bucketeer: 59 of the 79 keys still respond 200. The only thing keeping them off the gallery is the <code>?key=</code> → <code>?assetId=</code> param rename. ~10-line route handler patch unblocks them today.</p>
+    </div>
+    <div class="damage-card unrecoverable">
+      <div class="frac">20<span class="of">/</span><span class="denom">79</span></div>
+      <h3>S3 files physically gone — need versioning or re-upload</h3>
+      <p>20 keys return <code>NoSuchKey</code> from Bucketeer. All dated 2026-06-12, all clustered on two duplicate-slug pairs (<code>guided-config-…</code> and its <code>-2</code> sibling, etc.). Recoverable only if Bucketeer S3 versioning is enabled.</p>
+    </div>
+  </div>
+
+  <!-- ─── data shape ─── -->
+  <div class="data-shape">
+    <h3>Production database — what we found</h3>
+    <div class="shape-table">
+      <div class="head">Table</div>
+      <div class="head">Rows</div>
+      <div class="head">What it tells us</div>
+      <div class="head" style="text-align:center">State</div>
+
+      <div class="row"><div class="table-name">projects</div></div>
+      <div class="row"><div class="count">31</div></div>
+      <div class="row"><div class="desc">All present. Untouched by whatever wiped media.</div></div>
+      <div class="row"><div class="verdict live">Live</div></div>
+
+      <div class="row bad"><div class="table-name">projects.root_media_asset_id</div></div>
+      <div class="row"><div class="count bad">0 / 31</div></div>
+      <div class="row"><div class="desc">Every cover pointer is NULL. <code>SET NULL</code> cascade fired across the whole table.</div></div>
+      <div class="row"><div class="verdict empty">Wiped</div></div>
+
+      <div class="row bad"><div class="table-name">project_media_items</div></div>
+      <div class="row"><div class="count bad">0</div></div>
+      <div class="row"><div class="desc">Zero rows. <code>CASCADE</code> fired. No version-level media references survive.</div></div>
+      <div class="row"><div class="verdict empty">Wiped</div></div>
+
+      <div class="row bad"><div class="table-name">media_assets</div></div>
+      <div class="row"><div class="count bad">2</div></div>
+      <div class="row"><div class="desc">Both uploaded today (17:56–17:57 UTC), both fully orphaned. Test uploads after the incident.</div></div>
+      <div class="row"><div class="verdict empty">Wiped</div></div>
+
+      <div class="row"><div class="table-name">project_links (image / video)</div></div>
+      <div class="row"><div class="count">89</div></div>
+      <div class="row"><div class="desc">Survived the wipe. <strong>87</strong> are <code>/api/media?key=…</code> — broken by the param rename. 2 are non-S3 (one drive.google.com, etc.).</div></div>
+      <div class="row"><div class="verdict legacy">Legacy</div></div>
+
+      <div class="row bad"><div class="table-name">/api/media?key=… → live</div></div>
+      <div class="row"><div class="count bad">0 / 79</div></div>
+      <div class="row"><div class="desc">Every legacy URL returns <code>{ "error": "Missing assetId query parameter." }</code>. The route only accepts <code>?assetId=</code>.</div></div>
+      <div class="row"><div class="verdict broken">400</div></div>
+
+      <div class="row"><div class="table-name">S3 keys (HEAD with bucket creds)</div></div>
+      <div class="row"><div class="count ok">59 / 79</div></div>
+      <div class="row"><div class="desc">Sixty percent of the original files still live in Bucketeer. The other twenty are <code>NoSuchKey</code>.</div></div>
+      <div class="row"><div class="verdict live">75% present</div></div>
+
+      <div class="row"><div class="table-name">drizzle.__drizzle_migrations</div></div>
+      <div class="row"><div class="count warn" style="color:var(--amber)">1</div></div>
+      <div class="row"><div class="desc">Only <code>0000_keen_havok</code> from Oct 16, 2025. Yet the new tables (<code>media_assets</code>, <code>project_media_items</code>) exist — schema applied out-of-band or the baseline migration was edited in place.</div></div>
+      <div class="row"><div class="verdict legacy">Drift</div></div>
+    </div>
+  </div>
+
+  <!-- ─── failure mode breakdown ─── -->
+  <div class="failure-mode">
+    <h3>Where the 79 legacy image URLs actually fail</h3>
+    <p class="sub">Every URL is broken — but for two different reasons. The first kind is fixable in code; the second kind is fixable only with versioning or re-upload.</p>
+    <div class="bar-79">
+      <div class="seg broken" style="flex: 59">59 — broken by API regression (file still in S3)</div>
+      <div class="seg lost"   style="flex: 20">20 — file gone from S3</div>
+    </div>
+    <div class="legend-list">
+      <div class="legend-row">
+        <div class="swatch broken"></div>
+        <div class="text">
+          <strong>59 — broken by API regression</strong><br>
+          <span class="muted">The S3 file is still there. The route handler refuses to read the URL. A 10-line patch to accept <code>?key=</code> as a fallback restores all of them immediately.</span>
+        </div>
+      </div>
+      <div class="legend-row">
+        <div class="swatch lost"></div>
+        <div class="text">
+          <strong>20 — file gone from S3</strong><br>
+          <span class="muted">All dated 2026-06-12. Clustered on duplicate-slug projects (<code>guided-config-…</code> and its <code>-2</code>: 9 keys each, all gone). The cascade-delete bug at work. Recoverable only via Bucketeer S3 versioning.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── three layers ─── -->
+  <div class="section-head">
+    <div class="num">Layers</div>
+    <h2>Three independent breakages, stacked</h2>
+    <div class="sub">Each visible separately if the others are fixed</div>
+  </div>
+
+  <!-- layer 1: total wipe -->
+  <div class="layer">
+    <div class="layer-head">
+      <div class="layer-num">1</div>
+      <div class="titles">
+        <h3>The new asset model is empty in production</h3>
+        <div class="file">media_assets, project_media_items, projects.root_media_asset_id</div>
+      </div>
+    </div>
+    <div class="layer-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <div class="evidence"><span class="h">SELECT (queries A + G):</span>
+projects                  <span class="v">31</span>
+projects.root_media_asset_id NOT NULL  <span class="h">0</span>  ← <span class="h">all NULL</span>
+project_media_items       <span class="h">0</span>  ← <span class="h">empty</span>
+media_assets              <span class="h">2</span>  (both today, both orphaned)
+
+dangling root pointers    <span class="ok">0</span>
+dangling media items      <span class="ok">0</span></div>
+        <p>FK integrity is <strong>clean</strong> — the <code>SET NULL</code> on <code>root_media_asset_id</code> and <code>CASCADE</code> on <code>project_media_items.asset_id</code> fired to completion across every reference. That's the signature of a <em>one-shot</em> wipe (TRUNCATE / DELETE FROM, or migration ran on an empty schema), not the steady-state cascade bug we initially suspected.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Fix — Thread A</h4>
+        <p><strong>Restore from a pre-incident Heroku PG backup.</strong></p>
+        <div class="evidence"># Capture current state first (safety):
+heroku pg:backups:capture -a experience-foundry
+
+# List backups, find a pre-2026-06-18 ID:
+heroku pg:backups -a experience-foundry
+
+# Restore (destructive — coordinate with Kavya):
+heroku pg:backups:restore &lt;id&gt; \
+  DATABASE_URL -a experience-foundry \
+  --confirm experience-foundry</div>
+        <p>If the baseline migration was edited in place (see Layer 3), an older dump may not align with the current schema and you'll have to reconcile.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- layer 2: param rename -->
+  <div class="layer">
+    <div class="layer-head">
+      <div class="layer-num">2</div>
+      <div class="titles">
+        <h3>The fallback path was renamed without backwards compatibility</h3>
+        <div class="file">src/app/api/media/route.ts:33–40 · commit 960ea37 ("refine asset storage pattern")</div>
+      </div>
+    </div>
+    <div class="layer-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <div class="evidence"><span class="h">$ curl -s 'https://&lt;app&gt;/api/media?key=public%2Fgallery%2F…'</span>
+{"error":"Missing assetId query parameter."}
+
+<span class="h">$ # All 79 legacy URLs, sweep:</span>
+status code histogram: <span class="h">79 × 400</span>
+
+<span class="h">From route.ts:</span>
+const assetId = searchParams.get("assetId");
+if (!assetId) return NextResponse.json(
+  { error: "Missing assetId query parameter." },
+  { status: 400 }
+);  ← <span class="h">no fallback to ?key=</span></div>
+        <p>The PR renamed the param. The 87 surviving <code>project_links</code> rows still hold the old form. Even with the DB restore done, every legacy image link 400s on first paint until the route accepts both shapes.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Fix — Thread B</h4>
+        <p><strong>Accept either param. Look up <code>media_assets</code> by <code>storage_key</code> (UNIQUE) when only <code>key</code> is provided.</strong></p>
+        <div class="evidence">// src/app/api/media/route.ts
+const assetId = searchParams.get("assetId");
+const legacyKey = searchParams.get("key");
+
+let asset;
+if (assetId) {
+  asset = await getAssetById(assetId);
+} else if (legacyKey) {
+  asset = await getAssetByStorageKey(legacyKey);
+} else {
+  return NextResponse.json(
+    { error: "Missing assetId or key" },
+    { status: 400 }
+  );
+}
+// continue with same signed-URL flow…</div>
+        <p>Safe, narrow, ~10-line change. Unblocks 59 of the 79 covers immediately — even before the DB restore lands.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- layer 3: cascade bug -->
+  <div class="layer">
+    <div class="layer-head">
+      <div class="layer-num">3</div>
+      <div class="titles">
+        <h3>The cascade-delete bug is still in the code — it ate 20 files in S3 already</h3>
+        <div class="file">src/lib/db/queries/media.ts:74–115 · src/app/api/projects/[slug]/route.ts:103–179</div>
+      </div>
+    </div>
+    <div class="layer-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <div class="evidence"><span class="h">All 20 missing S3 keys: dated 2026-06-12.</span>
+<span class="h">Cluster:</span>
+  guided-config-customer-engagement-agent-ga      <span class="h">9 / 9 missing</span>
+  guided-config-customer-engagement-agent-ga-2    <span class="h">9 / 9 missing</span>
+  shift-worker-slack-experience                   <span class="h">1 / 1 missing</span>
+  setup-opportunity-field-update-settings         <span class="h">1 / 1 missing</span>
+
+<span class="h">Both -ga projects share the SAME 9 UUID storage keys.</span></div>
+        <p>The shared-key cluster is the bug's signature. <code>isAssetReferencedElsewhere</code> uses <code>excludeProjectId</code> as a project-wide blackout — when one of two siblings using the same key got deleted, the check excluded the surviving sibling on the wrong axis, returned "not referenced," and let the route hand <code>DeleteObjectsCommand</code> the keys. The DELETE handler also runs S3 delete <em>before</em> the DB cascade, leaving stale rows behind.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Fix — Thread C</h4>
+        <p>(1) Use <code>(projectId, versionId)</code> tuple semantics instead of project-wide blackout:</p>
+        <div class="evidence">// Wrong (current):
+ne(projectMediaItems.projectId, excludeProjectId)
+&amp;&amp; ne(projectMediaItems.versionId, excludeVersionId)
+
+// Right:
+NOT (projectId = excludeProjectId
+     AND versionId = excludeVersionId)</div>
+        <p>(2) Reorder the DELETE handler: commit DB transaction first (let CASCADE clear references), <em>then</em> compute deletable assets, <em>then</em> issue S3 deletes. Or: convert <code>onDelete</code> on <code>project_media_items.asset_id</code> from <code>CASCADE</code> to <code>RESTRICT</code> — bugs fail loudly instead of silently.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ruled out ─── -->
+  <div class="ruled-out">
+    <div class="label">Ruled out</div>
+    <p>
+      <strong>Cross-project paste artifact (orphan-investigation bug #2):</strong> Bucketeer keys are UUID-named, not slug-named — substring scan of all 79 keys against the 31 project slugs found zero contamination. <strong>Partial corruption:</strong> FK integrity is clean in both directions (0 dangling root pointers, 0 dangling media items), so we're not looking at half-finished deletes. <strong>Schema drift breaking writes:</strong> <code>project_media_items</code> has 0 rows AND 2 today's <code>media_assets</code> rows landed cleanly with the right scenario_id, so writes succeed at the table level — but they don't make it into <code>project_media_items</code> or set <code>root_media_asset_id</code>, suggesting the write path itself is also broken (which is why even today's test uploads are orphaned).
+    </p>
+  </div>
+
+  <!-- ─── decision ─── -->
+  <div class="decision">
+    <div class="label">Gating decision</div>
+    <p><strong>Does Heroku PG have a backup from before today?</strong> That answer changes the plan:</p>
+    <ol>
+      <li><strong>If yes:</strong> Thread A becomes the primary recovery — restore the DB, then ship Threads B + C as a small PR. Most cards return.</li>
+      <li><strong>If no:</strong> Thread B becomes primary — ship the <code>?key=</code> fallback as a small PR. 59 cards return immediately. The other 20 are unrecoverable without Bucketeer versioning.</li>
+    </ol>
+    <p style="margin-top:10px">Either way, ship <strong>Thread B today</strong> — it's safe, narrow, and only useful if the legacy URLs survive. And tell Kavya before any restore — she's been deploying.</p>
+  </div>
+
+  <!-- ─── recovery threads ─── -->
+  <div class="section-head">
+    <div class="num">Plan</div>
+    <h2>Four threads, run in parallel</h2>
+  </div>
+
+  <div class="threads">
+    <div class="thread-col urgent">
+      <h3>A — Restore data <span class="pill">today, with coordination</span></h3>
+      <p class="timing-hint">Talk to Kavya first. Restoring will clobber any work done today.</p>
+      <ol>
+        <li><strong>Confirm a usable backup exists.</strong> <code>heroku pg:backups -a experience-foundry</code>.
+          <span class="why">If no pre-2026-06-18 backup: skip Thread A, lean on Thread B + B-backfill.</span></li>
+        <li><strong>Capture current state for safety.</strong> <code>heroku pg:backups:capture</code> before doing anything destructive.
+          <span class="why">You can always come back to "exactly what we have right now."</span></li>
+        <li><strong>Restore.</strong> <code>heroku pg:backups:restore &lt;id&gt; DATABASE_URL --confirm experience-foundry</code>.
+          <span class="why">Reconcile schema drift afterward if the baseline migration was edited (Layer 3 evidence).</span></li>
+      </ol>
+    </div>
+    <div class="thread-col fix">
+      <h3>B — Backwards-compat for ?key= <span class="pill">small PR · today</span></h3>
+      <p class="timing-hint">Independent of Thread A. Ship it either way.</p>
+      <ol>
+        <li><strong>Patch <code>src/app/api/media/route.ts</code></strong> to accept <code>?key=</code> as a fallback. Look up <code>media_assets</code> by <code>storage_key</code> (UNIQUE).
+          <span class="why">~10 lines. Reverts the contract regression without rolling back the rest of <code>db-refine-assets</code>.</span></li>
+        <li><strong>(B-backfill, if Thread A doesn't happen):</strong> for each surviving <code>project_links</code> row of <code>type='image'</code>, parse the storage_key from the URL, recreate <code>media_assets</code> + <code>project_media_items</code>, set <code>projects.root_media_asset_id</code>.
+          <span class="why">Rebuilds the new asset model from the legacy data without restore. Lossy on the 20 deleted files but correct for the 59 survivors.</span></li>
+      </ol>
+    </div>
+    <div class="thread-col guard">
+      <h3>C — Stop the cascade bug <span class="pill">PR after restore</span></h3>
+      <p class="timing-hint">Without this, the next fork-and-prune cycle re-introduces orphans.</p>
+      <ol>
+        <li><strong>Fix <code>isAssetReferencedElsewhere</code></strong> to use <code>(projectId, versionId)</code> tuple exclusion, not project-wide.
+          <span class="why">Plus a unit test: two versions sharing one asset, delete one version, assert the asset survives.</span></li>
+        <li><strong>Reorder <code>/api/projects/[slug]</code> DELETE</strong> — commit DB transaction first, compute deletable assets after the cascade runs, then S3 delete.
+          <span class="why">Or: change <code>project_media_items.asset_id</code> from <code>ON DELETE CASCADE</code> to <code>RESTRICT</code> so future logic bugs fail loud.</span></li>
+        <li><strong>Decouple cover from gallery.</strong> Stop overwriting <code>root_media_asset_id</code> on every save (<code>updateProject</code>:1457). Add an explicit <code>setCover</code> action.
+          <span class="why">Prevents the demoted-asset accumulation pattern that fed the cascade bug.</span></li>
+      </ol>
+    </div>
+    <div class="thread-col lost">
+      <h3>D — Recover the 20 lost files <span class="pill">if possible</span></h3>
+      <p class="timing-hint">Bucketeer-dependent. Worst case: user re-upload.</p>
+      <ol>
+        <li><strong>Check Bucketeer S3 versioning</strong> on bucket <code>bucketeer-8c62e911-…</code>. If <code>versioning</code> is <code>Enabled</code>, list and restore the deleted object versions.
+          <span class="why">This is the only path that brings back the 20 files without contacting their authors.</span></li>
+        <li><strong>If no versioning:</strong> identify the four affected projects (the two <code>guided-config-…</code> siblings, <code>shift-worker-slack-experience</code>, <code>setup-opportunity-field-update-settings</code>) and ping their owners for re-uploads.
+          <span class="why">The DB restore will leave their <code>media_assets</code> rows valid but pointing at <code>NoSuchKey</code> — a schedule for re-upload prevents lingering broken cards.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ─── method ─── -->
+  <div class="method">
+    <strong>Method.</strong> Two phases. Phase 1 (this morning): four parallel investigators — Heroku logs, prod DB diagnostics, app-code review, live curl probe — converged on the cascade-delete mechanism. Phase 2 (after fresh Heroku auth): two more — <strong>db-audit</strong> ran 11 SQL audits via <code>heroku pg:psql</code> covering counts, dangling references, recent activity, and migration state; <strong>live-probe</strong> hit <code>https://experience-foundry-5d759c060763.herokuapp.com/api/projects</code>, parsed the JSON, swept all 79 legacy URLs through <code>/api/media</code>, and HEADed each underlying S3 key with bucket creds. Findings cross-checked: code mechanism (Phase 1) explains the 20-file pattern (Phase 2), but does <em>not</em> explain the 100% wipe — that points at a separate one-shot event upstream.
+  </div>
+
+</div>
+</body>
+</html>

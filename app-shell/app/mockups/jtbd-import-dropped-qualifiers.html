@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JTBD Import — Dropped Qualifiers</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-tint: #fafafb;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --text-faint: #a8a8b0;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-hairline: rgba(0,0,0,0.05);
+    --accent: #1B96FF;
+    --accent-light: #f3f3f5;
+    --accent-bg: #eef7ff;
+    --warn: #d99033;
+    --warn-bg: #fff8ec;
+    --warn-border: #f3d99b;
+    --good: #2db96b;
+    --life-sci: #6B4FBB;
+    --life-sci-bg: #f3effd;
+    --media: #E86DB0;
+    --media-bg: #fdeff7;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-elev: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 56px 24px 160px; }
+
+  /* ───────── Page intro ───────── */
+  .intro {
+    max-width: 880px; margin: 0 auto 56px;
+    padding: 32px 36px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 14px;
+  }
+  .intro h1 {
+    font-size: 28px; letter-spacing: -.02em;
+    margin-bottom: 14px; line-height: 1.2;
+  }
+  .intro p {
+    font-size: 14px; line-height: 1.65; color: var(--text-muted);
+    margin-bottom: 12px; max-width: 720px;
+  }
+  .intro p:last-of-type { margin-bottom: 18px; }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+  .intro-meta {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 16px; border-top: 1px dashed var(--border-soft);
+    font-size: 12px; color: var(--text-soft);
+  }
+  .intro-meta b { font-weight: 600; color: var(--text); }
+
+  /* ───────── Layout ───────── */
+  .wrap {
+    max-width: 1180px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .panel-eyebrow {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--text-soft); margin-bottom: 8px;
+  }
+  .panel-title {
+    font-size: 18px; letter-spacing: -.01em; font-weight: 600;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .panel-title .count {
+    font-size: 12px; color: var(--text-faint); font-weight: 500;
+  }
+  .panel-sub {
+    font-size: 12px; color: var(--text-muted); margin-top: 8px;
+    line-height: 1.55;
+  }
+  .panel-body { padding: 18px 26px 26px; }
+
+  /* ───────── Tab pill ───────── */
+  .tab-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0;
+  }
+  .tab-pill.life-sci { background: var(--life-sci-bg); color: var(--life-sci); }
+  .tab-pill.media    { background: var(--media-bg);    color: var(--media);    }
+  .tab-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ───────── Row ───────── */
+  .row {
+    padding: 16px 0;
+    border-bottom: 1px dashed var(--border-hairline);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .meta { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .row .source {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    color: var(--text); background: var(--bg-tint);
+    padding: 8px 12px; border-radius: 6px;
+    border: 1px solid var(--border-hairline);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .row .source .em {
+    color: var(--text-faint); margin: 0 2px;
+  }
+  .row .source .qual {
+    color: var(--text-muted); font-style: italic;
+  }
+  .row .outcome {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 8px; padding-left: 4px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .row .outcome b { color: var(--text); font-weight: 600; }
+  .row .outcome .arrow {
+    color: var(--text-faint); margin: 0 4px;
+  }
+  .row .outcome .lost {
+    display: inline-block;
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-weight: 600;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; letter-spacing: .02em;
+    border: 1px solid var(--warn-border);
+  }
+
+  /* ───────── Admin proposed-name field (right side) ───────── */
+  .proposed-block {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--accent-bg);
+    border: 1px solid #cfe6ff;
+    border-radius: 8px;
+  }
+  .proposed-block .label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .proposed-block .name {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    color: var(--text); font-weight: 600;
+  }
+  .proposed-block .desc {
+    font-size: 12px; color: var(--text-muted); margin-top: 4px;
+  }
+
+  /* ───────── Summary card ───────── */
+  .summary {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    padding: 22px 26px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .summary-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 14px;
+    letter-spacing: -.005em;
+  }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+  }
+  @media (max-width: 700px) { .summary-grid { grid-template-columns: 1fr 1fr; } }
+  .summary-cell .stat {
+    font-size: 24px; font-weight: 600; letter-spacing: -.01em;
+    line-height: 1; margin-bottom: 6px;
+  }
+  .summary-cell .label {
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .1em; font-weight: 600;
+  }
+  .summary-cell.warn .stat { color: var(--warn); }
+
+  /* ───────── Note footer ───────── */
+  .footer-note {
+    max-width: 880px; margin: 32px auto 0;
+    padding: 18px 22px;
+    background: var(--bg-tint);
+    border: 1px dashed var(--border-soft);
+    border-radius: 10px;
+    font-size: 12.5px; color: var(--text-muted); line-height: 1.6;
+  }
+  .footer-note b { color: var(--text); font-weight: 600; }
+  .footer-note code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px;
+    background: white; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid var(--border-hairline);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<!-- ──────────────────────────────────────────────────────── INTRO ─── -->
+<div class="intro">
+  <div class="eyebrow">JTBD Import · Hand-Add Worklist</div>
+  <h1>5 qualifiers the importer drops</h1>
+  <p>
+    The R&amp;I May 2026 JTBD catalog encodes some <b>Domains</b> as
+    <code>Parent — Qualifier</code> (e.g. <code>Commercial — Marketing</code>).
+    The bulk import script splits on the em-dash and treats the left half as
+    the JTBD name. In two tabs that produces collisions: a single parent
+    repeats with several qualifiers, so only the first row survives and the
+    rest collapse onto the same name.
+  </p>
+  <p>
+    This page lists the 5 qualifier rows we lose so you can <b>re-create them
+    by hand in admin after import</b>, or merge them under the parent if you
+    prefer to keep one JTBD per parent.
+  </p>
+  <div class="intro-meta">
+    <span><b>Source:</b> JTBD Domains &amp; Main Jobs — Salesforce R&amp;I (May 2026).xlsx</span>
+    <span><b>Importer:</b> <code style="background:#f3f3f5;padding:2px 6px;border-radius:4px;font-family:'SF Mono',ui-monospace,monospace">scripts/import-jtbds-from-xlsx.ts</code></span>
+    <span><b>Lands:</b> 198 rows · <b>Dropped:</b> 5 qualifiers</span>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── PANELS ─── -->
+<div class="wrap">
+
+  <!-- ───── Life Sciences ───── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Tab</div>
+      <div class="panel-title">
+        Life Sciences
+        <span class="count">2 dropped qualifiers</span>
+      </div>
+      <div class="panel-sub">
+        Both rows share the parent <b>Commercial</b>. Only <code>Commercial</code>
+        lands in the import — both qualifier rows below need to be added by hand
+        in admin.
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <div class="row">
+        <div class="meta">
+          <span class="tab-pill life-sci"><span class="dot"></span>Life Sciences</span>
+        </div>
+        <div class="source">
+          Commercial<span class="em"> — </span><span class="qual">Marketing</span>
+        </div>
+        <div class="outcome">
+          <span>Importer parses as</span>
+          <span class="arrow">→</span>
+          <span><b>name:</b> Commercial</span>
+          <span class="arrow">·</span>
+          <span><b>description:</b> Marketing</span>
+        </div>
+        <div class="outcome">
+          <span class="lost">collapsed onto "Commercial"</span>
+          <span>— add by hand</span>
+        </div>
+        <div class="proposed-block">
+          <div class="label">Suggested admin entry</div>
+          <div class="name">Commercial — Marketing</div>
+          <div class="desc">Or <b>Commercial (Marketing)</b> · clouds: <code style="background:white;padding:1px 5px;border-radius:3px;font-family:'SF Mono',ui-monospace,monospace;font-size:11px">[Life Sciences]</code></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="meta">
+          <span class="tab-pill life-sci"><span class="dot"></span>Life Sciences</span>
+        </div>
+        <div class="source">
+          Commercial<span class="em"> — </span><span class="qual">Sales</span>
+        </div>
+        <div class="outcome">
+          <span>Importer parses as</span>
+          <span class="arrow">→</span>
+          <span><b>name:</b> Commercial</span>
+          <span class="arrow">·</span>
+          <span><b>description:</b> Sales</span>
+        </div>
+        <div class="outcome">
+          <span class="lost">collapsed onto "Commercial"</span>
+          <span>— add by hand</span>
+        </div>
+        <div class="proposed-block">
+          <div class="label">Suggested admin entry</div>
+          <div class="name">Commercial — Sales</div>
+          <div class="desc">Or <b>Commercial (Sales)</b> · clouds: <code style="background:white;padding:1px 5px;border-radius:3px;font-family:'SF Mono',ui-monospace,monospace;font-size:11px">[Life Sciences]</code></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ───── Media ───── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Tab</div>
+      <div class="panel-title">
+        Media
+        <span class="count">3 dropped qualifiers</span>
+      </div>
+      <div class="panel-sub">
+        All three rows share the parent <b>Subscriber Lifecycle</b>. Only
+        <code>Subscriber Lifecycle</code> lands — these three lifecycle stages
+        need to be added by hand.
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <div class="row">
+        <div class="meta">
+          <span class="tab-pill media"><span class="dot"></span>Media</span>
+        </div>
+        <div class="source">
+          Subscriber Lifecycle<span class="em"> — </span><span class="qual">Awareness</span>
+        </div>
+        <div class="outcome">
+          <span>Importer parses as</span>
+          <span class="arrow">→</span>
+          <span><b>name:</b> Subscriber Lifecycle</span>
+          <span class="arrow">·</span>
+          <span><b>description:</b> Awareness</span>
+        </div>
+        <div class="outcome">
+          <span class="lost">collapsed onto "Subscriber Lifecycle"</span>
+          <span>— add by hand</span>
+        </div>
+        <div class="proposed-block">
+          <div class="label">Suggested admin entry</div>
+          <div class="name">Subscriber Lifecycle — Awareness</div>
+          <div class="desc">Or <b>Subscriber Lifecycle (Awareness)</b> · clouds: <code style="background:white;padding:1px 5px;border-radius:3px;font-family:'SF Mono',ui-monospace,monospace;font-size:11px">[Media]</code></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="meta">
+          <span class="tab-pill media"><span class="dot"></span>Media</span>
+        </div>
+        <div class="source">
+          Subscriber Lifecycle<span class="em"> — </span><span class="qual">Conversion and Sign-ups</span>
+        </div>
+        <div class="outcome">
+          <span>Importer parses as</span>
+          <span class="arrow">→</span>
+          <span><b>name:</b> Subscriber Lifecycle</span>
+          <span class="arrow">·</span>
+          <span><b>description:</b> Conversion and Sign-ups</span>
+        </div>
+        <div class="outcome">
+          <span class="lost">collapsed onto "Subscriber Lifecycle"</span>
+          <span>— add by hand</span>
+        </div>
+        <div class="proposed-block">
+          <div class="label">Suggested admin entry</div>
+          <div class="name">Subscriber Lifecycle — Conversion and Sign-ups</div>
+          <div class="desc">Or <b>Subscriber Lifecycle (Conversion)</b> · clouds: <code style="background:white;padding:1px 5px;border-radius:3px;font-family:'SF Mono',ui-monospace,monospace;font-size:11px">[Media]</code></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="meta">
+          <span class="tab-pill media"><span class="dot"></span>Media</span>
+        </div>
+        <div class="source">
+          Subscriber Lifecycle<span class="em"> — </span><span class="qual">Onboarding and First Use</span>
+        </div>
+        <div class="outcome">
+          <span>Importer parses as</span>
+          <span class="arrow">→</span>
+          <span><b>name:</b> Subscriber Lifecycle</span>
+          <span class="arrow">·</span>
+          <span><b>description:</b> Onboarding and First Use</span>
+        </div>
+        <div class="outcome">
+          <span class="lost">collapsed onto "Subscriber Lifecycle"</span>
+          <span>— add by hand</span>
+        </div>
+        <div class="proposed-block">
+          <div class="label">Suggested admin entry</div>
+          <div class="name">Subscriber Lifecycle — Onboarding and First Use</div>
+          <div class="desc">Or <b>Subscriber Lifecycle (Onboarding)</b> · clouds: <code style="background:white;padding:1px 5px;border-radius:3px;font-family:'SF Mono',ui-monospace,monospace;font-size:11px">[Media]</code></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ───── Summary ───── -->
+  <div class="summary">
+    <div class="summary-title">Import accounting</div>
+    <div class="summary-grid">
+      <div class="summary-cell">
+        <div class="stat">198</div>
+        <div class="label">Rows imported</div>
+      </div>
+      <div class="summary-cell">
+        <div class="stat">195</div>
+        <div class="label">Distinct names</div>
+      </div>
+      <div class="summary-cell">
+        <div class="stat">3</div>
+        <div class="label">Cross-cloud collisions</div>
+      </div>
+      <div class="summary-cell warn">
+        <div class="stat">5</div>
+        <div class="label">Hand-add qualifiers</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ──────────────────────────────────────────────────────── NOTE ─── -->
+<div class="footer-note">
+  <b>Why these drop:</b> the importer splits each Domain cell on the em-dash
+  and uses the left half as the JTBD name. Within a tab, the per-tab dedupe
+  keys on that name (lowercased) — so the second row with the same parent gets
+  skipped. In FINS this works correctly (each parent appears once with its own
+  description). In Life Sciences and Media the parent repeats, so qualifier
+  rows after the first are lost. Re-create them in admin under whichever
+  naming convention you prefer — keep the em-dash, switch to parentheses,
+  or merge them as a single parent JTBD with the qualifiers captured in the
+  description.
+</div>
+
+</body>
+</html>

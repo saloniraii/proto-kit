@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fork badge — placement on detail page title</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1.page-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.01em; margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 14px; color: var(--text-muted);
+    max-width: 720px; line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  .lead em { color: var(--text); font-style: normal; font-weight: 600; }
+
+  .variant {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 36px 40px 40px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .variant-tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .variant-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; letter-spacing: -.005em;
+    margin-bottom: 4px;
+  }
+  .variant-blurb {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.55; margin-bottom: 28px;
+    max-width: 680px;
+  }
+
+  /* mock detail header — matches the live styles */
+  .mock-header {
+    text-align: center;
+    padding: 16px 0;
+  }
+  .eyebrow {
+    font-size: 12px; color: var(--text-soft);
+    margin-bottom: 14px; letter-spacing: .005em;
+  }
+  .eyebrow a { color: var(--text-soft); text-decoration: none; }
+  .eyebrow a:hover { color: var(--text); }
+  .title-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .title-row h1 {
+    font-size: 36px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1;
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+  .menu-dots {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid var(--border); background: white;
+    color: var(--text-muted); font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .tags-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 12px; flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 13px;
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 12px; color: var(--text-muted);
+    background: var(--bg-card);
+  }
+
+  /* fork badge variants */
+  .fork-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em;
+    background: var(--green); color: white;
+    padding: 4px 9px; border-radius: 5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    line-height: 1;
+  }
+  .fork-pill .glyph { font-size: 12px; }
+
+  .fork-pill-soft {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em;
+    background: var(--green-tint); color: #166534;
+    border: 1px solid #bbf7d0;
+    padding: 3px 9px; border-radius: 5px;
+    line-height: 1;
+  }
+
+  .fork-pill-outline {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em;
+    background: transparent; color: var(--green);
+    border: 1.5px solid var(--green);
+    padding: 3px 9px; border-radius: 5px;
+    line-height: 1;
+  }
+
+  .fork-eyebrow-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600;
+    color: #166534; background: var(--green-tint);
+    padding: 2px 8px; border-radius: 4px;
+    border: 1px solid #bbf7d0;
+  }
+  .fork-eyebrow-chip .glyph { color: var(--emerald); font-size: 11px; }
+
+  .source-link {
+    color: var(--text-muted); text-decoration: none;
+    border-bottom: 1px dotted var(--text-soft);
+  }
+  .source-link:hover { color: var(--text); border-bottom-color: var(--text); }
+
+  /* sub-banner under title (variant E) */
+  .lineage-banner {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 10px;
+    font-size: 13px; color: var(--text-muted);
+    background: var(--green-tint);
+    border: 1px solid #bbf7d0;
+    padding: 6px 12px; border-radius: 6px;
+  }
+  .lineage-banner .glyph { color: var(--emerald); font-weight: 700; }
+  .lineage-banner strong { color: var(--text); font-weight: 600; }
+
+  .takeaway {
+    margin-top: 14px;
+    font-size: 12px; color: var(--text-muted);
+    background: #f8fafc;
+    border-left: 3px solid var(--text-soft);
+    padding: 8px 12px;
+    line-height: 1.55;
+  }
+  .takeaway strong { color: var(--text); }
+
+  .recommended-banner {
+    display: inline-block;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: white;
+    background: var(--accent);
+    padding: 3px 9px; border-radius: 4px;
+    margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+  <h1 class="page-title">Fork badge — placement on detail page title</h1>
+  <p class="lead">
+    The fork's title now matches its source verbatim (no <em>(Fork)</em> suffix). The card-grid uses a green corner badge to signal a fork; on the detail page we want the same signal near the title — but the page header has more room and existing surfaces (eyebrow, tag row) we can lean on. Six placements below.
+  </p>
+
+  <!-- A — pill inline after title -->
+  <div class="variant">
+    <span class="variant-tag">Variant A</span>
+    <div class="variant-title">Solid pill — inline, right of title</div>
+    <p class="variant-blurb">Hard-stops the eye on "this is a fork" the moment you read the title. Same green as the card corner badge, so the surfaces echo. Risk: competes with the title visually if titles get long.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Support for Generic Visits</h1>
+        <span class="fork-pill"><span class="glyph">↰</span> Fork</span>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- B — soft pill inline after title -->
+  <div class="variant">
+    <span class="variant-tag">Variant B</span>
+    <div class="variant-title">Soft pill — inline, right of title</div>
+    <p class="variant-blurb">Same placement as A but lower contrast. Reads as a metadata chip rather than a stamp. Easier on the eye when there are many ambient signals on the page.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Support for Generic Visits</h1>
+        <span class="fork-pill-soft"><span class="glyph">↰</span> Fork</span>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- C — outline pill inline -->
+  <div class="variant">
+    <span class="variant-tag">Variant C</span>
+    <div class="variant-title">Outline pill — inline, right of title</div>
+    <p class="variant-blurb">Quietest of the inline-pill family. The green outline carries the cue without filling space. Reads as a label, not a stamp.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Support for Generic Visits</h1>
+        <span class="fork-pill-outline"><span class="glyph">↰</span> Fork</span>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- D — green chip in eyebrow -->
+  <div class="variant">
+    <span class="variant-tag">Variant D</span>
+    <div class="variant-title">Eyebrow chip — alongside cloud + release</div>
+    <p class="variant-blurb">Title stays clean — fork signal lives in the metadata strip with cloud and release. Reads as "this is one of the project's attributes," not a stamp on the title. Smallest weight; risk of being overlooked.</p>
+    <div class="mock-header">
+      <p class="eyebrow">
+        <span class="fork-eyebrow-chip"><span class="glyph">↰</span> Fork</span>
+        <span style="margin-left:8px"><a href="#">Field Service</a> · <a href="#">Release 262</a></span>
+      </p>
+      <div class="title-row">
+        <h1>Support for Generic Visits</h1>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- E — under title with source name -->
+  <div class="variant">
+    <span class="recommended-banner">Closest to card behavior</span>
+    <span class="variant-tag">Variant E</span>
+    <div class="variant-title">Sub-line under title with source name</div>
+    <p class="variant-blurb">Carries both signals: this is a fork, and what it was forked from. The source name is the actionable bit — clicking takes you to the original. This is the "lineage banner" idea from the plan, scaled down to live in the header.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Support for Generic Visits</h1>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="lineage-banner">
+        <span class="glyph">↰</span>
+        Fork of <strong><a href="#" class="source-link">Support for Generic Visits</a></strong>
+      </div>
+      <div class="tags-row" style="margin-top:18px">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+    <div class="takeaway">
+      <strong>Why this might be the move:</strong> A fork's identity is partly its lineage. Putting source name where the eye will land carries more meaning than a tag, and the underline cue invites the click that takes the user to the original. <em>If</em> we go this route, Variants A–D probably aren't needed — this row absorbs the signal.
+    </div>
+  </div>
+
+  <!-- F — left of title -->
+  <div class="variant">
+    <span class="variant-tag">Variant F</span>
+    <div class="variant-title">Solid pill — inline, left of title</div>
+    <p class="variant-blurb">Reverses A. Pre-frames the title: "you're about to read a fork's name." Risk: feels label-y, like a status sticker on a folder.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <span class="fork-pill"><span class="glyph">↰</span> Fork</span>
+        <h1>Support for Generic Visits</h1>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+        <span class="tag">Visits</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Strip — Persona Hero with Photos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; }
+
+.label {
+    position: absolute; top: 20px; left: 32px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: rgba(255,255,255,.4);
+    background: rgba(255,255,255,.06); padding: 6px 12px; border-radius: 6px;
+}
+.note {
+    position: absolute; top: 20px; right: 32px;
+    font-size: 11px; font-weight: 500;
+    color: rgba(255,255,255,.35); max-width: 360px; text-align: right;
+    line-height: 1.5;
+}
+
+section {
+    position: relative;
+    min-height: 580px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 48px 60px;
+    background: linear-gradient(135deg, #032D60 0%, #0B1B3A 100%);
+    border-bottom: 4px solid rgba(255,255,255,.03);
+}
+
+/* ===== Browse Strip ===== */
+.strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0a1525;
+    width: 100%;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+}
+.strip-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.5);
+    cursor: pointer;
+    font-family: inherit;
+}
+.strip-chip.active {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+
+.hero-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: rgba(255,255,255,.6);
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+}
+.search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 24px;
+}
+.search-wrap svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    stroke: rgba(255,255,255,.35);
+    fill: none;
+    stroke-width: 2;
+}
+.hero-search {
+    width: 100%;
+    padding: 12px 18px 12px 40px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 100px;
+    background: rgba(255,255,255,.04);
+    color: #fff;
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+}
+.hero-search::placeholder { color: rgba(255,255,255,.3); }
+
+/* ===== Option A: Photo cards in grid ===== */
+.persona-grid-a {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+.persona-grid-a::-webkit-scrollbar { width: 4px; }
+.persona-grid-a::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
+
+.persona-card-a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 12px 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+}
+.persona-card-a:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.15);
+    transform: translateY(-2px);
+}
+.persona-photo-a {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,.1);
+}
+.persona-photo-a img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+.persona-name-a {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+    line-height: 1.3;
+}
+.persona-count-a {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,.35);
+}
+
+/* ===== Option B: Horizontal row with larger photos ===== */
+.persona-scroll-b {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    max-width: 800px;
+    width: 100%;
+    padding: 8px 4px 16px;
+    scroll-snap-type: x mandatory;
+}
+.persona-scroll-b::-webkit-scrollbar { height: 3px; }
+.persona-scroll-b::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 2px; }
+
+.persona-card-b {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    scroll-snap-align: start;
+}
+.persona-card-b:hover { transform: translateY(-3px); }
+.persona-photo-b {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+    overflow: hidden;
+    border: 2.5px solid rgba(255,255,255,.08);
+    transition: border-color 0.2s;
+}
+.persona-card-b:hover .persona-photo-b {
+    border-color: rgba(255,255,255,.3);
+}
+.persona-photo-b img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+.persona-name-b {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.7);
+    text-align: center;
+    line-height: 1.3;
+    max-width: 90px;
+}
+.persona-count-b {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,.3);
+}
+
+/* ===== Option C: Compact list rows with photos ===== */
+.persona-container-c {
+    width: 100%;
+    max-width: 560px;
+    max-height: 330px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+.persona-container-c::-webkit-scrollbar { width: 4px; }
+.persona-container-c::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
+
+.persona-list-c {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.persona-row-c {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.persona-row-c:hover {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.15);
+}
+.persona-photo-c {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.persona-photo-c img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+}
+.persona-info-c {
+    flex: 1;
+    min-width: 0;
+}
+.persona-name-c {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+}
+.persona-desc-c {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,.4);
+    margin-top: 2px;
+}
+.persona-count-c {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,.35);
+    white-space: nowrap;
+}
+
+.divider { height: 4px; background: rgba(255,255,255,.02); }
+
+/* Placeholder photos using gradients */
+.ph-1 { background: linear-gradient(135deg, #667eea, #764ba2) !important; }
+.ph-2 { background: linear-gradient(135deg, #f093fb, #f5576c) !important; }
+.ph-3 { background: linear-gradient(135deg, #4facfe, #00f2fe) !important; }
+.ph-4 { background: linear-gradient(135deg, #43e97b, #38f9d7) !important; }
+.ph-5 { background: linear-gradient(135deg, #fa709a, #fee140) !important; }
+.ph-6 { background: linear-gradient(135deg, #a18cd1, #fbc2eb) !important; }
+.ph-7 { background: linear-gradient(135deg, #fccb90, #d57eeb) !important; }
+.ph-8 { background: linear-gradient(135deg, #e0c3fc, #8ec5fc) !important; }
+</style>
+</head>
+<body>
+
+<!-- OPTION A: Photo cards in grid -->
+<section>
+    <span class="label">A — Photo Card Grid</span>
+    <span class="note">Circular photos in a 4-column card grid. Scrollable for 20+ personas. Photos add personality and make scanning faster. Cards give a clear tap target.</span>
+
+    <p class="hero-title">Who are you designing for?</p>
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="hero-search" placeholder="Search personas..." />
+    </div>
+    <div class="persona-grid-a">
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-1"></div>
+            <div class="persona-name-a">Field Technician</div>
+            <div class="persona-count-a">4 designs</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-2"></div>
+            <div class="persona-name-a">Dispatcher</div>
+            <div class="persona-count-a">3 designs</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-3"></div>
+            <div class="persona-name-a">Admin</div>
+            <div class="persona-count-a">2 designs</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-4"></div>
+            <div class="persona-name-a">Service Agent</div>
+            <div class="persona-count-a">1 design</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-5"></div>
+            <div class="persona-name-a">Sales Rep</div>
+            <div class="persona-count-a">1 design</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-6"></div>
+            <div class="persona-name-a">Analyst</div>
+            <div class="persona-count-a">1 design</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-7"></div>
+            <div class="persona-name-a">Contact Center Agent</div>
+            <div class="persona-count-a">1 design</div>
+        </div>
+        <div class="persona-card-a">
+            <div class="persona-photo-a ph-8"></div>
+            <div class="persona-name-a">Merchandiser</div>
+            <div class="persona-count-a">1 design</div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip active">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION B: Horizontal scroll with large avatars -->
+<section>
+    <span class="label">B — Horizontal Scroll (Story-style)</span>
+    <span class="note">Large circular photos in a horizontally scrollable row. Instagram/Stories-inspired. Highly visual, works best with distinctive photos. Scales via horizontal scroll.</span>
+
+    <p class="hero-title">Who are you designing for?</p>
+    <div class="persona-scroll-b">
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-1"></div>
+            <div class="persona-name-b">Field Technician</div>
+            <div class="persona-count-b">4</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-2"></div>
+            <div class="persona-name-b">Dispatcher</div>
+            <div class="persona-count-b">3</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-3"></div>
+            <div class="persona-name-b">Admin</div>
+            <div class="persona-count-b">2</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-4"></div>
+            <div class="persona-name-b">Service Agent</div>
+            <div class="persona-count-b">1</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-5"></div>
+            <div class="persona-name-b">Sales Rep</div>
+            <div class="persona-count-b">1</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-6"></div>
+            <div class="persona-name-b">Analyst</div>
+            <div class="persona-count-b">1</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-7"></div>
+            <div class="persona-name-b">Contact Center</div>
+            <div class="persona-count-b">1</div>
+        </div>
+        <div class="persona-card-b">
+            <div class="persona-photo-b ph-8"></div>
+            <div class="persona-name-b">Merchandiser</div>
+            <div class="persona-count-b">1</div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip active">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION C: Compact list with photo + description -->
+<section>
+    <span class="label">C — List Rows with Photos</span>
+    <span class="note">Compact list with small avatar, name, brief description, and count. Most information-dense. Scales best for 20+ personas with search. Photos aid scanning without dominating.</span>
+
+    <p class="hero-title">Who are you designing for?</p>
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="hero-search" placeholder="Search personas..." />
+    </div>
+    <div class="persona-container-c">
+        <div class="persona-list-c">
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-1"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Field Technician</div>
+                    <div class="persona-desc-c">Completes work orders on-site</div>
+                </div>
+                <span class="persona-count-c">4 designs</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-2"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Dispatcher</div>
+                    <div class="persona-desc-c">Schedules and routes field workers</div>
+                </div>
+                <span class="persona-count-c">3 designs</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-3"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Admin</div>
+                    <div class="persona-desc-c">Configures system settings & workflows</div>
+                </div>
+                <span class="persona-count-c">2 designs</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-4"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Service Agent</div>
+                    <div class="persona-desc-c">Resolves customer cases</div>
+                </div>
+                <span class="persona-count-c">1 design</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-5"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Sales Rep</div>
+                    <div class="persona-desc-c">Manages pipeline and closes deals</div>
+                </div>
+                <span class="persona-count-c">1 design</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-6"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Analyst</div>
+                    <div class="persona-desc-c">Analyzes data and generates reports</div>
+                </div>
+                <span class="persona-count-c">1 design</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-7"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Contact Center Agent</div>
+                    <div class="persona-desc-c">Handles inbound support channels</div>
+                </div>
+                <span class="persona-count-c">1 design</span>
+            </div>
+            <div class="persona-row-c">
+                <div class="persona-photo-c ph-8"></div>
+                <div class="persona-info-c">
+                    <div class="persona-name-c">Merchandiser</div>
+                    <div class="persona-desc-c">Curates product catalogs</div>
+                </div>
+                <span class="persona-count-c">1 design</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip active">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip">Surface</span>
+    </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detail page topics — A+F (compact + cap)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 720px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; color: #1a1a1a; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+  .intro p strong { color: #1a1a1a; }
+
+  .row { display: flex; gap: 32px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .stage-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .15em; }
+  .stage-label strong { color: white; }
+
+  .phone {
+    width: 375px; background: #f5f5f7; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4), 0 0 0 12px #2a2d34, 0 0 0 13px #555;
+  }
+  .phone::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 22px; background: #2a2d34; border-radius: 0 0 14px 14px; z-index: 100;
+  }
+
+  /* App content */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 16px 12px; background: white; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #1B96FF, #4338ca); }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .new-btn {
+    font-size: 12px; padding: 6px 12px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none; cursor: pointer;
+  }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #c4a484; }
+
+  .body { padding: 20px 16px; }
+
+  .meta-line {
+    font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #be123c; text-align: center; margin-bottom: 16px;
+  }
+  .meta-line .sep { color: #6b6b73; font-weight: 500; margin: 0 6px; }
+  .meta-line .release { color: #6b6b73; }
+
+  .title {
+    font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15;
+    color: #1a1a1a; margin-bottom: 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .title h1 { font-size: 26px; font-weight: 700; line-height: 1.15; }
+  .edit-btn {
+    width: 28px; height: 28px; border-radius: 50%; background: white;
+    border: 1px solid rgba(0,0,0,.1); display: flex; align-items: center; justify-content: center;
+    color: #6b6b73; font-size: 12px; flex-shrink: 0; cursor: pointer; margin-top: 4px;
+  }
+
+  /* Current chip styles */
+  .chips-current {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  }
+  .chip-current {
+    display: inline-flex; align-items: center;
+    background: white; border: 1px solid rgba(0,0,0,.08);
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 14px; color: #1a1a1a;
+  }
+
+  /* A+F: compact + cap */
+  .chips-compact {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;
+  }
+  .chip-compact {
+    display: inline-flex; align-items: center;
+    background: white; border: 1px solid rgba(0,0,0,.08);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; color: #1a1a1a;
+  }
+  .chip-more {
+    background: #f3f4f6; border: 1px solid rgba(0,0,0,.06);
+    color: #4338ca; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; cursor: pointer;
+  }
+  .chip-more:hover { background: #e9eaef; }
+
+  /* Hero image placeholder */
+  .hero-img {
+    width: 100%; aspect-ratio: 16/10; border-radius: 12px;
+    background: linear-gradient(135deg, #d4e0f5 0%, #f0e0d8 100%);
+    margin-bottom: 14px;
+    position: relative; overflow: hidden;
+    border: 1px solid rgba(0,0,0,.05);
+  }
+  .hero-img::after {
+    content: "Dispatch Console"; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(0,0,0,0.18); font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  }
+
+  /* Pills row below image */
+  .pill-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px;
+  }
+  .pill-sm {
+    background: white; border: 1px solid rgba(0,0,0,.08);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; color: #1a1a1a; font-weight: 500;
+  }
+  .progress-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: white; border: 1px solid rgba(0,0,0,.08);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; color: #1a1a1a;
+  }
+  .progress-pill .dots { display: inline-flex; gap: 2px; }
+  .progress-pill .dot { width: 14px; height: 4px; background: #be123c; border-radius: 2px; }
+  .progress-pill .dot.empty { background: #e5e7eb; }
+  .updated {
+    text-align: center; font-size: 12px; color: #1a1a1a;
+    background: white; border: 1px solid rgba(0,0,0,.08);
+    padding: 5px 14px; border-radius: 999px; margin: 0 auto 16px;
+    width: fit-content;
+  }
+
+  /* Action buttons */
+  .actions { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 999px; border: none;
+    background: #be123c; color: white; font-size: 15px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-secondary {
+    width: 100%; padding: 12px; border-radius: 999px;
+    background: white; border: 1px solid rgba(0,0,0,.1);
+    font-size: 14px; color: #1a1a1a;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  /* Overview placeholder */
+  .overview-h { font-size: 22px; font-weight: 700; margin: 18px 0 8px; padding-top: 8px; }
+  .overview-p { font-size: 14px; color: #6b6b73; line-height: 1.6; }
+
+  /* Footnote */
+  .footnote {
+    font-size: 12px; color: #9b9ba3; text-align: center; margin-top: 8px; font-style: italic;
+  }
+
+  /* Comparison label markers */
+  .marker-good {
+    background: #dcfce7; color: #14532d; font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .marker-bad {
+    background: #fef2f2; color: #991b1b; font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px; letter-spacing: .04em; text-transform: uppercase;
+  }
+
+  /* Annotation */
+  .ann {
+    background: white; border-left: 4px solid #4338ca;
+    padding: 14px 18px; border-radius: 0 12px 12px 0;
+    max-width: 720px; margin: 16px 0; font-size: 13px; color: #6b6b73; line-height: 1.6;
+  }
+  .ann h3 { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 6px; }
+  .ann ul { padding-left: 18px; margin-top: 4px; }
+  .ann li { margin-bottom: 3px; }
+  .ann strong { color: #1a1a1a; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+
+  /* Section heading */
+  .section-h {
+    font-size: 13px; color: #9ca3af; text-transform: uppercase; letter-spacing: .12em;
+    font-weight: 600; margin: 32px 0 12px; align-self: center;
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Detail page topics — compact + cap (A+F)</h1>
+  <p>The current detail page renders all topic chips at full size, which can push the hero image and primary content far down the page when there are many topics or long names. This mockup compares the current treatment with a proposed <strong>compact pill style</strong> (≈40% less vertical) <strong>capped at 4 visible chips with a "+N more" pill</strong> on mobile. Same content, much smaller footprint.</p>
+</div>
+
+<h2 class="section-h">Side-by-side at 375px</h2>
+
+<div class="row">
+
+  <!-- CURRENT -->
+  <div class="stage">
+    <div class="stage-label"><span class="marker-bad">Current</span></div>
+    <div class="phone">
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">New Gallery Item</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="meta-line">
+          Field Service<span class="sep">·</span><span class="release">Release GA</span>
+        </div>
+        <div class="title">
+          <h1>New Dispatch Experience</h1>
+          <button class="edit-btn">✎</button>
+        </div>
+
+        <div class="chips-current">
+          <span class="chip-current">Scheduling</span>
+          <span class="chip-current">Lightning</span>
+          <span class="chip-current">Maps</span>
+          <span class="chip-current">Gantt</span>
+          <span class="chip-current">AI</span>
+          <span class="chip-current">Schedule &amp; Dispatch Work</span>
+          <span class="chip-current">Optimize Resources</span>
+          <span class="chip-current">Field Operations</span>
+          <span class="chip-current">Dispatcher</span>
+          <span class="chip-current">Real-time Visibility</span>
+        </div>
+
+        <div class="hero-img"></div>
+
+        <div class="pill-row">
+          <span class="pill-sm">XXL</span>
+          <span class="pill-sm">GA</span>
+          <span class="progress-pill">
+            <span class="dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot empty"></span>
+            </span>
+            Refined
+          </span>
+        </div>
+        <div class="updated">Updated Jun 9, 2026</div>
+
+        <div class="actions">
+          <button class="btn-primary"><span style="font-family:ui-monospace,Menlo,monospace">&lt;&gt;</span> Prototype <span style="opacity:.6">↗</span></button>
+          <button class="btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 54 54" fill="none">
+              <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="#611f69" />
+              <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="#611f69" />
+              <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="#611f69" />
+              <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="#611f69" />
+            </svg>
+            Share feedback
+          </button>
+        </div>
+
+        <h2 class="overview-h">Overview</h2>
+        <p class="overview-p">Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities…</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROPOSED A+F -->
+  <div class="stage">
+    <div class="stage-label"><span class="marker-good">Proposed (A+F)</span></div>
+    <div class="phone">
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">New Gallery Item</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="meta-line">
+          Field Service<span class="sep">·</span><span class="release">Release GA</span>
+        </div>
+        <div class="title">
+          <h1>New Dispatch Experience</h1>
+          <button class="edit-btn">✎</button>
+        </div>
+
+        <div class="chips-compact">
+          <span class="chip-compact">Scheduling</span>
+          <span class="chip-compact">Lightning</span>
+          <span class="chip-compact">Maps</span>
+          <span class="chip-compact">Gantt</span>
+          <button class="chip-more">+6 more</button>
+        </div>
+
+        <div class="hero-img"></div>
+
+        <div class="pill-row">
+          <span class="pill-sm">XXL</span>
+          <span class="pill-sm">GA</span>
+          <span class="progress-pill">
+            <span class="dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot empty"></span>
+            </span>
+            Refined
+          </span>
+        </div>
+        <div class="updated">Updated Jun 9, 2026</div>
+
+        <div class="actions">
+          <button class="btn-primary"><span style="font-family:ui-monospace,Menlo,monospace">&lt;&gt;</span> Prototype <span style="opacity:.6">↗</span></button>
+          <button class="btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 54 54" fill="none">
+              <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="#611f69" />
+              <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="#611f69" />
+              <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="#611f69" />
+              <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="#611f69" />
+            </svg>
+            Share feedback
+          </button>
+        </div>
+
+        <h2 class="overview-h">Overview</h2>
+        <p class="overview-p">Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities…</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="ann">
+  <h3>What changes</h3>
+  <ul>
+    <li><strong>Compact chips</strong> — font drops from 14px → 12px, padding from <code>7px 14px</code> → <code>4px 10px</code>. Each chip is ≈55% the area of the current. Same readability, much less weight.</li>
+    <li><strong>4-chip cap on mobile</strong> — show the 4 most relevant tags (we'd pick the first 4, since the JSON already orders them by importance), then a <strong>"+N more"</strong> pill.</li>
+    <li><strong>"+N more" interaction</strong> — tap to expand inline (chips reveal below in compact form). No modal, no nav cost.</li>
+    <li><strong>Desktop unchanged</strong> — keep the existing larger-pill style and full chip list. Only the mobile breakpoint gets the cap + compact treatment.</li>
+  </ul>
+  <h3 style="margin-top:14px;">What this saves</h3>
+  <ul>
+    <li>Current: 10 chips wrap to 4 rows = ~180px tall, hero image starts ~340px down</li>
+    <li>Proposed: 5 chips (4 + "more") fit in 1 row = ~36px tall, hero image starts ~200px down</li>
+    <li><strong>≈140px reclaimed above the fold</strong> at iPhone width — Prototype + Share Feedback now visible without scrolling on most phones.</li>
+  </ul>
+</div>
+
+<h2 class="section-h">Worst-case stress test (long topic names, many of them)</h2>
+
+<div class="row">
+
+  <div class="stage">
+    <div class="stage-label"><span class="marker-bad">Current</span></div>
+    <div class="phone">
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">New Gallery Item</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="meta-line">
+          Field Service<span class="sep">·</span><span class="release">Release GA</span>
+        </div>
+        <div class="title">
+          <h1>Long-tailed Service Console with Voice &amp; AI</h1>
+          <button class="edit-btn">✎</button>
+        </div>
+        <div class="chips-current">
+          <span class="chip-current">Schedule &amp; Dispatch Work</span>
+          <span class="chip-current">Real-time Field Operations</span>
+          <span class="chip-current">Optimize Resources Across Geographies</span>
+          <span class="chip-current">AI-driven Suggestions</span>
+          <span class="chip-current">Voice Channel</span>
+          <span class="chip-current">Multi-org</span>
+          <span class="chip-current">Cross-cloud Identity</span>
+          <span class="chip-current">Custom Field Mapping</span>
+          <span class="chip-current">Mobile-first</span>
+          <span class="chip-current">Headless</span>
+          <span class="chip-current">Map Layers</span>
+          <span class="chip-current">Gantt</span>
+          <span class="chip-current">Compliance</span>
+          <span class="chip-current">Bulk Edit</span>
+        </div>
+        <p class="footnote">…hero image and primary CTAs pushed below the fold</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stage-label"><span class="marker-good">Proposed (A+F)</span></div>
+    <div class="phone">
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">New Gallery Item</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="meta-line">
+          Field Service<span class="sep">·</span><span class="release">Release GA</span>
+        </div>
+        <div class="title">
+          <h1>Long-tailed Service Console with Voice &amp; AI</h1>
+          <button class="edit-btn">✎</button>
+        </div>
+        <div class="chips-compact">
+          <span class="chip-compact">Schedule &amp; Dispatch Work</span>
+          <span class="chip-compact">Real-time Field Operations</span>
+          <span class="chip-compact">Optimize Resources Across Geographies</span>
+          <span class="chip-compact">AI-driven Suggestions</span>
+          <button class="chip-more">+10 more</button>
+        </div>
+        <div class="hero-img"></div>
+        <div class="actions">
+          <button class="btn-primary"><span style="font-family:ui-monospace,Menlo,monospace">&lt;&gt;</span> Prototype <span style="opacity:.6">↗</span></button>
+          <button class="btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 54 54" fill="none">
+              <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="#611f69" />
+              <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="#611f69" />
+              <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="#611f69" />
+              <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="#611f69" />
+            </svg>
+            Share feedback
+          </button>
+        </div>
+        <p class="footnote">Hero image and primary CTAs hold their position even at 14 tags</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
