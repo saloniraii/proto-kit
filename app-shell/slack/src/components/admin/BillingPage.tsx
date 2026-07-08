@@ -223,7 +223,7 @@ function TrialHero() {
         }}
       >
         <a
-          href="/checkout.html"
+          href="./checkout.html"
           style={{
             padding: '10px 24px',
             backgroundColor: 'var(--color-jade-50)',
