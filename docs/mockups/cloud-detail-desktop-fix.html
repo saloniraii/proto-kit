@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud detail — desktop fix</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+    color: #e5e5ea;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 36px; }
+
+  .intro {
+    background: white; color: #1a1a1a; border-radius: 14px; padding: 22px 26px; max-width: 720px; text-align: left;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 8px; }
+  .intro p { font-size: 13px; color: #4b4b53; line-height: 1.6; margin-bottom: 6px; }
+  .intro p strong { color: #1a1a1a; }
+
+  .stage { display: flex; flex-direction: column; gap: 12px; width: 1200px; max-width: 100%; }
+  .stage-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; color: #c9c9d2; text-transform: uppercase; letter-spacing: .14em;
+    padding: 4px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: 100px; align-self: flex-start;
+  }
+  .stage-label.current { background: rgba(244,63,94,.16); border-color: rgba(244,63,94,.4); color: #ffb3c1; }
+  .stage-label.proposed { background: rgba(16,185,129,.14); border-color: rgba(16,185,129,.4); color: #a7f3d0; }
+  .stage-note { font-size: 13px; color: #b3b3bd; line-height: 1.55; max-width: 920px; }
+  .stage-note strong { color: #fff; font-weight: 600; }
+
+  /* "Browser frame" wrapper */
+  .frame {
+    width: 100%; border-radius: 14px; overflow: hidden; background: #0d1018;
+    box-shadow: 0 16px 50px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .frame-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 14px; background: #1c1f27; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .frame-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .frame-bar .dot.r { background: #ff5f57; }
+  .frame-bar .dot.y { background: #febc2e; }
+  .frame-bar .dot.g { background: #28c840; }
+  .frame-url {
+    margin-left: 12px; padding: 4px 12px; background: rgba(0,0,0,.35); border-radius: 6px;
+    font-size: 11px; color: rgba(255,255,255,.55); font-family: ui-monospace, Menlo, monospace;
+  }
+
+  .topbar {
+    position: relative; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+  }
+  .topbar.on-hero { background: transparent; color: white; }
+  .logo {
+    width: 22px; height: 22px;
+    background: radial-gradient(60% 60% at 50% 35%, #d6d6db 0%, #b8b8c0 100%);
+    -webkit-mask: radial-gradient(circle at 35% 65%, white 28%, transparent 28%) 0 0/100% 100%,
+                  radial-gradient(circle at 65% 65%, white 28%, transparent 28%) 0 0/100% 100%,
+                  radial-gradient(circle at 50% 35%, white 32%, transparent 32%) 0 0/100% 100%;
+    -webkit-mask-composite: source-over;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .new-btn {
+    font-size: 12px; padding: 8px 14px; border-radius: 8px;
+    background: white; color: #0d0d10; border: none; cursor: pointer; font-weight: 600;
+  }
+  .avatar-tb { width: 26px; height: 26px; border-radius: 50%; background: #c4a484; }
+
+  /* Hero base */
+  .hero {
+    color: white; padding: 24px 56px 48px; position: relative; overflow: hidden;
+  }
+  .hero.field-service { background: radial-gradient(95% 130% at 50% 0%, #b91c5c 0%, #831843 45%, #4c0519 100%); }
+  .hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(60% 50% at 50% 30%, rgba(255,255,255,.05), transparent 70%);
+  }
+  .hero > * { position: relative; z-index: 1; }
+
+  .eyebrow {
+    font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); text-align: center; padding-top: 24px;
+  }
+
+  /* === CURRENT (mobile composition shown at desktop) === */
+  .current .hero { padding: 24px 56px 64px; }
+  .current .badge { display: flex; flex-direction: column; align-items: center; margin-top: 28px; }
+  .current .badge-icon {
+    width: 160px; height: 160px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    border-radius: 50%;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35));
+  }
+  .current .badge-icon span { font-size: 100px; line-height: 1; }
+  .current .title {
+    font-size: 80px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05;
+    text-align: center; margin-top: 16px;
+  }
+  .current .description {
+    margin-top: 20px; font-size: 16px; color: rgba(255,255,255,0.75); line-height: 1.55;
+    text-align: center; max-width: 480px; margin-left: auto; margin-right: auto;
+  }
+  .current .sec-head {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.55); text-align: center; margin: 36px 0 12px;
+  }
+  .current .performer-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .performer {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 14px 4px 4px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 100px;
+  }
+  .performer .av {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--av-from, #f43f5e), var(--av-to, #be123c));
+    color: white; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .performer .name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.92); }
+
+  /* Strip beneath hero (just to suggest the page below) */
+  .below-hero {
+    background: #f5f5f7; color: #1a1a1a; padding: 18px 56px 56px;
+  }
+  .filter-bar {
+    background: white; border-radius: 12px; padding: 12px 16px;
+    border: 1px solid rgba(0,0,0,.06);
+    display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 0 rgba(0,0,0,.02);
+  }
+  .filter-bar .search {
+    flex: 1; font-size: 13px; color: #9b9ba3;
+  }
+  .filter-icons { display: flex; gap: 6px; }
+  .filter-icons span {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.08);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: #4b4b53;
+  }
+  .strip-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px;
+  }
+  .strip-card {
+    height: 130px; border-radius: 10px; background: linear-gradient(135deg, #d4d4d8 0%, #a1a1aa 100%);
+    position: relative; box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.06);
+  }
+  .strip-card::after {
+    content: ""; position: absolute; inset: 8px; border-radius: 6px;
+    background: rgba(255,255,255,.85);
+    background-image:
+      linear-gradient(180deg, rgba(0,0,0,.06) 0 1px, transparent 1px 9px),
+      linear-gradient(180deg, rgba(0,0,0,.04) 0 1px, transparent 1px 6px);
+    background-size: 100% 9px, 100% 6px;
+    background-position: 0 14px, 0 14px;
+  }
+  .pill-release {
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    background: white; color: #1a1a1a; font-size: 10px; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+  }
+
+  /* === A: Centered, scaled-down for desktop === */
+  .a .hero { padding: 24px 56px 36px; }
+  .a .badge { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
+  .a .badge-icon {
+    width: 96px; height: 96px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    border-radius: 50%;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35));
+  }
+  .a .badge-icon span { font-size: 60px; line-height: 1; }
+  .a .title {
+    font-size: 56px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05;
+    text-align: center; margin-top: 14px;
+  }
+  .a .description {
+    margin-top: 14px; font-size: 15px; color: rgba(255,255,255,0.75); line-height: 1.55;
+    text-align: center; max-width: 520px; margin-left: auto; margin-right: auto;
+  }
+  .a .sec-head {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.55); text-align: center; margin: 22px 0 10px;
+  }
+  .a .performer-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  /* === B: Asymmetric — title left, performers stack right === */
+  .b .hero { padding: 24px 56px 40px; }
+  .b .layout {
+    display: grid; grid-template-columns: 1fr 320px; gap: 56px; align-items: end;
+    margin-top: 28px;
+  }
+  .b .title-block { display: flex; align-items: flex-end; gap: 24px; }
+  .b .badge-icon {
+    width: 96px; height: 96px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    border-radius: 50%;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35));
+  }
+  .b .badge-icon span { font-size: 60px; line-height: 1; }
+  .b .title-text .eyebrow-inline {
+    font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); padding-top: 0; text-align: left;
+    margin-bottom: 6px;
+  }
+  .b .title {
+    font-size: 64px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05;
+    text-align: left;
+  }
+  .b .description {
+    margin-top: 14px; font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.55;
+    max-width: 560px;
+  }
+  .b .right-col { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+  .b .sec-head {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.55); margin-bottom: 4px;
+  }
+  .b .performer-stack { display: flex; flex-direction: column; gap: 6px; }
+  .b .performer-stack .performer { padding: 6px 14px 6px 6px; }
+  .b .performer-stack .performer .av { width: 26px; height: 26px; font-size: 11px; }
+  .b .performer-stack .performer .name { font-size: 13px; }
+
+  /* === C: Compact horizontal banner === */
+  .c .hero { padding: 24px 56px 28px; }
+  .c .row {
+    display: flex; align-items: center; gap: 28px; margin-top: 20px;
+  }
+  .c .badge-icon {
+    width: 84px; height: 84px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    border-radius: 50%;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.35));
+  }
+  .c .badge-icon span { font-size: 52px; line-height: 1; }
+  .c .text-col { flex: 1; min-width: 0; }
+  .c .eyebrow-inline {
+    font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); margin-bottom: 4px;
+  }
+  .c .title {
+    font-size: 48px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05;
+  }
+  .c .description {
+    margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.55;
+    max-width: 560px;
+  }
+  .c .perf-col { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; padding-left: 24px; border-left: 1px solid rgba(255,255,255,.16); align-self: stretch; }
+  .c .sec-head {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.55);
+  }
+  .c .performer-stack { display: flex; flex-direction: column; gap: 4px; }
+  .c .performer-stack .performer { padding: 3px 12px 3px 4px; }
+  .c .performer-stack .performer .av { width: 20px; height: 20px; font-size: 9px; }
+  .c .performer-stack .performer .name { font-size: 12px; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #b3b3bd;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px; padding: 14px 18px; max-width: 920px;
+  }
+  .legend strong { color: #e5e5ea; }
+  .legend .row-line { display: flex; gap: 8px; align-items: baseline; }
+  .legend .tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    padding: 2px 8px; border-radius: 100px; background: rgba(16,185,129,.15); color: #6ee7b7;
+    border: 1px solid rgba(16,185,129,.3);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Cloud detail page — desktop fix</h1>
+  <p>PR #35 (mobile-responsive gallery home) replaced the desktop two-column hero (title block left, working-artifacts grid right) with a single centered column intended for phone. Working artifacts were intentionally removed pending an admin surface — but the centered mobile composition then got applied at all breakpoints, leaving the desktop hero feeling like a brochure cover at 1200px+.</p>
+  <p>This mockup compares the <strong>current</strong> rendering (mobile composition shown at desktop width) against three desktop-specific treatments. Mobile is unchanged in all three. Pick a direction; I'll wire it into <code>gallery-page.tsx</code> behind <code>md:</code> prefixes.</p>
+</div>
+
+<div class="legend">
+  <div class="row-line"><span class="tag">Same in all</span><span>Mobile composition (centered, 96px halo, stacked Job Performers chips). The decisions below are desktop-only — gated behind <strong>md:</strong>.</span></div>
+</div>
+
+<!-- ==================== CURRENT ==================== -->
+<div class="stage">
+  <div class="stage-label current">Current — mobile composition at desktop</div>
+  <div class="stage-note">Centered 160px icon halo, 80px title, "JOB PERFORMERS" eyebrow with chips beneath. Hero alone fills ~620px before any content shows. Title and chips are stranded in the middle of a 1200px frame.</div>
+  <div class="frame">
+    <div class="frame-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="frame-url">localhost:3000/cloud/field-service</span>
+    </div>
+    <div class="hero field-service current">
+      <div class="topbar on-hero">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">+ New Gallery Item</button>
+          <div class="avatar-tb"></div>
+        </div>
+      </div>
+      <div class="eyebrow">Experience Foundry</div>
+      <div class="badge">
+        <div class="badge-icon"><span>📍</span></div>
+        <div class="title">Field Service</div>
+        <div class="description">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</div>
+        <div class="sec-head">Job Performers</div>
+        <div class="performer-row">
+          <div class="performer" style="--av-from:#f59e0b;--av-to:#b45309"><div class="av">DI</div><div class="name">Dispatcher</div></div>
+          <div class="performer" style="--av-from:#10b981;--av-to:#047857"><div class="av">FT</div><div class="name">Field Technician</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="below-hero">
+      <div class="filter-bar">
+        <span class="search">🔍 Search designs, job performers, jobs to be done…</span>
+        <div class="filter-icons"><span>⊜</span><span>↕</span></div>
+      </div>
+      <div class="strip-grid">
+        <div class="strip-card"><span class="pill-release">Release</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== A: Centered, scaled-down ==================== -->
+<div class="stage">
+  <div class="stage-label proposed">Option A — Centered, scaled down</div>
+  <div class="stage-note"><strong>Smallest diff.</strong> Same composition as mobile but shrink everything: icon halo 160 → 96px, title 80 → 56px, hero bottom padding tightened. Job Performers chips sit closer to the title. <strong>Hero ~430px tall</strong> — strip enters the fold.</div>
+  <div class="frame">
+    <div class="frame-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="frame-url">localhost:3000/cloud/field-service</span>
+    </div>
+    <div class="hero field-service a">
+      <div class="topbar on-hero">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">+ New Gallery Item</button>
+          <div class="avatar-tb"></div>
+        </div>
+      </div>
+      <div class="eyebrow">Experience Foundry</div>
+      <div class="badge">
+        <div class="badge-icon"><span>📍</span></div>
+        <div class="title">Field Service</div>
+        <div class="description">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</div>
+        <div class="sec-head">Job Performers</div>
+        <div class="performer-row">
+          <div class="performer" style="--av-from:#f59e0b;--av-to:#b45309"><div class="av">DI</div><div class="name">Dispatcher</div></div>
+          <div class="performer" style="--av-from:#10b981;--av-to:#047857"><div class="av">FT</div><div class="name">Field Technician</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="below-hero">
+      <div class="filter-bar">
+        <span class="search">🔍 Search designs, job performers, jobs to be done…</span>
+        <div class="filter-icons"><span>⊜</span><span>↕</span></div>
+      </div>
+      <div class="strip-grid">
+        <div class="strip-card"><span class="pill-release">Release</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== B: Asymmetric, title left + performers right ==================== -->
+<div class="stage">
+  <div class="stage-label proposed">Option B — Asymmetric (title left, performers stack right)</div>
+  <div class="stage-note"><strong>Closest to pre-#35 desktop.</strong> Eyebrow + 96px icon + 64px title left-aligned; Job Performers stacked vertically in a 320px right column (where Working Artifacts used to live). Reads like a documentation chapter header. Hero ~360px tall.</div>
+  <div class="frame">
+    <div class="frame-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="frame-url">localhost:3000/cloud/field-service</span>
+    </div>
+    <div class="hero field-service b">
+      <div class="topbar on-hero">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">+ New Gallery Item</button>
+          <div class="avatar-tb"></div>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="title-block">
+          <div class="badge-icon"><span>📍</span></div>
+          <div class="title-text">
+            <div class="eyebrow-inline">Experience Foundry · Cloud</div>
+            <div class="title">Field Service</div>
+            <div class="description">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div class="sec-head">Job Performers</div>
+          <div class="performer-stack">
+            <div class="performer" style="--av-from:#f59e0b;--av-to:#b45309"><div class="av">DI</div><div class="name">Dispatcher</div></div>
+            <div class="performer" style="--av-from:#10b981;--av-to:#047857"><div class="av">FT</div><div class="name">Field Technician</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="below-hero">
+      <div class="filter-bar">
+        <span class="search">🔍 Search designs, job performers, jobs to be done…</span>
+        <div class="filter-icons"><span>⊜</span><span>↕</span></div>
+      </div>
+      <div class="strip-grid">
+        <div class="strip-card"><span class="pill-release">Release</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== C: Compact banner row ==================== -->
+<div class="stage">
+  <div class="stage-label proposed">Option C — Compact horizontal banner</div>
+  <div class="stage-note"><strong>Smallest hero.</strong> Single horizontal row: 84px icon · title block · vertical divider · performers stack. Eyebrow inline above title. Description capped at 560px. Hero ~280px tall — first ~3 strip cards visible above the fold.</div>
+  <div class="frame">
+    <div class="frame-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="frame-url">localhost:3000/cloud/field-service</span>
+    </div>
+    <div class="hero field-service c">
+      <div class="topbar on-hero">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-btn">+ New Gallery Item</button>
+          <div class="avatar-tb"></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="badge-icon"><span>📍</span></div>
+        <div class="text-col">
+          <div class="eyebrow-inline">Experience Foundry · Cloud</div>
+          <div class="title">Field Service</div>
+          <div class="description">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</div>
+        </div>
+        <div class="perf-col">
+          <div class="sec-head">Job Performers</div>
+          <div class="performer-stack">
+            <div class="performer" style="--av-from:#f59e0b;--av-to:#b45309"><div class="av">DI</div><div class="name">Dispatcher</div></div>
+            <div class="performer" style="--av-from:#10b981;--av-to:#047857"><div class="av">FT</div><div class="name">Field Technician</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="below-hero">
+      <div class="filter-bar">
+        <span class="search">🔍 Search designs, job performers, jobs to be done…</span>
+        <div class="filter-icons"><span>⊜</span><span>↕</span></div>
+      </div>
+      <div class="strip-grid">
+        <div class="strip-card"><span class="pill-release">Release</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+        <div class="strip-card"><span class="pill-release">Release 262</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

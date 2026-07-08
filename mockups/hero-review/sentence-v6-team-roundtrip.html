@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentence V6: Team Roundtrip</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Avant Garde Demi';
+            src: url('../../assets/fonts/AvantGardePro-Demi.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #181b20;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+        }
+
+        /* ====== TOPBAR ====== */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 56px; background: #fff;
+            border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+        .logo span { font-family: 'Avant Garde Demi', 'Inter', sans-serif; font-size: 15px; font-weight: 600; }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .btn-upload {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 8px; border: 1.5px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer; transition: all 0.15s;
+        }
+        .btn-upload:hover { border-color: #181b20; color: #181b20; }
+        .profile-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #e5e7eb; border: none; cursor: pointer; overflow: hidden;
+        }
+
+        /* ====== VIEW TOGGLE (Discovery / Teams) ====== */
+        .view-toggle {
+            display: flex;
+            align-items: center;
+            background: #f3f4f6;
+            border-radius: 9px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .view-toggle-btn {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 7px; border: none;
+            background: transparent; color: #6b7280;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .view-toggle-btn.active {
+            background: #fff;
+            color: #181b20;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .view-toggle-btn svg { width: 14px; height: 14px; }
+
+        /* ====== DISCOVERY HERO ====== */
+        .hero-discovery {
+            background: #fff;
+            padding: 52px 48px 44px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .hero-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.8px; color: #9ca3af; margin-bottom: 24px;
+        }
+        .sentence-wrap {
+            position: relative;
+            max-width: 760px;
+            margin: 0 auto 12px;
+            min-height: 110px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .sentence {
+            font-size: 26px; font-weight: 400; line-height: 2.4; color: #6b7280;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .sentence.fading { opacity: 0; transform: translateY(6px); }
+        .sentence-slot {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #f9fafb; border: 1.5px solid #e5e7eb;
+            border-radius: 10px; padding: 5px 14px;
+            font-size: 17px; font-weight: 600; color: #181b20;
+            cursor: pointer; transition: all 0.2s; vertical-align: middle;
+        }
+        .sentence-slot:hover { border-color: #1B96FF; background: #EBF5FF; }
+        .sentence-slot-icon {
+            width: 22px; height: 22px; border-radius: 6px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .sentence-slot-icon svg { width: 13px; height: 13px; }
+        .sentence-slot .chevron { width: 12px; height: 12px; opacity: 0.4; }
+        .shuffle-btn {
+            position: absolute; right: -60px; top: 50%; transform: translateY(-50%);
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1.5px solid #e5e7eb; background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s; color: #9ca3af;
+        }
+        .shuffle-btn:hover { border-color: #181b20; color: #181b20; transform: translateY(-50%) rotate(180deg); }
+        .shuffle-btn svg { width: 18px; height: 18px; }
+        .sentence-meta {
+            display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 28px;
+        }
+        .sentence-results { font-size: 13px; color: #6b7280; }
+        .sentence-results strong { color: #181b20; font-weight: 700; }
+        .cycle-dots { display: flex; gap: 5px; }
+        .cycle-dot { width: 6px; height: 6px; border-radius: 50%; background: #d1d5db; transition: all 0.3s; }
+        .cycle-dot.active { background: #181b20; width: 16px; border-radius: 3px; }
+        .browse-by {
+            display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+        }
+        .browse-by-label { font-size: 12px; color: #9ca3af; font-weight: 500; }
+        .browse-chip {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 8px; background: #fff; border: 1.5px solid #e5e7eb;
+            color: #4b5563; cursor: pointer; transition: all 0.15s;
+        }
+        .browse-chip:hover { border-color: #181b20; color: #181b20; }
+        .browse-chip-icon {
+            width: 18px; height: 18px; border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .browse-chip-icon svg { width: 11px; height: 11px; }
+        .browse-divider { width: 1px; height: 20px; background: #e5e7eb; }
+
+        /* ====== TEAMS HERO (Cloud view) ====== */
+        .hero-teams {
+            background: linear-gradient(135deg, #0b1a2e 0%, #1a3a5c 50%, #0d2847 100%);
+            padding: 52px 48px 48px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            display: none;
+        }
+        .hero-teams.active { display: block; }
+        .hero-discovery.active { display: block; }
+        .hero-teams h1 {
+            font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 8px;
+        }
+        .hero-teams p {
+            font-size: 14px; color: rgba(255,255,255,0.65); margin-bottom: 36px;
+            max-width: 480px; margin-left: auto; margin-right: auto;
+        }
+        .cloud-grid {
+            display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+            max-width: 900px; margin: 0 auto;
+        }
+        .cloud-card {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            padding: 20px 16px; border-radius: 14px;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+            width: 110px; cursor: pointer; transition: all 0.2s;
+        }
+        .cloud-card:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.25);
+            transform: translateY(-2px);
+        }
+        .cloud-card-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .cloud-card-label {
+            font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.8);
+            text-align: center; line-height: 1.3;
+        }
+        /* Back to discovery link */
+        .back-to-discovery {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-top: 28px; font-size: 12px; font-weight: 500;
+            color: rgba(255,255,255,0.5); cursor: pointer;
+            padding: 6px 14px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            transition: all 0.15s;
+        }
+        .back-to-discovery:hover {
+            color: #fff; border-color: rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.05);
+        }
+        .back-to-discovery svg { width: 14px; height: 14px; }
+
+        /* ====== GALLERY TOOLBAR ====== */
+        .gallery-toolbar {
+            display: flex; align-items: center; gap: 10px;
+            padding: 14px 24px; background: #fff; border-bottom: 1px solid #e5e7eb;
+        }
+        .search-box {
+            display: flex; align-items: center; gap: 8px;
+            background: #f3f4f6; border: 1.5px solid #e5e7eb;
+            border-radius: 10px; padding: 8px 14px; width: 260px;
+        }
+        .search-box svg { color: #9ca3af; flex-shrink: 0; }
+        .search-box input { border: none; background: none; font-size: 13px; color: #181b20; outline: none; width: 100%; }
+        .search-box input::placeholder { color: #9ca3af; }
+        .toolbar-btn {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 500; padding: 8px 14px;
+            border-radius: 8px; border: 1.5px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer; transition: all 0.15s;
+        }
+        .toolbar-btn:hover { border-color: #181b20; color: #181b20; }
+        .toolbar-spacer { flex: 1; }
+
+        /* ====== GALLERY ====== */
+        .gallery-container {
+            max-width: 1200px; margin: 0 auto; padding: 24px 24px 80px;
+        }
+        .gallery-header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+        }
+        .gallery-header h2 { font-size: 14px; font-weight: 600; }
+        .gallery-header h2 span { color: #9ca3af; font-weight: 400; }
+        .card-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+        }
+        .card {
+            background: #fff; border: 1.5px solid #e5e7eb; border-radius: 12px;
+            overflow: hidden; cursor: pointer; transition: all 0.2s ease;
+        }
+        .card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.07); transform: translateY(-2px); }
+        .card-thumb { height: 100px; background: #e5e7eb; position: relative; }
+        .card-badge {
+            position: absolute; top: 8px; left: 8px;
+            font-size: 10px; font-weight: 600; padding: 2px 8px;
+            border-radius: 4px; color: #fff;
+        }
+        .card-badge.ga { background: #10b981; }
+        .card-badge.wip { background: #f59e0b; }
+        .card-info { padding: 12px 14px; }
+        .card-info h4 { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        .card-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+        .card-meta-tag {
+            font-size: 10px; font-weight: 500; padding: 2px 7px;
+            border-radius: 4px; background: #f3f4f6; color: #6b7280;
+        }
+        .card-author { font-size: 11px; color: #9ca3af; }
+
+        /* ====== ANNOTATION ====== */
+        .annotation {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #181b20; color: #fff; padding: 12px 20px;
+            border-radius: 10px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2); max-width: 90vw; white-space: nowrap;
+            z-index: 200;
+        }
+        .annotation span { opacity: 0.6; margin-left: 8px; }
+
+        /* State management */
+        .view-hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- ====== TOPBAR ====== -->
+    <nav class="topbar">
+        <div class="topbar-left">
+            <a class="logo" href="#" id="logoLink">
+                <svg width="32" height="23" viewBox="0 0 50 36" fill="none"><path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#00A1E0"/></svg>
+                <span>Experience Gallery</span>
+            </a>
+            <!-- View toggle lives in the topbar -->
+            <div class="view-toggle" id="viewToggle">
+                <button class="view-toggle-btn active" id="toggleDiscovery">
+                    <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Discover
+                </button>
+                <button class="view-toggle-btn" id="toggleTeams">
+                    <svg viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    Teams
+                </button>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <button class="btn-upload">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                New Gallery Item
+            </button>
+            <button class="profile-avatar" aria-label="Profile">AR</button>
+        </div>
+    </nav>
+
+    <!-- ====== DISCOVERY VIEW ====== -->
+    <div id="discoveryView">
+        <div class="hero-discovery active">
+            <div class="hero-label">142 designs across 10 teams</div>
+            <div class="sentence-wrap">
+                <div class="sentence" id="sentence">
+                    Show me designs for
+                    <span class="sentence-slot" data-facet="persona">
+                        <span class="sentence-slot-icon" style="background:#EBF5FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M208,128a80,80,0,1,1-80-80A80,80,0,0,1,208,128Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>
+                        <span class="slot-value" id="slotPersona">Dispatchers</span>
+                        <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </span>
+                    who need to
+                    <span class="sentence-slot" data-facet="task">
+                        <span class="sentence-slot-icon" style="background:#FEF3C7;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#D97706"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></span>
+                        <span class="slot-value" id="slotTask">Schedule & Dispatch</span>
+                        <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </span>
+                    on
+                    <span class="sentence-slot" data-facet="surface">
+                        <span class="sentence-slot-icon" style="background:#F0FDF4;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#16A34A"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Z" opacity="0.2"/><path d="M232,168H24a8,8,0,0,0,0,16h84v16H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H148V184h84a8,8,0,0,0,0-16ZM208,40H48A24,24,0,0,0,24,64v96a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,120a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Z"/></svg></span>
+                        <span class="slot-value" id="slotSurface">Desktop</span>
+                        <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    </span>
+                </div>
+                <button class="shuffle-btn" id="shuffleBtn" title="Shuffle">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-14.28-20.07L143.49,120l18.58-26.07A56.09,56.09,0,0,0,200.94,64h11.75L202.34,53.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,80H200.94A40.07,40.07,0,0,0,168.33,98.07L153.38,119,89.29,28.92A8,8,0,0,0,82.83,25.6a8,8,0,0,0-1.52.15A8,8,0,0,0,76,30.37L56.69,57.49,47.53,44.69a8,8,0,1,0-13.06,9.25l14.66,20.69L34.78,95.15a8,8,0,0,0,13.06,9.24L62.15,84.21,128,176.93,89.29,228.92A8,8,0,0,0,95.75,240a8,8,0,0,0,6.46-3.29L128,200l25.79,36.71a8,8,0,0,0,13.06-9.24l-20.47-29.15,14.28-20.07A56.09,56.09,0,0,0,200.94,208h11.75l-10.35,10.34a8,8,0,0,1,11.32,11.32Z"/></svg>
+                </button>
+            </div>
+            <div class="sentence-meta">
+                <div class="cycle-dots">
+                    <div class="cycle-dot active" id="dot0"></div>
+                    <div class="cycle-dot" id="dot1"></div>
+                    <div class="cycle-dot" id="dot2"></div>
+                    <div class="cycle-dot" id="dot3"></div>
+                    <div class="cycle-dot" id="dot4"></div>
+                </div>
+                <div class="sentence-results">
+                    Showing <strong id="resultCount">5</strong> designs
+                </div>
+            </div>
+            <div class="browse-by">
+                <span class="browse-by-label">or browse by:</span>
+                <div class="browse-chip"><span class="browse-chip-icon" style="background:#EBF5FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M208,128a80,80,0,1,1-80-80A80,80,0,0,1,208,128Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>Persona</div>
+                <div class="browse-chip"><span class="browse-chip-icon" style="background:#FEF3C7;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#D97706"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></span>Task</div>
+                <div class="browse-chip"><span class="browse-chip-icon" style="background:#F0FDF4;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#16A34A"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Z" opacity="0.2"/><path d="M232,168H24a8,8,0,0,0,0,16H208Z"/></svg></span>Surface</div>
+                <div class="browse-chip"><span class="browse-chip-icon" style="background:#F5F3FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7C3AED"><path d="M224,48V208a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H216A8,8,0,0,1,224,48Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200Z"/></svg></span>Pattern</div>
+                <div class="browse-chip"><span class="browse-chip-icon" style="background:#FFF1F2;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#E11D48"><path d="M224,104v8a88,88,0,0,1-88,88H112a88,88,0,0,1-88-88v-8a88,88,0,0,1,88-88h24A88,88,0,0,1,224,104Z" opacity="0.2"/><path d="M192,136a64,64,0,0,1-128,0v-8a64,64,0,0,1,128,0Z"/></svg></span>Technology</div>
+                <div class="browse-divider"></div>
+                <div class="browse-chip" id="browseTeamChip">
+                    <span class="browse-chip-icon" style="background:#E0F2FE;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#0EA5E9"><path d="M224,128a96,96,0,0,1-96,96H48V128a96,96,0,0,1,96-96h0A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,0,0,36.18,176.64L24.56,210a16,16,0,0,0,21.47,21.47l33.36-11.62A104,104,0,1,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/></svg></span>
+                    Team
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== TEAMS VIEW ====== -->
+    <div id="teamsView" class="view-hidden">
+        <div class="hero-teams active">
+            <h1>Browse by Team</h1>
+            <p>Jump into a team's portfolio to see everything they're shipping, envisioning, and crafting.</p>
+            <div class="cloud-grid">
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #1B96FF;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M232,56v64L168,56Z" opacity="0.2"/><path d="M232,48H168a8,8,0,0,0-5.66,13.66L188.69,88,136,140.69l-34.34-34.35a8,8,0,0,0-11.32,0l-72,72a8,8,0,0,0,11.32,11.32L96,123.31l34.34,34.35a8,8,0,0,0,11.32,0L200,99.31l26.34,26.35A8,8,0,0,0,240,120V56A8,8,0,0,0,232,48Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Sales Cloud</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #E86DB0;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M220,92a60,60,0,0,1-60,60H128L96,204H56l32-52A60,60,0,0,1,220,92Z" opacity="0.2"/><path d="M178,32c-20.65,0-38.73,8.88-50,23.89C116.73,40.88,98.65,32,78,32A62.07,62.07,0,0,0,16,94c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,220.66,240,164,240,94A62.07,62.07,0,0,0,178,32Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Service Cloud</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #FF6D3B;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Marketing Cloud</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #45C65A;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M216,64V192H40V64Z" opacity="0.2"/><path d="M233,82.76A8,8,0,0,0,224,80H168V64a8,8,0,0,0-8-8H96a8,8,0,0,0-8,8V80H32a8,8,0,0,0-8,9.19l14,96A8,8,0,0,0,46,192H210a8,8,0,0,0,7.93-6.81l14-96A8,8,0,0,0,233,82.76Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Commerce Cloud</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #E6507A;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M224,56V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-4,32a28,28,0,0,1,0,56h0a28,28,0,0,1,0-56Zm0,144a72.08,72.08,0,0,1-57.6-28.8,8,8,0,0,1,12.8-9.6,56,56,0,0,0,89.6,0,8,8,0,0,1,12.8,9.6A72.08,72.08,0,0,1,124,200Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Field Service</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #8B5CF6;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40V216H40V40Z" opacity="0.2"/><path d="M200,48H136V16a8,8,0,0,0-16,0V48H56A16,16,0,0,0,40,64V176a16,16,0,0,0,16,16h56v48a8,8,0,0,0,16,0V192h72a16,16,0,0,0,16-16V64A16,16,0,0,0,200,48Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Industries</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #4A154B;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M216,88V168H40V88Z" opacity="0.2"/><path d="M236,100.68a7.93,7.93,0,0,0-4.37-5.54L192,76.28V40a8,8,0,0,0-4.37-7.14l-56-28a8,8,0,0,0-7.16,0l-56,28A8,8,0,0,0,64,40V76.28L24.37,95.14A8,8,0,0,0,20,102.27V168a8,8,0,0,0,4.37,7.14l96,48a8,8,0,0,0,7.16,0l96-48A8,8,0,0,0,236,168Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Slack</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #E8762D;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40V216H40V40Z" opacity="0.2"/><path d="M224,48a8,8,0,0,1-8,8H136V72h24a8,8,0,0,1,8,8v32a8,8,0,0,1-8,8H136v16h56a8,8,0,0,1,8,8v32a8,8,0,0,1-8,8H136v24a8,8,0,0,1-16,0V56H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,48Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Tableau</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #6366f1;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Platform</span>
+                </div>
+                <div class="cloud-card">
+                    <div class="cloud-card-icon" style="color: #0EA5E9;">
+                        <svg width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,0,1-96,96H48V128a96,96,0,0,1,96-96h0A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/></svg>
+                    </div>
+                    <span class="cloud-card-label">Data Cloud</span>
+                </div>
+            </div>
+            <div class="back-to-discovery" id="backToDiscovery">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Back to Discovery view
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== GALLERY TOOLBAR ====== -->
+    <div class="gallery-toolbar">
+        <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="text" placeholder="Search designs..." autocomplete="off">
+        </div>
+        <button class="toolbar-btn">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M1.5 1.5h13l-5 6v5l-3 2v-7z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Filters
+        </button>
+        <div class="toolbar-spacer"></div>
+        <button class="toolbar-btn">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Sort: Newest
+        </button>
+    </div>
+
+    <!-- ====== GALLERY ====== -->
+    <div class="gallery-container">
+        <div class="gallery-header">
+            <h2>All Designs <span>&middot; 142 results</span></h2>
+        </div>
+        <div class="card-grid">
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge ga">GA</span></div>
+                <div class="card-info"><h4>New Dispatch Experience</h4><div class="card-meta"><span class="card-meta-tag">Dispatcher</span><span class="card-meta-tag">Map</span><span class="card-meta-tag">AI</span></div><div class="card-author">Adi Berda, Sapir Kron</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>S&O Agentforce</h4><div class="card-meta"><span class="card-meta-tag">Dispatcher</span><span class="card-meta-tag">Voice</span><span class="card-meta-tag">AI</span></div><div class="card-author">Itai Rosenbaum</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>Native GIS</h4><div class="card-meta"><span class="card-meta-tag">Field Tech</span><span class="card-meta-tag">Mobile</span><span class="card-meta-tag">Map</span></div><div class="card-author">Kristen Muramoto</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge ga">GA</span></div>
+                <div class="card-info"><h4>Conversational Pre-Work Brief</h4><div class="card-meta"><span class="card-meta-tag">Field Tech</span><span class="card-meta-tag">Mobile</span><span class="card-meta-tag">AI</span></div><div class="card-author">Stephen Coyner</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>Unified Operations Console</h4><div class="card-meta"><span class="card-meta-tag">Dispatcher</span><span class="card-meta-tag">Gantt</span></div><div class="card-author">Ameya Nabar</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>AGX Mobile Beta</h4><div class="card-meta"><span class="card-meta-tag">Field Tech</span><span class="card-meta-tag">iOS</span></div><div class="card-author">Stephen Coyner, Kristen Muramoto</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>Liquid Glass</h4><div class="card-meta"><span class="card-meta-tag">Field Tech</span><span class="card-meta-tag">iOS</span></div><div class="card-author">Stephen Coyner</div></div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge wip">WIP</span></div>
+                <div class="card-info"><h4>FSI: Mobile Insights</h4><div class="card-meta"><span class="card-meta-tag">Admin</span><span class="card-meta-tag">Dashboard</span></div><div class="card-author">Miranda Morgan</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="annotation" id="annotation">
+        Sentence V6: Team Roundtrip<span>Toggle between Discover and Teams views. "Team" chip or topbar toggle switches. Logo/back link returns to discovery.</span>
+    </div>
+
+    <!-- ====== INTERACTION LOGIC ====== -->
+    <script>
+        // View switching
+        const discoveryView = document.getElementById('discoveryView');
+        const teamsView = document.getElementById('teamsView');
+        const toggleDiscovery = document.getElementById('toggleDiscovery');
+        const toggleTeams = document.getElementById('toggleTeams');
+        const browseTeamChip = document.getElementById('browseTeamChip');
+        const backToDiscovery = document.getElementById('backToDiscovery');
+        const logoLink = document.getElementById('logoLink');
+
+        function showDiscovery() {
+            discoveryView.classList.remove('view-hidden');
+            teamsView.classList.add('view-hidden');
+            toggleDiscovery.classList.add('active');
+            toggleTeams.classList.remove('active');
+            startCycle();
+        }
+
+        function showTeams() {
+            teamsView.classList.remove('view-hidden');
+            discoveryView.classList.add('view-hidden');
+            toggleTeams.classList.add('active');
+            toggleDiscovery.classList.remove('active');
+            if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+        }
+
+        toggleDiscovery.addEventListener('click', showDiscovery);
+        toggleTeams.addEventListener('click', showTeams);
+        browseTeamChip.addEventListener('click', showTeams);
+        backToDiscovery.addEventListener('click', showDiscovery);
+        logoLink.addEventListener('click', (e) => { e.preventDefault(); showDiscovery(); });
+
+        // Sentence cycling
+        const combos = [
+            { persona: 'Dispatchers', task: 'Schedule & Dispatch', surface: 'Desktop', count: 5 },
+            { persona: 'Field Technicians', task: 'Complete Work', surface: 'Mobile', count: 7 },
+            { persona: 'Admins', task: 'Configure & Set Up', surface: 'Desktop', count: 4 },
+            { persona: 'Sales Reps', task: 'Forecast Revenue', surface: 'Desktop', count: 6 },
+            { persona: 'Service Agents', task: 'Resolve Cases', surface: 'Slack', count: 3 },
+        ];
+        let currentIndex = 0;
+        let cycleTimer = null;
+        let isPaused = false;
+
+        const sentenceEl = document.getElementById('sentence');
+        const slotPersona = document.getElementById('slotPersona');
+        const slotTask = document.getElementById('slotTask');
+        const slotSurface = document.getElementById('slotSurface');
+        const resultCount = document.getElementById('resultCount');
+
+        function updateDots(index) {
+            for (let i = 0; i < 5; i++) {
+                document.getElementById('dot' + i).classList.toggle('active', i === index);
+            }
+        }
+
+        function cycleTo(index) {
+            currentIndex = index % combos.length;
+            const combo = combos[currentIndex];
+            sentenceEl.classList.add('fading');
+            setTimeout(() => {
+                slotPersona.textContent = combo.persona;
+                slotTask.textContent = combo.task;
+                slotSurface.textContent = combo.surface;
+                resultCount.textContent = combo.count;
+                updateDots(currentIndex);
+                sentenceEl.classList.remove('fading');
+            }, 350);
+        }
+
+        function startCycle() {
+            if (cycleTimer) clearInterval(cycleTimer);
+            isPaused = false;
+            cycleTimer = setInterval(() => {
+                if (!isPaused) cycleTo(currentIndex + 1);
+            }, 4000);
+        }
+
+        function shuffle() {
+            let next;
+            do { next = Math.floor(Math.random() * combos.length); } while (next === currentIndex);
+            cycleTo(next);
+            startCycle();
+        }
+
+        document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+        sentenceEl.addEventListener('mouseenter', () => { isPaused = true; });
+        sentenceEl.addEventListener('mouseleave', () => { isPaused = false; });
+
+        startCycle();
+        updateDots(0);
+    </script>
+</body>
+</html>

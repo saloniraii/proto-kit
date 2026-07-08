@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Timeline — Patterns × Placements</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --accent: #1B96FF;
+    --accent-light: #f3f3f5;
+    --pink: #e4488a;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --transition: .15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 56px 24px 160px; }
+
+  /* Page intro */
+  .intro {
+    max-width: 880px; margin: 0 auto 64px;
+    padding: 28px 32px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 12px; }
+  .intro p { font-size: 14px; line-height: 1.65; color: var(--text-muted); margin-bottom: 8px; }
+  .intro p:last-child { margin-bottom: 0; }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* Combo card */
+  .combo {
+    max-width: 1100px; margin: 0 auto 48px;
+  }
+  .combo-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 0 auto 20px; max-width: 1100px;
+    padding: 0 8px;
+  }
+  .combo-header .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-soft);
+  }
+  .combo-header .meta { font-size: 12px; color: var(--text-soft); }
+
+  /* Detail page surface */
+  .detail-surface {
+    background: var(--bg-page);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 40px 56px 56px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .detail-inner { max-width: 880px; margin: 0 auto; }
+
+  /* Header (matches real detail page) */
+  .breadcrumb-row {
+    text-align: center; margin-bottom: 14px;
+  }
+  .breadcrumb-row .crumb {
+    font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .breadcrumb-row .crumb-cloud { color: var(--pink); font-weight: 700; }
+  .page-title {
+    font-size: 36px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1;
+    text-align: center; margin-bottom: 18px;
+  }
+  .topic-pills {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin-bottom: 28px;
+  }
+  .topic-pill {
+    border: 1px solid var(--border); background: var(--bg-card);
+    padding: 6px 14px; border-radius: 6px; font-size: 14px; font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Hero box */
+  .hero-box {
+    aspect-ratio: 16 / 9; width: 100%; border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, #4a5d6f, #2a3744);
+    margin-bottom: 24px;
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hero-stub {
+    color: rgba(255,255,255,0.55); font-size: 13px;
+    background: rgba(255,255,255,0.06); padding: 10px 18px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* Status pills (below hero) */
+  .meta-pills {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin-bottom: 36px;
+  }
+  .meta-pill {
+    border: 1px solid var(--border); background: var(--bg-card);
+    padding: 6px 14px; border-radius: 6px; font-size: 14px; font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* Overview section */
+  .section-h { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 16px; }
+  .overview {
+    margin-top: 56px;
+  }
+  .overview-row {
+    display: flex; gap: 32px; align-items: flex-start;
+  }
+  .overview-text {
+    flex: 1; font-size: 17px; line-height: 1.7; color: var(--text-muted);
+  }
+  .overview-actions {
+    display: flex; flex-direction: column; gap: 8px; align-items: center; flex-shrink: 0;
+  }
+  .prototype-btn {
+    background: var(--pink); color: white; padding: 10px 20px;
+    border-radius: 99px; font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer;
+  }
+  .feedback-link {
+    font-size: 14px; color: var(--text-muted);
+  }
+  .asset-row {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px;
+  }
+  .asset-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--bg-card);
+    padding: 8px 12px; border-radius: 6px; font-size: 14px; font-weight: 500;
+    color: var(--text);
+  }
+  .asset-link .arrow { font-size: 11px; opacity: .4; }
+
+  /* ============================== */
+  /* Pattern A: Pills with overflow */
+  /* ============================== */
+  .vA-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .vA-pill {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg-card); cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap;
+  }
+  .vA-pill:hover { background: var(--accent-light); border-color: var(--text-soft); }
+  .vA-pill.current { background: var(--text); color: #fff; border-color: var(--text); cursor: default; }
+  .vA-pill .v-label { font-size: 12px; font-weight: 600; }
+  .vA-pill .v-date { font-size: 10px; color: var(--text-soft); }
+  .vA-pill.current .v-date { color: rgba(255,255,255,.6); }
+  .vA-overflow {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg-card); cursor: pointer; font-family: inherit; color: var(--text-soft);
+    transition: all var(--transition); white-space: nowrap;
+  }
+  .vA-overflow:hover { background: var(--accent-light); border-color: var(--text-soft); color: var(--text); }
+  .vA-overflow .v-label { font-size: 12px; font-weight: 600; }
+  .vA-overflow .v-date { font-size: 10px; opacity: .6; }
+  .vA-wrap { position: relative; }
+  .vA-popover {
+    display: none; position: absolute; top: calc(100% + 6px); min-width: 200px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; padding: 6px;
+    flex-direction: column; gap: 2px;
+  }
+  .vA-popover.align-left { left: 0; }
+  .vA-popover.align-right { right: 0; }
+  .vA-popover.open { display: flex; }
+  .vA-popover button {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 10px; border: none; border-radius: 6px;
+    background: transparent; cursor: pointer; font-family: inherit;
+  }
+  .vA-popover button:hover { background: var(--accent-light); }
+  .vA-popover .v-label { font-size: 12px; font-weight: 600; }
+  .vA-popover .v-date { font-size: 10px; color: var(--text-soft); }
+
+  /* ============================== */
+  /* Pattern B: Segmented control   */
+  /* ============================== */
+  .vB-bar { display: flex; align-items: stretch; justify-content: center; }
+  .vB-item {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 6px 14px; border: 1px solid var(--border);
+    background: var(--bg-card); cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap;
+    margin-left: -1px;
+  }
+  .vB-item:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); margin-left: 0; }
+  .vB-item:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .vB-item:hover { background: var(--accent-light); z-index: 1; border-color: var(--text-soft); }
+  .vB-item.current { background: var(--text); color: #fff; border-color: var(--text); cursor: default; z-index: 2; }
+  .vB-item .v-label { font-size: 12px; font-weight: 600; }
+  .vB-item .v-date { font-size: 10px; color: var(--text-soft); }
+  .vB-item.current .v-date { color: rgba(255,255,255,.6); }
+  .vB-cap {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 10px; border: 1px solid var(--border);
+    background: var(--bg-card); cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap; color: var(--text-soft);
+    font-size: 12px; font-weight: 600; margin-left: -1px;
+  }
+  .vB-cap:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); margin-left: 0; }
+  .vB-cap:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .vB-cap:hover { background: var(--accent-light); border-color: var(--text-soft); color: var(--text); z-index: 1; }
+  .vB-cap .chevron { font-size: 10px; }
+  .vB-wrap { position: relative; display: flex; }
+  .vB-popover {
+    display: none; position: absolute; top: calc(100% + 6px); min-width: 200px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; padding: 6px;
+    flex-direction: column; gap: 2px;
+  }
+  .vB-popover.align-left { left: 0; }
+  .vB-popover.align-right { right: 0; }
+  .vB-popover.open { display: flex; }
+  .vB-popover button {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 10px; border: none; border-radius: 6px;
+    background: transparent; cursor: pointer; font-family: inherit;
+  }
+  .vB-popover button:hover { background: var(--accent-light); }
+  .vB-popover .v-label { font-size: 12px; font-weight: 600; }
+  .vB-popover .v-date { font-size: 10px; color: var(--text-soft); }
+
+  /* ============================== */
+  /* Pattern C: Sidebar             */
+  /* ============================== */
+  .vC-layout { display: flex; gap: 48px; align-items: flex-start; }
+  .vC-sidebar {
+    width: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px;
+    border-right: 1px solid var(--border); padding-right: 20px;
+    position: sticky; top: 24px;
+  }
+  .vC-sidebar-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-soft); margin-bottom: 10px;
+  }
+  .vC-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); background: transparent; border: none;
+    text-align: left; width: 100%;
+  }
+  .vC-item:hover { background: var(--accent-light); }
+  .vC-item.current { background: var(--text); color: #fff; cursor: default; }
+  .vC-item .v-label { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .vC-item .v-date { font-size: 10px; color: var(--text-soft); white-space: nowrap; }
+  .vC-item.current .v-date { color: rgba(255,255,255,.6); }
+  .vC-main { flex: 1; min-width: 0; }
+  .vC-main .page-title { text-align: left; }
+  .vC-main .topic-pills { justify-content: flex-start; }
+  .vC-main .breadcrumb-row { text-align: left; }
+  .vC-main .meta-pills { justify-content: flex-start; }
+
+  /* ============================== */
+  /* Compact "in overview" treatments */
+  /* ============================== */
+  .overview-version-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 0;
+    border-top: 1px dashed var(--border);
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 18px;
+  }
+  .overview-version-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft);
+  }
+
+  /* Floating annotation */
+  .annotation {
+    margin-top: 16px; padding: 12px 16px;
+    background: rgba(228, 72, 138, 0.06);
+    border-left: 3px solid var(--pink);
+    font-size: 13px; line-height: 1.55; color: var(--text);
+    border-radius: 0 8px 8px 0;
+  }
+  .annotation strong { color: var(--pink); }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<!-- ===== Intro ===== -->
+<section class="intro">
+  <h1>Version timeline — patterns × placements</h1>
+  <p>The detail page already has a hero, topic pills, status pills, an Overview section, and the prototype CTA. Adding a version timeline means picking a <strong>pattern</strong> (how versions are listed) and a <strong>placement</strong> (where on the page).</p>
+  <p>Three patterns and two placements yield five viable combos (sidebar pattern is structurally distinct, so it has its own placement). Each combo below is rendered against a realistic detail page so you can feel the weight of it. The three patterns are interactive — click any pill to switch the &ldquo;current&rdquo; version.</p>
+  <p>Test data uses <code>7 versions</code> (about average), with the active one near the end. Toggle dark mode at the bottom.</p>
+</section>
+
+<!-- ===== Combo 1: Pattern A (Pills + overflow) — Below hero ===== -->
+<section class="combo">
+  <div class="combo-header">
+    <span class="label">Combo 1 · Pattern A · Below hero</span>
+    <span class="meta">Pills with overflow popover</span>
+  </div>
+  <div class="detail-surface">
+    <div class="detail-inner">
+      <div class="breadcrumb-row">
+        <span class="crumb"><span class="crumb-cloud">FIELD SERVICE</span> · <span id="c1-version">RELEASE 262</span></span>
+      </div>
+      <h1 class="page-title">New Dispatch Experience</h1>
+      <div class="topic-pills">
+        <span class="topic-pill">Dispatch</span>
+        <span class="topic-pill">Mobile</span>
+        <span class="topic-pill">Routing</span>
+      </div>
+      <div class="hero-box"><div class="hero-stub">Hero media · 16:9</div></div>
+      <div class="vA-row" id="c1-pattern" style="margin-top: 16px; margin-bottom: 16px;"></div>
+      <div class="meta-pills">
+        <span class="meta-pill">XL</span>
+        <span class="meta-pill">In Progress</span>
+        <span class="meta-pill">━━━━━ Fully Defined</span>
+        <span class="meta-pill">Updated Mar 31, 2026</span>
+      </div>
+      <div class="annotation"><strong>Below-hero placement.</strong> Timeline anchors with the hero — feels like part of "what the user is looking at." Side effect: a row of small pills competing with the larger meta-pill row right under it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Combo 2: Pattern A — In Overview ===== -->
+<section class="combo">
+  <div class="combo-header">
+    <span class="label">Combo 2 · Pattern A · In overview</span>
+    <span class="meta">Pills with overflow popover</span>
+  </div>
+  <div class="detail-surface">
+    <div class="detail-inner">
+      <div class="breadcrumb-row">
+        <span class="crumb"><span class="crumb-cloud">FIELD SERVICE</span> · <span id="c2-version">RELEASE 262</span></span>
+      </div>
+      <h1 class="page-title">New Dispatch Experience</h1>
+      <div class="topic-pills">
+        <span class="topic-pill">Dispatch</span>
+        <span class="topic-pill">Mobile</span>
+        <span class="topic-pill">Routing</span>
+      </div>
+      <div class="hero-box"><div class="hero-stub">Hero media · 16:9</div></div>
+      <div class="meta-pills">
+        <span class="meta-pill">XL</span>
+        <span class="meta-pill">In Progress</span>
+        <span class="meta-pill">━━━━━ Fully Defined</span>
+        <span class="meta-pill">Updated Mar 31, 2026</span>
+      </div>
+      <div class="overview">
+        <h2 class="section-h">Overview</h2>
+        <div class="overview-version-row">
+          <span class="overview-version-label">Version</span>
+          <div class="vA-row" id="c2-pattern"></div>
+        </div>
+        <div class="overview-row">
+          <p class="overview-text">A new way to dispatch service appointments — drag-and-drop scheduling, smart routing recommendations, and live ETA visibility for both dispatchers and customers. Currently in pilot with three regions.</p>
+          <div class="overview-actions">
+            <button class="prototype-btn">&lt;&gt; Prototype ↗</button>
+            <a class="feedback-link">💬 Share feedback</a>
+          </div>
+        </div>
+        <div class="asset-row">
+          <span class="asset-link">📊 Deck<span class="arrow">↗</span></span>
+          <span class="asset-link">▲ Figma<span class="arrow">↗</span></span>
+        </div>
+      </div>
+      <div class="annotation"><strong>In-overview placement.</strong> Frames versioning as a property of the prototype. The version sits right next to the prototype CTA — feels coupled. Less visible at a glance than below-hero.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Combo 3: Pattern B (Segmented) — Below hero ===== -->
+<section class="combo">
+  <div class="combo-header">
+    <span class="label">Combo 3 · Pattern B · Below hero</span>
+    <span class="meta">Segmented control</span>
+  </div>
+  <div class="detail-surface">
+    <div class="detail-inner">
+      <div class="breadcrumb-row">
+        <span class="crumb"><span class="crumb-cloud">FIELD SERVICE</span> · <span id="c3-version">RELEASE 262</span></span>
+      </div>
+      <h1 class="page-title">New Dispatch Experience</h1>
+      <div class="topic-pills">
+        <span class="topic-pill">Dispatch</span>
+        <span class="topic-pill">Mobile</span>
+        <span class="topic-pill">Routing</span>
+      </div>
+      <div class="hero-box"><div class="hero-stub">Hero media · 16:9</div></div>
+      <div class="vB-bar" id="c3-pattern" style="margin-top: 16px; margin-bottom: 16px;"></div>
+      <div class="meta-pills">
+        <span class="meta-pill">XL</span>
+        <span class="meta-pill">In Progress</span>
+        <span class="meta-pill">━━━━━ Fully Defined</span>
+        <span class="meta-pill">Updated Mar 31, 2026</span>
+      </div>
+      <div class="annotation"><strong>Below-hero placement, segmented.</strong> Joined pills feel like a single control rather than seven competing items — quieter than Pattern A in the same spot. Close to your prototype's pattern.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Combo 4: Pattern B — In Overview ===== -->
+<section class="combo">
+  <div class="combo-header">
+    <span class="label">Combo 4 · Pattern B · In overview</span>
+    <span class="meta">Segmented control</span>
+  </div>
+  <div class="detail-surface">
+    <div class="detail-inner">
+      <div class="breadcrumb-row">
+        <span class="crumb"><span class="crumb-cloud">FIELD SERVICE</span> · <span id="c4-version">RELEASE 262</span></span>
+      </div>
+      <h1 class="page-title">New Dispatch Experience</h1>
+      <div class="topic-pills">
+        <span class="topic-pill">Dispatch</span>
+        <span class="topic-pill">Mobile</span>
+        <span class="topic-pill">Routing</span>
+      </div>
+      <div class="hero-box"><div class="hero-stub">Hero media · 16:9</div></div>
+      <div class="meta-pills">
+        <span class="meta-pill">XL</span>
+        <span class="meta-pill">In Progress</span>
+        <span class="meta-pill">━━━━━ Fully Defined</span>
+        <span class="meta-pill">Updated Mar 31, 2026</span>
+      </div>
+      <div class="overview">
+        <h2 class="section-h">Overview</h2>
+        <div class="overview-version-row">
+          <span class="overview-version-label">Version</span>
+          <div class="vB-bar" id="c4-pattern"></div>
+        </div>
+        <div class="overview-row">
+          <p class="overview-text">A new way to dispatch service appointments — drag-and-drop scheduling, smart routing recommendations, and live ETA visibility for both dispatchers and customers. Currently in pilot with three regions.</p>
+          <div class="overview-actions">
+            <button class="prototype-btn">&lt;&gt; Prototype ↗</button>
+            <a class="feedback-link">💬 Share feedback</a>
+          </div>
+        </div>
+        <div class="asset-row">
+          <span class="asset-link">📊 Deck<span class="arrow">↗</span></span>
+          <span class="asset-link">▲ Figma<span class="arrow">↗</span></span>
+        </div>
+      </div>
+      <div class="annotation"><strong>In-overview placement, segmented.</strong> Tightest, most "ergonomic" combo — the segmented bar reads like a small control next to the prototype CTA. Risks being missed by users who scan the hero and stop reading.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Combo 5: Pattern C (Sidebar) ===== -->
+<section class="combo">
+  <div class="combo-header">
+    <span class="label">Combo 5 · Pattern C · Sidebar</span>
+    <span class="meta">Vertical timeline (fallback)</span>
+  </div>
+  <div class="detail-surface">
+    <div class="vC-layout">
+      <div class="vC-sidebar" id="c5-sidebar">
+        <span class="vC-sidebar-label">Versions</span>
+      </div>
+      <div class="vC-main">
+        <div class="breadcrumb-row">
+          <span class="crumb"><span class="crumb-cloud">FIELD SERVICE</span> · <span id="c5-version">RELEASE 262</span></span>
+        </div>
+        <h1 class="page-title">New Dispatch Experience</h1>
+        <div class="topic-pills">
+          <span class="topic-pill">Dispatch</span>
+          <span class="topic-pill">Mobile</span>
+          <span class="topic-pill">Routing</span>
+        </div>
+        <div class="hero-box"><div class="hero-stub">Hero media · 16:9</div></div>
+        <div class="meta-pills">
+          <span class="meta-pill">XL</span>
+          <span class="meta-pill">In Progress</span>
+          <span class="meta-pill">━━━━━ Fully Defined</span>
+          <span class="meta-pill">Updated Mar 31, 2026</span>
+        </div>
+      </div>
+    </div>
+    <div class="annotation" style="margin-top: 24px;"><strong>Sidebar placement.</strong> No overflow, all versions visible at once. Costs ~200px of horizontal space — content shifts left of center. Best when version count is genuinely high (10+) or when project owners care about chronology more than focus on the current version.</div>
+  </div>
+</section>
+
+<button id="theme-toggle" style="position:fixed;bottom:20px;left:20px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg-card);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">◐</button>
+
+<script>
+// VERSIONS are intentionally generous so overflow behavior shows up
+// when MAX_VISIBLE is below the count.
+var VERSIONS = [
+  { label: 'Version 1',    date: 'Mar 2024' },
+  { label: 'Release 246',  date: 'May 2024' },
+  { label: 'Release 248',  date: 'Jun 2024' },
+  { label: 'Release 250',  date: 'Sep 2024' },
+  { label: 'Version 4',    date: 'Dec 2024' },
+  { label: 'Release 254',  date: 'Mar 2025' },
+  { label: 'Release 256',  date: 'Jun 2025' },
+  { label: 'Release 258',  date: 'Sep 2025' },
+  { label: 'Release 260',  date: 'Dec 2025' },
+  { label: 'Release 262',  date: 'Apr 2026' },
+];
+
+// Adaptive: fit as many pills as the container width allows, leaving
+// room for two overflow caps. Falls back to 3 if measurement fails.
+var FALLBACK_MAX = 3;
+var APPROX_PILL_WIDTH = 92;   // average pill incl. gap (px)
+var APPROX_CAP_WIDTH = 84;    // average overflow cap incl. gap (px)
+function computeMaxVisible(container) {
+  if (!container) return FALLBACK_MAX;
+  var w = container.clientWidth;
+  if (!w) return FALLBACK_MAX;
+  var roomForPills = w - (APPROX_CAP_WIDTH * 2);
+  var fit = Math.floor(roomForPills / APPROX_PILL_WIDTH);
+  if (fit < 2) fit = 2;
+  if (fit > VERSIONS.length) fit = VERSIONS.length;
+  return fit;
+}
+
+function computeWindow(total, currentIdx, prevWindow, maxVisible) {
+  if (total <= maxVisible) return { start: 0, end: total };
+  if (prevWindow && currentIdx >= prevWindow.start && currentIdx < prevWindow.end) {
+    return { start: prevWindow.start, end: prevWindow.end };
+  }
+  if (prevWindow) {
+    if (currentIdx < prevWindow.start) return { start: currentIdx, end: currentIdx + maxVisible };
+    if (currentIdx >= prevWindow.end) { var end = currentIdx + 1; return { start: end - maxVisible, end: end }; }
+  }
+  var start = currentIdx - (maxVisible - 1);
+  if (start < 0) start = 0;
+  var end = start + maxVisible;
+  if (end > total) { end = total; start = end - maxVisible; }
+  return { start: start, end: end };
+}
+
+function closeAllPopovers() {
+  document.querySelectorAll('.vA-popover.open, .vB-popover.open').forEach(function(p) { p.classList.remove('open'); });
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.vA-wrap') && !e.target.closest('.vB-wrap')) closeAllPopovers();
+});
+
+function makeRenderer(opts) {
+  // opts: { id, breadcrumbId, pattern: 'A'|'B', state }
+  return function render() {
+    var s = opts.state;
+    var el = document.getElementById(opts.id);
+    var maxVisible = computeMaxVisible(el.parentElement || el);
+    var win = computeWindow(VERSIONS.length, s.currentIdx, s.prevWindow, maxVisible);
+    s.prevWindow = win;
+    el.replaceChildren();
+    document.getElementById(opts.breadcrumbId).textContent = VERSIONS[s.currentIdx].label.toUpperCase();
+
+    var pat = opts.pattern;
+    var classRow = pat === 'A' ? 'vA-row' : 'vB-bar';
+    var classWrap = pat === 'A' ? 'vA-wrap' : 'vB-wrap';
+    var classCap = pat === 'A' ? 'vA-overflow' : 'vB-cap';
+    var classItem = pat === 'A' ? 'vA-pill' : 'vB-item';
+    var classPop = pat === 'A' ? 'vA-popover' : 'vB-popover';
+
+    if (win.start > 0) {
+      var wrap = document.createElement('div'); wrap.className = classWrap;
+      var btn = document.createElement('button'); btn.className = classCap;
+      if (pat === 'A') {
+        var bL = document.createElement('span'); bL.className = 'v-label'; bL.textContent = '+' + win.start + ' older';
+        var bD = document.createElement('span'); bD.className = 'v-date'; bD.textContent = VERSIONS[0].date;
+        btn.appendChild(bL); btn.appendChild(bD);
+      } else {
+        var ch = document.createElement('span'); ch.className = 'chevron'; ch.textContent = '‹';
+        btn.appendChild(ch);
+        btn.appendChild(document.createTextNode(' +' + win.start));
+      }
+      var pop = document.createElement('div'); pop.className = classPop + ' align-left';
+      for (var i = 0; i < win.start; i++) {
+        (function(idx) {
+          var item = document.createElement('button');
+          var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+          var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+          item.appendChild(l); item.appendChild(d);
+          item.addEventListener('click', function() { s.currentIdx = idx; render(); });
+          pop.appendChild(item);
+        })(i);
+      }
+      btn.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop.classList.toggle('open'); });
+      wrap.appendChild(btn); wrap.appendChild(pop); el.appendChild(wrap);
+    }
+
+    for (var j = win.start; j < win.end; j++) {
+      (function(idx) {
+        var item = document.createElement('button');
+        item.className = classItem + (idx === s.currentIdx ? ' current' : '');
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        if (idx !== s.currentIdx) item.addEventListener('click', function() { s.currentIdx = idx; render(); });
+        el.appendChild(item);
+      })(j);
+    }
+
+    if (win.end < VERSIONS.length) {
+      var wrap2 = document.createElement('div'); wrap2.className = classWrap;
+      var btn2 = document.createElement('button'); btn2.className = classCap;
+      var nc = VERSIONS.length - win.end;
+      if (pat === 'A') {
+        var bL2 = document.createElement('span'); bL2.className = 'v-label'; bL2.textContent = '+' + nc + ' newer';
+        var bD2 = document.createElement('span'); bD2.className = 'v-date'; bD2.textContent = VERSIONS[VERSIONS.length-1].date;
+        btn2.appendChild(bL2); btn2.appendChild(bD2);
+      } else {
+        btn2.appendChild(document.createTextNode('+' + nc + ' '));
+        var ch2 = document.createElement('span'); ch2.className = 'chevron'; ch2.textContent = '›';
+        btn2.appendChild(ch2);
+      }
+      var pop2 = document.createElement('div'); pop2.className = classPop + ' align-right';
+      for (var k = win.end; k < VERSIONS.length; k++) {
+        (function(idx) {
+          var item = document.createElement('button');
+          var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+          var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+          item.appendChild(l); item.appendChild(d);
+          item.addEventListener('click', function() { s.currentIdx = idx; render(); });
+          pop2.appendChild(item);
+        })(k);
+      }
+      btn2.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop2.classList.toggle('open'); });
+      wrap2.appendChild(btn2); wrap2.appendChild(pop2); el.appendChild(wrap2);
+    }
+  };
+}
+
+var c1 = makeRenderer({ id: 'c1-pattern', breadcrumbId: 'c1-version', pattern: 'A', state: { currentIdx: 6, prevWindow: null } });
+var c2 = makeRenderer({ id: 'c2-pattern', breadcrumbId: 'c2-version', pattern: 'A', state: { currentIdx: 6, prevWindow: null } });
+var c3 = makeRenderer({ id: 'c3-pattern', breadcrumbId: 'c3-version', pattern: 'B', state: { currentIdx: 6, prevWindow: null } });
+var c4 = makeRenderer({ id: 'c4-pattern', breadcrumbId: 'c4-version', pattern: 'B', state: { currentIdx: 6, prevWindow: null } });
+
+c1(); c2(); c3(); c4();
+
+// Reflow on resize.
+var _resizeRaf = null;
+window.addEventListener('resize', function() {
+  if (_resizeRaf) cancelAnimationFrame(_resizeRaf);
+  _resizeRaf = requestAnimationFrame(function() {
+    c1(); c2(); c3(); c4();
+  });
+});
+
+// Combo 5: Sidebar
+(function renderC5() {
+  var state = { currentIdx: 6 };
+  function go() {
+    var el = document.getElementById('c5-sidebar');
+    var label = el.querySelector('.vC-sidebar-label');
+    el.replaceChildren(); el.appendChild(label);
+    document.getElementById('c5-version').textContent = VERSIONS[state.currentIdx].label.toUpperCase();
+    for (var i = VERSIONS.length - 1; i >= 0; i--) {
+      (function(idx) {
+        var item = document.createElement('button');
+        item.className = 'vC-item' + (idx === state.currentIdx ? ' current' : '');
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        if (idx !== state.currentIdx) item.addEventListener('click', function() { state.currentIdx = idx; go(); });
+        el.appendChild(item);
+      })(i);
+    }
+  }
+  go();
+})();
+
+// Theme toggle
+document.getElementById('theme-toggle').addEventListener('click', function() {
+  var root = document.documentElement;
+  var isDark = root.style.getPropertyValue('--bg-page') === '#1a1a1a';
+  if (!isDark) {
+    root.style.setProperty('--bg-page', '#1a1a1a');
+    root.style.setProperty('--bg-card', '#262628');
+    root.style.setProperty('--text', '#f0f0f0');
+    root.style.setProperty('--text-muted', '#aaa');
+    root.style.setProperty('--text-soft', '#888');
+    root.style.setProperty('--border', 'rgba(255,255,255,0.12)');
+    root.style.setProperty('--border-soft', 'rgba(255,255,255,0.08)');
+    root.style.setProperty('--accent-light', '#2a2a2a');
+  } else {
+    root.style.setProperty('--bg-page', '#f5f5f7');
+    root.style.setProperty('--bg-card', '#ffffff');
+    root.style.setProperty('--text', '#1a1a1a');
+    root.style.setProperty('--text-muted', '#6b6b73');
+    root.style.setProperty('--text-soft', '#888');
+    root.style.setProperty('--border', 'rgba(0,0,0,0.1)');
+    root.style.setProperty('--border-soft', 'rgba(0,0,0,0.07)');
+    root.style.setProperty('--accent-light', '#f3f3f5');
+  }
+});
+</script>
+</body>
+</html>

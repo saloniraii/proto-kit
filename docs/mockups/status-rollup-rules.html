@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confidence Rollup — Per-version workType on the gallery card</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-soft: #f1f3f6;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --border-soft: rgba(0,0,0,0.08);
+    --accent: #1B96FF;
+    --accent-tint: #f3f9ff;
+    --green: #16a34a;
+    --green-tint: #ecfdf5;
+    --amber: #d97706;
+    --amber-tint: #fffbeb;
+    --rose: #be123c;
+    --rose-tint: #fff1f2;
+    --purple: #7c3aed;
+    --purple-tint: #f5f3ff;
+    --teal: #0891b2;
+    --slate: #475569;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-serif: 'Libre Baskerville', Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+
+    /* confidence segment fills — match the in-app cloud-tinted accent feel */
+    --conf-fill: #1B96FF;
+    --conf-fill-soft: #d4ebff;
+    --conf-track: #e5e7eb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: var(--font-ui);
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  /* ── intro ── */
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 32px 36px; margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.015em; margin-bottom: 10px;
+  }
+  .intro h1 em { color: var(--accent); font-style: italic; }
+  .intro .lead {
+    font-size: 14.5px; color: var(--text-muted); max-width: 820px; line-height: 1.65;
+  }
+  .intro .lead strong { color: var(--text); }
+  .intro .lead code {
+    font-family: var(--font-mono); font-size: 12px;
+    background: var(--bg-soft); color: var(--rose);
+    padding: 1px 5px; border-radius: 3px;
+    border: 1px solid var(--border-soft);
+  }
+
+  /* ── correction note ── */
+  .correction {
+    background: linear-gradient(135deg, var(--amber-tint) 0%, #fff 100%);
+    border: 1px solid #fde68a; border-left: 4px solid var(--amber);
+    border-radius: var(--radius-lg); padding: 18px 22px;
+    margin-bottom: 32px;
+  }
+  .correction h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 14px; color: #78350f; margin-bottom: 6px; letter-spacing: -.005em;
+  }
+  .correction p {
+    font-size: 12.5px; color: #78350f; line-height: 1.6;
+    max-width: 880px;
+  }
+  .correction p + p { margin-top: 6px; }
+  .correction code {
+    font-family: var(--font-mono); font-size: 11.5px;
+    background: white; color: var(--rose);
+    padding: 1px 5px; border-radius: 3px;
+    border: 1px solid #fde68a;
+  }
+  .correction strong { color: #451a03; }
+
+  .legend {
+    margin-top: 18px; padding: 14px 16px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 8px;
+  }
+  .legend-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-soft);
+    margin-bottom: 8px; display: block;
+  }
+  .legend-row {
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+    font-size: 11.5px; color: var(--text-muted);
+  }
+
+  /* ── confidence pill (segmented mini-bar — matches the in-app ConfidencePill shape) ── */
+  .conf-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 3px 10px; border-radius: 11px;
+    background: white; border: 1px solid var(--border-soft);
+    font-size: 11px; font-weight: 600; color: var(--text);
+    line-height: 1.4;
+  }
+  .conf-pill .label {
+    color: var(--text); font-weight: 600;
+  }
+  .conf-pill .track {
+    display: inline-flex; gap: 2px;
+  }
+  .conf-pill .seg {
+    width: 12px; height: 6px; border-radius: 1.5px;
+    background: var(--conf-track);
+  }
+  .conf-pill .seg.filled { background: var(--conf-fill); }
+  .conf-pill .frac {
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--text-muted); font-weight: 600;
+  }
+
+  /* small variant for cards */
+  .conf-pill.sm {
+    gap: 5px; padding: 2px 8px; font-size: 10px;
+  }
+  .conf-pill.sm .seg { width: 9px; height: 5px; }
+  .conf-pill.sm .frac { font-size: 9.5px; }
+
+  /* ── rules summary ── */
+  .rules {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 40px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .rules h2 {
+    font-family: var(--font-serif); font-weight: 700; font-size: 18px;
+    margin-bottom: 14px; letter-spacing: -.01em;
+  }
+  .rule-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  }
+  .rule-card {
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .rule-card.recommended {
+    background: linear-gradient(135deg, var(--accent-tint) 0%, var(--bg-card) 100%);
+    border-color: #c7e2ff;
+    position: relative;
+  }
+  .rule-card.recommended::after {
+    content: 'Recommended';
+    position: absolute; top: 8px; right: 8px;
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em;
+    background: var(--accent); color: white;
+    padding: 2px 7px; border-radius: 9px;
+  }
+  .rule-letter {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--slate); color: white;
+    font-family: var(--font-serif); font-weight: 700; font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .rule-card.recommended .rule-letter { background: var(--accent); }
+  .rule-name {
+    font-family: var(--font-serif); font-size: 14px; font-weight: 700;
+    margin-bottom: 4px; letter-spacing: -.005em;
+  }
+  .rule-desc {
+    font-size: 11.5px; color: var(--text-muted); line-height: 1.55;
+  }
+  .rule-desc code {
+    font-family: var(--font-mono); font-size: 10.5px;
+    background: white; color: var(--rose);
+    padding: 0 4px; border-radius: 3px;
+    border: 1px solid var(--border-soft);
+  }
+
+  /* ── scenarios ── */
+  .scenario {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .scenario-head {
+    display: flex; align-items: flex-start; gap: 16px;
+    margin-bottom: 22px; padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .scenario-num {
+    flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: 9px;
+    background: var(--slate); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-weight: 700; font-size: 17px;
+  }
+  .scenario-meta { flex: 1; }
+  .scenario-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 19px; letter-spacing: -.005em; margin-bottom: 4px;
+  }
+  .scenario-blurb {
+    font-size: 13px; color: var(--text-muted); max-width: 820px;
+    line-height: 1.6;
+  }
+  .scenario-tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; padding: 3px 9px; border-radius: 11px;
+    background: var(--bg-soft); color: var(--text-muted);
+    border: 1px solid var(--border-soft);
+  }
+
+  /* version timeline (truth row) */
+  .truth-row {
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 10px; padding: 14px 18px; margin-bottom: 22px;
+  }
+  .truth-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+  .timeline {
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .v-node {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 8px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 5px;
+    min-width: 170px; position: relative;
+  }
+  .v-node.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-tint);
+  }
+  .v-node .v-label {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-muted); font-weight: 600;
+  }
+  .v-node .v-label .active-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+  }
+  .v-node .v-date {
+    font-family: var(--font-mono); font-size: 10px; color: var(--text-soft);
+  }
+  .v-arrow { color: var(--text-soft); font-size: 14px; }
+  .active-marker {
+    margin-left: auto; padding: 4px 10px; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--accent); background: var(--accent-tint);
+    border: 1px solid #c7e2ff; border-radius: 11px;
+  }
+
+  /* card mini-mock — gallery card preview */
+  .card-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .card-cell { display: flex; flex-direction: column; }
+  .card-rule-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+  .card-rule-head .rule-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700;
+    color: var(--text);
+  }
+  .card-rule-head .rule-tag .letter {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--slate); color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-weight: 700; font-size: 10px;
+  }
+  .card-rule-head .rule-tag.recommended .letter { background: var(--accent); }
+  .verdict {
+    font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 2px 6px; border-radius: 3px;
+  }
+  .verdict.ok { color: var(--green); background: var(--green-tint); border: 1px solid #d1fae5; }
+  .verdict.warn { color: var(--amber); background: var(--amber-tint); border: 1px solid #fde68a; }
+  .verdict.bad { color: var(--rose); background: var(--rose-tint); border: 1px solid #fecdd3; }
+
+  .gcard {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .gcard.recommended {
+    border-color: #c7e2ff;
+    box-shadow: 0 0 0 1px var(--accent-tint), 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .gcard .thumb {
+    height: 110px; position: relative;
+    background: linear-gradient(135deg, #ddd 0%, #eee 100%);
+    overflow: hidden;
+  }
+  .gcard.s1 .thumb { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); }
+  .gcard.s2 .thumb { background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%); }
+  .gcard.s3 .thumb { background: linear-gradient(135deg, #d9f99d 0%, #bef264 100%); }
+  .gcard.s4 .thumb { background: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%); }
+  .gcard .thumb .cloud {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+    border-radius: 5px; padding: 2px 7px;
+    font-size: 9.5px; font-weight: 600; color: var(--text);
+  }
+  .gcard .thumb .v-badge {
+    position: absolute; bottom: 8px; left: 8px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+    border-radius: 4px; padding: 2px 6px;
+    font-family: var(--font-mono); font-size: 9.5px;
+    color: white; font-weight: 600;
+  }
+  .gcard .body { padding: 10px 12px 12px; }
+  .gcard .title {
+    font-family: var(--font-serif); font-size: 13px; font-weight: 700;
+    line-height: 1.3; margin-bottom: 6px;
+    letter-spacing: -.005em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .gcard .pills {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .gcard .meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--text-soft);
+  }
+  .gcard .meta .dot-sep {
+    width: 2px; height: 2px; border-radius: 50%;
+    background: var(--text-soft);
+  }
+
+  .interp {
+    margin-top: 8px; padding: 8px 10px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    font-size: 11px; line-height: 1.5; color: var(--text-muted);
+  }
+  .interp strong { color: var(--text); }
+
+  /* ── takeaway ── */
+  .takeaway {
+    background: linear-gradient(135deg, var(--accent-tint) 0%, var(--bg-card) 100%);
+    border: 1px solid #c7e2ff;
+    border-radius: var(--radius-lg);
+    padding: 26px 32px;
+  }
+  .takeaway h2 {
+    font-family: var(--font-serif); font-weight: 700; font-size: 19px;
+    color: #003a66; margin-bottom: 10px; letter-spacing: -.005em;
+  }
+  .takeaway p {
+    font-size: 13.5px; color: #0e4d80; line-height: 1.65;
+    max-width: 820px;
+  }
+  .takeaway p + p { margin-top: 10px; }
+  .takeaway strong { color: #003a66; }
+  .takeaway code {
+    font-family: var(--font-mono); font-size: 12px;
+    background: white; color: var(--rose);
+    padding: 1px 5px; border-radius: 3px;
+    border: 1px solid #c7e2ff;
+  }
+  .scoreboard {
+    margin-top: 18px;
+    background: white; border: 1px solid #c7e2ff;
+    border-radius: 10px; overflow: hidden;
+  }
+  .scoreboard table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .scoreboard th, .scoreboard td {
+    padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .scoreboard th {
+    background: #fafbfd; font-weight: 600;
+    font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .scoreboard tr:last-child td { border-bottom: none; }
+  .scoreboard td.center { text-align: center; }
+  .scoreboard .icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-weight: 700; font-size: 12px;
+  }
+  .scoreboard .icon.ok { background: var(--green-tint); color: var(--green); }
+  .scoreboard .icon.warn { background: var(--amber-tint); color: var(--amber); }
+  .scoreboard .icon.bad { background: var(--rose-tint); color: var(--rose); }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Confidence rollup — <em>per-version</em> on a project card</h1>
+    <p class="lead">
+      Phase 1 makes each version's <code>workType</code> (the 5-stage confidence/fidelity scale on the detail page's segmented pill) overrideable per version. Versions can disagree — v1 can be at "Final" while v2 sits at "First Draft". The detail page handles that natively (switching versions swaps the pill). But the <strong>gallery card and search results</strong> only get one value. We need a rollup rule.
+    </p>
+    <p class="lead" style="margin-top: 10px;">
+      Below: four candidate rules, then four scenarios where they produce different cards. The verdict bands flag where each rule lies, downgrades, or stales.
+    </p>
+
+    <div class="legend">
+      <span class="legend-label">workType — the 5-stage scale users actually see (segmented pill on detail page)</span>
+      <div class="legend-row">
+        <span class="conf-pill"><span class="label">Gathering Info</span><span class="track"><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">1/5</span></span>
+        <span class="conf-pill"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+        <span class="conf-pill"><span class="label">Fully Defined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">3/5</span></span>
+        <span class="conf-pill"><span class="label">Refined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span></span><span class="frac">4/5</span></span>
+        <span class="conf-pill"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── correction note ── -->
+  <div class="correction">
+    <h3>Correction from v1 of this mockup</h3>
+    <p>
+      The first version of this exploration used a different 4-state enum (<code>exploring · validated · handed-off · shipped</code>) from <code>src/lib/domain/types.ts</code>. <strong>That enum is dead code on the user-facing surfaces:</strong> <code>statusLabel</code> and <code>statusVariant</code> in <code>gallery-page.tsx</code> are defined but never consumed; the only place those values surface is the toolbar's status filter dropdown. The actual confidence indicator everywhere users see it (detail-page pill, original gallery card explorations) is <code>workType</code>, the 5-stage scale shown above.
+    </p>
+    <p>
+      <strong>Implication for Phase 1:</strong> "status" in Decision 2 of the combined plan should be read as <code>workType</code> (currently stored under <code>metadata.workType</code>), not the dead 4-state column. Worth confirming with Kavya whether the dead enum stays parked or gets removed in this same migration.
+    </p>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- RULES SUMMARY                            -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="rules">
+    <h2>The four rules</h2>
+    <div class="rule-grid">
+      <div class="rule-card recommended">
+        <div class="rule-letter">A</div>
+        <div class="rule-name">Active version</div>
+        <div class="rule-desc">Show whichever version is set as <code>active_version_id</code>. Same swap rule the detail page uses for summary &amp; media.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-letter">B</div>
+        <div class="rule-name">Most recent</div>
+        <div class="rule-desc">Latest version by timestamp wins. No "active" flag needed; mechanical.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-letter">C</div>
+        <div class="rule-name">High-water mark</div>
+        <div class="rule-desc">Maximum stage across all versions on the 1→5 ladder. "Once Final, always Final."</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-letter">D</div>
+        <div class="rule-name">Pinned project field</div>
+        <div class="rule-desc">A separate <code>projects.display_workType</code>, manually set. Card shows that, never derived.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SCENARIO 1                               -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="scenario">
+    <div class="scenario-head">
+      <div class="scenario-num">1</div>
+      <div class="scenario-meta">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="scenario-title">Final v1, fresh exploration in v2 (active)</div>
+          <span class="scenario-tag">The "what's next" case</span>
+        </div>
+        <p class="scenario-blurb">
+          Pipeline Dashboard reached <strong>Final</strong> in v1 and was handed off to engineering. The team set v2 active to start exploring a redesign — currently at <strong>First Draft</strong>. Reality: the project's center of gravity is now early-stage, but it has Final work behind it.
+        </p>
+      </div>
+    </div>
+
+    <div class="truth-row">
+      <div class="truth-label">Source of truth · per-version workType</div>
+      <div class="timeline">
+        <div class="v-node">
+          <div class="v-label">v1</div>
+          <div class="v-date">2026-02-14</div>
+          <span class="conf-pill"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+        </div>
+        <span class="v-arrow">→</span>
+        <div class="v-node active">
+          <div class="v-label"><span class="active-dot"></span>v2</div>
+          <div class="v-date">2026-05-12</div>
+          <span class="conf-pill"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+        </div>
+        <span class="active-marker">Active = v2</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <!-- A -->
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag recommended"><span class="letter">A</span>Active</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard recommended s1">
+          <div class="thumb">
+            <span class="cloud">Sales · Service</span>
+            <span class="v-badge">v2 of 2</span>
+          </div>
+          <div class="body">
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Reads as:</strong> "this team is currently early in a redesign." Matches what setting v2 active actually signals.</div>
+      </div>
+      <!-- B -->
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">B</span>Most recent</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s1">
+          <div class="thumb">
+            <span class="cloud">Sales · Service</span>
+            <span class="v-badge">latest = v2</span>
+          </div>
+          <div class="body">
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Same outcome here</strong> — most-recent and active align. Diverges in scenario 2.</div>
+      </div>
+      <!-- C -->
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">C</span>High-water</span>
+          <span class="verdict bad">Misleading</span>
+        </div>
+        <div class="gcard s1">
+          <div class="thumb">
+            <span class="cloud">Sales · Service</span>
+            <span class="v-badge">2 versions</span>
+          </div>
+          <div class="body">
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Lies about what's current.</strong> Card says "Final / 5 of 5" while the team is back at First Draft. A viewer hunting for fresh starting points filters past it.</div>
+      </div>
+      <!-- D -->
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">D</span>Pinned</span>
+          <span class="verdict warn">Author choice</span>
+        </div>
+        <div class="gcard s1">
+          <div class="thumb">
+            <span class="cloud">Sales · Service</span>
+            <span class="v-badge">pinned</span>
+          </div>
+          <div class="body">
+            <div class="title">Pipeline Dashboard Refresh</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Whatever the author last saved.</strong> If they forgot to update <code>display_workType</code> after starting v2, the card stales. Two state machines, one of them human-maintained.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SCENARIO 2                               -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="scenario">
+    <div class="scenario-head">
+      <div class="scenario-num">2</div>
+      <div class="scenario-meta">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="scenario-title">Refined v1 (active), early v2 in flight</div>
+          <span class="scenario-tag">The "draft pulls backwards" case</span>
+        </div>
+        <p class="scenario-blurb">
+          Onboarding Tour v1 is at <strong>Refined</strong> — implementation-ready, validated with stakeholders. A contributor created v2 to prototype a more ambitious flow but it's still at <strong>Gathering Info</strong>. v1 stays active; v2 is a draft.
+        </p>
+      </div>
+    </div>
+
+    <div class="truth-row">
+      <div class="truth-label">Source of truth · per-version workType</div>
+      <div class="timeline">
+        <div class="v-node active">
+          <div class="v-label"><span class="active-dot"></span>v1</div>
+          <div class="v-date">2026-03-22</div>
+          <span class="conf-pill"><span class="label">Refined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span></span><span class="frac">4/5</span></span>
+        </div>
+        <span class="v-arrow">→</span>
+        <div class="v-node">
+          <div class="v-label">v2 <span style="font-size: 9px; color: var(--text-soft); font-style: italic; margin-left: 4px;">draft</span></div>
+          <div class="v-date">2026-05-26</div>
+          <span class="conf-pill"><span class="label">Gathering Info</span><span class="track"><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">1/5</span></span>
+        </div>
+        <span class="active-marker">Active = v1</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag recommended"><span class="letter">A</span>Active</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard recommended s2">
+          <div class="thumb">
+            <span class="cloud">Service</span>
+            <span class="v-badge">v1 of 2</span>
+          </div>
+          <div class="body">
+            <div class="title">Onboarding Tour</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Refined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span></span><span class="frac">4/5</span></span>
+            </div>
+            <div class="meta"><span>2 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Reads as:</strong> "this is Refined and current; an exploratory v2 may be brewing." Author's choice of active version drives the card.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">B</span>Most recent</span>
+          <span class="verdict bad">Downgrades</span>
+        </div>
+        <div class="gcard s2">
+          <div class="thumb">
+            <span class="cloud">Service</span>
+            <span class="v-badge">latest = v2</span>
+          </div>
+          <div class="body">
+            <div class="title">Onboarding Tour</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Gathering Info</span><span class="track"><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">1/5</span></span>
+            </div>
+            <div class="meta"><span>2 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Drops a Refined project to 1 of 5</strong> the moment any contributor starts a draft. Penalises iteration; teams will avoid creating v2 to protect the card's apparent fidelity.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">C</span>High-water</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s2">
+          <div class="thumb">
+            <span class="cloud">Service</span>
+            <span class="v-badge">2 versions</span>
+          </div>
+          <div class="body">
+            <div class="title">Onboarding Tour</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Refined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span></span><span class="frac">4/5</span></span>
+            </div>
+            <div class="meta"><span>2 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">High-water happens to land at "Refined" here. Its real test is scenario 4 below.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">D</span>Pinned</span>
+          <span class="verdict warn">Author choice</span>
+        </div>
+        <div class="gcard s2">
+          <div class="thumb">
+            <span class="cloud">Service</span>
+            <span class="v-badge">pinned</span>
+          </div>
+          <div class="body">
+            <div class="title">Onboarding Tour</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Refined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span></span><span class="frac">4/5</span></span>
+            </div>
+            <div class="meta"><span>2 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Same as A here, <em>if</em> the author remembered to pin. The risk is "if" — the rule depends on a separate human action.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SCENARIO 3                               -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="scenario">
+    <div class="scenario-head">
+      <div class="scenario-num">3</div>
+      <div class="scenario-meta">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="scenario-title">Linear progression (all rules agree)</div>
+          <span class="scenario-tag">The calm baseline</span>
+        </div>
+        <p class="scenario-blurb">
+          Account Insights moved cleanly: v1 at First Draft, v2 at Fully Defined, v3 at Final. v3 is active. Every rule lands on the same answer — useful as a sanity check that the differences in the other scenarios are real, not artifacts.
+        </p>
+      </div>
+    </div>
+
+    <div class="truth-row">
+      <div class="truth-label">Source of truth · per-version workType</div>
+      <div class="timeline">
+        <div class="v-node">
+          <div class="v-label">v1</div>
+          <div class="v-date">2026-01-08</div>
+          <span class="conf-pill"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+        </div>
+        <span class="v-arrow">→</span>
+        <div class="v-node">
+          <div class="v-label">v2</div>
+          <div class="v-date">2026-03-15</div>
+          <span class="conf-pill"><span class="label">Fully Defined</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">3/5</span></span>
+        </div>
+        <span class="v-arrow">→</span>
+        <div class="v-node active">
+          <div class="v-label"><span class="active-dot"></span>v3</div>
+          <div class="v-date">2026-05-04</div>
+          <span class="conf-pill"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+        </div>
+        <span class="active-marker">Active = v3</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag recommended"><span class="letter">A</span>Active</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard recommended s3">
+          <div class="thumb"><span class="cloud">Sales</span><span class="v-badge">v3 of 3</span></div>
+          <div class="body">
+            <div class="title">Account Insights</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>4 contributors</span><span class="dot-sep"></span><span>3 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">All four rules produce <strong>Final</strong>. No friction; this is the easy case.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">B</span>Most recent</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s3">
+          <div class="thumb"><span class="cloud">Sales</span><span class="v-badge">latest = v3</span></div>
+          <div class="body">
+            <div class="title">Account Insights</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>4 contributors</span><span class="dot-sep"></span><span>3 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Latest = v3. Same answer.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">C</span>High-water</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s3">
+          <div class="thumb"><span class="cloud">Sales</span><span class="v-badge">3 versions</span></div>
+          <div class="body">
+            <div class="title">Account Insights</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>4 contributors</span><span class="dot-sep"></span><span>3 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Max stage across {2, 3, 5} = 5. Same answer.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">D</span>Pinned</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s3">
+          <div class="thumb"><span class="cloud">Sales</span><span class="v-badge">pinned</span></div>
+          <div class="body">
+            <div class="title">Account Insights</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>4 contributors</span><span class="dot-sep"></span><span>3 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Pinned to "Final" by the author. Same answer.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SCENARIO 4                               -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="scenario">
+    <div class="scenario-head">
+      <div class="scenario-num">4</div>
+      <div class="scenario-meta">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="scenario-title">Final &amp; superseded — same project re-explored</div>
+          <span class="scenario-tag">The "stale Final" case</span>
+        </div>
+        <p class="scenario-blurb">
+          Forecast View v1 reached <strong>Final</strong> two years ago and was handed off. The team has since reopened the problem; v2 explores a fundamentally different approach and is at <strong>First Draft</strong>. v2 is active. Reality: the v1 Final is historical context, not the project's current claim of fidelity.
+        </p>
+      </div>
+    </div>
+
+    <div class="truth-row">
+      <div class="truth-label">Source of truth · per-version workType</div>
+      <div class="timeline">
+        <div class="v-node">
+          <div class="v-label">v1</div>
+          <div class="v-date">2024-06-11</div>
+          <span class="conf-pill"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+        </div>
+        <span class="v-arrow">→</span>
+        <div class="v-node active">
+          <div class="v-label"><span class="active-dot"></span>v2</div>
+          <div class="v-date">2026-04-30</div>
+          <span class="conf-pill"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+        </div>
+        <span class="active-marker">Active = v2</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag recommended"><span class="letter">A</span>Active</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard recommended s4">
+          <div class="thumb"><span class="cloud">Sales · Analytics</span><span class="v-badge">v2 of 2</span></div>
+          <div class="body">
+            <div class="title">Forecast View</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Reads as:</strong> "this is being re-explored." A viewer searching for active research finds it; nobody gets a false hit on Final work.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">B</span>Most recent</span>
+          <span class="verdict ok">Honest</span>
+        </div>
+        <div class="gcard s4">
+          <div class="thumb"><span class="cloud">Sales · Analytics</span><span class="v-badge">latest = v2</span></div>
+          <div class="body">
+            <div class="title">Forecast View</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Same answer as A. (Diverges only when active ≠ latest, as in scenario 2.)</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">C</span>High-water</span>
+          <span class="verdict bad">Stale</span>
+        </div>
+        <div class="gcard s4">
+          <div class="thumb"><span class="cloud">Sales · Analytics</span><span class="v-badge">2 versions</span></div>
+          <div class="body">
+            <div class="title">Forecast View</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">Final</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span><span class="seg filled"></span></span><span class="frac">5/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp"><strong>Permanently anchored to v1.</strong> A "Final / 5 of 5" claim no team member would make today. Stage can never decrease — broken by design for projects that re-open.</div>
+      </div>
+
+      <div class="card-cell">
+        <div class="card-rule-head">
+          <span class="rule-tag"><span class="letter">D</span>Pinned</span>
+          <span class="verdict warn">Author choice</span>
+        </div>
+        <div class="gcard s4">
+          <div class="thumb"><span class="cloud">Sales · Analytics</span><span class="v-badge">pinned</span></div>
+          <div class="body">
+            <div class="title">Forecast View</div>
+            <div class="pills">
+              <span class="conf-pill sm"><span class="label">First Draft</span><span class="track"><span class="seg filled"></span><span class="seg filled"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></span><span class="frac">2/5</span></span>
+            </div>
+            <div class="meta"><span>3 contributors</span><span class="dot-sep"></span><span>2 versions</span></div>
+          </div>
+        </div>
+        <div class="interp">Recovers if the author updated <code>display_workType</code> when v2 went active. Two surfaces (active version + pinned workType) carry the same intent — easy to drift.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- TAKEAWAY                                 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="takeaway">
+    <h2>Recommendation: Rule A — active version's workType</h2>
+    <p>
+      Across the four scenarios, <strong>Rule A is the only one that is honest in all cases without depending on a separate human action</strong>. It piggybacks on the active-version selection authors already make (and which already drives the swap of summary/media on the detail page). One mental model — "the card shows the active version" — covers everything.
+    </p>
+    <p>
+      Rule B downgrades a Refined project to 1/5 the moment a draft appears (scenario 2), silently penalising iteration. Rule C is anchored on permanent past achievement and stales when projects reopen (scenario 4). Rule D works <em>if</em> someone remembers to update <code>display_workType</code> — making it a duplicate state machine, the exact thing per-version content was meant to clean up.
+    </p>
+
+    <div class="scoreboard">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th class="center">Scenario 1<br/><span style="font-weight: 400; color: var(--text-soft);">Final → exploring</span></th>
+            <th class="center">Scenario 2<br/><span style="font-weight: 400; color: var(--text-soft);">Refined + draft</span></th>
+            <th class="center">Scenario 3<br/><span style="font-weight: 400; color: var(--text-soft);">Linear</span></th>
+            <th class="center">Scenario 4<br/><span style="font-weight: 400; color: var(--text-soft);">Stale Final</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A · Active</strong></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+          </tr>
+          <tr>
+            <td><strong>B · Most recent</strong></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon bad">✗</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+          </tr>
+          <tr>
+            <td><strong>C · High-water</strong></td>
+            <td class="center"><span class="icon bad">✗</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon bad">✗</span></td>
+          </tr>
+          <tr>
+            <td><strong>D · Pinned</strong></td>
+            <td class="center"><span class="icon warn">~</span></td>
+            <td class="center"><span class="icon warn">~</span></td>
+            <td class="center"><span class="icon ok">✓</span></td>
+            <td class="center"><span class="icon warn">~</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="margin-top: 16px;">
+      <strong>Implementation note:</strong> the API's existing <code>GET /projects</code> shape already returns each project's overall <code>workType</code> via <code>metadata.workType</code>. After Phase 1, that field becomes the result of a left-join to the active version's per-version row (the Option B FK). One line of query change; no new schema columns on <code>projects</code>.
+    </p>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundry Gallery — Telemetry Plan v1</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --accent-deep: #003a66;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+  --code-bg: #0f1419;
+  --code-text: #d6deeb;
+  --code-key: #c792ea;
+  --code-string: #a3e635;
+  --code-comment: #5f7a8a;
+  --code-num: #f78c6c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; }
+
+/* ── Section primitive ── */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.section h2 {
+  font-size: 20px;
+  letter-spacing: -.015em;
+  margin-bottom: 6px;
+}
+.section .deck {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 820px;
+  margin-bottom: 24px;
+}
+.eyebrow {
+  display: inline-block;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+  padding: 4px 10px; border-radius: 100px;
+  background: var(--bg); color: var(--muted);
+  margin-bottom: 12px;
+}
+.eyebrow.accent { background: var(--accent-tint); color: var(--accent-deep); }
+.eyebrow.green { background: var(--green-tint); color: var(--green); }
+.eyebrow.rose { background: var(--rose-tint); color: var(--rose); }
+.eyebrow.amber { background: var(--amber-tint); color: var(--amber); }
+.eyebrow.purple { background: var(--purple-tint); color: var(--purple); }
+
+code {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ── Hero ── */
+.hero {
+  background: linear-gradient(135deg, #0f1424 0%, #1a1f3a 100%);
+  color: #fff;
+  border-radius: 20px;
+  padding: 44px 48px;
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(27,150,255,0.18), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(124,58,237,0.18), transparent 50%);
+  pointer-events: none;
+}
+.hero > * { position: relative; }
+.hero .label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .18em;
+  color: rgba(255,255,255,.55);
+  margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: 32px; letter-spacing: -.025em; line-height: 1.15;
+  margin-bottom: 14px; font-weight: 700;
+  max-width: 820px;
+}
+.hero p {
+  font-size: 14.5px; color: rgba(255,255,255,.78);
+  max-width: 760px; line-height: 1.6;
+  margin-bottom: 28px;
+}
+.hero-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.hero-stat {
+  background: rgba(255,255,255,.04);
+  padding: 18px 22px;
+}
+.hero-stat .k {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+  color: rgba(255,255,255,.5);
+  margin-bottom: 6px;
+}
+.hero-stat .v {
+  font-size: 22px; font-weight: 700; letter-spacing: -.01em;
+  color: #fff;
+}
+.hero-stat .v small { font-size: 13px; font-weight: 500; color: rgba(255,255,255,.55); margin-left: 4px; }
+
+/* ── Recommendation card ── */
+.rec {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  margin-bottom: 28px;
+}
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 32px;
+}
+.rec-card.primary {
+  background: linear-gradient(135deg, #f7f9ff 0%, #ffffff 100%);
+  border-color: #cae5ff;
+  box-shadow: 0 1px 3px rgba(27,150,255,0.06);
+}
+.rec-card h3 {
+  font-size: 16px; letter-spacing: -.01em; margin-bottom: 10px;
+}
+.rec-card p { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+.rec-list { list-style: none; padding: 0; }
+.rec-list li {
+  font-size: 13px; color: var(--text);
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.rec-list li:last-child { border-bottom: 0; }
+.rec-list li .marker {
+  flex-shrink: 0;
+  width: 18px; height: 18px;
+  border-radius: 4px;
+  background: var(--accent-tint); color: var(--accent);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  margin-top: 1px;
+}
+.rec-list li .marker.q { background: var(--amber-tint); color: var(--amber); }
+
+/* ── Question themes ── */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.theme {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: var(--bg);
+}
+.theme-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.theme-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.theme-title {
+  font-size: 13px; font-weight: 700; letter-spacing: -.005em;
+}
+.theme.discovery .theme-icon { background: var(--accent-tint); color: var(--accent); }
+.theme.versions .theme-icon { background: var(--purple-tint); color: var(--purple); }
+.theme.forks .theme-icon { background: var(--amber-tint); color: var(--amber); }
+.theme.contribution .theme-icon { background: var(--green-tint); color: var(--green); }
+.theme.mobile .theme-icon { background: var(--rose-tint); color: var(--rose); }
+.theme.quality .theme-icon { background: #e8e8e8; color: #555; }
+
+.theme-q {
+  font-size: 12.5px; line-height: 1.5;
+  padding: 8px 0; border-bottom: 1px dashed var(--border-strong);
+}
+.theme-q:last-child { border-bottom: 0; }
+.theme-q .q { color: var(--text); margin-bottom: 4px; }
+.theme-q .d {
+  color: var(--muted); font-size: 11.5px;
+  display: flex; gap: 6px; align-items: flex-start;
+}
+.theme-q .d::before {
+  content: '→';
+  color: var(--soft); font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── Event payload cards ── */
+.events-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+}
+.evt {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.evt-head {
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: #fafafa;
+}
+.evt-name {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px; font-weight: 700;
+  color: var(--text);
+}
+.evt-trigger {
+  font-size: 10px; color: var(--soft);
+  font-style: italic;
+}
+.evt-priority {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+  padding: 2px 7px; border-radius: 100px;
+}
+.evt-priority.p0 { background: #0f0f10; color: #fff; }
+.evt-priority.p1 { background: var(--accent-tint); color: var(--accent); }
+.evt-priority.p2 { background: #f1f3f5; color: var(--muted); }
+.evt-payload {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11.5px; line-height: 1.65;
+  padding: 14px 16px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  flex: 1;
+  overflow-x: auto;
+}
+.evt-payload .k { color: var(--code-key); }
+.evt-payload .s { color: var(--code-string); }
+.evt-payload .n { color: var(--code-num); }
+.evt-payload .c { color: var(--code-comment); font-style: italic; }
+.evt-payload .b { color: #82aaff; }
+.evt-foot {
+  padding: 10px 16px;
+  font-size: 11.5px; color: var(--muted);
+  border-top: 1px solid var(--border);
+  background: #fafafa;
+  line-height: 1.5;
+}
+.evt-foot strong { color: var(--text); font-weight: 600; }
+
+/* ── Funnel diagram ── */
+.funnels {
+  display: flex; flex-direction: column; gap: 18px;
+}
+.funnel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  background: var(--bg);
+}
+.funnel-title {
+  font-size: 13px; font-weight: 700; letter-spacing: -.005em;
+  margin-bottom: 12px;
+}
+.funnel-track {
+  display: flex; align-items: center; gap: 0;
+  flex-wrap: wrap;
+}
+.funnel-step {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 11.5px; font-weight: 600;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  flex-shrink: 0;
+}
+.funnel-arrow {
+  width: 28px; height: 1px;
+  border-top: 2px dashed var(--border-strong);
+  position: relative;
+  flex-shrink: 0;
+}
+.funnel-arrow::after {
+  content: '';
+  position: absolute; right: -1px; top: -5px;
+  border: 5px solid transparent;
+  border-left-color: var(--border-strong);
+}
+.funnel-step.terminal { background: var(--accent-tint); border-color: #cae5ff; color: var(--accent-deep); }
+.funnel-step.fork { background: var(--amber-tint); border-color: #fde68a; color: var(--amber); }
+.funnel-step.alt { background: var(--rose-tint); border-color: #fecaca; color: var(--rose); }
+.funnel-question {
+  margin-top: 12px;
+  font-size: 12px; color: var(--muted);
+  font-style: italic;
+}
+.funnel-question strong { color: var(--text); font-style: normal; font-weight: 600; }
+
+/* ── Tool comparison table ── */
+.tools {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+.tools thead th {
+  text-align: left;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted);
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--border-strong);
+  background: #fafafa;
+}
+.tools tbody td {
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.5;
+}
+.tools tbody tr.recommended td {
+  background: linear-gradient(90deg, #f7f9ff 0%, transparent 100%);
+}
+.tools tbody tr.recommended td:first-child {
+  border-left: 3px solid var(--accent);
+  position: relative;
+}
+.tools tbody tr.recommended td:first-child::after {
+  content: 'Recommended';
+  position: absolute; right: 10px; top: 14px;
+  font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--accent);
+  background: var(--accent-tint);
+  padding: 2px 7px; border-radius: 100px;
+}
+.tools .tool-name {
+  font-weight: 700; font-size: 13px;
+  margin-bottom: 4px;
+}
+.tools .tool-sub {
+  font-size: 11.5px; color: var(--muted);
+}
+.tools .gain { color: var(--green); font-weight: 600; }
+.tools .lose { color: var(--rose); font-weight: 600; }
+.tools td.col-effort {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ── Mock dashboard ── */
+.dashboard {
+  background: #0f1424;
+  border-radius: 16px;
+  padding: 24px 28px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.dashboard::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 80% 20%, rgba(27,150,255,0.12), transparent 50%);
+  pointer-events: none;
+}
+.dashboard > * { position: relative; }
+.dash-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+.dash-title {
+  font-size: 14px; font-weight: 700;
+}
+.dash-period {
+  font-size: 11px; color: rgba(255,255,255,.5);
+  font-family: ui-monospace, 'SF Mono', monospace;
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+}
+.dash-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  padding: 16px;
+}
+.dash-card h4 {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+  color: rgba(255,255,255,.55);
+  margin-bottom: 12px;
+}
+.sankey-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.sankey-row .label {
+  font-size: 11px; color: rgba(255,255,255,.85);
+  font-family: ui-monospace, 'SF Mono', monospace;
+  width: 140px; flex-shrink: 0;
+}
+.sankey-row .bar {
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #1B96FF 0%, #7c3aed 100%);
+  display: flex; align-items: center;
+  padding: 0 8px;
+  font-size: 11px; font-weight: 600;
+  color: #fff;
+}
+.sankey-row .pct {
+  font-size: 10.5px; color: rgba(255,255,255,.5);
+  font-family: ui-monospace, 'SF Mono', monospace;
+  margin-left: 8px;
+}
+.dash-list {
+  list-style: none; padding: 0;
+}
+.dash-list li {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  font-size: 12px;
+  color: rgba(255,255,255,.85);
+}
+.dash-list li:last-child { border-bottom: 0; }
+.dash-list li .term {
+  font-family: ui-monospace, 'SF Mono', monospace;
+}
+.dash-list li .count {
+  color: rgba(255,255,255,.5);
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11px;
+}
+.dash-list li.zero .term { color: var(--rose); }
+
+/* ── Wiring sketch ── */
+.wiring {
+  display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px;
+}
+.file-map {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.file-row {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 11.5px;
+}
+.file-row code {
+  flex-shrink: 0;
+  background: transparent; padding: 0;
+  color: var(--text); font-weight: 500;
+}
+.file-row .what {
+  color: var(--muted);
+  margin-left: auto;
+  text-align: right;
+  font-size: 11px;
+}
+.file-row.new {
+  background: var(--green-tint);
+}
+.file-row.new code { color: var(--green); }
+.file-row.touch {
+  background: #fafafa;
+}
+
+.code-block {
+  background: var(--code-bg);
+  border-radius: 12px;
+  padding: 18px 22px;
+  color: var(--code-text);
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+.code-block .k { color: var(--code-key); }
+.code-block .s { color: var(--code-string); }
+.code-block .b { color: #82aaff; }
+.code-block .c { color: var(--code-comment); font-style: italic; }
+.code-block .n { color: var(--code-num); }
+.code-block .f { color: #f78c6c; }
+
+/* ── Phases timeline ── */
+.phases {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  position: relative;
+}
+.phases::before {
+  content: '';
+  position: absolute; left: 4%; right: 4%; top: 30px;
+  height: 2px; background: var(--border-strong);
+  z-index: 0;
+}
+.phase {
+  position: relative; z-index: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex; flex-direction: column;
+}
+.phase-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--text); color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-bottom: 10px;
+}
+.phase.now .phase-num { background: var(--accent); }
+.phase.later .phase-num { background: #fff; color: var(--muted); border: 2px solid var(--border-strong); }
+.phase-when {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.phase h3 {
+  font-size: 14px; letter-spacing: -.01em; margin-bottom: 8px;
+}
+.phase-desc {
+  font-size: 12.5px; color: var(--muted); line-height: 1.5;
+  margin-bottom: 12px;
+}
+.phase-list {
+  list-style: none; padding: 0;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.phase-list li {
+  padding: 4px 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  color: var(--text);
+}
+.phase-list li.signal {
+  background: var(--rose-tint); color: var(--rose);
+}
+
+/* ── Don't track ── */
+.dont-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+}
+.dont {
+  border-left: 3px solid var(--rose);
+  padding: 6px 16px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.dont strong {
+  display: block;
+  font-size: 12.5px; font-weight: 700;
+  margin-bottom: 3px;
+}
+.dont span {
+  color: var(--muted);
+}
+
+/* ── Open questions ── */
+.questions {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.question {
+  border: 1px solid var(--amber-tint);
+  background: #fffbeb;
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 14px;
+  align-items: flex-start;
+}
+.question .num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--amber); color: #fff;
+  font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.question h3 {
+  font-size: 13.5px; letter-spacing: -.005em; margin-bottom: 4px;
+}
+.question p {
+  font-size: 12.5px; color: var(--muted); line-height: 1.55;
+}
+
+/* ── Misc ── */
+.scenario {
+  background: var(--accent-tint);
+  border: 1px solid #cae5ff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--accent-deep);
+  max-width: 820px;
+  line-height: 1.55;
+}
+.scenario strong { color: #003a66; }
+
+@media (max-width: 980px) {
+  .rec, .events-grid, .wiring, .themes, .phases, .dont-grid { grid-template-columns: 1fr; }
+  .hero-stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="label">Telemetry plan · v1 · 2026-05-28</div>
+    <h1>Learn what real users do — without over-instrumenting on day one.</h1>
+    <p>The Foundry Gallery is about to land in front of real designers for the first time. This plan picks the smallest set of events that pays for itself within a week, names the questions worth answering, and resists the urge to track every click.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="k">Recommended tool</div>
+        <div class="v">PostHog<small>cloud, EU</small></div>
+      </div>
+      <div class="hero-stat">
+        <div class="k">Week-1 events</div>
+        <div class="v">6<small>+ 1 quality</small></div>
+      </div>
+      <div class="hero-stat">
+        <div class="k">Open questions</div>
+        <div class="v">3<small>blocking</small></div>
+      </div>
+      <div class="hero-stat">
+        <div class="k">Effort to ship P0</div>
+        <div class="v">~1 day<small>+ review</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATION -->
+  <div class="rec">
+    <div class="rec-card primary">
+      <span class="eyebrow accent">Recommendation</span>
+      <h3>PostHog cloud, six events, three dashboards</h3>
+      <p>Analytics + session replay + feature flags in one tool. At 5–10 designers using it for the first time, watching <em>10 sessions</em> teaches more than <em>10K events</em> when we don't yet know what to ask.</p>
+      <ul class="rec-list">
+        <li><span class="marker">1</span><div><strong>Six events:</strong> <code>page_viewed</code>, <code>gallery_viewed</code>, <code>gallery_filter_applied</code>, <code>card_clicked</code>, <code>project_viewed</code>, <code>project_edit_saved</code></div></li>
+        <li><span class="marker">2</span><div><strong>One quality signal:</strong> <code>api_error</code> from React Query <code>onError</code> handlers</div></li>
+        <li><span class="marker">3</span><div><strong>Three dashboards:</strong> activation funnel, discovery (top + zero-result searches), errors</div></li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <span class="eyebrow amber">Block before we wire</span>
+      <h3>Three open questions for Adrian</h3>
+      <p>Each shifts the recommendation. Worth answering before any code lands.</p>
+      <ul class="rec-list">
+        <li><span class="marker q">?</span><div><strong>Salesforce-internal platform?</strong> Is there a default analytics tool for internal apps (Heap-equivalent, Splunk RUM)?</div></li>
+        <li><span class="marker q">?</span><div><strong>Identity at GA?</strong> Better Auth user id, or Salesforce SSO? The day-1 id should be the long-term stable one.</div></li>
+        <li><span class="marker q">?</span><div><strong>Compliance?</strong> Can event properties (project ids, search queries) leave the Salesforce cluster?</div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- QUESTIONS WORTH ANSWERING -->
+  <div class="section">
+    <span class="eyebrow">§ 1 — Questions worth answering</span>
+    <h2>Telemetry has to earn a decision</h2>
+    <p class="deck">Frame the plan around the questions the team will actually ask in 3 months. Every event below traces to one of these. If a question doesn't drive a decision, it doesn't get tracked.</p>
+
+    <div class="themes">
+      <div class="theme discovery">
+        <div class="theme-head">
+          <div class="theme-icon">🔍</div>
+          <div class="theme-title">Discovery & search</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">What % of searches return zero results?</div>
+          <div class="d">Add synonyms, or surface "request a project" CTA</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Search-first vs browse-strip-first sessions?</div>
+          <div class="d">Invest in search UX vs browse primitives</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Do users click first card or scroll?</div>
+          <div class="d">Whether ranking/sort defaults need work</div>
+        </div>
+      </div>
+
+      <div class="theme versions">
+        <div class="theme-head">
+          <div class="theme-icon">⊞</div>
+          <div class="theme-title">Version usage</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">% of detail sessions browsing non-active version</div>
+          <div class="d">If &lt;5%, per-version model isn't earning complexity</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Does <code>?v=</code> get used for sharing?</div>
+          <div class="d">Validates URL contract as sharing mechanism</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Edits-on-non-active-version frequency</div>
+          <div class="d">Validates Phase 2's edit-targets-browsed-version</div>
+        </div>
+      </div>
+
+      <div class="theme forks">
+        <div class="theme-head">
+          <div class="theme-icon">⤴</div>
+          <div class="theme-title">Forks lineage</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Click-through on "N forks" badge</div>
+          <div class="d">Is the badge earning its visual weight?</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">% of forks edited after creation</div>
+          <div class="d">Are forks alive, or graveyards?</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Time from fork creation to first edit</div>
+          <div class="d">Onboarding gap signal</div>
+        </div>
+      </div>
+
+      <div class="theme contribution">
+        <div class="theme-head">
+          <div class="theme-icon">✎</div>
+          <div class="theme-title">Contribution</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">New-project funnel drop-off</div>
+          <div class="d">Form simplification priorities</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Validation errors per save attempt</div>
+          <div class="d">Inline validation, better defaults</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Edit dialog: open vs save vs cancel</div>
+          <div class="d">Accidental opens vs genuine abandonment</div>
+        </div>
+      </div>
+
+      <div class="theme mobile">
+        <div class="theme-head">
+          <div class="theme-icon">▭</div>
+          <div class="theme-title">Mobile</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">% of sessions on mobile</div>
+          <div class="d">Is the mobile sweep (queue #6) worth it?</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Adaptive timeline dropdown — used?</div>
+          <div class="d">Validates Phase 6 polish</div>
+        </div>
+      </div>
+
+      <div class="theme quality">
+        <div class="theme-head">
+          <div class="theme-icon">⚡</div>
+          <div class="theme-title">Performance & errors</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Gallery list query p95 latency</div>
+          <div class="d">When to add pagination / caching</div>
+        </div>
+        <div class="theme-q">
+          <div class="q">Error rate per Route Handler</div>
+          <div class="d">Reliability budget</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVENT TAXONOMY -->
+  <div class="section">
+    <span class="eyebrow">§ 2 — Event taxonomy</span>
+    <h2>Six events ship in week 1</h2>
+    <p class="deck">Names are <code>noun_verb</code> snake_case. Properties are camelCase. Every event auto-carries <code>userId</code>, <code>anonId</code>, <code>sessionId</code>, <code>viewport</code>, <code>app_version</code>. Detail-page events also carry <code>projectId</code>, <code>activeVersionId</code>, <code>browsedVersionId</code>, <code>isVersionOverride</code>.</p>
+
+    <div class="events-grid">
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">page_viewed</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// every route change — fires once per (path, search) tuple</span>
+{
+  <span class="k">"path"</span>: <span class="s">"/projects/abc123"</span>,
+  <span class="k">"search"</span>: <span class="s">"?v=ver_42"</span>,
+  <span class="k">"referrer"</span>: <span class="s">"/gallery"</span>
+}</div>
+        <div class="evt-foot"><strong>Trigger:</strong> Next.js router event. <strong>Why:</strong> baseline traffic shape; correlates everything else.</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">gallery_viewed</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// gallery mount + after each filter change</span>
+{
+  <span class="k">"resultCount"</span>: <span class="n">47</span>,
+  <span class="k">"filterCount"</span>: <span class="n">2</span>,
+  <span class="k">"hasSearch"</span>: <span class="b">true</span>,
+  <span class="k">"sortBy"</span>: <span class="s">"recently_updated"</span>
+}</div>
+        <div class="evt-foot"><strong>Where:</strong> <code>gallery-page.tsx</code>. <strong>Teaches:</strong> result-set health, filter combinations actually used.</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">gallery_filter_applied</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// search submitted or filter committed</span>
+{
+  <span class="k">"filterType"</span>: <span class="s">"search"</span>,
+  <span class="k">"filterValue"</span>: <span class="s">"console mob…"</span>, <span class="c">// truncated 80 chars</span>
+  <span class="k">"searchQueryLength"</span>: <span class="n">23</span>,
+  <span class="k">"resultCount"</span>: <span class="n">12</span>
+}</div>
+        <div class="evt-foot"><strong>Privacy:</strong> queries &gt;80 chars hashed. <strong>Teaches:</strong> top searches, zero-result queries (queue #5 polish).</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">card_clicked</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// any project card, any surface</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"position"</span>: <span class="n">3</span>,
+  <span class="k">"surface"</span>: <span class="s">"grid"</span>, <span class="c">// or hero_strip|forks_strip|related_strip</span>
+  <span class="k">"matchedVersionId"</span>: <span class="s">"ver_31"</span>, <span class="c">// when filter hit non-active</span>
+  <span class="k">"isFork"</span>: <span class="b">false</span>
+}</div>
+        <div class="evt-foot"><strong>Why <code>matchedVersionId</code>:</strong> validates the per-version filter-match marker (queue #2).</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">project_viewed</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// detail page mount or version-swap</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"activeVersionId"</span>: <span class="s">"ver_42"</span>,
+  <span class="k">"browsedVersionId"</span>: <span class="s">"ver_31"</span>,
+  <span class="k">"isVersionOverride"</span>: <span class="b">true</span>,
+  <span class="k">"arrivalPath"</span>: <span class="s">"gallery"</span>,
+  <span class="k">"isFork"</span>: <span class="b">false</span>,
+  <span class="k">"forkOfProjectId"</span>: <span class="b">null</span>
+}</div>
+        <div class="evt-foot"><strong>The big one for Phases 1/1.5/2:</strong> answers "are versions used?"</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">project_edit_saved</span>
+          <span class="evt-priority p0">P0 · Week 1</span>
+        </div>
+        <div class="evt-payload"><span class="c">// PUT /api/projects/[id] succeeded</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"versionId"</span>: <span class="s">"ver_31"</span>,
+  <span class="k">"fieldsChanged"</span>: [<span class="s">"story"</span>, <span class="s">"tags"</span>], <span class="c">// names only, never values</span>
+  <span class="k">"durationMs"</span>: <span class="n">42180</span>,
+  <span class="k">"wasNonActiveVersion"</span>: <span class="b">true</span>
+}</div>
+        <div class="evt-foot"><strong>Validates:</strong> Phase 2's edit-targets-browsed-version. <strong>Privacy:</strong> field <em>names</em> only.</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">api_error</span>
+          <span class="evt-priority p0">P0 · Quality</span>
+        </div>
+        <div class="evt-payload"><span class="c">// React Query onError, fetch unwrap throws</span>
+{
+  <span class="k">"operation"</span>: <span class="s">"project_edit"</span>,
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"status"</span>: <span class="n">409</span>,
+  <span class="k">"requestId"</span>: <span class="s">"req_8f2c…"</span>, <span class="c">// joins to server log</span>
+  <span class="k">"message"</span>: <span class="s">"Conflict: version mismatch…"</span> <span class="c">// 200ch max</span>
+}</div>
+        <div class="evt-foot"><strong>One quality signal in the same tool:</strong> error-driven funnel drop-off becomes visible without leaving PostHog.</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">version_pill_clicked</span>
+          <span class="evt-priority p1">P1 · ≥10 users</span>
+        </div>
+        <div class="evt-payload"><span class="c">// VersionTimeline click</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"fromVersionId"</span>: <span class="s">"ver_42"</span>,
+  <span class="k">"toVersionId"</span>: <span class="s">"ver_31"</span>,
+  <span class="k">"surface"</span>: <span class="s">"pill"</span> <span class="c">// or "dropdown" on mobile</span>
+}</div>
+        <div class="evt-foot"><strong>Phase 6 polish check:</strong> does the adaptive dropdown get used on mobile?</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">fork_cta_clicked + fork_created</span>
+          <span class="evt-priority p1">P1 · ≥10 users</span>
+        </div>
+        <div class="evt-payload"><span class="c">// the fork funnel</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"versionId"</span>: <span class="s">"ver_42"</span>
+}
+<span class="c">// then on success:</span>
+{
+  <span class="k">"forkOfProjectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"newProjectId"</span>: <span class="s">"prj_092b"</span>
+}</div>
+        <div class="evt-foot"><strong>Pair:</strong> Phase 4/5's bet — is the fork model resonating?</div>
+      </div>
+
+      <div class="evt">
+        <div class="evt-head">
+          <span class="evt-name">version_created_explicit / detected</span>
+          <span class="evt-priority p2">P2 · Phase 3</span>
+        </div>
+        <div class="evt-payload"><span class="c">// when Phase 3 ships</span>
+{
+  <span class="k">"projectId"</span>: <span class="s">"prj_018a"</span>,
+  <span class="k">"flow"</span>: <span class="s">"explicit"</span>, <span class="c">// or "detected"</span>
+  <span class="k">"newVersionId"</span>: <span class="s">"ver_55"</span>,
+  <span class="k">"suggestionAccepted"</span>: <span class="b">true</span> <span class="c">// detected only</span>
+}</div>
+        <div class="evt-foot"><strong>Phase 3 design decision lives here:</strong> explicit CTA vs detected suggestion — which is the primary flow?</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FUNNELS -->
+  <div class="section">
+    <span class="eyebrow">§ 3 — Funnels</span>
+    <h2>What journeys matter</h2>
+    <p class="deck">Multi-step flows worth defining on day one. P0/P1 events cover all of these — no extra instrumentation.</p>
+
+    <div class="funnels">
+
+      <div class="funnel">
+        <div class="funnel-title">Find &amp; open — the activation flow</div>
+        <div class="funnel-track">
+          <div class="funnel-step">gallery_viewed</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">gallery_filter_applied</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">card_clicked</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step terminal">project_viewed</div>
+        </div>
+        <div class="funnel-question"><strong>Tells us:</strong> conversion + time-between-steps. Where do people abandon?</div>
+      </div>
+
+      <div class="funnel">
+        <div class="funnel-title">Edit-a-project — does the form earn its keep</div>
+        <div class="funnel-track">
+          <div class="funnel-step">project_viewed</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">edit_dialog_opened</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step terminal">project_edit_saved</div>
+          <div class="funnel-arrow" style="margin-left:8px"></div>
+          <div class="funnel-step alt">edit_dialog_cancelled</div>
+        </div>
+        <div class="funnel-question"><strong>Tells us:</strong> form friction. High cancel rate after open = misleading entry point or scary form.</div>
+      </div>
+
+      <div class="funnel">
+        <div class="funnel-title">Fork journey — does the fork model resonate</div>
+        <div class="funnel-track">
+          <div class="funnel-step">project_viewed</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">fork_cta_clicked</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">fork_created</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">project_viewed (new)</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step terminal">project_edit_saved</div>
+        </div>
+        <div class="funnel-question"><strong>Tells us:</strong> end-to-end fork-to-first-edit. If forks are created but never edited, they're a graveyard.</div>
+      </div>
+
+      <div class="funnel">
+        <div class="funnel-title">Version exploration — Phases 1/1.5/2 validation</div>
+        <div class="funnel-track">
+          <div class="funnel-step">project_viewed (active)</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step">version_pill_clicked</div>
+          <div class="funnel-arrow"></div>
+          <div class="funnel-step terminal">project_viewed (different)</div>
+        </div>
+        <div class="funnel-question"><strong>Tells us:</strong> "are versions actually used?" If &lt;5% of detail sessions end up here, the per-version model isn't earning its complexity.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TOOL COMPARISON -->
+  <div class="section">
+    <span class="eyebrow">§ 4 — Tool comparison</span>
+    <h2>Pick the smallest commitment that learns fast</h2>
+    <p class="deck">PostHog as the starting point because session replay disproportionately earns its keep at this stage — but the SDK call shape (<code>posthog.capture()</code>) stays portable if compliance forces a self-host or internal-platform pivot.</p>
+
+    <table class="tools">
+      <thead>
+        <tr>
+          <th style="width:25%">Tool</th>
+          <th style="width:13%">Effort</th>
+          <th style="width:31%">What you gain</th>
+          <th style="width:31%">What you sacrifice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="recommended">
+          <td>
+            <div class="tool-name">PostHog (cloud, EU)</div>
+            <div class="tool-sub">Free tier covers internal-tool volume</div>
+          </td>
+          <td class="col-effort">~1 day</td>
+          <td><span class="gain">Analytics + session replay + flags</span> in one. JS SDK + React Query patterns are well-trodden. Self-host fallback later. Replay is gold for week-1 ambiguity.</td>
+          <td>Single vendor. Data egress slightly less trivial than a Segment-routed setup, but the SDK calls stay portable.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tool-name">Segment + Mixpanel/Amplitude</div>
+            <div class="tool-sub">Two vendors</div>
+          </td>
+          <td class="col-effort">~2 days</td>
+          <td>Vendor flexibility — swap destinations without re-instrumenting. Mature funnel/cohort UI on Mixpanel/Amplitude.</td>
+          <td><span class="lose">No session replay</span> unless we add a third vendor. More config to maintain. Overkill for current volume.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tool-name">Mixpanel or Amplitude direct</div>
+            <div class="tool-sub">Generous free tier</div>
+          </td>
+          <td class="col-effort">~1 day</td>
+          <td>Best-in-class funnel/cohort UI. Single vendor.</td>
+          <td><span class="lose">No replay.</span> Lock-in to one tool. Less useful when we don't yet know which questions matter.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tool-name">Salesforce-internal platform</div>
+            <div class="tool-sub">Falcon? Splunk RUM? — open Q for Adrian</div>
+          </td>
+          <td class="col-effort">unknown</td>
+          <td><span class="gain">Compliance baked in.</span> Stays inside the Salesforce data boundary. Likely free internally.</td>
+          <td>Tooling maturity for funnels/cohorts varies by platform. Almost certainly no session replay.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tool-name">Bare-bones — events to Postgres + Metabase</div>
+            <div class="tool-sub">Lowest possible commitment</div>
+          </td>
+          <td class="col-effort">~2 hrs</td>
+          <td>Zero dependencies. Schema is yours. Swap to PostHog/Segment by changing one client SDK file.</td>
+          <td><span class="lose">No replay. No funnels until built.</span> Easy to leave half-finished. We become the SaaS we didn't buy.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tool-name">OpenTelemetry + custom backend</div>
+            <div class="tool-sub">DIY</div>
+          </td>
+          <td class="col-effort">~1 week+</td>
+          <td>Max control. No per-event vendor cost.</td>
+          <td><span class="lose">Heavy lift</span> for an internal tool with &lt;100 users. Build + maintain dashboards forever.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- WEEK-1 DASHBOARD MOCK -->
+  <div class="section">
+    <span class="eyebrow">§ 5 — Week-1 dashboards</span>
+    <h2>Three views, no more</h2>
+    <p class="deck">If a chart can't drive a decision, it doesn't ship. Below is the activation funnel + discovery panel as it would render on day 7 — illustrative numbers.</p>
+
+    <div class="dashboard">
+      <div class="dash-head">
+        <div class="dash-title">Foundry Gallery — Activation &amp; Discovery</div>
+        <div class="dash-period">Last 7 days · 23 users · 412 sessions</div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card">
+          <h4>Activation funnel</h4>
+          <div class="sankey-row">
+            <span class="label">gallery_viewed</span>
+            <div class="bar" style="width: 100%">412</div>
+            <span class="pct">100%</span>
+          </div>
+          <div class="sankey-row">
+            <span class="label">filter_applied</span>
+            <div class="bar" style="width: 67%">277</div>
+            <span class="pct">67%</span>
+          </div>
+          <div class="sankey-row">
+            <span class="label">card_clicked</span>
+            <div class="bar" style="width: 54%">222</div>
+            <span class="pct">54%</span>
+          </div>
+          <div class="sankey-row">
+            <span class="label">project_viewed</span>
+            <div class="bar" style="width: 51%">211</div>
+            <span class="pct">51%</span>
+          </div>
+          <div class="sankey-row">
+            <span class="label">edit_saved</span>
+            <div class="bar" style="width: 9%">37</div>
+            <span class="pct">9%</span>
+          </div>
+        </div>
+        <div class="dash-card">
+          <h4>Top &amp; zero-result searches</h4>
+          <ul class="dash-list">
+            <li><span class="term">"agentforce"</span><span class="count">28</span></li>
+            <li><span class="term">"console"</span><span class="count">19</span></li>
+            <li><span class="term">"data cloud"</span><span class="count">14</span></li>
+            <li class="zero"><span class="term">"einstein activity"</span><span class="count">7 · 0 results</span></li>
+            <li class="zero"><span class="term">"rag pipeline"</span><span class="count">5 · 0 results</span></li>
+            <li class="zero"><span class="term">"agentic flow"</span><span class="count">3 · 0 results</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIRING SKETCH -->
+  <div class="section">
+    <span class="eyebrow">§ 6 — Wiring sketch</span>
+    <h2>Where the calls live in this codebase</h2>
+    <p class="deck">Architecture is fixed: Client Components only, Route Handlers under <code>src/app/api/**/route.ts</code>, data flow Component → React Query → fetch → handler. Telemetry respects the same boundaries.</p>
+
+    <div class="wiring">
+      <div class="file-map">
+        <div class="file-row new">
+          <code>src/lib/telemetry/posthog-provider.tsx</code>
+          <span class="what">+ NEW · SDK init</span>
+        </div>
+        <div class="file-row new">
+          <code>src/lib/telemetry/events.ts</code>
+          <span class="what">+ NEW · typed track()</span>
+        </div>
+        <div class="file-row new">
+          <code>src/lib/telemetry/use-identify.ts</code>
+          <span class="what">+ NEW · identify hook</span>
+        </div>
+        <div class="file-row new">
+          <code>src/lib/api/with-telemetry.ts</code>
+          <span class="what">+ NEW · server wrapper</span>
+        </div>
+        <div class="file-row touch">
+          <code>src/app/layout.tsx</code>
+          <span class="what">wrap with TelemetryProvider</span>
+        </div>
+        <div class="file-row touch">
+          <code>foundry-topbar.tsx</code>
+          <span class="what">call useTelemetryIdentify()</span>
+        </div>
+        <div class="file-row touch">
+          <code>gallery-page.tsx</code>
+          <span class="what">3 events</span>
+        </div>
+        <div class="file-row touch">
+          <code>project-detail-page.tsx</code>
+          <span class="what">project_viewed + section_viewed</span>
+        </div>
+        <div class="file-row touch">
+          <code>new-project-page.tsx</code>
+          <span class="what">edit_dialog_*</span>
+        </div>
+        <div class="file-row touch">
+          <code>use-project-detail.ts</code>
+          <span class="what">edit_saved + api_error</span>
+        </div>
+        <div class="file-row touch">
+          <code>src/app/api/**/route.ts</code>
+          <span class="what">wrap in withTelemetry()</span>
+        </div>
+      </div>
+
+      <div class="code-block"><span class="c">// project-detail-page.tsx — fire on intent, not data lifecycle</span>
+<span class="c">// React Query refetches will fire useEffect repeatedly if you</span>
+<span class="c">// depend on `data`. Depend on id+state instead.</span>
+
+<span class="k">const</span> lastFiredKey = <span class="f">useRef</span>&lt;<span class="b">string</span> | <span class="b">null</span>&gt;(<span class="b">null</span>);
+
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="k">if</span> (!project) <span class="k">return</span>;
+  <span class="k">const</span> key = <span class="s">`${project.id}|${browsedVersionId ?? project.activeVersionId}`</span>;
+  <span class="k">if</span> (lastFiredKey.current === key) <span class="k">return</span>;
+  lastFiredKey.current = key;
+
+  <span class="f">track</span>(<span class="s">"project_viewed"</span>, {
+    projectId: project.id,
+    activeVersionId: project.activeVersionId,
+    browsedVersionId,
+    isVersionOverride:
+      browsedVersionId != <span class="b">null</span> &amp;&amp;
+      browsedVersionId !== project.activeVersionId,
+    arrivalPath: <span class="f">getArrivalPath</span>(referrer),
+    isFork: project.forkOfProjectId != <span class="b">null</span>,
+    forkOfProjectId: project.forkOfProjectId ?? <span class="b">null</span>,
+  });
+}, [project?.id, browsedVersionId, project?.activeVersionId]);</div>
+    </div>
+  </div>
+
+  <!-- PHASES -->
+  <div class="section">
+    <span class="eyebrow">§ 7 — Phased rollout</span>
+    <h2>Smallest first instrumentation</h2>
+    <p class="deck">Resist the urge to over-instrument. Ship P0 before users land, P1 after we've watched a few sessions, P2 when we have a real research question.</p>
+
+    <div class="phases">
+      <div class="phase now">
+        <div class="phase-num">1</div>
+        <div class="phase-when">Week 1 · before launch</div>
+        <h3>Smallest payoff</h3>
+        <p class="phase-desc">5 designers use the app for an afternoon — we can answer "did they find anything, did they click, did anyone save?"</p>
+        <ul class="phase-list">
+          <li>page_viewed</li>
+          <li>gallery_viewed</li>
+          <li>gallery_filter_applied</li>
+          <li>card_clicked</li>
+          <li>project_viewed</li>
+          <li>project_edit_saved</li>
+          <li class="signal">api_error (quality)</li>
+        </ul>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num">2</div>
+        <div class="phase-when">Week 3–6 · ≥10 active users</div>
+        <h3>Funnels &amp; behaviors</h3>
+        <p class="phase-desc">Add the events that fill in fork journey, version exploration, and edit-dialog drop-off. Stand up the version-usage and fork-funnel dashboards.</p>
+        <ul class="phase-list">
+          <li>version_pill_clicked</li>
+          <li>fork_cta_clicked</li>
+          <li>fork_created</li>
+          <li>edit_dialog_opened</li>
+          <li>edit_dialog_cancelled</li>
+          <li>section_viewed</li>
+          <li>media_lightbox_opened</li>
+        </ul>
+      </div>
+
+      <div class="phase later">
+        <div class="phase-num">3</div>
+        <div class="phase-when">When research question lands</div>
+        <h3>Targeted to a question</h3>
+        <p class="phase-desc">Don't speculate. Phase 3 (version creation) is the obvious next moment — explicit vs detected is the design decision the telemetry must answer.</p>
+        <ul class="phase-list">
+          <li>version_created_explicit</li>
+          <li>version_created_detected</li>
+          <li>version_creation_dismissed</li>
+          <li>share_link_copied</li>
+          <li>admin_persona_edited</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DON'T INSTRUMENT -->
+  <div class="section">
+    <span class="eyebrow rose">§ 8 — Resist</span>
+    <h2>What we do NOT instrument</h2>
+    <p class="deck">Saying no is the highest-leverage thing on this list. Vanity metrics cost time to interpret and teach nothing.</p>
+
+    <div class="dont-grid">
+      <div class="dont">
+        <strong>Hover events &amp; heatmaps</strong>
+        <span>Cost more to interpret than they teach. PostHog autocapture stays off — explicit events only.</span>
+      </div>
+      <div class="dont">
+        <strong>Per-keystroke search input</strong>
+        <span>Capture on submit/debounced commit. Per-keystroke is noise.</span>
+      </div>
+      <div class="dont">
+        <strong>Scroll depth percentiles</strong>
+        <span><code>section_viewed</code> via IntersectionObserver gives us the same insight, lower noise.</span>
+      </div>
+      <div class="dont">
+        <strong>Time-on-page beyond rough buckets</strong>
+        <span>Misleading on internal tools — people leave tabs open all day.</span>
+      </div>
+      <div class="dont">
+        <strong>Every button click</strong>
+        <span>If it's not on a tracked funnel and doesn't change DB state, it doesn't earn an event.</span>
+      </div>
+      <div class="dont">
+        <strong>"Engagement score" composites</strong>
+        <span>Build them in the analytics tool from raw events, not as events themselves.</span>
+      </div>
+      <div class="dont">
+        <strong>A/B test events before an A/B test</strong>
+        <span>Wire feature flags when needed, not before.</span>
+      </div>
+      <div class="dont">
+        <strong>Story summaries, persona text, JTBD copy as properties</strong>
+        <span>PII / leakage risk. Use truncated + hashed values, or skip entirely.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN QUESTIONS -->
+  <div class="section">
+    <span class="eyebrow amber">§ 9 — Open for Adrian</span>
+    <h2>Answer these before we wire anything</h2>
+    <p class="deck">Each shifts the recommendation. Cloud PostHog is the working assumption — these unblock or redirect it.</p>
+
+    <div class="questions">
+      <div class="question">
+        <span class="num">1</span>
+        <div>
+          <h3>Salesforce-internal analytics platform?</h3>
+          <p>Is there a default product-analytics tool for internal apps (Heap-equivalent, Splunk RUM, Falcon)? If yes, that probably trumps PostHog on compliance grounds. If no, cloud PostHog is the recommendation.</p>
+        </div>
+      </div>
+      <div class="question">
+        <span class="num">2</span>
+        <div>
+          <h3>Identity at GA?</h3>
+          <p>Better Auth user ids, or Salesforce SSO (Okta/Falcon)? The <code>userId</code> we identify on day 1 should be the long-term stable id — re-identifying later means losing continuity for early users.</p>
+        </div>
+      </div>
+      <div class="question">
+        <span class="num">3</span>
+        <div>
+          <h3>Compliance / data residency?</h3>
+          <p>Can event properties (project ids, version ids, truncated search queries) leave the Salesforce cluster? If yes → cloud PostHog. If no → self-hosted PostHog, or the bare-bones Postgres pattern.</p>
+        </div>
+      </div>
+      <div class="question">
+        <span class="num">4</span>
+        <div>
+          <h3>Who reads the dashboards?</h3>
+          <p>If it's just Adrian, lightweight is fine. If a PM/research partner digs in weekly, invest in cohort/funnel UI quality — PostHog &gt; Metabase here.</p>
+        </div>
+      </div>
+      <div class="question">
+        <span class="num">5</span>
+        <div>
+          <h3>Phase 3 timing?</h3>
+          <p>Should P0 ship before Phase 3 so we have a baseline, or alongside Phase 3 to compare cohorts? <strong>Recommendation:</strong> P0 first — Phase 3 launches on top of a known baseline.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

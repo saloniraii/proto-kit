@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Personas on Detail Page — Design Exploration</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #f5f5f7;
+    --surface: #fff;
+    --text: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-muted: #86868b;
+    --border: #e5e5e7;
+    --border-strong: #d2d2d7;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --radius-pill: 999px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.05);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.06);
+    --transition: 0.2s ease;
+    --fs-cloud: #E6507A;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ========== Page Layout ========== */
+.page-header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 48px 40px 40px;
+    color: #fff;
+}
+.page-header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+}
+.page-header p {
+    font-size: 1rem;
+    color: rgba(255,255,255,.7);
+    max-width: 720px;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+}
+
+.option-section { margin-bottom: 56px; }
+.option-header {
+    display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px;
+}
+.option-letter {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px;
+    background: var(--text); color: #fff;
+    border-radius: 50%; font-weight: 700; font-size: 14px;
+}
+.option-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.option-desc {
+    color: var(--text-secondary); font-size: 14px;
+    margin: 4px 0 16px 40px; line-height: 1.55; max-width: 720px;
+}
+
+.detail-frame {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+/* ========== Shared mock pieces ========== */
+.detail-inner {
+    padding: 32px 40px 40px;
+    max-width: 920px; margin: 0 auto;
+}
+.detail-tagline {
+    text-align: center;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fs-cloud);
+    margin-bottom: 6px;
+}
+.detail-title {
+    text-align: center;
+    font-size: 38px; font-weight: 800; letter-spacing: -0.02em;
+    margin-bottom: 20px;
+}
+.detail-hero {
+    height: 320px;
+    border-radius: 14px;
+    background: linear-gradient(135deg,#65666a,#46474b);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+}
+.detail-hero-card {
+    width: 200px; height: 240px;
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    overflow: hidden;
+}
+.detail-hero-card .hero-band {
+    height: 14%; background: linear-gradient(135deg,#87b4ff,#d5e7ff);
+}
+.detail-hero-card .hero-line { height: 8px; border-radius: 4px; background: #eee; margin: 8px 12px; }
+.detail-hero-card .hero-line.short { width: 50%; }
+.detail-hero-card .hero-block { height: 50px; background: #f5f5f7; border-radius: 8px; margin: 10px 12px; }
+
+.meta-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+.meta-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px; color: var(--text-secondary);
+    font-weight: 500;
+}
+.meta-pill.confidence::before {
+    content: "";
+    display: inline-flex;
+    width: 22px; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--fs-cloud) 25%, #e8e8ea 25%);
+}
+
+.overview-section {
+    margin-top: 36px;
+}
+.overview-section h2 {
+    font-size: 22px; font-weight: 800; letter-spacing: -0.01em;
+    margin-bottom: 16px;
+}
+.overview-row {
+    display: flex; gap: 32px; align-items: flex-start;
+}
+.overview-row.empty { display: block; }
+.overview-text {
+    flex: 1;
+    color: var(--text-secondary);
+    font-size: 16px; line-height: 1.65;
+}
+.overview-actions {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    flex-shrink: 0;
+}
+.overview-cta {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--fs-cloud); color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 600; font-size: 14px;
+    text-decoration: none;
+}
+.overview-cta::after { content: "↗"; font-size: 11px; opacity: .65; }
+
+.asset-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding-top: 16px;
+}
+.asset-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px; font-weight: 500;
+    color: var(--text);
+}
+.asset-pill::after { content: "↗"; font-size: 10px; opacity: .35; }
+.asset-pill::before { content: "▢"; opacity: .5; font-size: 10px; }
+
+/* ========== Treatment-specific pill styles ========== */
+.persona-pill-plain {
+    display: inline-flex; align-items: center;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13px; font-weight: 500;
+    color: var(--text);
+}
+.persona-pill-tinted {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px 5px 10px;
+    border-radius: 999px;
+    background: rgba(230, 80, 122, 0.08);
+    color: var(--fs-cloud);
+    font-size: 13px; font-weight: 600;
+    border: 1px solid rgba(230, 80, 122, 0.18);
+}
+.persona-pill-tinted::before {
+    content: "";
+    display: inline-block;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--fs-cloud);
+}
+.persona-pill-soft {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px 6px 8px;
+    border-radius: 999px;
+    background: #f5f5f7;
+    border: 1px solid transparent;
+    font-size: 13px; font-weight: 500;
+    color: var(--text);
+}
+.persona-pill-soft .avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--fs-cloud);
+    color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+}
+
+/* ========== A: Eyebrow above title ========== */
+.eyebrow-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.eyebrow-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+/* ========== B: Sentence in Overview ========== */
+.overview-sentence {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    background: #f5f5f7;
+    border-radius: 10px;
+    line-height: 1.6;
+}
+.overview-sentence b {
+    color: var(--text);
+    font-weight: 600;
+}
+.overview-sentence .highlight {
+    color: var(--fs-cloud);
+    font-weight: 600;
+}
+
+/* ========== C: Sidebar callout ========== */
+.detail-with-aside {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 32px;
+    align-items: flex-start;
+    margin-top: 36px;
+}
+.aside-personas {
+    background: #f5f5f7;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+}
+.aside-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+.aside-list { display: flex; flex-direction: column; gap: 8px; }
+.aside-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px; font-weight: 500;
+}
+.aside-item .ic {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--fs-cloud); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* ========== D: Banner band beneath hero ========== */
+.persona-band {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: linear-gradient(90deg, rgba(230,80,122,0.04), rgba(230,80,122,0.10));
+    border: 1px solid rgba(230,80,122,0.18);
+    border-radius: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.persona-band-label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--fs-cloud);
+}
+.persona-band .persona-pill-plain { background: #fff; border-color: rgba(230,80,122,0.25); }
+
+/* ========== E: Inline with Open items / Design Feedback Loop card grid ========== */
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+}
+.details-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    background: #fff;
+}
+.details-card .label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+.details-card .body {
+    font-size: 14px; color: var(--text);
+}
+.details-card .pills {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
+}
+
+/* ========== F: Glance card top-right ========== */
+.glance-card {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    background: rgba(255,255,255,0.95);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-sm);
+    min-width: 200px;
+}
+.detail-hero-wrap { position: relative; }
+.glance-card .label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+.glance-card .pills {
+    display: flex; flex-wrap: wrap; gap: 4px;
+}
+.glance-card .persona-pill-plain {
+    padding: 3px 10px;
+    font-size: 12px;
+}
+
+/* ========== Spacing utility ========== */
+.section-divider {
+    height: 1px; background: var(--border);
+    margin: 28px 0 0; opacity: .6;
+}
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+    <h1>User Personas on Detail Page</h1>
+    <p>Six treatments for showing the user persona(s) a gallery item targets. Each frame shows a slice of the detail page in context — same Field Service cloud, same content, just different placements and visual styles. Pick what feels right; we can also mix elements (e.g. treatment from A with a pill style from D).</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ A ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">A</span>
+        <span class="option-title">Eyebrow row above the title</span>
+    </div>
+    <p class="option-desc">A small "Designed for" row sitting between the cloud tagline and the title. Mirrors the cloud · release line above the title — small, tight, top-of-page so the reader knows who this work targets before reading anything else.</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="eyebrow-row">
+                <span class="eyebrow-label">Designed for</span>
+                <span class="persona-pill-plain">Dispatcher</span>
+                <span class="persona-pill-plain">Field Technician</span>
+            </div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero">
+                <div class="detail-hero-card">
+                    <div class="hero-band"></div>
+                    <div class="hero-line"></div>
+                    <div class="hero-line short"></div>
+                    <div class="hero-block"></div>
+                </div>
+            </div>
+            <div class="meta-row">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ B ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">B</span>
+        <span class="option-title">Inline sentence inside Overview</span>
+    </div>
+    <p class="option-desc">Personas show up as inline highlighted words inside a one-line summary at the top of the Overview section: "Designed for <b>Dispatcher</b> and <b>Field Technician</b> on Field Service." Reads like a designer wrote it, not like data being displayed.</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero">
+                <div class="detail-hero-card">
+                    <div class="hero-band"></div>
+                    <div class="hero-line"></div>
+                    <div class="hero-line short"></div>
+                    <div class="hero-block"></div>
+                </div>
+            </div>
+            <div class="meta-row">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+            <div class="overview-section">
+                <h2>Overview</h2>
+                <p class="overview-sentence">
+                    Designed for <span class="highlight">Dispatcher</span> and <span class="highlight">Field Technician</span> on Field Service.
+                </p>
+                <p class="overview-text">A unified scheduling experience that consolidates dispatch, technician routing, and customer notifications into a single command surface. Reduces context switches between tools and surfaces real-time status.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ C ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">C</span>
+        <span class="option-title">Sidebar callout next to Overview</span>
+    </div>
+    <p class="option-desc">A small at-a-glance card to the right of the Overview text. Persistent, scannable, and feels like a "who/what/where" sheet — the kind of thing that could grow to include other facets later (size, status, primary KPI).</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero">
+                <div class="detail-hero-card">
+                    <div class="hero-band"></div>
+                    <div class="hero-line"></div>
+                    <div class="hero-line short"></div>
+                    <div class="hero-block"></div>
+                </div>
+            </div>
+            <div class="meta-row">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+            <div class="overview-section">
+                <h2>Overview</h2>
+                <div class="detail-with-aside" style="margin-top: 0;">
+                    <div>
+                        <p class="overview-text" style="margin-bottom: 12px;">A unified scheduling experience that consolidates dispatch, technician routing, and customer notifications into a single command surface. Reduces context switches between tools and surfaces real-time status.</p>
+                        <div class="asset-row" style="padding-top: 4px;">
+                            <span class="asset-pill">V2MOM</span>
+                            <span class="asset-pill">PRD</span>
+                            <span class="asset-pill">Figma</span>
+                        </div>
+                    </div>
+                    <aside class="aside-personas">
+                        <div class="aside-label">Designed for</div>
+                        <div class="aside-list">
+                            <div class="aside-item"><span class="ic">DI</span> Dispatcher</div>
+                            <div class="aside-item"><span class="ic">FT</span> Field Technician</div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ D ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">D</span>
+        <span class="option-title">Tinted band beneath the hero image</span>
+    </div>
+    <p class="option-desc">A horizontal band stretching across the page just under the hero. Cloud-tinted background and dot-prefixed pills give the personas a strong visual anchor without competing with the title. Most prominent option — best when you really want this to land.</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero">
+                <div class="detail-hero-card">
+                    <div class="hero-band"></div>
+                    <div class="hero-line"></div>
+                    <div class="hero-line short"></div>
+                    <div class="hero-block"></div>
+                </div>
+            </div>
+            <div class="persona-band">
+                <span class="persona-band-label">Designed for</span>
+                <span class="persona-pill-plain">Dispatcher</span>
+                <span class="persona-pill-plain">Field Technician</span>
+            </div>
+            <div class="meta-row" style="margin-top: 16px;">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ E ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">E</span>
+        <span class="option-title">Card in the Details grid</span>
+    </div>
+    <p class="option-desc">Adds a "User Personas" card to the Details section, alongside Open Items and Design Feedback Loop. Stays out of the way at the top, but gives personas equal weight to other meta. Trade-off: discovery depends on scrolling down to Details.</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero">
+                <div class="detail-hero-card">
+                    <div class="hero-band"></div>
+                    <div class="hero-line"></div>
+                    <div class="hero-line short"></div>
+                    <div class="hero-block"></div>
+                </div>
+            </div>
+            <div class="meta-row">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+            <div class="overview-section">
+                <h2>Details</h2>
+                <div class="details-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+                    <div class="details-card">
+                        <div class="label">Open items</div>
+                        <div class="body">Tablet rotation transitions need design QA.</div>
+                    </div>
+                    <div class="details-card">
+                        <div class="label">Design Feedback Loop</div>
+                        <div class="body">Bi-weekly partner reviews with FS PAC.</div>
+                    </div>
+                    <div class="details-card">
+                        <div class="label">User personas</div>
+                        <div class="body">
+                            <div class="pills">
+                                <span class="persona-pill-plain">Dispatcher</span>
+                                <span class="persona-pill-plain">Field Technician</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ F ============================================================ -->
+<section class="option-section">
+    <div class="option-header">
+        <span class="option-letter">F</span>
+        <span class="option-title">Glance card overlaid on hero</span>
+    </div>
+    <p class="option-desc">A floating "at a glance" card pinned to the top-right corner of the hero image. High discoverability without taking up vertical space. Risk: another floating element on a page that already has the sidebar nav.</p>
+    <div class="detail-frame">
+        <div class="detail-inner">
+            <div class="detail-tagline">Field Service · Release 262</div>
+            <div class="detail-title">Unified Scheduling for In-Field</div>
+            <div class="detail-hero-wrap">
+                <div class="detail-hero">
+                    <div class="detail-hero-card">
+                        <div class="hero-band"></div>
+                        <div class="hero-line"></div>
+                        <div class="hero-line short"></div>
+                        <div class="hero-block"></div>
+                    </div>
+                </div>
+                <div class="glance-card">
+                    <div class="label">Designed for</div>
+                    <div class="pills">
+                        <span class="persona-pill-plain">Dispatcher</span>
+                        <span class="persona-pill-plain">Field Technician</span>
+                    </div>
+                </div>
+            </div>
+            <div class="meta-row">
+                <span class="meta-pill">262</span>
+                <span class="meta-pill confidence">Refined</span>
+                <span class="meta-pill">Updated May 19, 2026</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-divider"></div>
+
+<section class="option-section" style="margin-top: 32px;">
+    <div class="option-header">
+        <span class="option-letter" style="background: #555;">+</span>
+        <span class="option-title">Pill style variations (orthogonal)</span>
+    </div>
+    <p class="option-desc">Independent of placement, here are three pill treatments. Any can plug into A–F above. <b>Plain</b> is what we shipped initially. <b>Tinted</b> uses the cloud color for stronger identity. <b>Soft + initials</b> mirrors the contributor avatar treatment — risk: too parallel to contributors.</p>
+    <div class="detail-frame">
+        <div class="detail-inner" style="padding-top: 24px; padding-bottom: 28px;">
+            <div style="display: flex; gap: 32px; flex-wrap: wrap;">
+                <div>
+                    <div class="aside-label" style="margin-bottom: 8px;">Plain</div>
+                    <div style="display: flex; gap: 6px;">
+                        <span class="persona-pill-plain">Dispatcher</span>
+                        <span class="persona-pill-plain">Field Technician</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="aside-label" style="margin-bottom: 8px;">Cloud-tinted</div>
+                    <div style="display: flex; gap: 6px;">
+                        <span class="persona-pill-tinted">Dispatcher</span>
+                        <span class="persona-pill-tinted">Field Technician</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="aside-label" style="margin-bottom: 8px;">Soft + initials</div>
+                    <div style="display: flex; gap: 6px;">
+                        <span class="persona-pill-soft"><span class="avatar">DI</span>Dispatcher</span>
+                        <span class="persona-pill-soft"><span class="avatar">FT</span>Field Technician</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+</div>
+</body>
+</html>

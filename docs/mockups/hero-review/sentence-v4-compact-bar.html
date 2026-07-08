@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentence V4: Compact Bar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Avant Garde Demi';
+            src: url('../../assets/fonts/AvantGardePro-Demi.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #181b20;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 56px; background: #fff;
+            border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+        .logo span { font-family: 'Avant Garde Demi', 'Inter', sans-serif; font-size: 15px; font-weight: 600; }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .topbar-btn {
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 8px; border: 1.5px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer; text-decoration: none; transition: all 0.15s;
+        }
+        .topbar-btn:hover { border-color: #181b20; color: #181b20; }
+
+        /* Query bar — sentence integrated into a persistent bar */
+        .query-bar {
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 20px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .query-text {
+            font-size: 15px;
+            color: #6b7280;
+            font-weight: 400;
+        }
+        .query-slot {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: #f9fafb; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; padding: 6px 12px;
+            font-size: 13px; font-weight: 600; color: #181b20;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .query-slot:hover { border-color: #1B96FF; background: #EBF5FF; }
+        .query-slot.active {
+            background: #181b20; border-color: #181b20; color: #fff;
+        }
+        .query-slot-icon {
+            width: 18px; height: 18px; border-radius: 5px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .query-slot-icon svg { width: 11px; height: 11px; }
+        .query-slot .chevron { width: 10px; height: 10px; opacity: 0.4; }
+        .query-slot.active .chevron { opacity: 0.7; }
+        .query-slot.empty {
+            border-style: dashed; color: #9ca3af; font-weight: 500;
+        }
+        .query-slot.empty:hover { border-style: solid; }
+        .query-add {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 12px; font-weight: 500; color: #9ca3af;
+            cursor: pointer; padding: 6px 10px; border-radius: 8px;
+            transition: all 0.15s;
+        }
+        .query-add:hover { color: #1B96FF; background: #EFF6FF; }
+        .query-add svg { width: 12px; height: 12px; }
+        .query-results {
+            font-size: 12px; color: #6b7280; margin-left: 12px;
+            padding-left: 12px; border-left: 1px solid #e5e7eb;
+        }
+        .query-results strong { color: #181b20; font-weight: 700; }
+
+        /* Hero — slim with team shortcuts */
+        .hero-slim {
+            background: #fff;
+            padding: 28px 32px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .hero-slim-left h1 {
+            font-size: 20px; font-weight: 700; margin-bottom: 4px;
+        }
+        .hero-slim-left p {
+            font-size: 13px; color: #6b7280;
+        }
+        .team-shortcuts {
+            display: flex; align-items: center; gap: 6px;
+        }
+        .team-shortcut-label {
+            font-size: 11px; color: #9ca3af; font-weight: 500; margin-right: 4px;
+        }
+        .team-shortcut {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 11px; font-weight: 500; padding: 5px 10px;
+            border-radius: 6px; border: 1px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer; transition: all 0.15s;
+        }
+        .team-shortcut:hover { border-color: #181b20; color: #181b20; }
+        .team-shortcut-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+        }
+
+        /* Content */
+        .content-area {
+            max-width: 1100px; margin: 0 auto; padding: 28px 32px 80px;
+        }
+        .results-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .results-header h2 { font-size: 14px; font-weight: 600; }
+        .results-header h2 span { color: #9ca3af; font-weight: 400; }
+        .sort-btn {
+            font-size: 11px; font-weight: 500; padding: 5px 10px;
+            border-radius: 6px; border: 1px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer;
+        }
+        .card-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+        }
+        .card {
+            background: #fff; border: 1.5px solid #e5e7eb; border-radius: 12px;
+            overflow: hidden; cursor: pointer; transition: all 0.2s ease;
+        }
+        .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); transform: translateY(-1px); }
+        .card-thumb { height: 88px; background: #e5e7eb; position: relative; }
+        .card-badge {
+            position: absolute; top: 6px; left: 6px;
+            font-size: 10px; font-weight: 600; padding: 2px 7px;
+            border-radius: 4px; color: #fff; background: #10b981;
+        }
+        .card-info { padding: 10px 12px; }
+        .card-info h4 { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        .card-meta {
+            display: flex; flex-wrap: wrap; gap: 4px;
+        }
+        .card-meta-tag {
+            font-size: 10px; font-weight: 500; padding: 2px 6px;
+            border-radius: 4px; background: #f3f4f6; color: #6b7280;
+        }
+
+        /* Annotation */
+        .annotation {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #181b20; color: #fff; padding: 12px 20px;
+            border-radius: 10px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2); max-width: 90vw; white-space: nowrap;
+        }
+        .annotation span { opacity: 0.6; margin-left: 8px; }
+    </style>
+</head>
+<body>
+    <nav class="topbar">
+        <div class="topbar-left">
+            <a class="logo" href="#"><svg width="32" height="23" viewBox="0 0 50 36" fill="none"><path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#00A1E0"/></svg><span>Experience Gallery</span></a>
+        </div>
+        <div class="topbar-right"><a class="topbar-btn" href="#">+ New Item</a></div>
+    </nav>
+
+    <!-- Compact query bar replaces hero -->
+    <div class="query-bar">
+        <span class="query-text">Show me</span>
+        <span class="query-slot active">
+            <span class="query-slot-icon" style="background:#EBF5FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M208,128a80,80,0,1,1-80-80A80,80,0,0,1,208,128Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>
+            Dispatcher
+            <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </span>
+        <span class="query-text">designs that</span>
+        <span class="query-slot">
+            <span class="query-slot-icon" style="background:#FEF3C7;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#D97706"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></span>
+            Schedule & Dispatch
+            <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </span>
+        <span class="query-text">on</span>
+        <span class="query-slot empty">
+            any surface
+            <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </span>
+        <span class="query-add">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            more
+        </span>
+        <span class="query-results"><strong>4</strong> results</span>
+    </div>
+
+    <div class="hero-slim">
+        <div class="hero-slim-left">
+            <h1>Experience Gallery</h1>
+            <p>142 designs across every team. Build your query above, or jump to a team.</p>
+        </div>
+        <div class="team-shortcuts">
+            <span class="team-shortcut-label">Teams:</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#E6507A;"></span>Field Service</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#1B96FF;"></span>Sales</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#E86DB0;"></span>Service</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#45C65A;"></span>Commerce</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#FF6D3B;"></span>Marketing</span>
+            <span class="team-shortcut"><span class="team-shortcut-dot" style="background:#8B5CF6;"></span>+5</span>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div class="results-header">
+            <h2>Dispatcher + Schedule & Dispatch <span>&middot; 4 results</span></h2>
+            <button class="sort-btn">Sort: Newest</button>
+        </div>
+        <div class="card-grid">
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge">GA</span></div>
+                <div class="card-info">
+                    <h4>New Dispatch Experience</h4>
+                    <div class="card-meta">
+                        <span class="card-meta-tag">Desktop</span>
+                        <span class="card-meta-tag">Map</span>
+                        <span class="card-meta-tag">Gantt</span>
+                        <span class="card-meta-tag">AI</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge" style="background:#f59e0b;">WIP</span></div>
+                <div class="card-info">
+                    <h4>Unified Operations Console</h4>
+                    <div class="card-meta">
+                        <span class="card-meta-tag">Desktop</span>
+                        <span class="card-meta-tag">Gantt</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge" style="background:#f59e0b;">WIP</span></div>
+                <div class="card-info">
+                    <h4>S&O Agentforce</h4>
+                    <div class="card-meta">
+                        <span class="card-meta-tag">Voice</span>
+                        <span class="card-meta-tag">WhatsApp</span>
+                        <span class="card-meta-tag">AI/Agents</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"><span class="card-badge" style="background:#f59e0b;">WIP</span></div>
+                <div class="card-info">
+                    <h4>Support for Generic Visits</h4>
+                    <div class="card-meta">
+                        <span class="card-meta-tag">Desktop</span>
+                        <span class="card-meta-tag">Scheduling</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="annotation">
+        Sentence V4: Compact Bar<span>Sentence as persistent filter bar (not hero). Below: team shortcuts for GMs. More vertical space for results.</span>
+    </div>
+</body>
+</html>

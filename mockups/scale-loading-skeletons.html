@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale — loading skeletons & transitional states</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; }
+
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 32px;
+  margin-bottom: 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.intro h1 { font-size: 24px; letter-spacing: -.02em; margin-bottom: 10px; }
+.intro p { color: var(--muted); font-size: 14px; margin-bottom: 8px; max-width: 820px; }
+.intro code {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.intro .note {
+  background: var(--accent-tint);
+  border: 1px solid #cae5ff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: #0e4d80;
+  max-width: 820px;
+}
+
+h2.section-h {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--muted);
+  margin: 40px 0 14px;
+}
+
+/* ── States grid ── */
+.states {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.state {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.state-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #fbfbfc 0%, #f6f6f8 100%);
+}
+.state-tag {
+  display: inline-block;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+  padding: 4px 10px; border-radius: 100px;
+  margin-bottom: 8px;
+}
+.state-tag.a { background: var(--rose-tint); color: var(--rose); }
+.state-tag.b { background: var(--amber-tint); color: var(--amber); }
+.state-tag.c { background: var(--green-tint); color: var(--green); }
+.state-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.state-deck { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+.state-body {
+  padding: 16px;
+  background: var(--bg);
+  flex: 1;
+  display: flex; flex-direction: column;
+  gap: 8px;
+}
+.state-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted);
+  background: var(--surface);
+}
+.state-foot strong { color: var(--text); }
+
+/* ── Card skeleton primitive ── */
+.mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.card-mini {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.cm-cover {
+  aspect-ratio: 16 / 10;
+  background: #ececef;
+  position: relative;
+}
+.cm-cover.shimmer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.6) 50%, transparent 100%);
+  animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.cm-body { padding: 8px 10px; }
+.cm-line { height: 6px; border-radius: 3px; background: #ececef; margin-bottom: 5px; }
+.cm-line.short { width: 50%; }
+.cm-line.shimmer { position: relative; overflow: hidden; }
+.cm-line.shimmer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.7) 50%, transparent 100%);
+  animation: shimmer 1.6s infinite;
+}
+
+/* Filled card content — for the "loaded" comparison */
+.cm-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #cae5ff;
+  color: #0e4d80;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 4px;
+}
+.cm-title { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--text); margin-bottom: 6px; }
+.cm-tags { display: flex; gap: 3px; flex-wrap: wrap; }
+.cm-tag-real { font-size: 9px; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-strong); color: var(--muted); background: white; }
+
+/* Stale wrapper for "keep previous" */
+.stale {
+  position: relative;
+}
+.stale::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(245,245,247,.55);
+  pointer-events: none;
+  border-radius: 8px;
+}
+.stale-banner {
+  position: sticky; top: 0;
+  background: var(--accent-tint);
+  border: 1px dashed #cae5ff;
+  color: #0e4d80;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* loading-line look (today) */
+.loading-line {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: scan 1.2s linear infinite;
+  border-radius: 999px;
+  margin: 8px 0 12px;
+}
+@keyframes scan {
+  0% { background-position: -50% 0; }
+  100% { background-position: 150% 0; }
+}
+
+/* ── Trade rows ── */
+.trade {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.trade > div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.trade h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.trade.a h3 { color: var(--rose); }
+.trade.b h3 { color: var(--amber); }
+.trade.c h3 { color: var(--green); }
+.trade ul { list-style: none; font-size: 13px; }
+.trade li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 8px;
+}
+.trade li:last-child { border-bottom: none; }
+.trade li .marker {
+  flex-shrink: 0; font-weight: 700; width: 14px;
+}
+.trade li .marker.plus { color: var(--green); }
+.trade li .marker.minus { color: var(--rose); }
+.trade li span { color: var(--muted); line-height: 1.5; }
+
+.recommendation {
+  margin-top: 24px;
+  padding: 18px 22px;
+  background: var(--accent-tint); border: 1px solid #cae5ff;
+  border-radius: 10px;
+  font-size: 13.5px; color: #0e4d80;
+  max-width: 920px;
+}
+.recommendation strong { color: #003a66; }
+
+/* ── Larger demo ── */
+.demo {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-top: 16px;
+}
+.demo-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.demo-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.demo-cover {
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(135deg, #e9eaf0 0%, #f4f5f8 100%);
+  position: relative;
+}
+.demo-cover.skel { background: #ececef; }
+.demo-cover.skel::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.6) 50%, transparent 100%);
+  animation: shimmer 1.6s infinite;
+}
+.demo-body { padding: 12px 14px 14px; }
+.demo-line { height: 8px; border-radius: 4px; background: #ececef; margin-bottom: 8px; }
+.demo-line.s60 { width: 60%; }
+.demo-line.s40 { width: 40%; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Loading skeletons & transitional states for the gallery grid</h1>
+    <p>Today the gallery's only loading affordance is a thin <code>LoadingLine</code> above an empty grid (<code>gallery-page.tsx:1493-1495</code>). Once we paginate (or even just at 200+ cards), every filter change clears the grid for a beat and re-staggers — the page literally falls apart and rebuilds even when the new result set is mostly the same projects.</p>
+    <p>This explores three states that come into play once we cap or paginate the catalog: <strong>cold load</strong> (no cache), <strong>filter transition</strong> (cache present, refetching), and <strong>load-more</strong> (appending to existing results).</p>
+    <div class="note">
+      <strong>Why this matters:</strong> the React Compiler and React Query already cache well. The thing we don't have is a content-shape preview during the wait. A skeleton grid is cheap, doesn't introduce new visual language, and removes the "everything just disappeared" feel.
+    </div>
+  </div>
+
+  <h2 class="section-h">Three states · the right tool for each</h2>
+
+  <div class="states">
+
+    <!-- A — today -->
+    <div class="state">
+      <div class="state-head">
+        <span class="state-tag a">Today</span>
+        <div class="state-title">LoadingLine on empty grid</div>
+        <div class="state-deck">3 px scanning bar; cards drop into place after fetch resolves.</div>
+      </div>
+      <div class="state-body">
+        <div class="loading-line"></div>
+        <div class="mini-grid" style="opacity:.4">
+          <!-- ghost area -->
+        </div>
+      </div>
+      <div class="state-foot"><strong>Cost:</strong> visual lie of nothingness, then a hard pop-in.</div>
+    </div>
+
+    <!-- B — skeleton -->
+    <div class="state">
+      <div class="state-head">
+        <span class="state-tag b">Cold load</span>
+        <div class="state-title">Skeleton grid (6–12 placeholders)</div>
+        <div class="state-deck">Render the same card scaffold with shimmering blocks. Sized to the page <code>limit</code>.</div>
+      </div>
+      <div class="state-body">
+        <div class="mini-grid">
+          <div class="card-mini">
+            <div class="cm-cover shimmer"></div>
+            <div class="cm-body">
+              <div class="cm-line short shimmer" style="height:7px;width:35%;margin-bottom:6px"></div>
+              <div class="cm-line shimmer" style="height:9px;width:80%"></div>
+              <div class="cm-line shimmer" style="height:9px;width:60%"></div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover shimmer"></div>
+            <div class="cm-body">
+              <div class="cm-line short shimmer" style="height:7px;width:35%;margin-bottom:6px"></div>
+              <div class="cm-line shimmer" style="height:9px;width:75%"></div>
+              <div class="cm-line shimmer" style="height:9px;width:55%"></div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover shimmer"></div>
+            <div class="cm-body">
+              <div class="cm-line short shimmer" style="height:7px;width:35%;margin-bottom:6px"></div>
+              <div class="cm-line shimmer" style="height:9px;width:90%"></div>
+              <div class="cm-line shimmer" style="height:9px;width:50%"></div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover shimmer"></div>
+            <div class="cm-body">
+              <div class="cm-line short shimmer" style="height:7px;width:35%;margin-bottom:6px"></div>
+              <div class="cm-line shimmer" style="height:9px;width:70%"></div>
+              <div class="cm-line shimmer" style="height:9px;width:45%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-foot"><strong>Cost:</strong> ~30 lines of JSX + a shared shimmer keyframe.</div>
+    </div>
+
+    <!-- C — keep previous -->
+    <div class="state">
+      <div class="state-head">
+        <span class="state-tag c">Filter change</span>
+        <div class="state-title">Keep previous + dim</div>
+        <div class="state-deck">React Query's <code>placeholderData: keepPrev</code>. Old cards dim 45 %, header banner explains.</div>
+      </div>
+      <div class="state-body stale">
+        <div class="stale-banner">Refreshing for "#mobile" …</div>
+        <div class="mini-grid">
+          <div class="card-mini">
+            <div class="cm-cover" style="background:linear-gradient(135deg,#cae5ff,#eaf6ff)"></div>
+            <div class="cm-body">
+              <span class="cm-pill">Sales</span>
+              <div class="cm-title">Pipeline Dashboard Refresh</div>
+              <div class="cm-tags">
+                <span class="cm-tag-real">mobile</span>
+                <span class="cm-tag-real">analytics</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover" style="background:linear-gradient(135deg,#fde68a,#fef3c7)"></div>
+            <div class="cm-body">
+              <span class="cm-pill" style="background:#fde68a;color:#78350f">Marketing</span>
+              <div class="cm-title">Journey Builder — empty states</div>
+              <div class="cm-tags">
+                <span class="cm-tag-real">empty</span>
+                <span class="cm-tag-real">onboarding</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover" style="background:linear-gradient(135deg,#dcfce7,#f0fdf4)"></div>
+            <div class="cm-body">
+              <span class="cm-pill" style="background:#dcfce7;color:var(--green)">Commerce</span>
+              <div class="cm-title">Cart-recover flow refit</div>
+              <div class="cm-tags">
+                <span class="cm-tag-real">checkout</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-mini">
+            <div class="cm-cover" style="background:linear-gradient(135deg,#fbcfe8,#fce7f3)"></div>
+            <div class="cm-body">
+              <span class="cm-pill" style="background:#fbcfe8;color:#9d174d">Service</span>
+              <div class="cm-title">Case console split-view</div>
+              <div class="cm-tags">
+                <span class="cm-tag-real">console</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-foot"><strong>Cost:</strong> one prop on <code>useQuery</code> + a banner element.</div>
+    </div>
+
+  </div>
+
+  <h2 class="section-h">Tradeoffs</h2>
+
+  <div class="trade">
+    <div class="a">
+      <h3>A — keep today</h3>
+      <ul>
+        <li><span class="marker minus">−</span><span>Empty grid feels broken on filter change at scale</span></li>
+        <li><span class="marker minus">−</span><span>No content-shape preview</span></li>
+        <li><span class="marker plus">+</span><span>Zero code to maintain</span></li>
+      </ul>
+    </div>
+    <div class="b">
+      <h3>B — skeleton only</h3>
+      <ul>
+        <li><span class="marker plus">+</span><span>Predicts grid shape; familiar pattern</span></li>
+        <li><span class="marker plus">+</span><span>Removes the "blank flash"</span></li>
+        <li><span class="marker minus">−</span><span>On filter change, still throws away cached cards</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3>C — skeleton + keepPrev</h3>
+      <ul>
+        <li><span class="marker plus">+</span><span>Cold load: skeleton. Filter change: dimmed-but-real cards.</span></li>
+        <li><span class="marker plus">+</span><span>Pagination append: new cards skeleton at the bottom only</span></li>
+        <li><span class="marker minus">−</span><span>Two states to maintain in the same component</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="recommendation">
+    <strong>Recommendation:</strong> Ship <strong>C</strong>. The split is small in code (one React Query option + one boolean for "is fetching with cached results") but cleanly handles the three real states the user encounters: cold load (skeleton), filter change (dim & banner), load more (skeleton at the tail). Until paginated lists ship, B alone is the cheap interim. The current <code>LoadingLine</code> can stay for in-page status messages — it's just no longer the only loading affordance for the grid.
+  </div>
+
+  <h2 class="section-h">Demo · skeleton grid at the gallery's actual page width</h2>
+
+  <div class="demo">
+    <div class="demo-head">12-card skeleton (matches default <code>?limit=60</code> first-row, with the rest fading in below the fold)</div>
+    <div class="demo-grid">
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+      <div class="demo-card"><div class="demo-cover skel"></div><div class="demo-body"><div class="demo-line s40"></div><div class="demo-line s60"></div><div class="demo-line s40"></div></div></div>
+    </div>
+  </div>
+
+  <h2 class="section-h">Implementation sketch</h2>
+
+  <div class="demo">
+    <pre style="font-family:ui-monospace,'SF Mono',monospace;font-size:12px;line-height:1.7;background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:14px 18px;overflow-x:auto;color:#333">// src/lib/query/hooks/use-projects.ts
+return useQuery({
+  queryKey: queryKeys.projects(filterKey),
+  queryFn: () =&gt; api.listProjects(filters),
+  placeholderData: (prev) =&gt; prev,   // ← keep previous results during refetch
+});
+
+// gallery-page.tsx — instead of a single LoadingLine
+{isLoading &amp;&amp; !projects ? (
+  &lt;CardSkeletonGrid count={12} /&gt;
+) : (
+  &lt;div className={isFetching ? "opacity-60 transition-opacity" : ""}&gt;
+    {filteredProjects.map(...)}
+  &lt;/div&gt;
+)}</pre>
+  </div>
+
+</div>
+</body>
+</html>

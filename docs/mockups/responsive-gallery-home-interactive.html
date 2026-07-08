@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentence Builder — Mobile Interactive</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    color: #1a1a1a;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 520px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+  .intro .tip { display: inline-block; margin-top: 10px; font-size: 11px; color: #9b9ba3; font-style: italic; }
+
+  /* Phone frame */
+  .phone-stage {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .phone-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: .15em; }
+  .phone {
+    width: 375px; height: 760px;
+    background: #f5f5f7; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4), 0 0 0 12px #2a2d34, 0 0 0 13px #555;
+  }
+  .phone::before {
+    /* notch */
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 22px; background: #2a2d34; border-radius: 0 0 14px 14px; z-index: 100;
+  }
+
+  .app { height: 100%; overflow: hidden; position: relative; background: #f5f5f7; }
+
+  /* Topbar */
+  .topbar {
+    position: relative; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 16px 12px; background: white; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #1B96FF, #4338ca); }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .new-icon-btn {
+    font-size: 18px; padding: 6px 10px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none; line-height: 1; cursor: pointer;
+  }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #c4a484; }
+
+  /* Hero */
+  .hero {
+    background: radial-gradient(95% 130% at 50% 0%, #4338ca 0%, #6d28d9 45%, #1e1b4b 100%);
+    color: white; padding: 32px 16px; text-align: center;
+    transition: filter .25s ease;
+  }
+  .hero.dim { filter: brightness(0.75); }
+  .hero-eyebrow {
+    font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7); margin-bottom: 10px;
+  }
+  .hero-title { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-bottom: 24px; }
+
+  .sentence {
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    margin-bottom: 22px;
+  }
+  .connector { color: rgba(255,255,255,0.55); font-size: 14px; font-weight: 600; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 16px; background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 100px;
+    color: white; font-weight: 600; font-size: 14px; cursor: pointer;
+    transition: transform .18s cubic-bezier(.4,0,.2,1), background .15s ease, border-color .15s ease, box-shadow .2s ease;
+    user-select: none; -webkit-user-select: none;
+    font-family: inherit;
+  }
+  .pill::after { content: "▾"; font-size: 9px; opacity: 0.7; margin-left: 1px; }
+  .pill:active { transform: scale(0.96); }
+  .pill.locked {
+    background: rgba(255,255,255,0.22);
+    border-color: rgba(255,255,255,0.4);
+  }
+  .pill.just-changed {
+    animation: pillPulse 480ms cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes pillPulse {
+    0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255,255,255,0.3); }
+    40%  { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(255,255,255,0); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+  }
+  .pill.active-target {
+    background: rgba(255,255,255,0.22);
+    border-color: rgba(255,255,255,0.55);
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.12);
+  }
+
+  .cta-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .cta-row button {
+    padding: 10px 20px; border-radius: 100px; border: none; cursor: pointer;
+    font-size: 12px; font-weight: 600; font-family: inherit;
+  }
+  .cta-row .primary { background: white; color: #181b20; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .cta-row .primary:active { transform: scale(0.97); }
+  .cta-row .secondary { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.18); }
+
+  /* Browse strip dropdown placeholder */
+  .browse-row {
+    background: #0d1b2e; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .browse-prefix { font-size: 10px; color: rgba(255,255,255,0.5); }
+  .browse-trigger {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: white;
+    padding: 7px 14px; border-radius: 8px; font-size: 11px; font-weight: 600; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .browse-trigger::before { content: "≡"; font-size: 14px; opacity: 0.8; }
+  .browse-trigger::after { content: "▾"; font-size: 9px; opacity: 0.7; }
+
+  /* Backdrop + sheet */
+  .backdrop {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.55);
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s ease;
+    z-index: 50;
+  }
+  .backdrop.show { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: white; border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.25);
+    padding: 8px 0 0;
+    height: 78%;
+    display: flex; flex-direction: column;
+    transform: translateY(100%);
+    transition: transform .32s cubic-bezier(.25,.8,.25,1);
+    z-index: 60;
+  }
+  .sheet.show { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px; height: 4px; background: #d4d4d8; border-radius: 2px;
+    margin: 6px auto 12px; flex: 0 0 auto;
+  }
+  .sheet-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 16px 12px; flex: 0 0 auto;
+  }
+  .sheet-eyebrow {
+    font-size: 10px; color: #9b9ba3; text-transform: uppercase; letter-spacing: .1em; font-weight: 600;
+  }
+  .sheet-title { font-size: 16px; font-weight: 600; margin-top: 2px; color: #1a1a1a; }
+  .close-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #f3f4f6; border: none; font-size: 13px; color: #6b6b73; cursor: pointer; font-family: inherit;
+  }
+  .close-btn:active { background: #e5e7eb; }
+
+  .sheet-search {
+    padding: 0 16px 12px; flex: 0 0 auto;
+  }
+  .sheet-search input {
+    width: 100%; padding: 11px 12px; border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 8px; font-size: 14px; font-family: inherit; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .sheet-search input:focus {
+    border-color: #1B96FF; box-shadow: 0 0 0 3px rgba(27,150,255,0.15);
+  }
+
+  .sheet-list {
+    flex: 1; overflow-y: auto; padding: 0 8px 16px;
+  }
+  .sheet-list::-webkit-scrollbar { width: 4px; }
+  .sheet-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
+
+  .opt {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 12px; border: none; background: transparent;
+    border-radius: 8px; font-size: 14px; text-align: left; color: #1a1a1a;
+    margin-bottom: 1px; cursor: pointer; font-family: inherit;
+    transition: background .12s ease;
+  }
+  .opt:active { background: #f3f4f6; }
+  .opt.selected {
+    background: #f5f3ff; font-weight: 600; color: #1a1a1a;
+  }
+  .opt.selected .check { color: #7c3aed; font-weight: 700; }
+  .opt mark { background: #fde68a; padding: 0 2px; border-radius: 2px; color: inherit; }
+  .opt-empty {
+    padding: 32px 16px; text-align: center; color: #9b9ba3; font-size: 13px;
+  }
+
+  /* Floating "you've selected N" hint */
+  .progress-hint {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    background: rgba(26,29,36,0.95); color: white; padding: 8px 14px; border-radius: 100px;
+    font-size: 11px; font-weight: 600; letter-spacing: .03em;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease, transform .25s cubic-bezier(.22,1,.36,1);
+    z-index: 40;
+  }
+  .progress-hint.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* Reset link below the phone */
+  .reset {
+    background: rgba(255,255,255,0.1); color: white;
+    border: 1px solid rgba(255,255,255,0.18); border-radius: 8px;
+    padding: 8px 16px; font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: inherit;
+  }
+  .reset:hover { background: rgba(255,255,255,0.15); }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Sentence builder — interactive (mobile)</h1>
+  <p>Tap any of the three pills (<strong>Job Performer</strong>, <strong>Job to be done</strong>, <strong>Surface</strong>) to open the bottom sheet picker. Type to filter, tap to select. Sheet dismisses, sentence updates, then you can tap the next pill. The goal is to feel the cadence of moving from one selection to the next at phone size.</p>
+  <span class="tip">Tip: try typing in the search field while the sheet is open</span>
+</div>
+
+<div class="phone-stage">
+  <div class="phone-label">375px viewport</div>
+  <div class="phone" id="phone">
+    <div class="app">
+
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="topbar-actions">
+          <button class="new-icon-btn">＋</button>
+          <div class="avatar"></div>
+        </div>
+      </div>
+
+      <div class="hero" id="hero">
+        <div class="hero-eyebrow">Experience Foundry</div>
+        <div class="hero-title">Salesforce Experience Gallery</div>
+
+        <div class="sentence">
+          <span class="connector">Show me how</span>
+          <button class="pill" data-facet="persona" id="pill-persona">Analysts</button>
+          <button class="pill" data-facet="task" id="pill-task">Capture &amp; Record Data</button>
+          <span class="connector">on</span>
+          <button class="pill" data-facet="surface" id="pill-surface">Mobile</button>
+        </div>
+
+        <div class="cta-row">
+          <button class="primary" id="show-results">Show <span id="result-count">12</span> Results</button>
+          <button class="secondary">Shuffle</button>
+        </div>
+      </div>
+
+      <div class="browse-row">
+        <span class="browse-prefix">Browse by</span>
+        <button class="browse-trigger">Discover</button>
+      </div>
+
+      <!-- Sheet + backdrop (rendered conditionally via JS classes) -->
+      <div class="backdrop" id="backdrop"></div>
+      <div class="sheet" id="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <div>
+            <div class="sheet-eyebrow" id="sheet-eyebrow">Job Performer</div>
+            <div class="sheet-title" id="sheet-title">Show me how…</div>
+          </div>
+          <button class="close-btn" id="close-sheet" aria-label="Close">✕</button>
+        </div>
+        <div class="sheet-search">
+          <input type="text" id="sheet-search-input" placeholder="Search…" autocomplete="off" />
+        </div>
+        <div class="sheet-list" id="sheet-list"></div>
+      </div>
+
+      <div class="progress-hint" id="progress-hint">Tap the next pill →</div>
+
+    </div>
+  </div>
+  <button class="reset" id="reset-btn">↻ Reset selections</button>
+</div>
+
+<script>
+  const FACETS = {
+    persona: {
+      eyebrow: "Job Performer",
+      placeholder: "Search job performers…",
+      options: [
+        "Analysts",
+        "Account Manager",
+        "Sales Rep",
+        "Service Agent",
+        "Field Technician",
+        "Marketer",
+        "Admin",
+        "Care Coordinator",
+        "Customer Success Manager",
+        "Marketing Operations",
+        "Data Analyst",
+        "Business Analyst",
+        "Manager of Analysts",
+        "Sales Engineer",
+        "Renewals Specialist",
+      ],
+    },
+    task: {
+      eyebrow: "Job to be done",
+      placeholder: "Search jobs to be done…",
+      options: [
+        "Capture & Record Data",
+        "Track Account Health",
+        "Schedule Work",
+        "Resolve a Case",
+        "Send a Campaign",
+        "Approve a Request",
+        "Build a Dashboard",
+        "Onboard a Customer",
+        "Forecast Pipeline",
+        "Run a Quarterly Review",
+      ],
+    },
+    surface: {
+      eyebrow: "Surface",
+      placeholder: "Search surfaces…",
+      options: [
+        "Mobile",
+        "Desktop",
+        "Slack",
+        "Email",
+        "Voice",
+        "Tableau",
+        "Salesforce GO",
+        "Watch",
+        "In-Field Tablet",
+      ],
+    },
+  };
+
+  const DEFAULTS = {
+    persona: "Analysts",
+    task: "Capture & Record Data",
+    surface: "Mobile",
+  };
+
+  const state = {
+    persona: DEFAULTS.persona,
+    task: DEFAULTS.task,
+    surface: DEFAULTS.surface,
+    locked: { persona: false, task: false, surface: false },
+    activeFacet: null,
+    search: "",
+  };
+
+  const els = {
+    phone: document.getElementById("phone"),
+    hero: document.getElementById("hero"),
+    pillPersona: document.getElementById("pill-persona"),
+    pillTask: document.getElementById("pill-task"),
+    pillSurface: document.getElementById("pill-surface"),
+    backdrop: document.getElementById("backdrop"),
+    sheet: document.getElementById("sheet"),
+    sheetEyebrow: document.getElementById("sheet-eyebrow"),
+    sheetTitle: document.getElementById("sheet-title"),
+    sheetSearchInput: document.getElementById("sheet-search-input"),
+    sheetList: document.getElementById("sheet-list"),
+    closeSheet: document.getElementById("close-sheet"),
+    resultCount: document.getElementById("result-count"),
+    progressHint: document.getElementById("progress-hint"),
+    resetBtn: document.getElementById("reset-btn"),
+  };
+
+  function pillFor(facet) {
+    return { persona: els.pillPersona, task: els.pillTask, surface: els.pillSurface }[facet];
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+
+  function highlight(text, query) {
+    const safe = escapeHtml(text);
+    if (!query) return safe;
+    const idx = text.toLowerCase().indexOf(query.toLowerCase());
+    if (idx === -1) return safe;
+    const before = escapeHtml(text.slice(0, idx));
+    const match = escapeHtml(text.slice(idx, idx + query.length));
+    const after = escapeHtml(text.slice(idx + query.length));
+    return `${before}<mark>${match}</mark>${after}`;
+  }
+
+  function renderList() {
+    const facet = state.activeFacet;
+    if (!facet) return;
+    const cfg = FACETS[facet];
+    const q = state.search.trim().toLowerCase();
+    const filtered = cfg.options.filter(o => o.toLowerCase().includes(q));
+
+    if (filtered.length === 0) {
+      els.sheetList.innerHTML = `<div class="opt-empty">No matches for "${escapeHtml(state.search)}"</div>`;
+      return;
+    }
+
+    els.sheetList.innerHTML = filtered.map(opt => {
+      const sel = state[facet] === opt;
+      return `
+        <button class="opt ${sel ? 'selected' : ''}" data-value="${escapeHtml(opt)}">
+          <span>${highlight(opt, state.search)}</span>
+          ${sel ? '<span class="check">✓</span>' : ''}
+        </button>
+      `;
+    }).join("");
+
+    els.sheetList.querySelectorAll(".opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectOption(btn.dataset.value);
+      });
+    });
+  }
+
+  function openSheet(facet) {
+    state.activeFacet = facet;
+    state.search = "";
+    const cfg = FACETS[facet];
+    els.sheetEyebrow.textContent = cfg.eyebrow;
+    els.sheetTitle.textContent = "Show me how…";
+    els.sheetSearchInput.placeholder = cfg.placeholder;
+    els.sheetSearchInput.value = "";
+    renderList();
+
+    // mark which pill is the active target
+    [els.pillPersona, els.pillTask, els.pillSurface].forEach(p => p.classList.remove("active-target"));
+    pillFor(facet).classList.add("active-target");
+
+    els.hero.classList.add("dim");
+    els.backdrop.classList.add("show");
+    els.sheet.classList.add("show");
+
+    // hide progress hint while sheet is open
+    els.progressHint.classList.remove("show");
+  }
+
+  function closeSheet() {
+    els.backdrop.classList.remove("show");
+    els.sheet.classList.remove("show");
+    els.hero.classList.remove("dim");
+    [els.pillPersona, els.pillTask, els.pillSurface].forEach(p => p.classList.remove("active-target"));
+    // delay clearing activeFacet until animation roughly completes
+    setTimeout(() => { state.activeFacet = null; }, 280);
+  }
+
+  function selectOption(value) {
+    const facet = state.activeFacet;
+    if (!facet) return;
+    state[facet] = value;
+    state.locked[facet] = true;
+
+    const pill = pillFor(facet);
+    pill.textContent = value;
+    pill.classList.add("locked");
+    // re-trigger animation
+    pill.classList.remove("just-changed");
+    void pill.offsetWidth; // reflow trick to restart animation
+    pill.classList.add("just-changed");
+
+    closeSheet();
+
+    // bump the result counter
+    els.resultCount.textContent = randomResultCount();
+
+    // suggest next step
+    const next = nextFacet(facet);
+    if (next) {
+      // Subtle hint after a short delay
+      setTimeout(() => {
+        if (!state.activeFacet) {
+          els.progressHint.textContent = `Tap "${labelFor(next)}" →`;
+          els.progressHint.classList.add("show");
+          setTimeout(() => els.progressHint.classList.remove("show"), 2200);
+        }
+      }, 360);
+    }
+  }
+
+  function nextFacet(facet) {
+    const order = ["persona", "task", "surface"];
+    for (let i = order.indexOf(facet) + 1; i < order.length; i++) {
+      if (!state.locked[order[i]]) return order[i];
+    }
+    // wrap around to find any earlier unlocked one
+    for (let i = 0; i < order.length; i++) {
+      if (!state.locked[order[i]] && order[i] !== facet) return order[i];
+    }
+    return null;
+  }
+
+  function labelFor(facet) {
+    return { persona: "Job Performer", task: "Job to be done", surface: "Surface" }[facet];
+  }
+
+  function randomResultCount() {
+    return Math.floor(Math.random() * 8) + 3; // 3 – 10
+  }
+
+  function reset() {
+    state.persona = DEFAULTS.persona;
+    state.task = DEFAULTS.task;
+    state.surface = DEFAULTS.surface;
+    state.locked = { persona: false, task: false, surface: false };
+    els.pillPersona.textContent = DEFAULTS.persona;
+    els.pillTask.textContent = DEFAULTS.task;
+    els.pillSurface.textContent = DEFAULTS.surface;
+    [els.pillPersona, els.pillTask, els.pillSurface].forEach(p => {
+      p.classList.remove("locked", "just-changed", "active-target");
+    });
+    els.resultCount.textContent = "12";
+    els.progressHint.classList.remove("show");
+  }
+
+  // wiring
+  els.pillPersona.addEventListener("click", () => openSheet("persona"));
+  els.pillTask.addEventListener("click", () => openSheet("task"));
+  els.pillSurface.addEventListener("click", () => openSheet("surface"));
+  els.backdrop.addEventListener("click", closeSheet);
+  els.closeSheet.addEventListener("click", closeSheet);
+  els.sheetSearchInput.addEventListener("input", (e) => {
+    state.search = e.target.value;
+    renderList();
+  });
+  els.resetBtn.addEventListener("click", reset);
+
+  // ESC closes the sheet
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.activeFacet) closeSheet();
+  });
+</script>
+
+</body>
+</html>

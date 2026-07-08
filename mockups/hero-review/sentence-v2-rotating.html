@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentence V2: Rotating Examples</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Avant Garde Demi';
+            src: url('../../assets/fonts/AvantGardePro-Demi.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #181b20;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 56px; background: #fff;
+            border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+        .logo span { font-family: 'Avant Garde Demi', 'Inter', sans-serif; font-size: 15px; font-weight: 600; }
+        .topbar-center {
+            display: flex; align-items: center; gap: 8px;
+            background: #f3f4f6; border: 1.5px solid #e5e7eb;
+            border-radius: 10px; padding: 8px 14px; width: 380px;
+        }
+        .topbar-center svg { color: #9ca3af; flex-shrink: 0; }
+        .topbar-center input { border: none; background: none; font-size: 13px; color: #181b20; outline: none; width: 100%; }
+        .topbar-center input::placeholder { color: #9ca3af; }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .topbar-btn {
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 8px; border: 1.5px solid #e5e7eb;
+            background: #fff; color: #6b7280; cursor: pointer; text-decoration: none; transition: all 0.15s;
+        }
+        .topbar-btn:hover { border-color: #181b20; color: #181b20; }
+
+        /* Hero */
+        .hero {
+            background: #fff;
+            padding: 72px 48px 64px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            position: relative;
+        }
+        .hero-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.8px; color: #9ca3af; margin-bottom: 28px;
+        }
+
+        /* Sentence with rotation */
+        .sentence-container {
+            position: relative;
+            max-width: 760px;
+            margin: 0 auto 16px;
+            min-height: 140px;
+        }
+        .sentence {
+            font-size: 26px;
+            font-weight: 400;
+            line-height: 2.4;
+            color: #6b7280;
+            animation: fadeInUp 0.5s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .sentence-slot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f9fafb;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 5px 14px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #181b20;
+            cursor: pointer;
+            transition: all 0.2s;
+            vertical-align: middle;
+        }
+        .sentence-slot:hover {
+            border-color: #1B96FF;
+            background: #EBF5FF;
+        }
+        .sentence-slot-icon {
+            width: 22px; height: 22px; border-radius: 6px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .sentence-slot-icon svg { width: 13px; height: 13px; }
+        .sentence-slot .chevron { width: 12px; height: 12px; opacity: 0.4; }
+
+        /* Rotation indicator */
+        .rotation-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .rotation-dots {
+            display: flex; gap: 6px;
+        }
+        .rotation-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #d1d5db; transition: all 0.2s;
+        }
+        .rotation-dot.active { background: #181b20; width: 20px; border-radius: 4px; }
+        .rotation-hint {
+            font-size: 12px; color: #9ca3af;
+        }
+
+        /* Click to lock banner */
+        .lock-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #6b7280;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 6px 14px;
+            border-radius: 8px;
+            margin-bottom: 28px;
+        }
+        .lock-hint svg {
+            width: 14px; height: 14px; color: #9ca3af;
+        }
+
+        /* Browse by */
+        .browse-by {
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px; flex-wrap: wrap;
+        }
+        .browse-by-label { font-size: 12px; color: #9ca3af; }
+        .browse-chip {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 500; padding: 7px 14px;
+            border-radius: 8px; background: #fff; border: 1.5px solid #e5e7eb;
+            color: #4b5563; cursor: pointer; transition: all 0.15s;
+        }
+        .browse-chip:hover { border-color: #181b20; color: #181b20; }
+        .browse-chip-icon {
+            width: 20px; height: 20px; border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .browse-chip-icon svg { width: 12px; height: 12px; }
+        .browse-divider { width: 1px; height: 20px; background: #e5e7eb; }
+
+        /* Content */
+        .content-area {
+            max-width: 1100px; margin: 0 auto; padding: 36px 32px 80px;
+        }
+        .section-header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+        }
+        .section-header h2 { font-size: 15px; font-weight: 700; }
+        .section-header a { font-size: 12px; color: #6b7280; text-decoration: none; }
+        .card-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+        }
+        .card {
+            background: #fff; border: 1.5px solid #e5e7eb; border-radius: 12px;
+            overflow: hidden; cursor: pointer; transition: all 0.2s ease;
+        }
+        .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); transform: translateY(-1px); }
+        .card-thumb { height: 80px; background: #e5e7eb; }
+        .card-info { padding: 10px 12px; }
+        .card-info h4 { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        .card-info span { font-size: 11px; color: #9ca3af; }
+
+        /* Annotation */
+        .annotation {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+            background: #181b20; color: #fff; padding: 12px 20px;
+            border-radius: 10px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2); max-width: 90vw; white-space: nowrap;
+        }
+        .annotation span { opacity: 0.6; margin-left: 8px; }
+    </style>
+</head>
+<body>
+    <nav class="topbar">
+        <div class="topbar-left">
+            <a class="logo" href="#">
+                <svg width="32" height="23" viewBox="0 0 50 36" fill="none"><path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#00A1E0"/></svg>
+                <span>Experience Gallery</span>
+            </a>
+        </div>
+        <div class="topbar-center">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="text" placeholder="Search by name, persona, task, team, or pattern...">
+        </div>
+        <div class="topbar-right">
+            <a class="topbar-btn" href="#">+ New Item</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-label">Experience Gallery &middot; 142 designs</div>
+
+        <div class="sentence-container">
+            <div class="sentence">
+                Show me designs for
+                <span class="sentence-slot">
+                    <span class="sentence-slot-icon" style="background:#EBF5FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M208,128a80,80,0,1,1-80-80A80,80,0,0,1,208,128Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>
+                    Field Technicians
+                    <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                who need to
+                <span class="sentence-slot">
+                    <span class="sentence-slot-icon" style="background:#FEF3C7;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#D97706"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></span>
+                    Complete Work
+                    <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                on
+                <span class="sentence-slot">
+                    <span class="sentence-slot-icon" style="background:#F0FDF4;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#16A34A"><path d="M176,24H80A24,24,0,0,0,56,48V208a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V48A24,24,0,0,0,176,24Z" opacity="0.2"/><path d="M176,16H80A32,32,0,0,0,48,48V208a32,32,0,0,0,32,32h96a32,32,0,0,0,32-32V48A32,32,0,0,0,176,16Zm16,192a16,16,0,0,1-16,16H80a16,16,0,0,1-16-16V48A16,16,0,0,1,80,32h96a16,16,0,0,1,16,16Z"/></svg></span>
+                    Mobile
+                    <svg class="chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+            </div>
+        </div>
+
+        <div class="rotation-indicator">
+            <div class="rotation-dots">
+                <div class="rotation-dot"></div>
+                <div class="rotation-dot active"></div>
+                <div class="rotation-dot"></div>
+                <div class="rotation-dot"></div>
+                <div class="rotation-dot"></div>
+            </div>
+        </div>
+
+        <div class="lock-hint">
+            <svg viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-80-36a12,12,0,1,1,12-12A12,12,0,0,1,128,172Z" fill="currentColor"/></svg>
+            Click any slot to lock it and start filtering — the sentence will stop rotating
+        </div>
+
+        <div class="browse-by">
+            <span class="browse-by-label">or jump to:</span>
+            <div class="browse-chip">
+                <span class="browse-chip-icon" style="background:#EBF5FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M208,128a80,80,0,1,1-80-80A80,80,0,0,1,208,128Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>
+                Persona
+            </div>
+            <div class="browse-chip">
+                <span class="browse-chip-icon" style="background:#FEF3C7;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#D97706"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></span>
+                Task
+            </div>
+            <div class="browse-chip">
+                <span class="browse-chip-icon" style="background:#F0FDF4;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#16A34A"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Z" opacity="0.2"/><path d="M232,168H24a8,8,0,0,0,0,16H208Z"/></svg></span>
+                Surface
+            </div>
+            <div class="browse-chip">
+                <span class="browse-chip-icon" style="background:#F5F3FF;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#7C3AED"><path d="M224,48V208a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H216A8,8,0,0,1,224,48Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200Z"/></svg></span>
+                Pattern
+            </div>
+            <div class="browse-divider"></div>
+            <div class="browse-chip">
+                <span class="browse-chip-icon" style="background:#E0F2FE;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#0EA5E9"><path d="M224,128a96,96,0,0,1-96,96H48V128a96,96,0,0,1,96-96h0A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104,104,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/></svg></span>
+                Team / Cloud
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div class="section-header">
+            <h2>All Designs</h2>
+            <a href="#">142 total &rarr;</a>
+        </div>
+        <div class="card-grid">
+            <div class="card">
+                <div class="card-thumb"></div>
+                <div class="card-info">
+                    <h4>Native GIS</h4>
+                    <span>Field Tech &middot; Mobile &middot; Map &middot; Offline</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"></div>
+                <div class="card-info">
+                    <h4>Conversational Pre-Work Brief</h4>
+                    <span>Field Tech &middot; Mobile &middot; AI</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"></div>
+                <div class="card-info">
+                    <h4>AGX Mobile Beta</h4>
+                    <span>Field Tech &middot; Mobile &middot; Inspections</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-thumb"></div>
+                <div class="card-info">
+                    <h4>Liquid Glass</h4>
+                    <span>Field Tech &middot; iOS &middot; Mobile</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="annotation">
+        Sentence V2: Rotating Examples<span>Auto-cycles through real query combos — click any slot to lock it. Teaches by showing what's possible. "Team/Cloud" as browse chip.</span>
+    </div>
+</body>
+</html>
