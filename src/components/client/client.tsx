@@ -129,7 +129,7 @@ export function Client({
           onSalesforceClick={onSalesforceClick}
           showUpgradeBanner
           onUpgradeClick={() => {
-            window.location.href = '/admin.html#organizations/acmeinc/pricing';
+            window.location.href = './admin.html#organizations/acmeinc/pricing';
           }}
         />
 

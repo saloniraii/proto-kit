@@ -184,7 +184,7 @@ export function Admin() {
                       users: String(users),
                       org: orgId,
                     });
-                    window.location.href = `/checkout.html?${params.toString()}`;
+                    window.location.href = `./checkout.html?${params.toString()}`;
                   }}
                 />
               );
