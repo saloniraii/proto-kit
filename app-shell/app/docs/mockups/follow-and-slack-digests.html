@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow + Slack digests — distribution model</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-rail: #fbfbfd;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --text-faint: #a8a8b0;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-hairline: rgba(0,0,0,0.05);
+    --accent: #1B96FF;
+    --accent-light: #f3f3f5;
+    --accent-bg: #eef7ff;
+    --slack: #611F69;
+    --slack-soft: #f4ebf5;
+    --good: #2db96b;
+    --warn: #d99033;
+    --danger: #d4183d;
+    --pink: #e4488a;
+    --purple: #7c3aed;
+    --teal: #0891b2;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-elev: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 56px 24px 160px; }
+
+  /* Intro */
+  .intro {
+    max-width: 880px; margin: 0 auto 56px;
+    padding: 32px 36px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 14px;
+  }
+  .intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; }
+  .intro p { font-size: 14px; line-height: 1.65; color: var(--text-muted); margin-bottom: 12px; }
+  .intro p:last-of-type { margin-bottom: 18px; }
+  .intro code, code.inline {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+  .intro-meta {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 16px; border-top: 1px dashed var(--border-soft);
+    font-size: 12px; color: var(--text-soft);
+  }
+  .intro-meta b { font-weight: 600; color: var(--text); }
+
+  /* Concept block — three primitives */
+  .concepts {
+    max-width: 1180px; margin: 0 auto 64px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  .concept {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); padding: 22px 22px 24px;
+    box-shadow: var(--shadow-card);
+  }
+  .concept .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 8px;
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px; font-weight: 700;
+    color: white; margin-bottom: 12px;
+  }
+  .concept.a .num { background: var(--accent); }
+  .concept.b .num { background: var(--slack); }
+  .concept.c .num { background: var(--purple); }
+  .concept h3 { font-size: 15px; margin-bottom: 6px; letter-spacing: -.01em; }
+  .concept .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--text-soft); margin-bottom: 10px; }
+  .concept p { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+
+  /* Section headers */
+  .section-header { max-width: 1180px; margin: 0 auto 18px; padding: 0 8px; }
+  .section-header .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 6px;
+  }
+  .section-header h2 { font-size: 22px; letter-spacing: -.01em; margin-bottom: 6px; }
+  .section-header p { font-size: 14px; color: var(--text-muted); max-width: 760px; line-height: 1.55; }
+
+  /* Combo card */
+  .combo { max-width: 1180px; margin: 0 auto 56px; }
+  .combo-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .combo-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .combo-toolbar .name { font-size: 13px; font-weight: 600; }
+  .combo-toolbar .verdict {
+    font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+    background: var(--accent-bg); color: var(--accent);
+  }
+  .annotation {
+    padding: 18px 24px; font-size: 13px; line-height: 1.65; color: var(--text-muted);
+    border-top: 1px solid var(--border-soft); background: #fcfcfd;
+  }
+  .annotation b { color: var(--text); font-weight: 600; }
+  .annotation ul { margin: 8px 0 0 20px; }
+  .annotation li { margin-bottom: 4px; }
+
+  /* Mocked detail page header — for Follow button placement */
+  .detail-mock {
+    padding: 32px 36px;
+    background: linear-gradient(180deg, #fafafb 0%, #ffffff 100%);
+    min-height: 280px;
+  }
+  .detail-mock .crumbs { font-size: 12px; color: var(--text-soft); margin-bottom: 14px; }
+  .detail-mock .crumbs a { color: var(--text-soft); }
+  .detail-mock .title-row {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 24px; margin-bottom: 12px;
+  }
+  .detail-mock h1 {
+    font-size: 28px; letter-spacing: -.015em; line-height: 1.25;
+  }
+  .detail-mock .actions {
+    display: flex; gap: 8px; align-items: center; flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    background: white; border: 1px solid var(--border);
+    color: var(--text); cursor: pointer;
+  }
+  .btn:hover { background: var(--bg-soft); }
+  .btn.primary { background: var(--text); color: white; border-color: var(--text); }
+  .btn.primary:hover { background: #2c2c30; }
+  .btn.kebab { padding: 7px 9px; }
+  .btn-follow {
+    background: white; border: 1px solid var(--border);
+    padding: 7px 13px 7px 11px;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-follow.following {
+    background: var(--accent-bg); border-color: #c5e2ff; color: #0a5fa0;
+  }
+  .btn-follow .icon {
+    width: 14px; height: 14px; flex-shrink: 0;
+  }
+
+  /* split-button: Follow + ▾ scope picker */
+  .split {
+    display: inline-flex; align-items: stretch; border-radius: 8px;
+    border: 1px solid var(--border); overflow: hidden;
+    background: white;
+  }
+  .split.following {
+    background: var(--accent-bg); border-color: #c5e2ff;
+  }
+  .split .main {
+    padding: 7px 13px 7px 11px;
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 0; color: inherit;
+    cursor: pointer;
+  }
+  .split.following .main { color: #0a5fa0; }
+  .split .divider { width: 1px; background: rgba(0,0,0,0.08); }
+  .split.following .divider { background: #c5e2ff; }
+  .split .caret {
+    padding: 0 9px;
+    background: transparent; border: 0; cursor: pointer;
+    font-size: 11px; color: var(--text-muted);
+    display: inline-flex; align-items: center;
+  }
+  .split.following .caret { color: #0a5fa0; }
+
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: var(--bg-soft); border: 1px solid var(--border-hairline);
+    color: var(--text-muted);
+  }
+  .pill.accent { background: #eaf6ff; border-color: #c5e2ff; color: #0a5fa0; }
+  .pill.warn { background: #fff5e1; border-color: #f9d99c; color: var(--warn); }
+
+  .meta-row {
+    display: flex; gap: 14px; align-items: center; margin-top: 10px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .meta-row b { color: var(--text); font-weight: 600; }
+  .meta-row .followers-mini {
+    display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer;
+  }
+  .meta-row .av-stack {
+    display: inline-flex; padding-left: 4px;
+  }
+  .meta-row .av-stack .av {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, #c084fc, #f472b6);
+    border: 2px solid white; margin-left: -6px;
+  }
+  .meta-row .av-stack .av.b { background: linear-gradient(135deg, #6ee7b7, #3b82f6); }
+  .meta-row .av-stack .av.c { background: linear-gradient(135deg, #fcd34d, #f97316); }
+  .meta-row .av-stack .av.d { background: linear-gradient(135deg, #93c5fd, #1B96FF); }
+
+  /* Follow scope picker popover */
+  .scope-popover-anchor { position: relative; display: inline-block; }
+  .scope-popover {
+    position: absolute; top: calc(100% + 8px); right: 0;
+    width: 360px;
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 12px; box-shadow: var(--shadow-elev);
+    overflow: hidden; z-index: 10;
+  }
+  .scope-popover .head {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .scope-popover .head h4 { font-size: 13px; margin-bottom: 2px; }
+  .scope-popover .head p { font-size: 12px; color: var(--text-muted); }
+  .scope-popover .scope-options {
+    padding: 8px 8px;
+  }
+  .scope-row {
+    display: flex; gap: 12px; padding: 10px 10px;
+    border-radius: 8px; cursor: pointer;
+    align-items: flex-start;
+  }
+  .scope-row:hover { background: var(--bg-soft); }
+  .scope-row.selected { background: var(--accent-bg); }
+  .scope-row .check {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid var(--border); flex-shrink: 0;
+    margin-top: 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .scope-row.selected .check {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .scope-row.selected .check::after {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: white;
+  }
+  .scope-row .text strong {
+    font-size: 13px; display: block; margin-bottom: 2px;
+  }
+  .scope-row .text span {
+    font-size: 12px; color: var(--text-muted); line-height: 1.45;
+  }
+  .scope-popover .destinations {
+    padding: 10px 16px 16px; border-top: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .scope-popover .destinations h5 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft); margin-bottom: 8px;
+  }
+  .dest-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0;
+    font-size: 13px;
+  }
+  .dest-row .toggle {
+    width: 28px; height: 16px; border-radius: 999px;
+    background: var(--accent); position: relative;
+    flex-shrink: 0;
+  }
+  .dest-row .toggle::after {
+    content: ''; position: absolute; right: 2px; top: 2px;
+    width: 12px; height: 12px; border-radius: 50%; background: white;
+  }
+  .dest-row.off .toggle { background: rgba(0,0,0,0.15); }
+  .dest-row.off .toggle::after { left: 2px; right: auto; }
+  .dest-row .lbl { flex: 1; }
+  .dest-row .sub { font-size: 11px; color: var(--text-soft); }
+  .dest-row .slack-icon {
+    width: 14px; height: 14px; border-radius: 3px; background: var(--slack);
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: white; font-weight: 800; font-size: 9px;
+  }
+
+  /* Card grid Follow chip — second placement variant */
+  .card-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    padding: 24px;
+  }
+  .gcard {
+    background: white; border: 1px solid var(--border-soft); border-radius: 12px;
+    overflow: hidden; position: relative;
+  }
+  .gcard .cover {
+    aspect-ratio: 16/10;
+    background: linear-gradient(135deg, #cffafe, #a5f3fc);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .gcard:nth-child(2) .cover { background: linear-gradient(135deg, #fce7f3, #fbcfe8); }
+  .gcard:nth-child(3) .cover { background: linear-gradient(135deg, #ede9fe, #ddd6fe); }
+  .gcard .body { padding: 12px 14px 14px; }
+  .gcard .title { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .gcard .blurb { font-size: 12px; color: var(--text-muted); line-height: 1.45; margin-bottom: 8px; }
+  .gcard .foot {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text-soft);
+  }
+  .gcard .follow-chip {
+    position: absolute; top: 10px; right: 10px;
+    padding: 5px 10px; font-size: 11px; font-weight: 600;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.92); border: 1px solid var(--border-soft);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .gcard .follow-chip.following {
+    background: rgba(27,150,255,0.92); color: white; border-color: var(--accent);
+  }
+
+  /* Slack message mocks */
+  .slack-frame {
+    background: white;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .slack-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    background: var(--slack); color: white;
+    font-size: 13px; font-weight: 600;
+  }
+  .slack-bar::before {
+    content: '#'; font-size: 17px; font-weight: 800; opacity: .7;
+  }
+  .slack-bar .meta {
+    margin-left: auto; font-size: 11px; opacity: .7; font-weight: 400;
+  }
+  .slack-msg {
+    display: flex; gap: 10px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .slack-msg:last-child { border-bottom: 0; }
+  .slack-msg .av {
+    width: 36px; height: 36px; border-radius: 4px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--slack), #8d3da0);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; color: white; font-size: 14px;
+  }
+  .slack-msg .av.user-a { background: linear-gradient(135deg, #6ee7b7, #3b82f6); }
+  .slack-msg .av.user-b { background: linear-gradient(135deg, #fcd34d, #f97316); }
+  .slack-msg .body { flex: 1; min-width: 0; }
+  .slack-msg .head {
+    display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px;
+  }
+  .slack-msg .name { font-weight: 700; font-size: 14px; }
+  .slack-msg .bot-tag {
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    background: rgba(0,0,0,0.06); color: var(--text-muted);
+    padding: 2px 6px; border-radius: 3px;
+  }
+  .slack-msg .ts { font-size: 11px; color: var(--text-soft); }
+  .slack-msg .text {
+    font-size: 14px; line-height: 1.5; color: #1d1c1d;
+  }
+  .slack-msg .text a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .slack-msg .text strong { font-weight: 700; }
+  .slack-msg .text em { font-style: normal; background: #fef9c3; padding: 1px 4px; border-radius: 3px; }
+
+  /* Slack rich attachment */
+  .slack-attach {
+    margin-top: 10px;
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    display: grid; grid-template-columns: 64px 1fr; gap: 12px;
+    align-items: center;
+  }
+  .slack-attach.warn { border-color: var(--warn); }
+  .slack-attach.purple { border-color: var(--purple); }
+  .slack-attach.green { border-color: var(--good); }
+  .slack-attach .thumb {
+    width: 64px; height: 40px; border-radius: 4px;
+    background: linear-gradient(135deg, #cae5ff, #a5d8ff);
+  }
+  .slack-attach .meta-line { font-size: 11px; color: var(--text-soft); margin-bottom: 2px; }
+  .slack-attach .att-title { font-size: 14px; font-weight: 700; color: #1264a3; margin-bottom: 4px; }
+  .slack-attach .att-blurb { font-size: 13px; color: #1d1c1d; line-height: 1.45; }
+  .slack-attach .att-tags {
+    display: flex; gap: 6px; margin-top: 6px;
+  }
+  .slack-attach .att-tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 3px;
+    background: rgba(0,0,0,0.05); color: var(--text-muted);
+  }
+
+  .slack-actions {
+    display: flex; gap: 6px; margin-top: 10px;
+  }
+  .slack-btn {
+    padding: 6px 12px; border-radius: 4px;
+    background: white; border: 1px solid #c0c0c0;
+    font-size: 13px; font-weight: 600; color: #1d1c1d; cursor: pointer;
+  }
+  .slack-btn.primary {
+    background: #007a5a; border-color: #007a5a; color: white;
+  }
+  .slack-btn.danger { color: var(--danger); }
+
+  /* Digest layout */
+  .digest-block {
+    margin-top: 8px;
+    padding: 14px 16px;
+    background: #f8f8f8; border-radius: 8px;
+  }
+  .digest-block h6 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-soft);
+    margin-bottom: 10px;
+  }
+  .digest-row {
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 10px; padding: 8px 0;
+    border-top: 1px solid rgba(0,0,0,0.05);
+    align-items: center;
+  }
+  .digest-row:first-of-type { border-top: 0; }
+  .digest-row .digest-icon {
+    width: 24px; height: 24px; border-radius: 5px;
+    background: var(--accent); flex-shrink: 0;
+    color: white; font-weight: 700; font-size: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .digest-row .digest-icon.v { background: var(--purple); }
+  .digest-row .digest-icon.f { background: var(--good); }
+  .digest-row .digest-icon.c { background: var(--warn); }
+  .digest-row .digest-icon.s { background: var(--accent); }
+  .digest-row .digest-text { font-size: 13px; line-height: 1.4; color: #1d1c1d; }
+  .digest-row .digest-text a { color: #1264a3; font-weight: 600; text-decoration: none; }
+  .digest-row .digest-time { font-size: 11px; color: var(--text-soft); }
+
+  /* Slash command modal */
+  .slash-input {
+    display: flex; align-items: center; padding: 10px 14px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+  }
+  .slash-input .prompt {
+    color: var(--text-muted); margin-right: 6px;
+  }
+  .slash-input .cmd { color: var(--accent); font-weight: 600; }
+  .slash-input .url { color: var(--text); }
+  .slash-input .caret {
+    width: 1px; height: 14px; background: var(--accent);
+    margin-left: 4px;
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Notification settings table */
+  .settings-table {
+    width: 100%; border-collapse: collapse;
+  }
+  .settings-table thead th {
+    text-align: left; padding: 10px 14px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft);
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .settings-table tbody td {
+    padding: 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 13px; vertical-align: middle;
+  }
+  .settings-table tbody tr:last-child td { border-bottom: 0; }
+  .settings-table .event-name {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600;
+  }
+  .settings-table .event-name .tier {
+    font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .tier.high { background: #fee2e2; color: var(--danger); }
+  .tier.mid  { background: #fef3c7; color: var(--warn); }
+  .tier.low  { background: #e0e7ff; color: #4338ca; }
+  .settings-table .event-desc {
+    display: block; font-weight: 400; color: var(--text-muted);
+    font-size: 12px; margin-top: 2px;
+  }
+  .channel-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; padding: 4px 9px; border-radius: 999px;
+    background: var(--bg-soft); border: 1px solid var(--border-hairline);
+  }
+  .channel-pill.on { background: var(--accent-bg); border-color: #c5e2ff; color: #0a5fa0; }
+  .channel-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(0,0,0,0.2);
+  }
+  .channel-pill.on .dot { background: var(--accent); }
+
+  /* Watchtower grid */
+  .watch-grid {
+    padding: 24px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  .watch-tile {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 12px; padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .watch-tile .name { font-size: 14px; font-weight: 600; }
+  .watch-tile .filters {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .watch-tile .f-pill {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--bg-soft);
+  }
+  .watch-tile .f-pill.cloud { background: #eaf6ff; color: #0a5fa0; }
+  .watch-tile .f-pill.confidence { background: #dcfce7; color: var(--good); }
+  .watch-tile .f-pill.persona { background: #ede9fe; color: var(--purple); }
+  .watch-tile .activity {
+    font-size: 12px; color: var(--text-muted);
+    display: flex; gap: 14px; align-items: center;
+    padding-top: 8px; border-top: 1px dashed var(--border-soft);
+  }
+  .watch-tile .activity b { color: var(--text); font-weight: 600; }
+  .watch-tile .destinations {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;
+  }
+
+  /* Schema block */
+  .schema-block {
+    max-width: 1180px; margin: 0 auto 56px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    box-shadow: var(--shadow-card);
+  }
+  .schema-block h3 { font-size: 16px; margin-bottom: 12px; letter-spacing: -.005em; }
+  .schema-block h4 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-soft); margin: 22px 0 8px;
+  }
+  .schema-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+    border: 1px solid var(--border-hairline); border-radius: 8px;
+    overflow: hidden;
+  }
+  .schema-table th, .schema-table td {
+    padding: 8px 12px; text-align: left;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .schema-table tr:last-child td { border-bottom: 0; }
+  .schema-table th {
+    background: var(--bg-soft); font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--text-soft);
+  }
+  .schema-table code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px;
+    background: var(--accent-light); padding: 1px 5px; border-radius: 3px;
+  }
+  .schema-table .desc { color: var(--text-muted); font-size: 12px; }
+  .new-tag {
+    font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px;
+    background: var(--accent); color: white;
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-left: 6px;
+  }
+
+  /* Phasing */
+  .phasing {
+    max-width: 1180px; margin: 0 auto 56px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .phase {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 12px; padding: 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .phase .num {
+    width: 28px; height: 28px; border-radius: 8px;
+    color: white; font-weight: 800; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'SF Mono', ui-monospace, monospace;
+    margin-bottom: 12px;
+  }
+  .phase.p1 .num { background: var(--good); }
+  .phase.p2 .num { background: var(--accent); }
+  .phase.p3 .num { background: var(--purple); }
+  .phase.p4 .num { background: var(--warn); }
+  .phase h3 { font-size: 14px; letter-spacing: -.005em; margin-bottom: 4px; }
+  .phase .duration { font-size: 11px; color: var(--text-soft); margin-bottom: 12px; }
+  .phase ul { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; padding-left: 18px; }
+  .phase li { margin-bottom: 4px; }
+
+  /* Risks block */
+  .risks {
+    max-width: 1180px; margin: 0 auto;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    box-shadow: var(--shadow-card);
+  }
+  .risks h3 { font-size: 16px; margin-bottom: 14px; }
+  .risks dl { display: grid; grid-template-columns: 220px 1fr; gap: 8px 18px; }
+  .risks dt { font-size: 13px; font-weight: 600; color: var(--text); }
+  .risks dd { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<!-- ─────── INTRO ─── -->
+<div class="intro">
+  <div class="eyebrow">Distribution model · Plan</div>
+  <h1>Following work — and meeting people where attention lives</h1>
+  <p>
+    A "favorite" or "bookmark" is a polite way of asking the user to come back. The Foundry's value compounds when work changes — versions ship, contributors join, story snapshots get added, the confidence stage advances — but if no one's looking, no one knows. <b>Follow</b> turns that into a stream.
+  </p>
+  <p>
+    Bold version of the brief: instead of building a notification panel and hoping people open it, treat the Gallery as a feed source and let it broadcast into the surfaces where teams already pay attention — Slack DMs, channel posts, weekly digests, and saved-query streams. Three primitives below; the rest of the plan follows from them.
+  </p>
+  <p>
+    What's <em>not</em> in this plan: realtime presence, comments, @mentions in the gallery itself, and email digests as a primary channel. Slack is the primary push surface; email is the documented escape hatch for users without Slack. Email is mocked at the bottom but treated as parity, not a focus.
+  </p>
+  <div class="intro-meta">
+    <span><b>Branch:</b> <code class="inline">follow/initial</code></span>
+    <span><b>Tables added:</b> 4</span>
+    <span><b>Slack scopes added:</b> <code class="inline">chat:write</code>, <code class="inline">commands</code>, <code class="inline">im:write</code></span>
+    <span><b>Phases:</b> 4</span>
+    <span><b>First PR:</b> personal follow + Slack DM</span>
+  </div>
+</div>
+
+<!-- ─────── THREE PRIMITIVES ─── -->
+<div class="section-header">
+  <div class="label">Concept · 1 of 7</div>
+  <h2>Three flavors of "follow"</h2>
+  <p>The conventional one is on the left. The two on the right are where the model gets multiplicative — one team posts a new version, and the right people hear about it without anyone re-sharing the link.</p>
+</div>
+
+<div class="concepts">
+  <div class="concept a">
+    <div class="num">1</div>
+    <div class="who">Personal · Per-item</div>
+    <h3>I follow this gallery item</h3>
+    <p>I get pinged when this item changes. Updates show up in my <b>Foundry</b> inbox tab + my Slack DM (if connected). The default. Cheap, scoped, no surprise.</p>
+  </div>
+  <div class="concept b">
+    <div class="num">2</div>
+    <div class="who">Channel · Per-item</div>
+    <h3>#service-design-crit follows this</h3>
+    <p>The <em>channel</em> is the subscriber. New version ships → bot posts in <code class="inline">#service-design-crit</code>. One subscriber, dozens of beneficiaries. Everyone in the channel sees the update without anyone hand-sharing.</p>
+  </div>
+  <div class="concept c">
+    <div class="num">3</div>
+    <div class="who">Saved-query · "Watchtower"</div>
+    <h3>I follow a filter, not an item</h3>
+    <p>"All <b>Service Cloud</b> work at <b>Confidence: Shipped</b> by the Service Design team." When any item enters that set, I hear about it. How design leaders / PMs stay connected without starring 80 things.</p>
+  </div>
+</div>
+
+<!-- ─────── PRIMITIVE 1 — FOLLOW BUTTON PLACEMENT ─── -->
+<div class="section-header">
+  <div class="label">Surface · 2 of 7</div>
+  <h2>Where "Follow" appears on the project page</h2>
+  <p>The Follow button is a split button — primary action <b>Follow</b>, the chevron opens a scope picker that lets the user pick personal vs. channel and configure their destinations inline. The split keeps the main case (one click → done) cheap, while the chevron unlocks the multiplier.</p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">Variant A — split button in the page header (recommended)</span>
+      <span class="verdict">Default</span>
+    </div>
+    <div class="detail-mock">
+      <div class="crumbs"><a href="#">Sales</a> · <a href="#">Account Planning</a></div>
+      <div class="title-row">
+        <div>
+          <h1>Forecast confidence panel — exec view</h1>
+          <div class="pill-row">
+            <span class="pill accent">Sales Cloud</span>
+            <span class="pill">Forecast confidence</span>
+            <span class="pill">v3</span>
+            <span class="pill warn">Confidence: Refining</span>
+          </div>
+          <div class="meta-row">
+            <span><b>Liang Wei</b> + 4 contributors</span>
+            <span>·</span>
+            <span>Updated 2d ago</span>
+            <span>·</span>
+            <span class="followers-mini">
+              <b>14</b> followers
+              <span class="av-stack">
+                <span class="av"></span><span class="av b"></span><span class="av c"></span><span class="av d"></span>
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="scope-popover-anchor">
+            <span class="split">
+              <button class="main">
+                <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M8 1.5v13M1.5 8h13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                Follow
+              </button>
+              <span class="divider"></span>
+              <button class="caret">▾</button>
+            </span>
+          </span>
+          <button class="btn">Fork</button>
+          <button class="btn kebab">⋯</button>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Anatomy:</b> the primary <b>Follow</b> click does the cheapest thing — adds a personal follow with the user's default settings (typically <em>high-signal events only</em> via Slack DM). The chevron opens the scope picker (next tile) where power users configure channel follows or change destinations. <b>Followers count</b> sits in the meta row as social proof — clicking it opens a small panel listing names. The <em>14 followers</em> example assumes the v3 was discoverable enough to attract some attention; on day-1 items the number is hidden until ≥3.
+    </div>
+  </div>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">Variant A continued — scope picker open</span>
+      <span class="verdict">Power-user surface</span>
+    </div>
+    <div class="detail-mock" style="min-height: 480px;">
+      <div class="crumbs"><a href="#">Sales</a> · <a href="#">Account Planning</a></div>
+      <div class="title-row">
+        <div>
+          <h1>Forecast confidence panel — exec view</h1>
+          <div class="pill-row">
+            <span class="pill accent">Sales Cloud</span>
+            <span class="pill">Forecast confidence</span>
+            <span class="pill">v3</span>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="scope-popover-anchor">
+            <span class="split following">
+              <button class="main">
+                <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Following
+              </button>
+              <span class="divider"></span>
+              <button class="caret">▾</button>
+            </span>
+            <div class="scope-popover">
+              <div class="head">
+                <h4>How are you following this?</h4>
+                <p>You can pick more than one. Channels need an admin to install the bot.</p>
+              </div>
+              <div class="scope-options">
+                <div class="scope-row selected">
+                  <span class="check"></span>
+                  <span class="text">
+                    <strong>Just me</strong>
+                    <span>Updates land in your Foundry inbox + Slack DM</span>
+                  </span>
+                </div>
+                <div class="scope-row">
+                  <span class="check"></span>
+                  <span class="text">
+                    <strong>#service-design-crit</strong>
+                    <span>Bot posts in the channel · 32 members will see it</span>
+                  </span>
+                </div>
+                <div class="scope-row">
+                  <span class="check"></span>
+                  <span class="text">
+                    <strong>+ Add another channel…</strong>
+                    <span>You're a member of 8 channels with the bot installed</span>
+                  </span>
+                </div>
+              </div>
+              <div class="destinations">
+                <h5>What you'll hear about</h5>
+                <div class="dest-row">
+                  <span class="toggle"></span>
+                  <span class="lbl">New version shipped <span class="sub">(high-signal events only)</span></span>
+                </div>
+                <div class="dest-row off">
+                  <span class="toggle"></span>
+                  <span class="lbl">Story snapshot added</span>
+                </div>
+                <div class="dest-row">
+                  <span class="toggle"></span>
+                  <span class="lbl">Confidence stage advanced</span>
+                </div>
+                <div class="dest-row off">
+                  <span class="toggle"></span>
+                  <span class="lbl">Forks created</span>
+                </div>
+                <div class="dest-row off">
+                  <span class="toggle"></span>
+                  <span class="lbl">Contributors changed <span class="sub">(low-signal · digest only)</span></span>
+                </div>
+              </div>
+            </div>
+          </span>
+          <button class="btn">Fork</button>
+          <button class="btn kebab">⋯</button>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Two parts:</b> the top half picks <em>who</em> follows (just me, or one or more channels), the bottom half picks <em>what</em> they hear about. The event tier (high/mid/low) is shown inline so the user understands which toggles will produce DMs versus only digest entries. <b>"+ Add another channel"</b> lists only channels where the bot is installed — installation is a one-time admin action per workspace, then any channel member can subscribe.
+    </div>
+  </div>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">Variant B — Follow chip on grid cards</span>
+      <span class="verdict">Drive-by entry point</span>
+    </div>
+    <div class="card-row">
+      <div class="gcard">
+        <div class="cover"></div>
+        <span class="follow-chip">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5v13M1.5 8h13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Follow
+        </span>
+        <div class="body">
+          <div class="title">Visit Schedule — availability rebook</div>
+          <div class="blurb">Field Service · Dispatcher</div>
+          <div class="foot">
+            <span>v2 · 8 followers</span>
+            <span>3d ago</span>
+          </div>
+        </div>
+      </div>
+      <div class="gcard">
+        <div class="cover"></div>
+        <span class="follow-chip following">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+            <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Following
+        </span>
+        <div class="body">
+          <div class="title">Operating Hours — recurrence</div>
+          <div class="blurb">Field Service · Service Manager</div>
+          <div class="foot">
+            <span>v1 · 2 followers</span>
+            <span>5d ago</span>
+          </div>
+        </div>
+      </div>
+      <div class="gcard">
+        <div class="cover"></div>
+        <span class="follow-chip">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5v13M1.5 8h13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Follow
+        </span>
+        <div class="body">
+          <div class="title">Map territories — boundary editor</div>
+          <div class="blurb">Field Service · Dispatcher</div>
+          <div class="foot">
+            <span>v4 · 21 followers</span>
+            <span>1d ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Card-level chip</b> only renders on hover (hidden on touch — those users go to the detail page) and only does the personal-follow case. Channel follows always require the detail page's scope picker. Reason: the grid is dense, and a fully-featured follow surface there would visually overwhelm the cover image.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── SLACK DM PER-EVENT MESSAGE ─── -->
+<div class="section-header">
+  <div class="label">Surface · 3 of 7</div>
+  <h2>Slack DM — per-event for high-signal updates</h2>
+  <p>High-signal events (a new version, the confidence stage advancing, a contributor invited specifically you) come as a real-time DM. Everything else aggregates into the digest. Each message includes inline action buttons so the user can take the next action without leaving Slack.</p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">DM from Foundry bot — "new version shipped"</span>
+      <span class="verdict">High-signal · live</span>
+    </div>
+    <div style="padding: 24px;">
+      <div class="slack-frame">
+        <div class="slack-bar">
+          experience-foundry · DM
+          <span class="meta">just now</span>
+        </div>
+        <div class="slack-msg">
+          <div class="av">F</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Experience Foundry</span>
+              <span class="bot-tag">App</span>
+              <span class="ts">10:42 AM</span>
+            </div>
+            <div class="text">
+              <strong>Liang Wei</strong> shipped <strong>v4</strong> of <a>Forecast confidence panel — exec view</a>.
+              <div class="slack-attach">
+                <div class="thumb"></div>
+                <div>
+                  <div class="meta-line">Sales Cloud · Forecast confidence · v3 → v4</div>
+                  <div class="att-title">"What changed: Replaced the colored dot with a percentage chip; admins on call asked for it three times this week."</div>
+                  <div class="att-tags">
+                    <span class="att-tag">Confidence: Refining</span>
+                    <span class="att-tag">5 contributors</span>
+                  </div>
+                </div>
+              </div>
+              <div class="slack-actions">
+                <button class="slack-btn primary">Open in Foundry</button>
+                <button class="slack-btn">View v3 → v4 diff</button>
+                <button class="slack-btn">Snooze 1 week</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Anatomy:</b> author + verb + item, then the rich attachment shows <em>what changed</em> (the contributor's own version note, quoted), then three buttons. <b>"View v3 → v4 diff"</b> opens an in-Slack modal (Block Kit) showing a side-by-side of cover + version notes — the user doesn't have to leave Slack for the most common follow-through. <b>"Snooze 1 week"</b> is critical: power-followers need an escape valve when something is shipping every day.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── SLACK CHANNEL POST ─── -->
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">Channel post — when a channel follows the item</span>
+      <span class="verdict">Multiplicative</span>
+    </div>
+    <div style="padding: 24px;">
+      <div class="slack-frame">
+        <div class="slack-bar">
+          service-design-crit
+          <span class="meta">2,847 messages this week</span>
+        </div>
+        <div class="slack-msg">
+          <div class="av user-a">KM</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Kavya Manupati</span>
+              <span class="ts">9:15 AM</span>
+            </div>
+            <div class="text">
+              quick fyi — i'm going to grab the booking flow patterns from <em>visit schedule</em> for what we're doing on the chase &amp; serve interrupt
+            </div>
+          </div>
+        </div>
+        <div class="slack-msg">
+          <div class="av">F</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Experience Foundry</span>
+              <span class="bot-tag">App</span>
+              <span class="ts">10:42 AM</span>
+            </div>
+            <div class="text">
+              📐 New work in <strong>Sales Cloud</strong> — followed by this channel:
+              <div class="slack-attach purple">
+                <div class="thumb" style="background: linear-gradient(135deg, #ddd6fe, #c4b5fd);"></div>
+                <div>
+                  <div class="meta-line">Sales Cloud · Account Planning · v4</div>
+                  <div class="att-title">Forecast confidence panel — exec view</div>
+                  <div class="att-blurb">"Replaced the colored dot with a percentage chip…"</div>
+                  <div class="att-tags">
+                    <span class="att-tag">Liang Wei + 4</span>
+                    <span class="att-tag">Refining</span>
+                  </div>
+                </div>
+              </div>
+              <div class="slack-actions">
+                <button class="slack-btn primary">Open in Foundry</button>
+                <button class="slack-btn">Who else follows this?</button>
+                <button class="slack-btn">Unfollow for channel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slack-msg">
+          <div class="av user-b">DR</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Diane Rodriguez</span>
+              <span class="ts">10:43 AM</span>
+            </div>
+            <div class="text">
+              👀 oh nice, i was just sketching this. <strong>Adrian</strong> can we talk about whether the chip should be tappable?
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>The behavior:</b> Kavya mentions a related project at 9:15 AM. The bot posts an unrelated update at 10:42 AM. Diane sees both as part of the same scroll, recognizes the work, and threads a follow-up on the spot. <b>The gallery is doing the discovery work for the channel.</b> The <em>Unfollow for channel</em> button is per-channel so anyone can stop the firehose without the channel admin's help. <b>Who else follows this?</b> opens a Block Kit modal listing other channels + count of personal followers.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── DAILY/WEEKLY DIGEST ─── -->
+<div class="section-header">
+  <div class="label">Surface · 4 of 7</div>
+  <h2>Weekly digest — the everything-else fallback</h2>
+  <p>Per-event DMs are reserved for high-signal updates. Everything else (story snapshots, contributor changes, low-confidence work moving forward) rolls into a single weekly digest, sent Monday at 9 AM in the user's timezone. The digest is also where saved-query "Watchtower" results land.</p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">Weekly digest DM — Monday 9:00 AM local</span>
+      <span class="verdict">Aggregated · Default destination for low-signal events</span>
+    </div>
+    <div style="padding: 24px;">
+      <div class="slack-frame">
+        <div class="slack-bar">
+          experience-foundry · DM
+          <span class="meta">Monday, June 1 · 9:00 AM</span>
+        </div>
+        <div class="slack-msg">
+          <div class="av">F</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Experience Foundry</span>
+              <span class="bot-tag">App</span>
+              <span class="ts">9:00 AM</span>
+            </div>
+            <div class="text">
+              👋 Here's what happened in the work you follow last week.<br>
+              <em>You follow 12 items + 1 saved query · 18 events bundled · jump to <a>full activity</a></em>
+
+              <div class="digest-block">
+                <h6>📌 Items you follow personally</h6>
+                <div class="digest-row">
+                  <div class="digest-icon v">v</div>
+                  <div class="digest-text"><a>Forecast confidence panel</a> — Liang Wei shipped v4 (replaced colored dot with percentage chip)</div>
+                  <div class="digest-time">Wed</div>
+                </div>
+                <div class="digest-row">
+                  <div class="digest-icon c">↑</div>
+                  <div class="digest-text"><a>Operating Hours — recurrence</a> — confidence advanced <strong>Refining → Validating</strong></div>
+                  <div class="digest-time">Thu</div>
+                </div>
+                <div class="digest-row">
+                  <div class="digest-icon f">⑂</div>
+                  <div class="digest-text"><a>Map territories — boundary editor</a> — Service Cloud Field team forked it into <a>Boundary editor — health field</a></div>
+                  <div class="digest-time">Thu</div>
+                </div>
+                <div class="digest-row">
+                  <div class="digest-icon s">+</div>
+                  <div class="digest-text"><a>Visit Schedule</a> — story snapshot added by Diane (3 new comments from the team)</div>
+                  <div class="digest-time">Fri</div>
+                </div>
+              </div>
+
+              <div class="digest-block">
+                <h6>🔭 Watchtower: "Service Cloud · Confidence: Shipped"</h6>
+                <div class="digest-row">
+                  <div class="digest-icon" style="background: var(--good)">✓</div>
+                  <div class="digest-text"><a>Case Routing — supervisor override</a> reached <strong>Shipped</strong></div>
+                  <div class="digest-time">Tue</div>
+                </div>
+                <div class="digest-row">
+                  <div class="digest-icon" style="background: var(--good)">✓</div>
+                  <div class="digest-text"><a>Knowledge embed — recommended snippets</a> reached <strong>Shipped</strong></div>
+                  <div class="digest-time">Fri</div>
+                </div>
+              </div>
+
+              <div class="digest-block" style="background: #f0f7ff;">
+                <h6 style="color: #0a5fa0;">💡 You might want to follow</h6>
+                <div class="digest-row">
+                  <div class="digest-icon" style="background: var(--accent)">?</div>
+                  <div class="digest-text"><a>Chase &amp; serve interrupt</a> — 4 of your followed items match its tags · <b>3 followers</b> on your team</div>
+                  <div class="digest-time">2d</div>
+                </div>
+              </div>
+
+              <div class="slack-actions">
+                <button class="slack-btn primary">Open Foundry inbox</button>
+                <button class="slack-btn">Tune what's in this digest</button>
+                <button class="slack-btn">Skip next week</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Three sections, in order of personal relevance:</b> followed items (with the most-personal events shown first — version, then confidence, then forks, then story snapshots), then Watchtower hits, then a small "you might want to follow" suggestion that uses tag-overlap heuristics + your team's existing follows. The suggestion section is capped at one item to avoid making the digest a marketing channel — too aggressive and people will mute the bot.
+      <br><br>
+      <b>One DM, not many.</b> Even if the user is following 30 items, last week's events get bundled into this single message. The bot never DMs more than once per scheduled cycle unless it's a high-signal real-time event.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── SLASH COMMAND ─── -->
+<div class="section-header">
+  <div class="label">Surface · 5 of 7</div>
+  <h2>Slash command — follow without leaving Slack</h2>
+  <p>The hard part of the personal-follow loop is "I just saw this in Slack — now I have to open the link, sign in, find the Follow button." A <code class="inline">/foundry follow &lt;url&gt;</code> slash command shaves the loop down to one step.</p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">/foundry follow https://foundry.sfemu.io/p/forecast-confidence</span>
+      <span class="verdict">One-step add</span>
+    </div>
+    <div style="padding: 24px;">
+      <div class="slack-frame">
+        <div class="slack-bar">
+          service-design-crit
+          <span class="meta">composing</span>
+        </div>
+        <div style="padding: 16px;">
+          <div class="slash-input">
+            <span class="prompt">+</span>
+            <span><span class="cmd">/foundry follow </span><span class="url">https://foundry.sfemu.io/p/forecast-confidence</span><span class="caret"></span></span>
+          </div>
+        </div>
+        <div class="slack-msg" style="background: #fffaf0; border-bottom: 0;">
+          <div class="av">F</div>
+          <div class="body">
+            <div class="head">
+              <span class="name">Experience Foundry</span>
+              <span class="bot-tag">App</span>
+              <span class="bot-tag" style="background: #fef3c7; color: var(--warn);">Only visible to you</span>
+            </div>
+            <div class="text">
+              ✓ You're now following <strong>Forecast confidence panel — exec view</strong>.
+              <div style="margin-top: 8px; font-size: 13px; color: var(--text-muted);">High-signal events will DM you · everything else lands in your <a>Monday digest</a>.</div>
+              <div class="slack-actions">
+                <button class="slack-btn">Adjust what I hear about</button>
+                <button class="slack-btn">Have <strong>this channel</strong> follow it too</button>
+                <button class="slack-btn danger">Undo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>The escape hatch:</b> the response is <em>ephemeral</em> (only the slash-runner sees it) so the channel doesn't get clutter. The "Have this channel follow it too" button promotes the personal-follow into a channel-follow with one click, which is the most common follow-up. <b>Other slash subcommands:</b> <code class="inline">/foundry following</code> lists what you follow, <code class="inline">/foundry digest now</code> sends you the last week's digest on demand, <code class="inline">/foundry pause 1w</code> snoozes everything for a week.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── WATCHTOWER ─── -->
+<div class="section-header">
+  <div class="label">Surface · 6 of 7</div>
+  <h2>Watchtower — saving a filter as a follow target</h2>
+  <p>The bold piece. A team lead doesn't want to maintain a list of 80 starred items — they want to know "any time something I should know about lands in my space." That's a saved query treated as a subscription. The Foundry already has the URL-as-state contract via <code class="inline">nuqs</code>, so a watchtower is just <em>"this URL, but persistent + monitored."</em></p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">/admin/watchtowers — my saved-query subscriptions</span>
+      <span class="verdict">Power user surface</span>
+    </div>
+    <div class="watch-grid">
+      <div class="watch-tile">
+        <div class="name">Service Cloud · Shipped</div>
+        <div class="filters">
+          <span class="f-pill cloud">Service Cloud</span>
+          <span class="f-pill confidence">Confidence: Shipped</span>
+        </div>
+        <div class="activity">
+          <span><b>4</b> matching items</span>
+          <span>·</span>
+          <span><b>2</b> entered last week</span>
+          <span>·</span>
+          <span>Created May 14</span>
+        </div>
+        <div class="destinations">
+          <span class="channel-pill on"><span class="dot"></span>DM weekly digest</span>
+          <span class="channel-pill"><span class="dot"></span>#service-design-leadership</span>
+        </div>
+      </div>
+
+      <div class="watch-tile">
+        <div class="name">Field Service · Dispatcher work</div>
+        <div class="filters">
+          <span class="f-pill cloud">Field Service</span>
+          <span class="f-pill persona">Dispatcher</span>
+        </div>
+        <div class="activity">
+          <span><b>9</b> matching items</span>
+          <span>·</span>
+          <span><b>1</b> entered last week</span>
+          <span>·</span>
+          <span>Created Apr 22</span>
+        </div>
+        <div class="destinations">
+          <span class="channel-pill on"><span class="dot"></span>DM real-time</span>
+        </div>
+      </div>
+
+      <div class="watch-tile">
+        <div class="name">"AI" anywhere in tags or description</div>
+        <div class="filters">
+          <span class="f-pill">q: "AI"</span>
+        </div>
+        <div class="activity">
+          <span><b>23</b> matching items</span>
+          <span>·</span>
+          <span><b>5</b> changed last week</span>
+          <span>·</span>
+          <span style="color: var(--warn);">⚠ digest only — high volume</span>
+        </div>
+        <div class="destinations">
+          <span class="channel-pill on"><span class="dot"></span>DM weekly digest</span>
+        </div>
+      </div>
+
+      <div class="watch-tile">
+        <div class="name">My team's work</div>
+        <div class="filters">
+          <span class="f-pill persona">Contributor in: Service Design</span>
+        </div>
+        <div class="activity">
+          <span><b>17</b> matching items</span>
+          <span>·</span>
+          <span><b>3</b> changed last week</span>
+          <span>·</span>
+          <span>Created May 28</span>
+        </div>
+        <div class="destinations">
+          <span class="channel-pill on"><span class="dot"></span>DM weekly digest</span>
+          <span class="channel-pill on"><span class="dot"></span>#service-design-team</span>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>How it gets created:</b> the gallery search/filter URL has a <em>"Save as Watchtower"</em> button next to "Sort." That button captures the current filter set as a named saved-query and lets the user assign destinations + cadence. <b>Auto-throttling:</b> high-volume queries (like "AI" above) get downgraded to digest-only by default so the bot doesn't fire 23 DMs. The user can override but they have to click through a confirmation. <b>Watchtower destinations</b> are a superset of personal-follow destinations — everything personal-follow can do, plus the ability to fan out to a leadership channel.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── NOTIFICATION SETTINGS ─── -->
+<div class="section-header">
+  <div class="label">Surface · 7 of 7</div>
+  <h2>Notification settings — global preferences + per-event tier</h2>
+  <p>The user's Slack DM is one row in a matrix. The matrix's columns are <b>destinations</b> (Foundry inbox, Slack DM real-time, Slack DM digest, email digest, channel post). The rows are <b>events</b>. Defaults are tuned so a fresh follower gets one DM per week — escalation is opt-in.</p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <span class="name">/settings/notifications</span>
+      <span class="verdict">Account-level defaults</span>
+    </div>
+    <table class="settings-table">
+      <thead>
+        <tr>
+          <th style="min-width: 320px;">Event</th>
+          <th>Foundry inbox</th>
+          <th>Slack DM (real-time)</th>
+          <th>Slack DM (digest)</th>
+          <th>Email digest</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier high">High</span>
+              New version shipped
+            </div>
+            <span class="event-desc">Author published <code style="font-size: 11px; background: var(--accent-light); padding: 1px 4px; border-radius: 3px;">v(n+1)</code></span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>—</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier high">High</span>
+              You're @mentioned in a story snapshot
+            </div>
+            <span class="event-desc">A contributor tagged your handle in version notes</span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>—</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier mid">Mid</span>
+              Confidence stage advanced
+            </div>
+            <span class="event-desc">e.g. Refining → Validating → Shipped</span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>Off</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>Digest</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier mid">Mid</span>
+              Forks created
+            </div>
+            <span class="event-desc">Someone forked work you follow</span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>Off</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>Digest</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier low">Low</span>
+              Story snapshot added
+            </div>
+            <span class="event-desc">A new version snapshot was attached</span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>Off</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>Digest</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>—</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="event-name">
+              <span class="tier low">Low</span>
+              Contributors changed
+            </div>
+            <span class="event-desc">A teammate joined or left the work</span>
+          </td>
+          <td><span class="channel-pill on"><span class="dot"></span>On</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>Off</span></td>
+          <td><span class="channel-pill on"><span class="dot"></span>Digest</span></td>
+          <td><span class="channel-pill"><span class="dot"></span>—</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="annotation">
+      <b>Tier rules built into the model:</b> <em>High</em> events go real-time across every channel that's on. <em>Mid</em> and <em>Low</em> events bypass real-time DMs and aggregate into the weekly digest by default — the user can override per-event but the default is always toward "fewer interruptions, more aggregation." <b>Per-item override:</b> the scope picker on the project page lets the user override these defaults <em>just for one item</em> ("I always want a real-time DM for this one piece of work"). <b>Quiet hours</b> respect the user's Slack-wide quiet hours automatically since we're posting via the Slack API.
+    </div>
+  </div>
+</div>
+
+<!-- ─────── SCHEMA ─── -->
+<div class="section-header">
+  <div class="label">Schema · what gets added to the DB</div>
+  <h2>Four new tables, two columns on <code class="inline">users</code></h2>
+  <p>The schema is intentionally tight — everything follows from <code class="inline">follows</code>, <code class="inline">activity_events</code>, and <code class="inline">deliveries</code>. <code class="inline">watchtowers</code> is the saved-query layer. We don't store digest contents; we render them at send-time from <code class="inline">activity_events</code>.</p>
+</div>
+
+<div class="schema-block">
+  <h3>New tables</h3>
+
+  <h4><code>follows</code> — every follow is a row</h4>
+  <table class="schema-table">
+    <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>id</code></td><td>uuid</td><td class="desc">primary key</td></tr>
+    <tr><td><code>subject_kind</code></td><td>enum</td><td class="desc"><code>user</code> or <code>slack_channel</code></td></tr>
+    <tr><td><code>subject_id</code></td><td>text</td><td class="desc">user_id (when <code>user</code>) or Slack channel id (when <code>slack_channel</code>)</td></tr>
+    <tr><td><code>workspace_id</code></td><td>uuid</td><td class="desc">FK → <code>slack_workspaces.id</code> when subject is a channel</td></tr>
+    <tr><td><code>target_kind</code></td><td>enum</td><td class="desc"><code>project</code> or <code>watchtower</code></td></tr>
+    <tr><td><code>target_id</code></td><td>uuid</td><td class="desc">FK → <code>projects.id</code> or <code>watchtowers.id</code></td></tr>
+    <tr><td><code>event_filter</code></td><td>jsonb</td><td class="desc">per-follow override of the user's default event tiers</td></tr>
+    <tr><td><code>destinations</code></td><td>jsonb</td><td class="desc">[<code>"foundry_inbox"</code>, <code>"slack_dm_realtime"</code>, …] per-follow override</td></tr>
+    <tr><td><code>created_at</code> / <code>created_by</code></td><td>timestamp / uuid</td><td class="desc">audit trail; for channel follows, who installed it</td></tr>
+  </table>
+
+  <h4><code>activity_events</code> — the firehose</h4>
+  <table class="schema-table">
+    <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>id</code></td><td>uuid</td><td class="desc">primary key</td></tr>
+    <tr><td><code>project_id</code></td><td>uuid</td><td class="desc">always set</td></tr>
+    <tr><td><code>kind</code></td><td>enum</td><td class="desc"><code>version_shipped</code>, <code>confidence_changed</code>, <code>fork_created</code>, <code>story_snapshot_added</code>, <code>contributors_changed</code>, <code>mention</code></td></tr>
+    <tr><td><code>tier</code></td><td>enum</td><td class="desc"><code>high</code> / <code>mid</code> / <code>low</code> — derived from <code>kind</code> at write time</td></tr>
+    <tr><td><code>actor_id</code></td><td>uuid</td><td class="desc">user who caused the event</td></tr>
+    <tr><td><code>payload</code></td><td>jsonb</td><td class="desc">event-shape varies by <code>kind</code> — version note, before/after confidence, etc.</td></tr>
+    <tr><td><code>created_at</code></td><td>timestamp</td><td class="desc">indexed; digest fan-out reads windowed slices</td></tr>
+  </table>
+
+  <h4><code>watchtowers</code> — saved queries as follow targets</h4>
+  <table class="schema-table">
+    <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>id</code></td><td>uuid</td><td class="desc">primary key</td></tr>
+    <tr><td><code>owner_id</code></td><td>uuid</td><td class="desc">creator</td></tr>
+    <tr><td><code>name</code></td><td>text</td><td class="desc">user-given label</td></tr>
+    <tr><td><code>filter</code></td><td>jsonb</td><td class="desc">serialized <code>nuqs</code>-shape filter; resolved to a SQL <code>WHERE</code> at digest time</td></tr>
+    <tr><td><code>volume_class</code></td><td>enum</td><td class="desc"><code>low</code> / <code>medium</code> / <code>high</code> — populated from a sample query, used to gate real-time DMs</td></tr>
+    <tr><td><code>last_resolved_at</code></td><td>timestamp</td><td class="desc">last digest send; the sliding window starts here</td></tr>
+  </table>
+
+  <h4><code>deliveries</code> — outbox / dedup ledger</h4>
+  <table class="schema-table">
+    <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>id</code></td><td>uuid</td><td class="desc">primary key</td></tr>
+    <tr><td><code>follow_id</code></td><td>uuid</td><td class="desc">FK → <code>follows.id</code></td></tr>
+    <tr><td><code>event_id</code></td><td>uuid</td><td class="desc">FK → <code>activity_events.id</code> (null for digests)</td></tr>
+    <tr><td><code>destination</code></td><td>enum</td><td class="desc"><code>foundry_inbox</code> / <code>slack_dm_realtime</code> / <code>slack_dm_digest</code> / <code>slack_channel_post</code> / <code>email_digest</code></td></tr>
+    <tr><td><code>scheduled_for</code></td><td>timestamp</td><td class="desc">digests get a future timestamp; real-time gets <code>now()</code></td></tr>
+    <tr><td><code>delivered_at</code> / <code>error</code></td><td>timestamp / text</td><td class="desc">retried up to 3 times before going to a dead-letter view</td></tr>
+    <tr><td><code>idempotency_key</code></td><td>text</td><td class="desc">unique per (follow, event, destination) — prevents double-sends if the worker retries</td></tr>
+  </table>
+
+  <h4>New columns on <code>users</code></h4>
+  <table class="schema-table">
+    <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>slack_user_id</code></td><td>text</td><td class="desc">populated when the user installs the Slack app or signs in via Slack OAuth; null = no DMs</td></tr>
+    <tr><td><code>notification_defaults</code></td><td>jsonb</td><td class="desc">user-level override of the event-tier × destination matrix; per-follow can override this</td></tr>
+    <tr><td><code>digest_timezone</code></td><td>text</td><td class="desc">IANA tz; defaults to Slack tz when available</td></tr>
+  </table>
+</div>
+
+<!-- ─────── PHASING ─── -->
+<div class="section-header">
+  <div class="label">Phasing · build sequence</div>
+  <h2>Four phases — each ships behind a feature flag</h2>
+  <p>The first phase is the smallest possible thing that creates a feedback loop. The last phase is the bold one. Phases 2 and 3 can be re-ordered if Slack OAuth blocks Phase 2 (history says the workspace approval is unpredictable).</p>
+</div>
+
+<div class="phasing">
+  <div class="phase p1">
+    <div class="num">1</div>
+    <h3>Personal follow + Foundry inbox</h3>
+    <div class="duration">~2 weeks · 1 PR</div>
+    <ul>
+      <li><code>follows</code> + <code>activity_events</code> tables</li>
+      <li>Follow button + scope picker (no channel option yet)</li>
+      <li>Foundry inbox tab in the topbar</li>
+      <li>Activity-event writers wired into version-ship, confidence-change, fork-create, story-snapshot</li>
+      <li>No Slack — defer entirely</li>
+    </ul>
+  </div>
+  <div class="phase p2">
+    <div class="num">2</div>
+    <h3>Slack DM (real-time + digest)</h3>
+    <div class="duration">~3 weeks · 2 PRs</div>
+    <ul>
+      <li>Slack OAuth (workspace install)</li>
+      <li><code>users.slack_user_id</code> + signin-with-Slack hookup</li>
+      <li><code>deliveries</code> table + outbox worker (Postgres-based, no SQS yet)</li>
+      <li>Per-event DM for <em>High</em> tier</li>
+      <li>Weekly Monday-9-AM digest cron</li>
+      <li>"Snooze 1 week" + "Skip next week" buttons</li>
+    </ul>
+  </div>
+  <div class="phase p3">
+    <div class="num">3</div>
+    <h3>Channel follows + slash command</h3>
+    <div class="duration">~2 weeks · 1 PR</div>
+    <ul>
+      <li>Bot install in workspace surfaces channel-follow option</li>
+      <li><code>follows.subject_kind = 'slack_channel'</code> path</li>
+      <li><code>/foundry follow</code>, <code>/foundry following</code>, <code>/foundry pause</code> slash commands</li>
+      <li>"Have this channel follow it too" promotion button</li>
+      <li>Block Kit "Who else follows this?" modal</li>
+    </ul>
+  </div>
+  <div class="phase p4">
+    <div class="num">4</div>
+    <h3>Watchtower</h3>
+    <div class="duration">~3 weeks · 2 PRs</div>
+    <ul>
+      <li><code>watchtowers</code> table + creation flow from search/filter URL</li>
+      <li>Volume-class sampling at create-time (auto-downgrade noisy filters)</li>
+      <li>Digest section "Watchtower hits"</li>
+      <li>Channel destinations for watchtowers (the leadership-loop case)</li>
+      <li>"You might want to follow" suggestion engine — last to ship; explicitly low priority</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ─────── RISKS ─── -->
+<div class="risks">
+  <h3>Open risks &amp; how we'd mitigate</h3>
+  <dl>
+    <dt>Slack workspace install lag</dt>
+    <dd>Workspace admin approval is the most unpredictable part of Phase 2. Mitigation: ship Phase 1 (personal inbox) without Slack so the feature still works; ship a deep-link "Install for &lt;workspace&gt;" CTA in the inbox so the user can self-serve once approved. Defer non-blocking surfaces (slash commands, channel follows) to Phase 3 only after install is live.</dd>
+
+    <dt>Notification fatigue</dt>
+    <dd>If we DM too aggressively, people mute the bot and never come back. Mitigation: tier-default everything toward digest aggregation; cap the digest at 1/week; per-message <em>Snooze 1 week</em> button; track <code>delivered_at → opened_at</code> ratio per user, auto-downgrade chronic non-openers to digest-only.</dd>
+
+    <dt>Channel-follow noise</dt>
+    <dd>A 200-person channel gets a single follow installed, then 30 events fan in over a week. Mitigation: channel follows default to <em>High</em>-tier only; an in-Slack <em>Unfollow for channel</em> button anyone can hit without admin help; surface "this channel followed N items" in a <code>/foundry following</code> output so admins can audit.</dd>
+
+    <dt>Watchtower runaway queries</dt>
+    <dd>"AI" matches 23 items today, 200 in a year. Mitigation: <code>watchtowers.volume_class</code> is sampled at create-time and re-sampled before each digest; high-volume queries get auto-downgraded to digest-only and the user gets a one-line note explaining why.</dd>
+
+    <dt>Digest layout breaks at scale</dt>
+    <dd>A user following 100 items will get an unreadable Slack message. Mitigation: collapse beyond 10 items per section into "+ 14 more"; the inline button opens an in-Slack Block Kit modal with the full list. The ceiling for inline rows is informed by the same scale plan that drove the "Load more vs. paginate" decision.</dd>
+
+    <dt>Idempotency under retry</dt>
+    <dd>If the outbox worker crashes mid-deliver, we don't want to spam. Mitigation: <code>deliveries.idempotency_key</code> is unique on (follow_id, event_id, destination) and the Slack API call uses that as the request idempotency token — duplicate sends are silently no-ops.</dd>
+
+    <dt>Followers as social proof becomes cargo-culting</dt>
+    <dd>If the followers count is too prominent, people farm follows. Mitigation: hide the count below 3, never show it in a way that's sortable, surface it as an <em>indicator</em> (small, one row in the meta) not a <em>scoreboard</em>.</dd>
+
+    <dt>Privacy / over-broadcast</dt>
+    <dd>A "draft" or pre-Refining work might get followed and surface in a leadership channel before the team is ready. Mitigation: confidence stage <em>Drafting</em> never fires events at the Mid/High tiers (only the contributor's own follow gets a Low-tier note). Authors can also <em>quiet</em> a specific version transition with a checkbox in the version-creation modal.</dd>
+  </dl>
+</div>
+
+</body>
+</html>

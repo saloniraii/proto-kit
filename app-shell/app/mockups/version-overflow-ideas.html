@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Timeline — Three Approaches</title>
+<style>
+  :root {
+    --text: #1a1a1a;
+    --text-muted: #888;
+    --border: #e5e5e7;
+    --accent-light: #f3f3f5;
+    --surface: #fff;
+    --radius-sm: 8px;
+    --transition: .15s ease;
+  }
+  [data-theme="dark"] {
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --border: #3a3a3a;
+    --accent-light: #2a2a2a;
+    --surface: #1a1a1a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px 120px;
+    gap: 80px;
+    min-height: 100vh;
+  }
+
+  /* Shared */
+  .approach { width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .approach-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-muted); background: var(--accent-light); padding: 4px 12px; border-radius: 4px;
+  }
+  .approach-title { font-size: 16px; font-weight: 600; color: var(--text); text-align: center; }
+  .approach-desc { font-size: 13px; color: var(--text-muted); text-align: center; max-width: 480px; line-height: 1.5; }
+  .detail-header { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .breadcrumb { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #e4488a; }
+  .page-title { font-size: 28px; font-weight: 700; letter-spacing: -.02em; text-align: center; }
+  .divider { width: 100%; max-width: 760px; border: none; border-top: 1px solid var(--border); }
+
+  /* ===== IDEA 1: No label, matched pills ===== */
+  .v1-timeline { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .v1-item {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: transparent; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap;
+  }
+  .v1-item:hover { background: var(--accent-light); border-color: var(--text-muted); }
+  .v1-item.current { background: var(--text); color: #fff; border-color: var(--text); cursor: default; }
+  .v1-item.current:hover { background: var(--text); }
+  .v1-item .v-label { font-size: 12px; font-weight: 600; color: inherit; }
+  .v1-item .v-date { font-size: 10px; color: var(--text-muted); }
+  .v1-item.current .v-label { color: #fff; }
+  .v1-item.current .v-date { color: rgba(255,255,255,.6); }
+  .v1-overflow {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: transparent; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap; color: var(--text-muted);
+  }
+  .v1-overflow:hover { background: var(--accent-light); border-color: var(--text-muted); color: var(--text); }
+  .v1-overflow .v-label { font-size: 12px; font-weight: 600; color: inherit; }
+  .v1-overflow .v-date { font-size: 10px; color: inherit; opacity: .6; }
+  .v1-wrap { position: relative; }
+  .v1-popover {
+    display: none; position: absolute; top: calc(100% + 6px); min-width: 180px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; padding: 6px;
+    flex-direction: column; gap: 2px;
+  }
+  .v1-popover.align-left { left: 0; }
+  .v1-popover.align-right { right: 0; }
+  .v1-popover.open { display: flex; }
+  .v1-popover .v1-item { flex-direction: row; justify-content: space-between; gap: 12px; padding: 7px 10px; }
+
+  /* ===== IDEA 2: Segmented control ===== */
+  .v2-bar { display: flex; align-items: stretch; justify-content: center; }
+  .v2-item {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 6px 14px; border: 1px solid var(--border);
+    background: transparent; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap;
+    margin-left: -1px;
+  }
+  .v2-item:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); margin-left: 0; }
+  .v2-item:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .v2-item:hover { background: var(--accent-light); z-index: 1; border-color: var(--text-muted); }
+  .v2-item.current { background: var(--text); color: #fff; border-color: var(--text); cursor: default; z-index: 2; }
+  .v2-item.current:hover { background: var(--text); }
+  .v2-item .v-label { font-size: 12px; font-weight: 600; color: inherit; }
+  .v2-item .v-date { font-size: 10px; color: var(--text-muted); }
+  .v2-item.current .v-label { color: #fff; }
+  .v2-item.current .v-date { color: rgba(255,255,255,.6); }
+  .v2-cap {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 10px; border: 1px solid var(--border);
+    background: transparent; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); white-space: nowrap; color: var(--text-muted);
+    font-size: 12px; font-weight: 600; margin-left: -1px;
+  }
+  .v2-cap:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); margin-left: 0; }
+  .v2-cap:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .v2-cap:hover { background: var(--accent-light); border-color: var(--text-muted); color: var(--text); z-index: 1; }
+  .v2-cap .chevron { font-size: 10px; }
+  .v2-wrap { position: relative; display: flex; }
+  .v2-popover {
+    display: none; position: absolute; top: calc(100% + 6px); min-width: 180px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; padding: 6px;
+    flex-direction: column; gap: 2px;
+  }
+  .v2-popover.align-left { left: 0; }
+  .v2-popover.align-right { right: 0; }
+  .v2-popover.open { display: flex; }
+  .v2-popover .v2-pop-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 10px; border: 1px solid transparent; border-radius: 6px;
+    cursor: pointer; font-family: inherit; transition: all var(--transition); background: transparent;
+  }
+  .v2-popover .v2-pop-item:hover { background: var(--accent-light); border-color: var(--border); }
+  .v2-popover .v2-pop-item .v-label { font-size: 12px; font-weight: 600; }
+  .v2-popover .v2-pop-item .v-date { font-size: 10px; color: var(--text-muted); }
+
+  /* ===== IDEA 3: Vertical sidebar ===== */
+  .v3-layout { display: flex; gap: 40px; width: 100%; max-width: 680px; align-items: flex-start; }
+  .v3-sidebar {
+    width: 160px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px;
+    border-right: 1px solid var(--border); padding-right: 16px;
+  }
+  .v3-sidebar-label {
+    font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-muted); margin-bottom: 8px;
+  }
+  .v3-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 10px; border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: all var(--transition); background: transparent; border: none;
+    text-align: left; width: 100%;
+  }
+  .v3-item:hover { background: var(--accent-light); }
+  .v3-item.current { background: var(--text); color: #fff; cursor: default; }
+  .v3-item.current:hover { background: var(--text); }
+  .v3-item .v-label { font-size: 12px; font-weight: 600; color: inherit; white-space: nowrap; }
+  .v3-item .v-date { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+  .v3-item.current .v-label { color: #fff; }
+  .v3-item.current .v-date { color: rgba(255,255,255,.6); }
+  .v3-main { flex: 1; min-width: 0; }
+  .v3-main .detail-header { align-items: flex-start; }
+  .v3-main .page-title { text-align: left; font-size: 24px; }
+  .v3-placeholder {
+    margin-top: 16px; padding: 40px; border-radius: var(--radius-sm);
+    background: var(--accent-light); color: var(--text-muted); font-size: 13px;
+    text-align: center; border: 1px dashed var(--border);
+  }
+
+  /* Theme toggle */
+  .theme-toggle {
+    position: fixed; bottom: 20px; left: 20px; width: 36px; height: 36px;
+    border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<!-- ===== IDEA 1 ===== -->
+<div class="approach" id="idea1">
+  <span class="approach-label">Idea 1</span>
+  <div class="approach-title">No label, matched overflow pills</div>
+  <div class="approach-desc">Drop the "Versions" label. Overflow triggers match the height of version pills, differentiated by muted color.</div>
+  <div class="detail-header">
+    <div class="breadcrumb" id="i1-breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="v1-timeline" id="i1-timeline"></div>
+</div>
+
+<hr class="divider">
+
+<!-- ===== IDEA 2 ===== -->
+<div class="approach" id="idea2">
+  <span class="approach-label">Idea 2</span>
+  <div class="approach-title">Segmented control with chevron end-caps</div>
+  <div class="approach-desc">Pills joined into a connected bar. Overflow slots become end-caps with chevrons and counts.</div>
+  <div class="detail-header">
+    <div class="breadcrumb" id="i2-breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="v2-bar" id="i2-bar"></div>
+</div>
+
+<hr class="divider">
+
+<!-- ===== IDEA 3 ===== -->
+<div class="approach" id="idea3">
+  <span class="approach-label">Idea 3</span>
+  <div class="approach-title">Vertical timeline in sidebar</div>
+  <div class="approach-desc">All versions visible in a left-hand list. No overflow needed. Current version highlighted.</div>
+  <div class="v3-layout">
+    <div class="v3-sidebar" id="i3-sidebar">
+      <span class="v3-sidebar-label">Versions</span>
+    </div>
+    <div class="v3-main">
+      <div class="detail-header">
+        <div class="breadcrumb" id="i3-breadcrumb"></div>
+        <div class="page-title">New Dispatch Experience</div>
+      </div>
+      <div class="v3-placeholder">Design content area</div>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? '' : 'dark'">&#9681;</button>
+
+<script>
+var MAX_VISIBLE = 3;
+
+var VERSIONS = [
+  { label: 'Version 1',    date: 'Mar 2024' },
+  { label: 'Release 248',  date: 'Jun 2024' },
+  { label: 'Release 250',  date: 'Sep 2024' },
+  { label: 'Version 4',    date: 'Dec 2024' },
+  { label: 'Release 254',  date: 'Mar 2025' },
+  { label: 'Release 256',  date: 'Jun 2025' },
+  { label: 'Release 262',  date: 'Apr 2026' },
+];
+
+var state = {
+  i1: { currentIdx: 6, prevWindow: null },
+  i2: { currentIdx: 6, prevWindow: null },
+  i3: { currentIdx: 6 },
+};
+
+function computeWindow(total, currentIdx, prevWindow) {
+  if (total <= MAX_VISIBLE) return { start: 0, end: total };
+  if (prevWindow && currentIdx >= prevWindow.start && currentIdx < prevWindow.end) {
+    return { start: prevWindow.start, end: prevWindow.end };
+  }
+  if (prevWindow) {
+    if (currentIdx < prevWindow.start) return { start: currentIdx, end: currentIdx + MAX_VISIBLE };
+    if (currentIdx >= prevWindow.end) { var end = currentIdx + 1; return { start: end - MAX_VISIBLE, end: end }; }
+  }
+  var start = currentIdx - (MAX_VISIBLE - 1);
+  if (start < 0) start = 0;
+  var end = start + MAX_VISIBLE;
+  if (end > total) { end = total; start = end - MAX_VISIBLE; }
+  return { start: start, end: end };
+}
+
+function closeAllPopovers() {
+  document.querySelectorAll('.v1-popover.open, .v2-popover.open').forEach(function(p) { p.classList.remove('open'); });
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.v1-wrap') && !e.target.closest('.v2-wrap')) closeAllPopovers();
+});
+
+// ===== IDEA 1 =====
+function renderIdea1() {
+  var s = state.i1;
+  var win = computeWindow(VERSIONS.length, s.currentIdx, s.prevWindow);
+  s.prevWindow = win;
+  var el = document.getElementById('i1-timeline');
+  el.replaceChildren();
+  document.getElementById('i1-breadcrumb').textContent = 'Field Service · ' + VERSIONS[s.currentIdx].label;
+
+  if (win.start > 0) {
+    var wrap = document.createElement('div'); wrap.className = 'v1-wrap';
+    var btn = document.createElement('button'); btn.className = 'v1-overflow';
+    var btnLabel = document.createElement('span'); btnLabel.className = 'v-label'; btnLabel.textContent = '+' + win.start + ' older';
+    var btnDate = document.createElement('span'); btnDate.className = 'v-date'; btnDate.textContent = VERSIONS[0].date;
+    btn.appendChild(btnLabel); btn.appendChild(btnDate);
+    var pop = document.createElement('div'); pop.className = 'v1-popover align-left';
+    for (var i = 0; i < win.start; i++) {
+      (function(idx) {
+        var item = document.createElement('button'); item.className = 'v1-item';
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        item.addEventListener('click', function() { s.currentIdx = idx; renderIdea1(); });
+        pop.appendChild(item);
+      })(i);
+    }
+    btn.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop.classList.toggle('open'); });
+    wrap.appendChild(btn); wrap.appendChild(pop); el.appendChild(wrap);
+  }
+
+  for (var j = win.start; j < win.end; j++) {
+    (function(idx) {
+      var item = document.createElement('button');
+      item.className = 'v1-item' + (idx === s.currentIdx ? ' current' : '');
+      var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+      var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+      item.appendChild(l); item.appendChild(d);
+      if (idx !== s.currentIdx) item.addEventListener('click', function() { s.currentIdx = idx; renderIdea1(); });
+      el.appendChild(item);
+    })(j);
+  }
+
+  if (win.end < VERSIONS.length) {
+    var wrap2 = document.createElement('div'); wrap2.className = 'v1-wrap';
+    var btn2 = document.createElement('button'); btn2.className = 'v1-overflow';
+    var nc = VERSIONS.length - win.end;
+    var btnLabel2 = document.createElement('span'); btnLabel2.className = 'v-label'; btnLabel2.textContent = '+' + nc + ' newer';
+    var btnDate2 = document.createElement('span'); btnDate2.className = 'v-date'; btnDate2.textContent = VERSIONS[VERSIONS.length - 1].date;
+    btn2.appendChild(btnLabel2); btn2.appendChild(btnDate2);
+    var pop2 = document.createElement('div'); pop2.className = 'v1-popover align-right';
+    for (var k = win.end; k < VERSIONS.length; k++) {
+      (function(idx) {
+        var item = document.createElement('button'); item.className = 'v1-item';
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        item.addEventListener('click', function() { s.currentIdx = idx; renderIdea1(); });
+        pop2.appendChild(item);
+      })(k);
+    }
+    btn2.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop2.classList.toggle('open'); });
+    wrap2.appendChild(btn2); wrap2.appendChild(pop2); el.appendChild(wrap2);
+  }
+}
+
+// ===== IDEA 2 =====
+function renderIdea2() {
+  var s = state.i2;
+  var win = computeWindow(VERSIONS.length, s.currentIdx, s.prevWindow);
+  s.prevWindow = win;
+  var el = document.getElementById('i2-bar');
+  el.replaceChildren();
+  document.getElementById('i2-breadcrumb').textContent = 'Field Service · ' + VERSIONS[s.currentIdx].label;
+
+  if (win.start > 0) {
+    var wrap = document.createElement('div'); wrap.className = 'v2-wrap';
+    var cap = document.createElement('button'); cap.className = 'v2-cap';
+    var chevron = document.createElement('span'); chevron.className = 'chevron'; chevron.textContent = '‹';
+    cap.appendChild(chevron);
+    cap.appendChild(document.createTextNode(' +' + win.start));
+    var pop = document.createElement('div'); pop.className = 'v2-popover align-left';
+    for (var i = 0; i < win.start; i++) {
+      (function(idx) {
+        var item = document.createElement('button'); item.className = 'v2-pop-item';
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        item.addEventListener('click', function() { s.currentIdx = idx; renderIdea2(); });
+        pop.appendChild(item);
+      })(i);
+    }
+    cap.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop.classList.toggle('open'); });
+    wrap.appendChild(cap); wrap.appendChild(pop); el.appendChild(wrap);
+  }
+
+  for (var j = win.start; j < win.end; j++) {
+    (function(idx) {
+      var item = document.createElement('button');
+      item.className = 'v2-item' + (idx === s.currentIdx ? ' current' : '');
+      var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+      var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+      item.appendChild(l); item.appendChild(d);
+      if (idx !== s.currentIdx) item.addEventListener('click', function() { s.currentIdx = idx; renderIdea2(); });
+      el.appendChild(item);
+    })(j);
+  }
+
+  if (win.end < VERSIONS.length) {
+    var wrap2 = document.createElement('div'); wrap2.className = 'v2-wrap';
+    var cap2 = document.createElement('button'); cap2.className = 'v2-cap';
+    var nc = VERSIONS.length - win.end;
+    cap2.appendChild(document.createTextNode('+' + nc + ' '));
+    var chevron2 = document.createElement('span'); chevron2.className = 'chevron'; chevron2.textContent = '›';
+    cap2.appendChild(chevron2);
+    var pop2 = document.createElement('div'); pop2.className = 'v2-popover align-right';
+    for (var k = win.end; k < VERSIONS.length; k++) {
+      (function(idx) {
+        var item = document.createElement('button'); item.className = 'v2-pop-item';
+        var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+        var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+        item.appendChild(l); item.appendChild(d);
+        item.addEventListener('click', function() { s.currentIdx = idx; renderIdea2(); });
+        pop2.appendChild(item);
+      })(k);
+    }
+    cap2.addEventListener('click', function(e) { e.stopPropagation(); closeAllPopovers(); pop2.classList.toggle('open'); });
+    wrap2.appendChild(cap2); wrap2.appendChild(pop2); el.appendChild(wrap2);
+  }
+}
+
+// ===== IDEA 3 =====
+function renderIdea3() {
+  var s = state.i3;
+  var el = document.getElementById('i3-sidebar');
+  // Keep the label, clear the rest
+  var label = el.querySelector('.v3-sidebar-label');
+  el.replaceChildren();
+  el.appendChild(label);
+  document.getElementById('i3-breadcrumb').textContent = 'Field Service · ' + VERSIONS[s.currentIdx].label;
+
+  // Render newest first
+  for (var i = VERSIONS.length - 1; i >= 0; i--) {
+    (function(idx) {
+      var item = document.createElement('button');
+      item.className = 'v3-item' + (idx === s.currentIdx ? ' current' : '');
+      var l = document.createElement('span'); l.className = 'v-label'; l.textContent = VERSIONS[idx].label;
+      var d = document.createElement('span'); d.className = 'v-date'; d.textContent = VERSIONS[idx].date;
+      item.appendChild(l); item.appendChild(d);
+      if (idx !== s.currentIdx) item.addEventListener('click', function() { s.currentIdx = idx; renderIdea3(); });
+      el.appendChild(item);
+    })(i);
+  }
+}
+
+renderIdea1();
+renderIdea2();
+renderIdea3();
+</script>
+</body>
+</html>

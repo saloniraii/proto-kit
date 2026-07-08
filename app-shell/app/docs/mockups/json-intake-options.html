@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON-driven gallery intake — Design exploration</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #fff;
+    --surface-soft: #fafafb;
+    --text: #1d1d1f;
+    --text-2: #4b4b50;
+    --text-muted: #86868b;
+    --border: #e5e5e7;
+    --border-soft: #ececef;
+    --accent: #E6507A;            /* Field Service rose */
+    --accent-soft: rgba(230,80,122,0.10);
+    --accent-strong: #c63d65;
+    --accent-tint: #fef2f5;
+    --code-bg: #1d1d1f;
+    --code-fg: #f5f5f7;
+    --green: #047857;
+    --green-soft: #d1fae5;
+    --amber: #92400e;
+    --amber-soft: #fef3c7;
+    --red: #b91c1c;
+    --red-soft: #ffe4e6;
+    --blue: #075985;
+    --blue-soft: #e0f2fe;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --radius-xs: 6px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.10);
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'SF Mono', Menlo, 'Cascadia Code', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+
+  /* ---------- Page chrome ---------- */
+  .hero {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 56px 32px 48px;
+  }
+  .hero-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+  .lead {
+    font-size: 16px;
+    color: var(--text-2);
+    max-width: 680px;
+    line-height: 1.6;
+  }
+  .hero-meta {
+    margin-top: 24px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta strong { color: var(--text-2); font-weight: 600; }
+
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+
+  /* ---------- Section frame ---------- */
+  .section {
+    margin-bottom: 80px;
+  }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .section-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    background: var(--text);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .section-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .section-desc {
+    font-size: 15px;
+    color: var(--text-2);
+    margin-bottom: 32px;
+    margin-left: 44px;
+    max-width: 720px;
+    line-height: 1.6;
+  }
+
+  /* ---------- Option card ---------- */
+  .option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .option-head {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: start;
+  }
+  .option-head h3 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .option-letter {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .metaphor {
+    font-size: 13.5px;
+    color: var(--text-2);
+    font-style: italic;
+    line-height: 1.5;
+  }
+  .metaphor::before {
+    content: "✶ ";
+    color: var(--accent);
+    font-style: normal;
+    margin-right: 2px;
+  }
+
+  .tradeoffs {
+    list-style: none;
+    margin: 0;
+    min-width: 260px;
+    max-width: 320px;
+  }
+  .tradeoffs li {
+    font-size: 12.5px;
+    color: var(--text-2);
+    padding: 3px 0 3px 18px;
+    position: relative;
+    line-height: 1.45;
+  }
+  .tradeoffs li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 10px;
+    height: 1px;
+    background: var(--text-muted);
+  }
+  .tradeoffs li.pro::before { background: var(--green); height: 2px; top: 8.5px; }
+  .tradeoffs li.con::before { background: var(--accent); height: 2px; top: 8.5px; }
+  .tradeoffs-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .option-body {
+    padding: 24px;
+    background: var(--surface-soft);
+  }
+
+  /* ---------- Modal mockup chrome ---------- */
+  .modal {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    max-width: 640px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .modal-narrow { max-width: 560px; }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .modal-close {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .modal-body {
+    padding: 22px 20px;
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--surface-soft);
+  }
+  .btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--text);
+    color: #fff;
+  }
+  .btn-ghost { color: var(--text-muted); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-outline { border-color: var(--border); color: var(--text); }
+
+  .field { margin-bottom: 14px; }
+  .field-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+    margin-bottom: 5px;
+    display: block;
+  }
+  .field-input {
+    width: 100%;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .field-input.placeholder { color: var(--text-muted); }
+  .field-pill-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .field-pill {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--text-2);
+    background: #fff;
+  }
+  .field-pill.on {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  /* ---------- Disclosure / advanced area ---------- */
+  .disclosure {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .disclosure.tinted {
+    background: var(--accent-tint);
+    border-color: rgba(230,80,122,0.18);
+  }
+  .disclosure-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: default;
+  }
+  .disclosure-head .left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .disclosure-head .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .disclosure-head .chev {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .disclosure-body {
+    padding: 14px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .pill-accent { background: var(--accent-soft); color: var(--accent-strong); }
+  .pill-muted { background: var(--surface-soft); color: var(--text-muted); border: 1px solid var(--border); }
+  .pill-green { background: var(--green-soft); color: var(--green); }
+  .pill-amber { background: var(--amber-soft); color: var(--amber); }
+  .pill-red    { background: var(--red-soft); color: var(--red); }
+  .pill-blue   { background: var(--blue-soft); color: var(--blue); }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+    margin-bottom: 18px;
+  }
+  .tab {
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-radius: 5px;
+  }
+  .tab.on {
+    background: #fff;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ---------- Drop zone / paste area ---------- */
+  .drop {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    text-align: center;
+    background: #fff;
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+  .drop strong { color: var(--text-2); font-weight: 600; }
+  .drop.active {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--accent-strong);
+  }
+  .drop.error {
+    border-color: var(--red);
+    background: #fef2f4;
+    color: var(--red);
+  }
+  .drop.success {
+    border-color: var(--green);
+    background: #ecfdf5;
+    color: var(--green);
+  }
+
+  textarea.json-area {
+    width: 100%;
+    min-height: 96px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    background: var(--surface-soft);
+    color: var(--text-2);
+    resize: vertical;
+  }
+
+  /* ---------- Code blocks ---------- */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0;
+    max-height: 360px;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-family: inherit; }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #2a2a2e;
+    color: #cfcfd2;
+    border-radius: 10px 10px 0 0;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+  .code-header + pre { margin-top: 0; border-radius: 0 0 10px 10px; }
+  .copy-btn {
+    background: rgba(255,255,255,0.07);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-family: var(--sans);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .copy-btn.confirmed {
+    color: #a7f3d0;
+    border-color: rgba(167,243,208,0.32);
+    background: rgba(6,95,70,0.25);
+  }
+
+  /* ---------- Highlight on fill ---------- */
+  .glow-field {
+    box-shadow: 0 0 0 3px rgba(230,80,122,0.18);
+    border-color: var(--accent) !important;
+    background: var(--accent-tint) !important;
+    transition: box-shadow .9s ease, background .9s ease, border-color .9s ease;
+  }
+
+  /* ---------- Diff layout ---------- */
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+  .diff-col-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .diff-arrow {
+    align-self: center;
+    color: var(--accent);
+    text-align: center;
+    font-size: 18px;
+    margin-top: 22px;
+  }
+  .diff-row {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    margin-bottom: 4px;
+    color: var(--text-2);
+  }
+  .diff-row.add { background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
+  .diff-row.replace { background: var(--accent-tint); border-color: rgba(230,80,122,0.25); color: var(--accent-strong); }
+  .diff-row.same { color: var(--text-muted); }
+  .diff-row .k { font-weight: 600; }
+
+  /* ---------- After-paste comparison ---------- */
+  .threecol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .behavior-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .behavior-card h4 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .behavior-card p {
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  /* ---------- Side-by-side schema decision ---------- */
+  .schema-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .schema-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .schema-card-head {
+    padding: 14px 18px;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .schema-card-head h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .schema-card-head .sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .schema-card-body {
+    padding: 14px 18px;
+  }
+  .schema-card-body p {
+    font-size: 12.5px;
+    color: var(--text-2);
+    margin-bottom: 8px;
+    line-height: 1.55;
+  }
+  .schema-card-body ul {
+    list-style: none;
+    margin-top: 8px;
+  }
+  .schema-card-body li {
+    font-size: 12px;
+    color: var(--text-2);
+    padding: 4px 0 4px 16px;
+    position: relative;
+    line-height: 1.45;
+  }
+  .schema-card-body li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+  }
+
+  /* ---------- Error / edge state cases ---------- */
+  .edge-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .edge {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .edge-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .edge-head .label {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .edge-body {
+    padding: 14px;
+  }
+  .toast {
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    gap: 10px;
+  }
+  .toast .icon { flex-shrink: 0; font-weight: 700; }
+  .toast.error    { background: var(--red-soft); color: var(--red); }
+  .toast.warn     { background: var(--amber-soft); color: var(--amber); }
+  .toast.info     { background: var(--blue-soft); color: var(--blue); }
+  .toast.success  { background: var(--green-soft); color: var(--green); }
+  .toast .body { color: var(--text-2); }
+  .toast.error .body, .toast.warn .body, .toast.info .body, .toast.success .body { color: inherit; opacity: 0.9; }
+
+  /* ---------- Open questions ---------- */
+  .questions {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+  }
+  .questions h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 16px;
+  }
+  .questions ol {
+    list-style: none;
+    counter-reset: q;
+  }
+  .questions li {
+    counter-increment: q;
+    padding: 14px 0 14px 36px;
+    border-top: 1px solid var(--border-soft);
+    position: relative;
+  }
+  .questions li:first-child { border-top: 0; }
+  .questions li::before {
+    content: counter(q);
+    position: absolute;
+    left: 0;
+    top: 14px;
+    width: 24px;
+    height: 24px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .questions li .q {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .questions li .why {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .option-head { grid-template-columns: 1fr; }
+    .tradeoffs { max-width: none; }
+    .threecol { grid-template-columns: 1fr; }
+    .schema-grid { grid-template-columns: 1fr; }
+    .edge-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Topic 6 · Design exploration</div>
+    <h1>JSON-driven gallery intake</h1>
+    <p class="lead">
+      Yesterday's sync aligned on <strong>what</strong>: a progressive-disclosure "Advanced" area in the New Gallery Item modal — a canned prompt for an AI tool, plus a JSON paste/drop area that auto-fills the form. This doc walks the <strong>how</strong>: where the area lives, what happens after paste, what the prompt looks like, edge cases, and the form-shape vs. payload-shape decision.
+    </p>
+    <div class="hero-meta">
+      <span><strong>Status</strong> Exploration · pre-build</span>
+      <span><strong>Audience</strong> Adrian → Kavya sync</span>
+      <span><strong>Constraint</strong> Modal-only; no backend</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+<!-- ============================================================
+     1. Where does the JSON area live?
+     ============================================================ -->
+<section class="section" id="placement">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title">Where does the JSON area live in the modal?</div>
+  </div>
+  <p class="section-desc">
+    Five integration patterns, each shown in context. The form is a long single-column scroll today (max-w-3xl), so any choice has to compete with — or get out of the way of — manual entry. None are obviously right; they're really a question of <em>how confident the user has to be that they want this path</em> before they see it.
+  </p>
+
+  <!-- Option A: Top disclosure -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Option A</div>
+        <h3>Disclosure at the top</h3>
+        <p class="metaphor">A speed lane at the entrance — manual entry is still the road, but there's a sign overhead saying "have a JSON spec? skip ahead."</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Discoverable — every user sees it</li>
+          <li class="pro">Top-of-form means it fires <em>before</em> they've typed anything (no overwrite anxiety)</li>
+          <li class="con">Adds a row of chrome above the title field on every visit</li>
+          <li class="con">Implies primacy — manual entry feels like the fallback</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">New Gallery Item</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body">
+          <div class="disclosure tinted">
+            <div class="disclosure-head">
+              <div class="left">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v3M8 11.5v3M3 8h-1.5M14.5 8H13M4.5 4.5L3.5 3.5M12.5 12.5l-1-1M4.5 11.5l-1 1M12.5 3.5l-1 1"/></svg>
+                <span>Have a JSON spec from Claude or ChatGPT? <span style="color:var(--accent-strong);font-weight:600;">Paste it here</span></span>
+              </div>
+              <span class="chev">▾</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Title</label>
+            <div class="field-input placeholder">e.g. Work Order Scheduling Redesign</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Clouds <span style="color:var(--text-muted);font-weight:400;">— first cloud sets accent color</span></label>
+            <div class="field-input placeholder">Add cloud…</div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div class="btn btn-ghost">Cancel</div>
+          <div class="btn btn-primary">Add to Gallery</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option B: Tab toggle -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Option B</div>
+        <h3>Tab toggle at the top — Manual / From JSON</h3>
+        <p class="metaphor">Two doors at the entrance, side-by-side. You commit to which kind of guest you are before you walk in.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Clearest mental model: two distinct flows</li>
+          <li class="pro">Manual tab stays the visual default (left, "selected")</li>
+          <li class="con">Fights the underlying truth: JSON path <em>becomes</em> manual after fill — they're not really separate</li>
+          <li class="con">Tab metaphor implies replace, not augment — encourages users to abandon manual halfway through</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">New Gallery Item</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body">
+          <div class="tabs">
+            <div class="tab on">Manual entry</div>
+            <div class="tab">From JSON</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Title</label>
+            <div class="field-input placeholder">e.g. Work Order Scheduling Redesign</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Clouds</label>
+            <div class="field-input placeholder">Add cloud…</div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div class="btn btn-ghost">Cancel</div>
+          <div class="btn btn-primary">Add to Gallery</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option C: Bottom advanced -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Option C</div>
+        <h3>Collapsible "Advanced" at the bottom</h3>
+        <p class="metaphor">A hidden compartment — most people never open it; the curious flip the latch. Manual entry is the default, JSON is the power-user shortcut.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Zero surface cost on first visit — pure progressive disclosure</li>
+          <li class="pro">Matches the doc's "Advanced area" framing literally</li>
+          <li class="con">User has to scroll past the whole form to discover the shortcut <em>that would have skipped the form</em></li>
+          <li class="con">Friction is highest exactly where the value is highest</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">New Gallery Item</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:14px;">— form fields scroll above this fold —</div>
+          <div class="field">
+            <label class="field-label">Links <span style="color:var(--text-muted);font-weight:400;">— all optional</span></label>
+            <div class="field-input placeholder">Link to interactive prototype</div>
+          </div>
+          <div class="disclosure" style="margin-top:18px;">
+            <div class="disclosure-head">
+              <div class="left">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l5 5 5-5"/></svg>
+                <span style="color:var(--text-2);">Advanced — paste JSON to auto-fill</span>
+              </div>
+              <span class="chev">▸</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div class="btn btn-ghost">Cancel</div>
+          <div class="btn btn-primary">Add to Gallery</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option D: Floating side panel -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Option D</div>
+        <h3>Floating side-panel / drawer</h3>
+        <p class="metaphor">A rolling tool-cart parked next to the workbench. Pull it over when you need it; push it back when you don't.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">JSON tools can stay open <em>while</em> the user reviews fields — see the source and the result side by side</li>
+          <li class="pro">Doesn't reorder the form</li>
+          <li class="con">Modal-in-a-modal is awkward; viewport real estate gets tight on smaller screens</li>
+          <li class="con">More UI to build (panel state, mobile fallback) for a flow that's likely a one-time-per-item action</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div style="position:relative; max-width:780px; margin:0 auto;">
+        <div class="modal" style="max-width: 460px; margin: 0;">
+          <div class="modal-head">
+            <div class="modal-title">New Gallery Item</div>
+            <div style="display:flex; gap:6px;"><span class="pill pill-accent">JSON panel open</span><div class="modal-close">×</div></div>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <label class="field-label">Title</label>
+              <div class="field-input placeholder">e.g. Work Order Scheduling Redesign</div>
+            </div>
+            <div class="field">
+              <label class="field-label">Clouds</label>
+              <div class="field-input placeholder">Add cloud…</div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <div class="btn btn-ghost">Cancel</div>
+            <div class="btn btn-primary">Add to Gallery</div>
+          </div>
+        </div>
+        <div style="position:absolute; right:0; top:24px; width:280px; background:#fff; border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-lg); padding:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+            <div style="font-size:13px; font-weight:600;">JSON intake</div>
+            <div style="color:var(--text-muted); font-size:14px;">×</div>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">Paste JSON or drop a .json file</div>
+          <textarea class="json-area" style="min-height:80px;" placeholder="{ &quot;title&quot;: &quot;…&quot;, &quot;clouds&quot;: […] }"></textarea>
+          <div style="display:flex; gap:6px; margin-top:10px;">
+            <div class="btn btn-outline" style="font-size:11.5px; height:28px;">Copy prompt</div>
+            <div class="btn btn-accent" style="font-size:11.5px; height:28px;">Apply</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Option E: First-screen choice -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Option E</div>
+        <h3>First-screen choice — "How do you want to start?"</h3>
+        <p class="metaphor">A maître d' at the door asking "table for one or party of JSON?" before you sit down.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Hardest commitment to JSON path: zero distraction once you pick</li>
+          <li class="pro">Sets a precedent for future modes (e.g. "import from launch flow" later)</li>
+          <li class="con">Adds a click for everyone, even the 90% who'll always go manual</li>
+          <li class="con">Two-screen modal is a heavier pattern to maintain</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="modal modal-narrow">
+        <div class="modal-head">
+          <div class="modal-title">New Gallery Item</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body" style="padding: 32px 24px 28px; text-align:center;">
+          <div style="font-size:14px; font-weight:600; margin-bottom:18px;">How do you want to start?</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div style="border:1px solid var(--border); border-radius:10px; padding:18px 14px; text-align:left; background:#fff;">
+              <div style="font-size:13px; font-weight:600; margin-bottom:4px;">Fill it in manually</div>
+              <div style="font-size:11.5px; color:var(--text-muted); line-height:1.45;">Type the form one field at a time. Best for quick edits or low-fidelity ideas.</div>
+            </div>
+            <div style="border:1.5px solid var(--accent); border-radius:10px; padding:18px 14px; text-align:left; background:var(--accent-tint);">
+              <div style="font-size:13px; font-weight:600; margin-bottom:4px; color:var(--accent-strong);">Paste a JSON spec</div>
+              <div style="font-size:11.5px; color:var(--text-2); line-height:1.45;">Use the canned prompt with Claude or ChatGPT, then paste the result here.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- ============================================================
+     2. After-paste experience
+     ============================================================ -->
+<section class="section" id="afterpaste">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title">What happens after the user pastes valid JSON?</div>
+  </div>
+  <p class="section-desc">
+    The form has ~25 fields. When the JSON parses cleanly, what does the user actually see? Three behaviors, in increasing order of "look at me."
+  </p>
+
+  <div class="threecol">
+    <!-- Silent autofill -->
+    <div class="behavior-card">
+      <h4>1 · Silent autofill</h4>
+      <p>The fields just fill. Modal scrolls to the title; the user reviews top-to-bottom as if they had typed it themselves. A small "Filled from JSON" pill in the modal header is the only signal.</p>
+      <div class="modal" style="max-width:none; margin:0; box-shadow:none;">
+        <div class="modal-head">
+          <div class="modal-title" style="font-size:13px;">New Gallery Item <span class="pill pill-muted" style="margin-left:6px;">Filled from JSON</span></div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body" style="padding:14px;">
+          <div class="field" style="margin-bottom:8px;">
+            <label class="field-label">Title</label>
+            <div class="field-input">Unified Scheduling for In-Field</div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label class="field-label">Clouds</label>
+            <div class="field-input">Field Service · Service Cloud</div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label class="field-label">User personas</label>
+            <div class="field-pill-row">
+              <span class="field-pill on">Dispatcher</span>
+              <span class="field-pill on">Field Technician</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top:10px; font-size:11.5px; color:var(--text-muted);"><strong>Pros</strong> calmest, least disruptive. <strong>Cons</strong> user has no idea what changed if they had partial values.</p>
+    </div>
+
+    <!-- Highlight on fill -->
+    <div class="behavior-card">
+      <h4>2 · Highlight on fill</h4>
+      <p>Filled fields briefly glow in the cloud accent color (~900ms decay). User can see exactly which fields the JSON populated, vs. which they need to fill manually.</p>
+      <div class="modal" style="max-width:none; margin:0; box-shadow:none;">
+        <div class="modal-head">
+          <div class="modal-title" style="font-size:13px;">New Gallery Item</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body" style="padding:14px;">
+          <div class="field" style="margin-bottom:8px;">
+            <label class="field-label">Title</label>
+            <div class="field-input glow-field">Unified Scheduling for In-Field</div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label class="field-label">Clouds</label>
+            <div class="field-input glow-field">Field Service · Service Cloud</div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label class="field-label">User personas</label>
+            <div class="field-pill-row">
+              <span class="field-pill on glow-field" style="background:var(--accent); border-color:var(--accent); color:#fff;">Dispatcher</span>
+              <span class="field-pill on glow-field" style="background:var(--accent); border-color:var(--accent); color:#fff;">Field Technician</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top:10px; font-size:11.5px; color:var(--text-muted);"><strong>Pros</strong> visual confirmation, fun. <strong>Cons</strong> animation cost; in cloud accent risks looking like an error.</p>
+    </div>
+
+    <!-- Diff/preview -->
+    <div class="behavior-card">
+      <h4>3 · Diff / preview before applying</h4>
+      <p>An interstitial shows current → proposed for any field that already had a value. User can <em>Apply all</em>, <em>Apply selected</em>, or <em>Cancel</em>. Especially useful when the user has typed values already.</p>
+      <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px;">
+        <div style="font-size:12px; font-weight:600; margin-bottom:8px;">Review changes from JSON</div>
+        <div class="diff-grid">
+          <div>
+            <div class="diff-col-label">Current</div>
+            <div class="diff-row"><span class="k">Title</span> <span style="color:var(--text-muted)">— empty —</span></div>
+            <div class="diff-row"><span class="k">Description</span> Routes for FS</div>
+          </div>
+          <div class="diff-arrow">→</div>
+          <div>
+            <div class="diff-col-label">From JSON</div>
+            <div class="diff-row add"><span class="k">Title</span> Unified Scheduling…</div>
+            <div class="diff-row replace"><span class="k">Description</span> Optimize routes for…</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:10px; justify-content:flex-end;">
+          <div class="btn btn-ghost" style="font-size:11.5px; height:28px;">Cancel</div>
+          <div class="btn btn-accent" style="font-size:11.5px; height:28px;">Apply</div>
+        </div>
+      </div>
+      <p style="margin-top:10px; font-size:11.5px; color:var(--text-muted);"><strong>Pros</strong> safest. <strong>Cons</strong> heaviest UI; an extra step on the happy path where there's no conflict.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     3. The canned prompt UX
+     ============================================================ -->
+<section class="section" id="prompt">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title">The canned prompt — what the user copies</div>
+  </div>
+  <p class="section-desc">
+    The prompt is the actual product. Below: a draft static prompt, the copy interaction, and a parameterized variant that pre-fills context the modal already has.
+  </p>
+
+  <!-- Prompt draft -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Static prompt — first draft</div>
+        <h3>One prompt, hand it to any AI tool</h3>
+        <p class="metaphor">A laminated recipe card — tape it to the inside of your AI tool, fill in the blanks, follow the steps.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Zero ergonomics work — copy, paste, done</li>
+          <li class="pro">Works the same for Claude, ChatGPT, Gemini, Cursor</li>
+          <li class="con">User still has to manually fill in title / Figma URL inside the prompt</li>
+          <li class="con">Static text means we'll iterate by redeploying (or moving it to config; see Q3)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="code-header">
+        <span>prompt.txt — ~210 words</span>
+        <span class="copy-btn">⧉ Copy prompt</span>
+      </div>
+<pre><code>You are helping me publish a prototype to the Experience Foundry Gallery.
+Read everything I share — Figma file, PRD, deck, walkthrough video — and
+return a single JSON object that matches the shape below. Do not include
+prose, markdown, or explanation; only the JSON.
+
+Required fields:
+- title: short, human-readable (3–8 words)
+- clouds: array of one or more keys from
+  ["sales","service","marketing","commerce","field-service",
+   "industries","slack","tableau","platform","data"]
+- personas: array of canonical persona names within the chosen cloud(s),
+  e.g. ["Dispatcher","Field Technician"]
+- category: "Release" | "Vision"
+- visibility: "public" | "private"
+- description: 2–4 sentences, concrete and grounded — what the design does
+  and for whom, no marketing voice
+- topics: array of 2–6 short tags ("mobile","scheduling","AI/agents")
+- designStatus: "Gathering Info" | "First Draft" | "Fully Defined" |
+  "Refined" | "Final"
+- contributors: { design: [], pm: [], engineering: [], cx: [],
+                  research: [], content: [] }
+- links: { prototype: "", figma: "", prd: "", deck: "",
+           video: "", v2mom: "", feedback: "" } — fill what you can find
+- openItems: short paragraph, risks or open questions
+- validationStatus: short paragraph, what feedback has shaped this
+
+If a field is unknown, omit it. Do not invent contributors or links.
+
+Source material:
+[paste your Figma URL, PRD link, or describe the project]</code></pre>
+    </div>
+  </div>
+
+  <!-- Copy interaction -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Copy interaction</div>
+        <h3>How the user gets the prompt out of the modal</h3>
+        <p class="metaphor">A plate with a sticker on it that says "freshly cleaned" — the confirmation is half the value.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li>Copy button is the obvious primitive</li>
+          <li>"Copied" confirmation should be timed (~2s) and reversible</li>
+          <li>Optional: deep-link buttons ("Open in Claude", "Open in ChatGPT") that paste the prompt and the source URL automatically</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body" style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+      <div>
+        <div class="diff-col-label" style="margin-bottom:8px;">Default state</div>
+        <div class="code-header">
+          <span>prompt.txt</span>
+          <span class="copy-btn">⧉ Copy prompt</span>
+        </div>
+        <pre style="margin-top:0;border-radius:0 0 10px 10px;"><code>You are helping me publish a prototype
+to the Experience Foundry Gallery…</code></pre>
+      </div>
+      <div>
+        <div class="diff-col-label" style="margin-bottom:8px;">Confirmed state (~2s)</div>
+        <div class="code-header">
+          <span>prompt.txt</span>
+          <span class="copy-btn confirmed">✓ Copied</span>
+        </div>
+        <pre style="margin-top:0;border-radius:0 0 10px 10px;"><code>You are helping me publish a prototype
+to the Experience Foundry Gallery…</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parameterized -->
+  <div class="option">
+    <div class="option-head">
+      <div>
+        <div class="option-letter">Parameterized variant</div>
+        <h3>Pre-fill prompt context from the modal itself</h3>
+        <p class="metaphor">The recipe is already pre-seasoned for the dish you said you were making. You're not copying a generic prompt; you're copying <em>your</em> prompt.</p>
+      </div>
+      <div class="tradeoffs">
+        <span class="tradeoffs-label">Trade-offs</span>
+        <ul>
+          <li class="pro">Higher hit-rate — AI tool gets the cloud(s), Figma URL, persona scope up front</li>
+          <li class="pro">Surfaces the right canonical persona names so the AI doesn't invent them</li>
+          <li class="con">Asks the user to fill in two fields before they fill in 25 — feels like setup-for-setup</li>
+          <li class="con">More logic in the modal; harder to keep the prompt template editable</li>
+        </ul>
+      </div>
+    </div>
+    <div class="option-body">
+      <div class="modal" style="max-width:none;">
+        <div class="modal-head">
+          <div class="modal-title">JSON intake — generate prompt</div>
+          <div class="modal-close">×</div>
+        </div>
+        <div class="modal-body">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div class="field" style="margin-bottom:0;">
+              <label class="field-label">Cloud(s) you're targeting</label>
+              <div class="field-input">Field Service</div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label class="field-label">Source URL <span style="color:var(--text-muted);font-weight:400;">— optional</span></label>
+              <div class="field-input">https://figma.com/file/abc…</div>
+            </div>
+          </div>
+          <div class="code-header">
+            <span>prompt.txt — generated</span>
+            <span class="copy-btn">⧉ Copy prompt</span>
+          </div>
+<pre><code>You are helping me publish a Field Service prototype to the
+Experience Foundry Gallery. Source: https://figma.com/file/abc…
+
+Return a JSON object using this exact shape. Personas must be
+drawn from the Field Service canonical list:
+  ["Dispatcher","Field Technician","Service Manager","Customer"]
+
+(rest of the prompt — required fields, validation rules — stays
+the same as the static version)</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     4. Error / edge states
+     ============================================================ -->
+<section class="section" id="errors">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div class="section-title">Error and edge states</div>
+  </div>
+  <p class="section-desc">
+    Six things that will go wrong, mocked as the inline messaging the modal would show.
+  </p>
+
+  <div class="edge-grid">
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">Malformed JSON (parse error)</span>
+        <span class="pill pill-red">Block</span>
+      </div>
+      <div class="edge-body">
+        <textarea class="json-area" style="min-height:60px;">{ "title": "Unified Scheduling, "clouds":</textarea>
+        <div class="toast error" style="margin-top:10px;">
+          <span class="icon">!</span>
+          <div class="body"><strong>Couldn't parse JSON.</strong> Unexpected token at line 1, column 33. The form is unchanged — fix and paste again.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">Parses, but missing required fields</span>
+        <span class="pill pill-amber">Warn</span>
+      </div>
+      <div class="edge-body">
+        <textarea class="json-area" style="min-height:60px;">{ "title": "Unified Scheduling for In-Field", "personas": ["Dispatcher"] }</textarea>
+        <div class="toast warn" style="margin-top:10px;">
+          <span class="icon">⚠</span>
+          <div class="body"><strong>Filled 2 of 11 sections.</strong> No <em>cloud</em>, <em>description</em>, or <em>category</em> in the JSON — you'll need to fill those manually.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">Unknown keys (stale prompt)</span>
+        <span class="pill pill-blue">Info</span>
+      </div>
+      <div class="edge-body">
+        <textarea class="json-area" style="min-height:60px;">{ "title": "…", "industry": "FSI", "ownerSlackId": "U02ABC" }</textarea>
+        <div class="toast info" style="margin-top:10px;">
+          <span class="icon">ⓘ</span>
+          <div class="body"><strong>Skipped 2 unrecognized keys</strong> (<code>industry</code>, <code>ownerSlackId</code>). The rest filled normally.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">Wrong type — string instead of array</span>
+        <span class="pill pill-amber">Coerce + warn</span>
+      </div>
+      <div class="edge-body">
+        <textarea class="json-area" style="min-height:60px;">{ "personas": "Dispatcher", "topics": "mobile, scheduling" }</textarea>
+        <div class="toast warn" style="margin-top:10px;">
+          <span class="icon">⚠</span>
+          <div class="body"><strong>Coerced 2 fields.</strong> <code>personas</code> and <code>topics</code> arrived as strings; treated as single-item arrays / split on commas. Verify before submit.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">Cloud key not in CLOUDS</span>
+        <span class="pill pill-red">Reject value</span>
+      </div>
+      <div class="edge-body">
+        <textarea class="json-area" style="min-height:60px;">{ "clouds": ["field-service", "einstein"] }</textarea>
+        <div class="toast warn" style="margin-top:10px;">
+          <span class="icon">⚠</span>
+          <div class="body"><strong>1 cloud key not recognized:</strong> <code>einstein</code>. Kept <code>field-service</code>; dropped the rest. Valid keys: sales, service, marketing, commerce, field-service, industries, slack, tableau, platform, data.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge-head">
+        <span class="label">User has typed values, then pastes</span>
+        <span class="pill pill-accent">Confirm</span>
+      </div>
+      <div class="edge-body">
+        <div style="background:var(--surface-soft); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:12px; color:var(--text-2);">
+          You've already filled in <strong>3 fields</strong>. The JSON would replace 2 of them.
+          <div style="display:flex; gap:6px; margin-top:10px; justify-content:flex-end;">
+            <div class="btn btn-ghost" style="font-size:11px; height:26px;">Keep mine</div>
+            <div class="btn btn-outline" style="font-size:11px; height:26px;">Merge (fill empty only)</div>
+            <div class="btn btn-accent" style="font-size:11px; height:26px;">Replace all</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     5. Form-shape vs. payload-shape
+     ============================================================ -->
+<section class="section" id="schema">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div class="section-title">Form-shape vs. payload-shape JSON</div>
+  </div>
+  <p class="section-desc">
+    The form has 25 flat fields (<code>linkPrototype</code>, <code>teamDesign</code>, etc.). The <code>CreateProjectInput</code> payload nests them (<code>links: ProjectLink[]</code>, <code>contributors: ProjectContributor[]</code>, <code>metadata.team</code>). Whatever shape we choose for the JSON intake constrains both <em>the prompt</em> and <em>the parser</em>. Below, both sides — no recommendation; just the trade-space.
+  </p>
+
+  <div class="schema-grid">
+    <!-- Form-shape -->
+    <div class="schema-card">
+      <div class="schema-card-head">
+        <h3>A. Form-shape JSON <span class="pill pill-muted" style="margin-left:6px;">flat</span></h3>
+        <div class="sub">Mirrors <code>FormValues</code> in <code>new-project-page.tsx</code> exactly.</div>
+      </div>
+      <div class="schema-card-body">
+        <div class="code-header"><span>shape</span></div>
+<pre><code>{
+  "title": "Unified Scheduling for In-Field",
+  "clouds": ["field-service"],
+  "personas": ["Dispatcher","Field Technician"],
+  "category": "Release",
+  "designStatus": "First Draft",
+  "topics": "mobile, scheduling, AI/agents",
+  "teamDesign": "Adrian Rapp",
+  "teamPm": "",
+  "teamEng": "Kavya Manupati",
+  "linkPrototype": "https://…",
+  "linkFigma": "https://…"
+}</code></pre>
+        <p><strong>Prompt asks for</strong> 25 known field names, 1:1 with the form.</p>
+        <p><strong>Parser does</strong> <code>setValue("title", json.title)</code> in a loop. No transforms.</p>
+        <ul>
+          <li>Cheapest to build — straight pass-through to <code>setValue</code></li>
+          <li>Brittle: form refactors break the prompt schema</li>
+          <li>Can't be reused server-side (publish from launch flow) without a translator</li>
+          <li>Encodes oddities — <code>topics</code> as comma-separated string, <code>teamDesign</code> as CSV</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Payload-shape -->
+    <div class="schema-card">
+      <div class="schema-card-head">
+        <h3>B. Payload-shape JSON <span class="pill pill-muted" style="margin-left:6px;">nested</span></h3>
+        <div class="sub">Mirrors <code>CreateProjectInput</code> in <code>types.ts</code>.</div>
+      </div>
+      <div class="schema-card-body">
+        <div class="code-header"><span>shape</span></div>
+<pre><code>{
+  "title": "Unified Scheduling for In-Field",
+  "container": "standalone",
+  "fidelity": "mid",
+  "personas": ["Dispatcher","Field Technician"],
+  "scenarioSeed": "Optimize multi-stop routes…",
+  "metadata": {
+    "team": "Field Service",
+    "productArea": "Release",
+    "workType": "First Draft",
+    "tags": ["mobile","scheduling","AI/agents"]
+  },
+  "links": [
+    {"type":"prototype","url":"https://…"},
+    {"type":"figma","url":"https://…"}
+  ],
+  "contributors": [
+    {"name":"Adrian Rapp","role":"Design"},
+    {"name":"Kavya Manupati","role":"Engineering"}
+  ]
+}</code></pre>
+        <p><strong>Prompt asks for</strong> the canonical domain shape.</p>
+        <p><strong>Parser does</strong> a <code>payloadToFormValues()</code> reverse of the existing <code>onSubmit</code> mapper, then <code>setValue</code> per field.</p>
+        <ul>
+          <li>Future-compatible — same JSON could be the body of a future <code>POST /api/projects</code> from the launch flow</li>
+          <li>Forces us to confront the form↔payload mismatch (which is overdue)</li>
+          <li>Heavier to build — write the inverse mapper, deal with cloud-key-from-label, CSV-from-array, etc.</li>
+          <li>Survives form refactors</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px; padding:14px 18px; background:var(--accent-tint); border:1px solid rgba(230,80,122,0.18); border-radius:10px; font-size:13px; color:var(--text-2);">
+    <strong style="color:var(--accent-strong);">Open question — see Q1 below.</strong> The current <code>onSubmit</code> in <code>new-project-page.tsx</code> already does a hand-rolled form→payload transform: it folds 7 <code>linkXxx</code> fields into <code>links[]</code>, 6 <code>teamXxx</code> CSVs into <code>contributors[]</code>, and uses <code>CLOUDS[primary].label</code> for <code>metadata.team</code>. Whatever we pick here, the inverse of that transform is the parser we'd need.
+  </div>
+</section>
+
+
+<!-- ============================================================
+     6. Open questions
+     ============================================================ -->
+<section class="section" id="questions">
+  <div class="section-header">
+    <div class="section-num">6</div>
+    <div class="section-title">Open questions for Adrian (and Kavya)</div>
+  </div>
+
+  <div class="questions">
+    <h2>Decisions to bring back to the next sync</h2>
+    <ol>
+      <li>
+        <div class="q">Form-shape or payload-shape JSON?</div>
+        <div class="why">Cheap & brittle (form-shape) vs. canonical & future-compatible (payload-shape). Kavya's instinct in the doc: form-shape now, evolve later. Worth pressure-testing — the inverse mapper is small enough that payload-shape from day 1 might cost the same.</div>
+      </li>
+      <li>
+        <div class="q">Static prompt or parameterized?</div>
+        <div class="why">Static is one paste; parameterized asks for cloud + source URL first but yields tighter AI output. Could ship static and add parameterization later without breaking anyone.</div>
+      </li>
+      <li>
+        <div class="q">Where does the prompt live?</div>
+        <div class="why">Hardcoded string (simplest), separate <code>.txt</code> file imported as a module (still build-time but version-controlled cleanly), or a config row we can edit without redeploying. The first is fine for v1; the third is overkill until we're iterating frequently.</div>
+      </li>
+      <li>
+        <div class="q">Validation strictness — silently drop unknown keys, or warn?</div>
+        <div class="why">Doc captures this as Q3 in the sync. Warning is the friendlier middle ground (info toast: "skipped N unrecognized keys") — but it adds UI for an event most users won't experience. Silent drop is one fewer thing to design.</div>
+      </li>
+      <li>
+        <div class="q">Behavior when the user has typed values and then pastes?</div>
+        <div class="why">Three options in §4: <em>Keep mine</em> (additive), <em>Merge — fill empty only</em>, <em>Replace all</em>. Default matters: silently replacing is dangerous; silently merging is forgiving but invisible. Confirm-on-conflict is the safe default.</div>
+      </li>
+      <li>
+        <div class="q">Drag-and-drop a <code>.json</code> file too, or paste-only?</div>
+        <div class="why">Cheap to add (<code>FileReader</code>); the existing image drop zone is precedent. Worth a yes/no — affects the size of the paste area UI ("paste here" vs. "paste or drop").</div>
+      </li>
+      <li>
+        <div class="q">Future-compat — should the schema be ready for the invisible auto-publish flow?</div>
+        <div class="why">The doc says the JSON paste is "the bridge" until the launch flow auto-publishes. If the eventual auto-publish path will <code>POST</code> JSON directly, choosing payload-shape now means one schema for both intake routes. If we expect the launch flow to do its own server-side construction, this constraint melts away.</div>
+      </li>
+      <li>
+        <div class="q">After-paste experience — silent, glow, or diff?</div>
+        <div class="why">Silent + a small "Filled from JSON" pill might be enough. Glow is delightful but adds animation cost on a 25-field form. Diff is the safest if conflicts are common — but on a brand-new form (the common case), it's an empty interstitial.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  Mockup · /Users/arapp/Claude Projects/XF - Gallery/mockups/json-intake-options.html · 2026-05-20
+</footer>
+
+</main>
+</body>
+</html>

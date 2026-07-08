@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Overflow Mockup</title>
+<style>
+  :root {
+    --text: #1a1a1a;
+    --text-muted: #888;
+    --border: #e5e5e7;
+    --accent-light: #f3f3f5;
+    --surface: #fff;
+    --radius-sm: 8px;
+    --transition: .15s ease;
+  }
+  [data-theme="dark"] {
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --border: #3a3a3a;
+    --accent-light: #2a2a2a;
+    --surface: #1a1a1a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 24px;
+    gap: 60px;
+    min-height: 100vh;
+  }
+
+  .scenario {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 680px;
+  }
+  .scenario-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    background: var(--accent-light);
+    padding: 3px 10px;
+    border-radius: 4px;
+    transition: all .2s ease;
+  }
+
+  /* Version timeline */
+  .version-timeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .version-timeline-label {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .version-timeline-items {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .version-timeline-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .version-timeline-item:hover {
+    background: var(--accent-light);
+    border-color: var(--text-muted);
+  }
+  .version-timeline-item.current {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+    cursor: default;
+  }
+  .version-timeline-item.current:hover {
+    background: var(--text);
+  }
+  .version-item-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: inherit;
+  }
+  .version-item-date {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .version-timeline-item.current .version-item-label { color: #fff; }
+  .version-timeline-item.current .version-item-date { color: rgba(255,255,255,.6); }
+
+  /* "+N more" pill */
+  .version-overflow-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all var(--transition);
+    position: relative;
+    height: 100%;
+    min-height: 36px;
+  }
+  .version-overflow-trigger:hover {
+    background: var(--accent-light);
+    border-color: var(--text-muted);
+    color: var(--text);
+  }
+
+  /* Popover */
+  .version-overflow-wrap {
+    position: relative;
+  }
+  .version-overflow-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    z-index: 100;
+    padding: 6px;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .version-overflow-popover.align-left { left: 0; }
+  .version-overflow-popover.align-right { right: 0; }
+  .version-overflow-popover.open {
+    display: flex;
+  }
+  .version-overflow-popover .version-timeline-item {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px;
+  }
+  .version-overflow-popover .version-item-label {
+    font-size: 12px;
+  }
+  .version-overflow-popover .version-item-date {
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Theme toggle */
+  .theme-toggle {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Detail header */
+  .page-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-align: center;
+  }
+  .breadcrumb {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #e4488a;
+    transition: all .2s ease;
+  }
+  .detail-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="scenario" id="scenario-3">
+  <span class="scenario-label">3 versions</span>
+  <div class="detail-header">
+    <div class="breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="version-timeline">
+    <span class="version-timeline-label">Versions</span>
+    <div class="version-timeline-items"></div>
+  </div>
+</div>
+
+<div class="scenario" id="scenario-5">
+  <span class="scenario-label">5 versions</span>
+  <div class="detail-header">
+    <div class="breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="version-timeline">
+    <span class="version-timeline-label">Versions</span>
+    <div class="version-timeline-items"></div>
+  </div>
+</div>
+
+<div class="scenario" id="scenario-7">
+  <span class="scenario-label">7 versions</span>
+  <div class="detail-header">
+    <div class="breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="version-timeline">
+    <span class="version-timeline-label">Versions</span>
+    <div class="version-timeline-items"></div>
+  </div>
+</div>
+
+<div class="scenario" id="scenario-10">
+  <span class="scenario-label">10 versions</span>
+  <div class="detail-header">
+    <div class="breadcrumb"></div>
+    <div class="page-title">New Dispatch Experience</div>
+  </div>
+  <div class="version-timeline">
+    <span class="version-timeline-label">Versions</span>
+    <div class="version-timeline-items"></div>
+  </div>
+</div>
+
+<button class="theme-toggle" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? '' : 'dark'">&#9681;</button>
+
+<script>
+var MAX_VISIBLE = 3;
+
+var ALL_VERSIONS = [
+  { label: 'Version 1', date: 'Mar 2024' },
+  { label: 'Release 248', date: 'Jun 2024' },
+  { label: 'Release 250', date: 'Sep 2024' },
+  { label: 'Version 4', date: 'Dec 2024' },
+  { label: 'Release 254', date: 'Mar 2025' },
+  { label: 'Release 256', date: 'Jun 2025' },
+  { label: 'Version 7', date: 'Sep 2025' },
+  { label: 'Release 260', date: 'Jan 2026' },
+  { label: 'Release 262', date: 'Apr 2026' },
+  { label: 'Release 264', date: 'May 2026' },
+];
+
+var scenarios = [
+  { el: 'scenario-3',  count: 3,  currentIdx: 2 },
+  { el: 'scenario-5',  count: 5,  currentIdx: 4 },
+  { el: 'scenario-7',  count: 7,  currentIdx: 6 },
+  { el: 'scenario-10', count: 10, currentIdx: 9 },
+];
+
+function getVersions(count) {
+  return ALL_VERSIONS.slice(ALL_VERSIONS.length - count);
+}
+
+function computeWindow(versions, currentIdx, prevWindow) {
+  var total = versions.length;
+  if (total <= MAX_VISIBLE) return { start: 0, end: total };
+
+  // If the selected version is already visible, keep the window where it is
+  if (prevWindow && currentIdx >= prevWindow.start && currentIdx < prevWindow.end) {
+    return { start: prevWindow.start, end: prevWindow.end };
+  }
+
+  // Otherwise, shift minimally to include the selected version
+  if (prevWindow) {
+    if (currentIdx < prevWindow.start) {
+      return { start: currentIdx, end: currentIdx + MAX_VISIBLE };
+    }
+    if (currentIdx >= prevWindow.end) {
+      var end = currentIdx + 1;
+      return { start: end - MAX_VISIBLE, end: end };
+    }
+  }
+
+  // First render: pin current to rightmost
+  var start = currentIdx - (MAX_VISIBLE - 1);
+  if (start < 0) start = 0;
+  var end = start + MAX_VISIBLE;
+  if (end > total) {
+    end = total;
+    start = end - MAX_VISIBLE;
+  }
+  return { start: start, end: end };
+}
+
+function renderScenario(scenario) {
+  var container = document.getElementById(scenario.el);
+  var versions = getVersions(scenario.count);
+  var currentIdx = scenario.currentIdx;
+  var win = computeWindow(versions, currentIdx, scenario.prevWindow);
+  scenario.prevWindow = win;
+  var itemsEl = container.querySelector('.version-timeline-items');
+  var breadcrumb = container.querySelector('.breadcrumb');
+  var scenarioLabel = container.querySelector('.scenario-label');
+
+  // Update breadcrumb
+  breadcrumb.textContent = 'Field Service · ' + versions[currentIdx].label;
+
+  // Update scenario label
+  var olderCount = win.start;
+  var newerCount = versions.length - win.end;
+  var parts = [versions.length + ' versions'];
+  if (olderCount > 0) parts.push(olderCount + ' older hidden');
+  if (newerCount > 0) parts.push(newerCount + ' newer hidden');
+  scenarioLabel.textContent = parts.join(' — ');
+
+  itemsEl.replaceChildren();
+
+  // Older overflow
+  if (win.start > 0) {
+    var olderWrap = document.createElement('div');
+    olderWrap.className = 'version-overflow-wrap';
+    var olderBtn = document.createElement('button');
+    olderBtn.className = 'version-overflow-trigger';
+    olderBtn.textContent = '+' + win.start + ' older';
+    var olderPopover = document.createElement('div');
+    olderPopover.className = 'version-overflow-popover align-left';
+
+    for (var i = 0; i < win.start; i++) {
+      (function(idx) {
+        var item = makeItem(versions[idx], idx === currentIdx);
+        item.addEventListener('click', function() {
+          scenario.currentIdx = idx;
+          renderScenario(scenario);
+        });
+        olderPopover.appendChild(item);
+      })(i);
+    }
+
+    olderBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      togglePopover(olderPopover);
+    });
+
+    olderWrap.appendChild(olderBtn);
+    olderWrap.appendChild(olderPopover);
+    itemsEl.appendChild(olderWrap);
+  }
+
+  // Visible versions
+  for (var j = win.start; j < win.end; j++) {
+    (function(idx) {
+      var item = makeItem(versions[idx], idx === currentIdx);
+      if (idx !== currentIdx) {
+        item.addEventListener('click', function() {
+          scenario.currentIdx = idx;
+          renderScenario(scenario);
+        });
+      }
+      itemsEl.appendChild(item);
+    })(j);
+  }
+
+  // Newer overflow
+  if (win.end < versions.length) {
+    var newerWrap = document.createElement('div');
+    newerWrap.className = 'version-overflow-wrap';
+    var newerBtn = document.createElement('button');
+    newerBtn.className = 'version-overflow-trigger';
+    var newerCount = versions.length - win.end;
+    newerBtn.textContent = '+' + newerCount + ' newer';
+    var newerPopover = document.createElement('div');
+    newerPopover.className = 'version-overflow-popover align-right';
+
+    for (var k = win.end; k < versions.length; k++) {
+      (function(idx) {
+        var item = makeItem(versions[idx], idx === currentIdx);
+        item.addEventListener('click', function() {
+          scenario.currentIdx = idx;
+          renderScenario(scenario);
+        });
+        newerPopover.appendChild(item);
+      })(k);
+    }
+
+    newerBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      togglePopover(newerPopover);
+    });
+
+    newerWrap.appendChild(newerBtn);
+    newerWrap.appendChild(newerPopover);
+    itemsEl.appendChild(newerWrap);
+  }
+}
+
+function makeItem(version, isCurrent) {
+  var btn = document.createElement('button');
+  btn.className = 'version-timeline-item' + (isCurrent ? ' current' : '');
+  var lbl = document.createElement('span');
+  lbl.className = 'version-item-label';
+  lbl.textContent = version.label;
+  var dt = document.createElement('span');
+  dt.className = 'version-item-date';
+  dt.textContent = version.date;
+  btn.appendChild(lbl);
+  btn.appendChild(dt);
+  return btn;
+}
+
+function togglePopover(popover) {
+  var isOpen = popover.classList.contains('open');
+  closeAllPopovers();
+  if (!isOpen) popover.classList.add('open');
+}
+
+function closeAllPopovers() {
+  document.querySelectorAll('.version-overflow-popover.open').forEach(function(p) {
+    p.classList.remove('open');
+  });
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.version-overflow-wrap')) {
+    closeAllPopovers();
+  }
+});
+
+// Initial render
+scenarios.forEach(renderScenario);
+</script>
+</body>
+</html>

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revised V1: Bold Outcome Themes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Avant Garde Demi';
+            src: url('../../assets/fonts/AvantGardePro-Demi.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #181b20;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            height: 56px;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: inherit;
+        }
+        .logo span {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .topbar-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f3f4f6;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 8px 14px;
+            width: 260px;
+        }
+        .topbar-search svg { color: #9ca3af; flex-shrink: 0; }
+        .topbar-search input {
+            border: none; background: none; font-size: 13px;
+            color: #181b20; outline: none; width: 100%;
+        }
+        .topbar-search input::placeholder { color: #9ca3af; }
+
+        /* Hero */
+        .hero {
+            padding: 56px 48px 20px;
+            text-align: center;
+            background: #fff;
+        }
+        .hero h1 {
+            font-size: 34px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .hero p {
+            font-size: 15px;
+            color: #6b7280;
+            max-width: 520px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Speed CTAs under hero */
+        .hero-ctas {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 24px 0 40px;
+            background: #fff;
+        }
+        .hero-cta {
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 18px;
+            border-radius: 9px;
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            color: #6b7280;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+        .hero-cta:hover {
+            border-color: #181b20;
+            color: #181b20;
+        }
+        .hero-cta.active {
+            background: #181b20;
+            border-color: #181b20;
+            color: #fff;
+        }
+
+        /* Theme Grid */
+        .themes-section {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 24px 24px;
+        }
+        .themes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 220px);
+            gap: 16px;
+        }
+        .theme-card {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 28px;
+            color: #fff;
+        }
+        .theme-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+        }
+        .theme-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0) 100%);
+            z-index: 1;
+        }
+        .theme-card > * { position: relative; z-index: 2; }
+
+        .theme-card h3 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .theme-card .theme-tagline {
+            font-size: 13px;
+            opacity: 0.9;
+            line-height: 1.4;
+            margin-bottom: 14px;
+        }
+        .theme-meta {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .theme-stat {
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(8px);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .theme-clouds {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .theme-cloud-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255,255,255,0.5);
+        }
+        .theme-ctas {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 2;
+            display: flex;
+            gap: 6px;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: all 0.2s ease;
+        }
+        .theme-card:hover .theme-ctas {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .theme-cta-btn {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.95);
+            color: #181b20;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        /* Colors */
+        .theme-revenue { background: linear-gradient(135deg, #0d2d4f 0%, #1B96FF 100%); }
+        .theme-care { background: linear-gradient(135deg, #5c1a4a 0%, #E86DB0 100%); }
+        .theme-automation { background: linear-gradient(135deg, #1a1a3e 0%, #6366f1 100%); }
+        .theme-engagement { background: linear-gradient(135deg, #5c1a0a 0%, #FF6D3B 100%); }
+        .theme-operations { background: linear-gradient(135deg, #3d0f2a 0%, #E6507A 100%); }
+        .theme-insight { background: linear-gradient(135deg, #2d1500 0%, #E8762D 100%); }
+
+        /* Recently Shipped */
+        .shipped-section {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+        .shipped-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .shipped-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .shipped-header a {
+            font-size: 13px;
+            color: #1B96FF;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .shipped-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        .shipped-card {
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .shipped-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+        .shipped-thumb {
+            height: 88px;
+            background: #e5e7eb;
+            position: relative;
+        }
+        .shipped-thumb-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+        }
+        .shipped-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: #10b981;
+            color: #fff;
+        }
+        .shipped-info {
+            padding: 12px 14px;
+        }
+        .shipped-info h4 {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .shipped-info-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .shipped-info-meta span {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+        .shipped-cloud-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* Annotation */
+        .annotation {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #181b20;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+            max-width: 90vw;
+            white-space: nowrap;
+        }
+        .annotation span {
+            opacity: 0.6;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="topbar">
+        <div class="topbar-left">
+            <a class="logo" href="#">
+                <svg width="32" height="23" viewBox="0 0 50 36" fill="none">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#00A1E0"/>
+                </svg>
+                <span>Experience Gallery</span>
+            </a>
+        </div>
+        <div class="topbar-search">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M10.5 10.5L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <input type="text" placeholder="Search all designs...">
+        </div>
+    </nav>
+
+    <div class="hero">
+        <h1>What experiences are we building?</h1>
+        <p>Explore the work our teams are shipping — organized by the outcomes we're creating for customers, not the products they ship in.</p>
+    </div>
+
+    <div class="hero-ctas">
+        <a class="hero-cta active" href="#">Explore themes</a>
+        <a class="hero-cta" href="#">See what shipped</a>
+        <a class="hero-cta" href="#">Watch vision stories</a>
+    </div>
+
+    <div class="themes-section">
+        <div class="themes-grid">
+            <div class="theme-card theme-revenue">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Revenue & Growth</h3>
+                <div class="theme-tagline">Sell, forecast, convert — from pipeline to purchase</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">32 designs</span>
+                    <span class="theme-stat">5 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #1B96FF;" title="Sales"></div>
+                        <div class="theme-cloud-dot" style="background: #45C65A;" title="Commerce"></div>
+                        <div class="theme-cloud-dot" style="background: #6366f1;" title="Data Cloud"></div>
+                        <div class="theme-cloud-dot" style="background: #E8762D;" title="Tableau"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theme-card theme-care">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Customer Care</h3>
+                <div class="theme-tagline">Resolve, support, and delight — across every channel</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">28 designs</span>
+                    <span class="theme-stat">4 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #E86DB0;" title="Service"></div>
+                        <div class="theme-cloud-dot" style="background: #E6507A;" title="Field Service"></div>
+                        <div class="theme-cloud-dot" style="background: #4A154B;" title="Slack"></div>
+                        <div class="theme-cloud-dot" style="background: #032D60;" title="Platform"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theme-card theme-automation">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Intelligent Automation</h3>
+                <div class="theme-tagline">Agents, AI, and workflows — humans and machines together</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">22 designs</span>
+                    <span class="theme-stat">7 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #032D60;" title="Platform"></div>
+                        <div class="theme-cloud-dot" style="background: #1B96FF;" title="Sales"></div>
+                        <div class="theme-cloud-dot" style="background: #E86DB0;" title="Service"></div>
+                        <div class="theme-cloud-dot" style="background: #E6507A;" title="Field Service"></div>
+                        <div class="theme-cloud-dot" style="background: #4A154B;" title="Slack"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theme-card theme-engagement">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Engagement & Loyalty</h3>
+                <div class="theme-tagline">Personalize, nurture, retain — in every moment</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">19 designs</span>
+                    <span class="theme-stat">3 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #FF6D3B;" title="Marketing"></div>
+                        <div class="theme-cloud-dot" style="background: #45C65A;" title="Commerce"></div>
+                        <div class="theme-cloud-dot" style="background: #4A154B;" title="Slack"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theme-card theme-operations">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Operations & Workforce</h3>
+                <div class="theme-tagline">Schedule, dispatch, optimize — field to back office</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">24 designs</span>
+                    <span class="theme-stat">3 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #E6507A;" title="Field Service"></div>
+                        <div class="theme-cloud-dot" style="background: #E86DB0;" title="Service"></div>
+                        <div class="theme-cloud-dot" style="background: #032D60;" title="Platform"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="theme-card theme-insight">
+                <div class="theme-ctas">
+                    <a class="theme-cta-btn" href="#">Explore</a>
+                    <a class="theme-cta-btn" href="#">Vision</a>
+                </div>
+                <h3>Data & Insight</h3>
+                <div class="theme-tagline">Unify, analyze, activate — from raw data to trusted decisions</div>
+                <div class="theme-meta">
+                    <span class="theme-stat">17 designs</span>
+                    <span class="theme-stat">4 teams</span>
+                    <div class="theme-clouds">
+                        <div class="theme-cloud-dot" style="background: #E8762D;" title="Tableau"></div>
+                        <div class="theme-cloud-dot" style="background: #6366f1;" title="Data Cloud"></div>
+                        <div class="theme-cloud-dot" style="background: #032D60;" title="Platform"></div>
+                        <div class="theme-cloud-dot" style="background: #4A154B;" title="Slack"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="shipped-section">
+        <div class="shipped-header">
+            <h2>Recently Shipped</h2>
+            <a href="#">See all shipped work &rarr;</a>
+        </div>
+        <div class="shipped-grid">
+            <div class="shipped-card">
+                <div class="shipped-thumb">
+                    <div class="shipped-badge">GA</div>
+                    <div class="shipped-thumb-bar" style="background: linear-gradient(90deg, #E6507A, #E86DB0);"></div>
+                </div>
+                <div class="shipped-info">
+                    <h4>New Dispatch Experience</h4>
+                    <div class="shipped-info-meta">
+                        <div class="shipped-cloud-dot" style="background: #E6507A;"></div>
+                        <div class="shipped-cloud-dot" style="background: #E86DB0;"></div>
+                        <span>Operations &middot; Customer Care</span>
+                    </div>
+                </div>
+            </div>
+            <div class="shipped-card">
+                <div class="shipped-thumb">
+                    <div class="shipped-badge">GA</div>
+                    <div class="shipped-thumb-bar" style="background: linear-gradient(90deg, #6366f1, #1B96FF);"></div>
+                </div>
+                <div class="shipped-info">
+                    <h4>Agentforce Sales Coach</h4>
+                    <div class="shipped-info-meta">
+                        <div class="shipped-cloud-dot" style="background: #6366f1;"></div>
+                        <div class="shipped-cloud-dot" style="background: #1B96FF;"></div>
+                        <span>Intelligent Automation &middot; Revenue</span>
+                    </div>
+                </div>
+            </div>
+            <div class="shipped-card">
+                <div class="shipped-thumb">
+                    <div class="shipped-badge">GA</div>
+                    <div class="shipped-thumb-bar" style="background: linear-gradient(90deg, #FF6D3B, #45C65A);"></div>
+                </div>
+                <div class="shipped-info">
+                    <h4>Journey Builder Refresh</h4>
+                    <div class="shipped-info-meta">
+                        <div class="shipped-cloud-dot" style="background: #FF6D3B;"></div>
+                        <div class="shipped-cloud-dot" style="background: #45C65A;"></div>
+                        <span>Engagement &middot; Revenue</span>
+                    </div>
+                </div>
+            </div>
+            <div class="shipped-card">
+                <div class="shipped-thumb">
+                    <div class="shipped-badge">GA</div>
+                    <div class="shipped-thumb-bar" style="background: linear-gradient(90deg, #E8762D, #6366f1);"></div>
+                </div>
+                <div class="shipped-info">
+                    <h4>Unified Analytics Home</h4>
+                    <div class="shipped-info-meta">
+                        <div class="shipped-cloud-dot" style="background: #E8762D;"></div>
+                        <div class="shipped-cloud-dot" style="background: #6366f1;"></div>
+                        <span>Data & Insight</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="annotation">
+        V1: Bold Themes<span>Large visual tiles + hover CTAs (Explore / Vision) + "Recently Shipped" evidence row</span>
+    </div>
+</body>
+</html>

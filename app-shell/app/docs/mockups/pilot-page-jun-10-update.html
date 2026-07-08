@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pilot page — Jun 10 content update preview</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-cream: #f5f1ea;
+    --ink: #15130f;
+    --ink-soft: #3d3a35;
+    --muted: #6b6b73;
+    --faint: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --accent: #1B96FF;
+
+    --status-progress: #1B96FF;
+    --status-progress-soft: #e6f2ff;
+    --status-queued: #6b6b73;
+    --status-queued-soft: #ececef;
+    --status-shipped: #16a34a;
+    --status-shipped-soft: #dcf5e3;
+
+    --diff-add: #16a34a;
+    --diff-add-soft: #ecfdf3;
+    --diff-add-border: #bbf0c8;
+    --diff-remove: #b91c1c;
+    --diff-remove-soft: #fef2f2;
+    --diff-remove-border: #fecaca;
+    --diff-change: #b45309;
+    --diff-change-soft: #fffbeb;
+    --diff-change-border: #fcd9a4;
+
+    --radius-card: 16px;
+    --radius-row: 10px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 50;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px; font-weight: 500;
+    color: var(--ink-soft);
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .back:hover { background: white; }
+
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); padding: 28px 32px; margin-bottom: 32px;
+    box-shadow: var(--shadow-card);
+  }
+  .intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 8px; }
+  .intro .lead { font-size: 14px; color: var(--muted); max-width: 760px; line-height: 1.55; }
+  .intro .lead strong { color: var(--ink); }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    margin-top: 18px; padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+  }
+  .legend-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid;
+  }
+  .legend-chip.add { color: var(--diff-add); background: var(--diff-add-soft); border-color: var(--diff-add-border); }
+  .legend-chip.remove { color: var(--diff-remove); background: var(--diff-remove-soft); border-color: var(--diff-remove-border); }
+  .legend-chip.change { color: var(--diff-change); background: var(--diff-change-soft); border-color: var(--diff-change-border); }
+  .legend-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Browser frame */
+  .stage {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); margin-bottom: 24px;
+    box-shadow: var(--shadow-card); overflow: hidden;
+  }
+  .stage-chrome {
+    background: #f3f3f5; border-bottom: 1px solid var(--border-soft);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot-c { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-c.r { background: #ff5f56; } .dot-c.y { background: #ffbd2e; } .dot-c.g { background: #27c93f; }
+  .url {
+    flex: 1; margin-left: 8px;
+    background: white; border-radius: 6px; padding: 4px 12px;
+    font-size: 11px; color: var(--muted);
+    border: 1px solid var(--border-soft);
+  }
+
+  /* Page content */
+  .page { background: var(--bg); padding: 0; }
+
+  /* App topbar mock */
+  .topbar {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 12px 28px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 600;
+  }
+  .brand-mark {
+    width: 22px; height: 22px;
+    background: var(--ink);
+    -webkit-mask: url('assets/xf-logo.png') no-repeat center / contain;
+    mask: url('assets/xf-logo.png') no-repeat center / contain;
+  }
+  .topbar-spacer { flex: 1; }
+  .breadcrumb { font-size: 13px; color: var(--muted); }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #1B96FF, #5a2a63);
+    color: white; font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .page-body {
+    padding: 48px 28px 80px;
+    max-width: 880px; margin: 0 auto;
+  }
+
+  .page-header { margin-bottom: 40px; }
+  .page-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: white;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    margin-bottom: 16px;
+  }
+  .page-eyebrow .puls {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px rgba(27,150,255,.18);
+  }
+  .page-title {
+    font-size: 40px; font-weight: 700;
+    letter-spacing: -.025em; line-height: 1.1;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .page-lede {
+    font-size: 16px; color: var(--ink-soft);
+    max-width: 620px; line-height: 1.55;
+  }
+  .page-lede a { color: var(--accent); text-decoration: none; }
+  .page-lede a:hover { text-decoration: underline; }
+  .updated {
+    margin-top: 16px;
+    font-size: 12px; color: var(--faint);
+  }
+  .updated.changed {
+    background: var(--diff-change-soft);
+    border: 1px dashed var(--diff-change-border);
+    color: var(--diff-change);
+    padding: 4px 10px;
+    border-radius: 6px;
+    display: inline-block;
+    font-weight: 500;
+  }
+
+  /* Section card */
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+  }
+  .section-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .section-title {
+    font-size: 18px; font-weight: 700;
+    letter-spacing: -.015em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-count {
+    font-size: 12px; font-weight: 500;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-pill);
+    padding: 2px 9px;
+  }
+  .section-count.was {
+    margin-left: 6px;
+    color: var(--faint);
+    text-decoration: line-through;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 11px;
+  }
+  .section-meta { font-size: 12px; color: var(--faint); }
+
+  /* Issue rows */
+  .row-list { display: flex; flex-direction: column; gap: 4px; }
+  .row {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 14px;
+    border-radius: var(--radius-row);
+    transition: background .15s;
+    position: relative;
+  }
+  .row:hover { background: var(--bg-tint); }
+  .row.queue { align-items: center; }
+  .row-body { flex: 1; min-width: 0; }
+  .row-title {
+    font-size: 14px; font-weight: 500; color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .row-detail {
+    font-size: 12.5px; color: var(--muted);
+    line-height: 1.5;
+  }
+  .row-meta {
+    flex-shrink: 0;
+    font-size: 11px; color: var(--faint);
+    text-align: right;
+    padding-top: 2px;
+  }
+
+  /* Status pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    flex-shrink: 0;
+  }
+  .pill.progress { background: var(--status-progress-soft); color: var(--status-progress); }
+  .pill.queued { background: var(--status-queued-soft); color: var(--status-queued); }
+  .pill.shipped { background: var(--status-shipped-soft); color: var(--status-shipped); }
+  .pill .dot-mini { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  /* ── Diff annotations ── */
+  .row.removed {
+    background: var(--diff-remove-soft);
+    border: 1px dashed var(--diff-remove-border);
+    opacity: .85;
+  }
+  .row.removed .row-title,
+  .row.removed .row-detail { text-decoration: line-through; color: var(--diff-remove); }
+  .row.removed:hover { background: var(--diff-remove-soft); }
+
+  .row.changed {
+    background: var(--diff-change-soft);
+    border: 1px dashed var(--diff-change-border);
+  }
+  .row.changed:hover { background: var(--diff-change-soft); }
+
+  .row.added {
+    background: var(--diff-add-soft);
+    border: 1px dashed var(--diff-add-border);
+  }
+  .row.added:hover { background: var(--diff-add-soft); }
+
+  .annotation {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .annotation.remove { background: var(--diff-remove); color: white; }
+  .annotation.change { background: var(--diff-change); color: white; }
+  .annotation.add { background: var(--diff-add); color: white; }
+
+  /* Anchor explainer rows below each diff row */
+  .why {
+    margin: -4px 14px 8px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: rgba(0,0,0,.025);
+    border-radius: 6px;
+    border-left: 2px solid var(--border-soft);
+    line-height: 1.5;
+  }
+  .why strong { color: var(--ink-soft); font-weight: 600; }
+  .why code {
+    font-family: ui-monospace, Menlo, monospace;
+    background: rgba(0,0,0,.05);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+
+  /* Feedback callout */
+  .feedback {
+    margin-top: 32px;
+    background: var(--bg-cream);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card);
+    padding: 20px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .feedback-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border-soft);
+  }
+  .feedback-text { flex: 1; }
+  .feedback-text h3 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .feedback-text p { font-size: 12.5px; color: var(--muted); }
+  .feedback-text code {
+    background: rgba(21,19,15,.06);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .feedback-cta {
+    flex-shrink: 0;
+    background: var(--ink);
+    color: #f5f1ea;
+    border-radius: var(--radius-pill);
+    padding: 9px 16px;
+    font-size: 12.5px; font-weight: 600;
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* JSON diff panel */
+  .json-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card);
+    padding: 24px 28px;
+    margin-top: 24px;
+    box-shadow: var(--shadow-card);
+  }
+  .json-panel h2 {
+    font-size: 16px; letter-spacing: -.01em;
+    margin-bottom: 4px;
+  }
+  .json-panel .sub {
+    font-size: 12.5px; color: var(--muted); margin-bottom: 16px;
+  }
+  .json-panel .sub code {
+    font-family: ui-monospace, Menlo, monospace;
+    background: #f3f3f5;
+    padding: 1px 5px; border-radius: 3px;
+    font-size: 11.5px;
+  }
+  .codeblock {
+    background: #0f1115;
+    color: #e6e6e9;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .codeblock .ln-add { background: rgba(34,197,94,.18); color: #aff5be; display: block; }
+  .codeblock .ln-rem { background: rgba(239,68,68,.18); color: #ffb4b4; display: block; }
+  .codeblock .ln-cx { color: #6e7785; display: block; }
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="wrap">
+
+<div class="intro">
+  <h1>Pilot page — proposed Jun 10 content update</h1>
+  <p class="lead">Preview of <code style="font-family:ui-monospace,Menlo,monospace;font-size:.85em;background:#f3f3f5;padding:2px 8px;border-radius:6px">/pilot</code> after editing <strong>src/components/pilot-page/content.json</strong> to reflect yesterday's six merged PRs (#34–#39). Two known issues fully resolved, one What's Next item promoted to <strong>Shipped</strong>, and the <strong>Last updated</strong> stamp bumped. The dashed colored cards below the live page render show exactly what's changing.</p>
+  <div class="legend">
+    <span class="legend-chip remove"><span class="dot"></span>Remove (issue resolved)</span>
+    <span class="legend-chip change"><span class="dot"></span>Change (status / detail / timestamp)</span>
+    <span class="legend-chip add"><span class="dot"></span>Add</span>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="stage-chrome">
+    <div class="dot-c r"></div><div class="dot-c y"></div><div class="dot-c g"></div>
+    <div class="url">localhost:3000 / pilot</div>
+  </div>
+  <div class="page">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <span>Experience Foundry</span>
+      </div>
+      <span class="breadcrumb">Pilot</span>
+      <div class="topbar-spacer"></div>
+      <div class="avatar">AR</div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header">
+        <div class="page-eyebrow">
+          <span class="puls"></span>
+          Pilot
+        </div>
+        <h1 class="page-title">What we know — and what's next</h1>
+        <p class="page-lede">A running view of what's broken, what we're working on, and what we've recently shipped. If you hit something not on this list, please <a href="#">flag it in Slack</a>.</p>
+        <div class="updated changed">Last updated June 10, 2026 · 9:00 AM PT</div>
+      </div>
+
+      <!-- ─── KNOWN ISSUES ─── -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">
+            Known issues
+            <span class="section-count">3 open</span>
+            <span class="section-count was">was 5</span>
+          </div>
+          <div class="section-meta">2 resolved by yesterday's PRs</div>
+        </div>
+        <div class="row-list">
+
+          <!-- REMOVED -->
+          <div class="row removed">
+            <div class="annotation remove">Remove</div>
+            <div class="row-body">
+              <div class="row-title">Open text fields don't honor rich text formatting</div>
+              <div class="row-detail">Long-form text fields accept input but strip out any formatting entered into them — bold, italics, lists, and links won't render. Rich text support is on the roadmap; for now, plain prose only.</div>
+            </div>
+            <div class="row-meta">Reported<br>Jun 9</div>
+          </div>
+          <div class="why">
+            <strong>Resolved by PR #39</strong> — Tiptap-backed editor on Description, Open Items, and Design Feedback Loop in the entry modal; <code>RichText</code> renderer on the project detail page; paste from Google Docs / Slack preserved; existing plain-text rows still render via fallback.
+          </div>
+
+          <!-- KEPT -->
+          <div class="row">
+            <div class="row-body">
+              <div class="row-title">JSON ingest accepts off-taxonomy values</div>
+              <div class="row-detail">The JSON prompt and ingest path don't validate Job-to-be-Done, Job Performer, or Surface values against the curated libraries — so a project can come in with a JTBD or surface that doesn't exist in the taxonomy. Until validation is in place, double-check ingested values against the library before publishing.</div>
+            </div>
+            <div class="row-meta">Reported<br>Jun 8</div>
+          </div>
+
+          <!-- KEPT -->
+          <div class="row">
+            <div class="row-body">
+              <div class="row-title">Slack integration pending</div>
+              <div class="row-detail">Contributors will link to Slack profiles once approved.</div>
+            </div>
+            <div class="row-meta">Reported<br>Jun 5</div>
+          </div>
+
+          <!-- REMOVED -->
+          <div class="row removed">
+            <div class="annotation remove">Remove</div>
+            <div class="row-body">
+              <div class="row-title">Responsive mobile adjustments in-flight</div>
+              <div class="row-detail">The gallery works on phones today but layout polish is still being tuned.</div>
+            </div>
+            <div class="row-meta">Reported<br>Jun 5</div>
+          </div>
+          <div class="why">
+            <strong>Resolved by PRs #35 + #37</strong> — gallery home and project detail page both refit for 375 / 480 / 768 / 1024px. Bottom-sheet pickers for Discover / Filters / Sort, magazine treatment for the Surface hero, mobile-first action stack on the detail page, viewport-aware status popover. <em>Two minor follow-ups (Forks strip, at-a-glance metadata column) folded into the shipped What's Next note rather than carried as a known issue.</em>
+          </div>
+
+          <!-- KEPT -->
+          <div class="row">
+            <div class="row-body">
+              <div class="row-title">Large video uploads feel stuck</div>
+              <div class="row-detail">There's no progress indication while a large video uploads, so the page can feel frozen. The upload is still working — give it a moment.</div>
+            </div>
+            <div class="row-meta">Reported<br>Jun 5</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ─── WHAT'S NEXT ─── -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">
+            What's next
+            <span class="section-count">5 in flight</span>
+          </div>
+          <div class="section-meta">1 promoted to Shipped</div>
+        </div>
+        <div class="row-list">
+
+          <!-- KEPT -->
+          <div class="row queue">
+            <div class="pill queued"><span class="dot-mini"></span>Queued</div>
+            <div class="row-body">
+              <div class="row-title">Instrumentation</div>
+              <div class="row-detail">Usage and event telemetry so we can see what's working and where people get stuck.</div>
+            </div>
+            <div class="row-meta">Target<br>TBD</div>
+          </div>
+
+          <!-- CHANGED: in_progress → shipped -->
+          <div class="row queue changed">
+            <div class="annotation change">Status → Shipped</div>
+            <div class="pill shipped"><span class="dot-mini"></span>Shipped</div>
+            <div class="row-body">
+              <div class="row-title">Mobile responsive clean-up</div>
+              <div class="row-detail">Gallery home and project detail page refit for phones and tablets — bottom-sheet pickers for Discover/Filters/Sort, magazine treatment for the Surface hero, mobile-first action stack on the detail page, and a viewport-aware status popover. Minor follow-ups (Forks strip, at-a-glance metadata column) still to come.</div>
+            </div>
+            <div class="row-meta">Shipped<br>Jun 9</div>
+          </div>
+          <div class="why">
+            <strong>Promoted by PRs #35 + #37</strong> — pill flips from blue <em>In progress</em> to green <em>Shipped</em>; date row swaps <em>Target&nbsp;TBD</em> for <em>Shipped&nbsp;Jun 9</em>; detail rewritten to enumerate what landed, with the small follow-ups called out so readers know it's not 100% closed.
+          </div>
+
+          <!-- KEPT -->
+          <div class="row queue">
+            <div class="pill queued"><span class="dot-mini"></span>Queued</div>
+            <div class="row-body">
+              <div class="row-title">Skill integration</div>
+              <div class="row-detail">Hook into the Foundations team's Claude skills so vibe-coded projects publish to the gallery automatically.</div>
+            </div>
+            <div class="row-meta">Target<br>TBD</div>
+          </div>
+
+          <!-- KEPT -->
+          <div class="row queue">
+            <div class="pill queued"><span class="dot-mini"></span>Queued</div>
+            <div class="row-body">
+              <div class="row-title">Admin for Job Performers and Jobs to be Done</div>
+              <div class="row-detail">An admin surface so R&amp;I can curate Job Performers and JTBDs without a code change.</div>
+            </div>
+            <div class="row-meta">Target<br>TBD</div>
+          </div>
+
+          <!-- KEPT -->
+          <div class="row queue">
+            <div class="pill queued"><span class="dot-mini"></span>Queued</div>
+            <div class="row-body">
+              <div class="row-title">Admin for Team Pages</div>
+              <div class="row-detail">An admin surface for creating and editing team pages directly in the gallery.</div>
+            </div>
+            <div class="row-meta">Target<br>TBD</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ─── FEEDBACK CALLOUT ─── -->
+      <div class="feedback">
+        <div class="feedback-icon">
+          <svg width="18" height="18" viewBox="0 0 122.8 122.8">
+            <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9z" fill="#e01e5a"/>
+            <path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9z" fill="#36c5f0"/>
+            <path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9z" fill="#2eb67d"/>
+            <path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9z" fill="#ecb22e"/>
+          </svg>
+        </div>
+        <div class="feedback-text">
+          <h3>Don't see your issue?</h3>
+          <p>Drop it in <code>#experience-foundry-gallery-feedback</code> — even a one-liner is useful.</p>
+        </div>
+        <a href="#" class="feedback-cta">Open Slack →</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="json-panel">
+  <h2>Source diff — <code style="font-family:ui-monospace,Menlo,monospace;font-size:.85em">content.json</code></h2>
+  <p class="sub">What you'd see in the PR (or in the direct-to-main commit, since this is content-only).</p>
+  <div class="codeblock"><span class="ln-cx">  {</span>
+<span class="ln-rem">-   "lastUpdated": "June 9, 2026 · 11:00 AM PT",</span>
+<span class="ln-add">+   "lastUpdated": "June 10, 2026 · 9:00 AM PT",</span>
+<span class="ln-cx">    "knownIssues": [</span>
+<span class="ln-rem">-     {</span>
+<span class="ln-rem">-       "title": "Open text fields don't honor rich text formatting",</span>
+<span class="ln-rem">-       "detail": "Long-form text fields accept input but strip out any formatting…",</span>
+<span class="ln-rem">-       "severity": "med",</span>
+<span class="ln-rem">-       "reportedOn": "Jun 9"</span>
+<span class="ln-rem">-     },</span>
+<span class="ln-cx">      { "title": "JSON ingest accepts off-taxonomy values", … },</span>
+<span class="ln-cx">      { "title": "Slack integration pending", … },</span>
+<span class="ln-rem">-     {</span>
+<span class="ln-rem">-       "title": "Responsive mobile adjustments in-flight",</span>
+<span class="ln-rem">-       "detail": "The gallery works on phones today but layout polish is still being tuned.",</span>
+<span class="ln-rem">-       "severity": "med",</span>
+<span class="ln-rem">-       "reportedOn": "Jun 5"</span>
+<span class="ln-rem">-     },</span>
+<span class="ln-cx">      { "title": "Large video uploads feel stuck", … }</span>
+<span class="ln-cx">    ],</span>
+<span class="ln-cx">    "whatsNext": [</span>
+<span class="ln-cx">      { "title": "Instrumentation", … },</span>
+<span class="ln-cx">      {</span>
+<span class="ln-cx">        "title": "Mobile responsive clean-up",</span>
+<span class="ln-rem">-       "detail": "Layout, navigation, and filter affordances tuned for phones and tablets.",</span>
+<span class="ln-rem">-       "status": "in_progress",</span>
+<span class="ln-rem">-       "date": "TBD",</span>
+<span class="ln-rem">-       "dateLabel": "Target"</span>
+<span class="ln-add">+       "detail": "Gallery home and project detail page refit for phones and tablets — bottom-sheet pickers for Discover/Filters/Sort, magazine treatment for the Surface hero, mobile-first action stack on the detail page, and a viewport-aware status popover. Minor follow-ups (Forks strip, at-a-glance metadata column) still to come.",</span>
+<span class="ln-add">+       "status": "shipped",</span>
+<span class="ln-add">+       "date": "Jun 9",</span>
+<span class="ln-add">+       "dateLabel": "Shipped"</span>
+<span class="ln-cx">      },</span>
+<span class="ln-cx">      { "title": "Skill integration", … },</span>
+<span class="ln-cx">      { "title": "Admin for Job Performers and Jobs to be Done", … },</span>
+<span class="ln-cx">      { "title": "Admin for Team Pages", … }</span>
+<span class="ln-cx">    ]</span>
+<span class="ln-cx">  }</span></div>
+</div>
+
+</div>
+</body>
+</html>

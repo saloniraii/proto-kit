@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale & performance — rollout plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --surface-tint: #fafafb;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --accent-border: #cae5ff;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --green-border: #bbf7d0;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --rose-border: #fecaca;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --amber-border: #fde68a;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+  --purple-border: #ddd6fe;
+  --slate: #475569;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; }
+
+/* ─── intro / hero ─── */
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.intro .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 12px; }
+.intro h1 em { color: var(--accent); font-style: italic; font-weight: 800; }
+.intro p { color: var(--muted); font-size: 14.5px; margin-bottom: 8px; max-width: 880px; line-height: 1.65; }
+.intro p strong { color: var(--text); }
+.intro code {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.intro .stat-row {
+  display: flex; gap: 32px; margin-top: 18px; padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.intro .stat { font-size: 12px; color: var(--muted); }
+.intro .stat strong {
+  display: block; font-size: 22px; color: var(--text);
+  letter-spacing: -.01em; margin-bottom: 1px; font-weight: 700;
+}
+.intro .companions {
+  margin-top: 18px;
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.intro .companions a {
+  font-size: 12px; color: var(--accent);
+  text-decoration: none;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  border-radius: 100px;
+  padding: 4px 12px;
+  font-weight: 600;
+}
+.intro .companions a:hover { background: #d8edff; }
+.intro .companions a.doc {
+  background: white; color: var(--text);
+  border-color: var(--border);
+}
+
+/* ─── section header ─── */
+h2.section-h {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--muted);
+  margin: 40px 0 14px;
+}
+
+/* ─── breakpoints strip ─── */
+.breakpoints {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 26px;
+  margin-bottom: 16px;
+}
+.breakpoints h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.breakpoints .deck {
+  font-size: 12.5px; color: var(--muted); margin-bottom: 16px;
+}
+.bp-track {
+  position: relative;
+  height: 80px;
+  background: linear-gradient(90deg, var(--green-tint) 0%, var(--amber-tint) 50%, var(--rose-tint) 100%);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.bp-track .bp-tick {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: rgba(0,0,0,.2);
+}
+.bp-track .bp-tick::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-bottom: 4px;
+}
+.bp-issues {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text);
+}
+.bp-issues > div {
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  line-height: 1.45;
+}
+.bp-issues > div strong {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+/* ─── phase block ─── */
+.phase {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.phase-head {
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 16px;
+  background: linear-gradient(135deg, #fafbfd 0%, #ffffff 100%);
+}
+.phase-num {
+  flex-shrink: 0;
+  width: 44px; height: 44px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px;
+  color: white;
+}
+.phase-num.p1 { background: var(--green); }
+.phase-num.p2 { background: var(--accent); }
+.phase-num.p3 { background: var(--purple); }
+
+.phase-meta { flex: 1; min-width: 0; }
+.phase-row1 {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.phase-name {
+  font-size: 19px; font-weight: 700;
+  letter-spacing: -.005em;
+}
+.phase-pill {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .12em; padding: 3px 9px; border-radius: 100px;
+  white-space: nowrap;
+}
+.phase-pill.now { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-border); }
+.phase-pill.medium { background: var(--accent-tint); color: var(--accent); border: 1px solid var(--accent-border); }
+.phase-pill.larger { background: var(--purple-tint); color: var(--purple); border: 1px solid var(--purple-border); }
+
+.phase-est {
+  margin-left: auto; font-size: 11px; color: var(--soft);
+  font-family: ui-monospace, monospace;
+  white-space: nowrap;
+}
+.phase-blurb {
+  font-size: 13.5px; color: var(--muted); max-width: 780px; line-height: 1.6;
+}
+.phase-blurb code {
+  font-family: ui-monospace, monospace; font-size: 12px;
+  background: #f0f0f0; padding: 1px 5px; border-radius: 3px;
+}
+
+/* ─── items grid ─── */
+.phase-body {
+  padding: 18px 28px 22px;
+}
+.items {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.item {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.item-head {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 2px;
+}
+.item-title {
+  font-size: 13px; font-weight: 600; flex: 1; min-width: 0;
+}
+.item-effort {
+  flex-shrink: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 3px;
+}
+.item-effort.xs { background: var(--green-tint); color: var(--green); }
+.item-effort.s  { background: var(--green-tint); color: var(--green); }
+.item-effort.m  { background: var(--amber-tint); color: var(--amber); }
+.item-effort.l  { background: var(--rose-tint); color: var(--rose); }
+
+.item-summary {
+  font-size: 12.5px; color: var(--muted); line-height: 1.5;
+}
+.item-foot {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+.item-foot code {
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  background: white;
+  border: 1px solid var(--border);
+  color: var(--rose);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.item-foot .pre-empt {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--muted);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+}
+.item-foot .pre-empt::before {
+  content: '⛔';
+  font-size: 9px;
+}
+
+/* ─── unlock callout ─── */
+.unlock {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+}
+.phase.p1-block .unlock { background: var(--green-tint); border-color: var(--green-border); }
+.phase.p3-block .unlock { background: var(--purple-tint); border-color: var(--purple-border); }
+.unlock-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .14em; color: var(--accent);
+  margin-bottom: 6px;
+}
+.phase.p1-block .unlock-label { color: var(--green); }
+.phase.p3-block .unlock-label { color: var(--purple); }
+.unlock-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.unlock-row > div {
+  font-size: 12.5px; color: var(--text);
+  line-height: 1.55;
+}
+.unlock-row > div .k {
+  display: block;
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--muted);
+  margin-bottom: 3px;
+}
+.unlock-row > div strong {
+  display: inline-block;
+  font-family: ui-monospace, monospace;
+  font-size: 14px; font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+
+/* ─── sequence rationale ─── */
+.rationale {
+  background: linear-gradient(135deg, var(--accent-tint) 0%, #fff 100%);
+  border: 1px solid var(--accent-border);
+  border-radius: 14px; padding: 24px 28px;
+  margin-bottom: 24px;
+}
+.rationale h3 {
+  font-size: 17px; font-weight: 700; margin-bottom: 10px; color: #003a66;
+  letter-spacing: -.01em;
+}
+.rationale p {
+  font-size: 13.5px; color: #0e4d80; line-height: 1.65;
+  max-width: 880px;
+}
+.rationale p + p { margin-top: 8px; }
+.rationale strong { color: #003a66; font-weight: 700; }
+.rationale code {
+  font-family: ui-monospace, monospace; font-size: 12px;
+  background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 3px;
+  border: 1px solid var(--accent-border);
+  color: #003a66;
+}
+
+/* ─── PR ship list ─── */
+.next-prs {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 28px;
+  margin-bottom: 24px;
+}
+.next-prs h3 {
+  font-size: 17px; font-weight: 700; margin-bottom: 4px;
+  letter-spacing: -.01em;
+}
+.next-prs .deck {
+  font-size: 13px; color: var(--muted); margin-bottom: 16px; max-width: 760px;
+}
+.pr-list {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.pr-card {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 12px;
+  font-size: 13px;
+}
+.pr-card.p2 { border-left-color: var(--accent); }
+.pr-card.p3 { border-left-color: var(--purple); }
+.pr-card .pr-num {
+  font-family: ui-monospace, monospace;
+  font-size: 11px; color: var(--soft);
+  flex-shrink: 0;
+  width: 56px;
+}
+.pr-card .pr-title {
+  font-weight: 600; color: var(--text); flex: 1;
+}
+
+/* ─── measurement ─── */
+.measurement {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 28px;
+  margin-bottom: 24px;
+}
+.measurement h3 {
+  font-size: 17px; font-weight: 700; margin-bottom: 4px;
+  letter-spacing: -.01em;
+}
+.measurement .deck {
+  font-size: 13px; color: var(--muted); margin-bottom: 16px; max-width: 760px;
+}
+.metric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.metric-table th {
+  text-align: left;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-tint);
+}
+.metric-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.metric-table tr:last-child td {
+  border-bottom: none;
+}
+.metric-table .phase-tag {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .1em;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.metric-table .phase-tag.p1 { background: var(--green-tint); color: var(--green); }
+.metric-table .phase-tag.p2 { background: var(--accent-tint); color: var(--accent); }
+.metric-table .phase-tag.p3 { background: var(--purple-tint); color: var(--purple); }
+.metric-table code {
+  font-family: ui-monospace, monospace; font-size: 11.5px;
+  background: #f0f0f0; padding: 1px 5px; border-radius: 3px;
+  color: var(--rose);
+}
+.metric-table .metric-val {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ─── parked ─── */
+.parked {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 22px 28px;
+}
+.parked h3 {
+  font-size: 17px; font-weight: 700; margin-bottom: 4px;
+  letter-spacing: -.01em;
+}
+.parked .deck {
+  font-size: 13px; color: var(--muted); margin-bottom: 14px; max-width: 760px;
+}
+.parked-list {
+  list-style: none; padding: 0;
+}
+.parked-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.parked-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.parked-list li strong { color: var(--text); display: block; margin-bottom: 2px; }
+.parked-list li .why { color: var(--soft); font-style: italic; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="wrap">
+
+  <div class="intro">
+    <div class="eyebrow">Scale &amp; performance · rollout plan</div>
+    <h1>From tens to thousands of entries — <em>in three phases, ordered by leverage</em></h1>
+    <p>
+      The Gallery was built for tens of projects. It works fine today, but the assessment found a fixed set of mechanical issues that bite predictably as the catalog grows: <strong>full-catalog payloads</strong>, <strong>per-version over-fetch</strong>, <strong>client-side filtering</strong>, <strong>a detail-page Related strip that fetches the entire list to render four cards</strong>, and <strong>missing indexes</strong>. None of it is mysterious. The question is order.
+    </p>
+    <p>
+      This plan groups the recommendations into three phases by cost and leverage. <strong>Phase 1</strong> is hours of work that buys back ~10× the headroom we have today. <strong>Phase 2</strong> is the structural reshape — server-side pagination, scoped per-version reads, server-side filtering — that lets the catalog cross 1,000 without flinching. <strong>Phase 3</strong> is the larger work that only makes sense once measurement justifies it.
+    </p>
+    <div class="stat-row">
+      <div class="stat"><strong>3</strong>phases</div>
+      <div class="stat"><strong>3 PRs</strong>in Phase 1 alone</div>
+      <div class="stat"><strong>~500</strong>where the gallery first feels slow today</div>
+      <div class="stat"><strong>~10,000</strong>after Phase 2 lands</div>
+    </div>
+    <div class="companions">
+      <a class="doc" href="https://docs.google.com/document/d/15PMTk5__w3RK8RL6ZJQxvXdhCt9V28gsJXfOXarJQVw/edit" target="_blank">↗ Full assessment (Google Doc)</a>
+      <a href="scale-loading-skeletons.html">scale-loading-skeletons.html</a>
+      <a href="scale-pagination-vs-infinite.html">scale-pagination-vs-infinite.html</a>
+      <a href="scale-search-as-you-type.html">scale-search-as-you-type.html</a>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- BREAKPOINTS                              -->
+  <!-- ════════════════════════════════════════ -->
+  <h2 class="section-h">Where the gallery breaks first · ranked by when, not how hard</h2>
+  <div class="breakpoints">
+    <h3>Breakpoints, in catalog size</h3>
+    <p class="deck">Numbers from the assessment. They're estimates until we measure on Heroku, but the order of magnitude is reliable.</p>
+    <div class="bp-track">
+      <div class="bp-tick" data-label="today (~50)" style="left: 6%;"></div>
+      <div class="bp-tick" data-label="~300 sluggish" style="left: 28%;"></div>
+      <div class="bp-tick" data-label="~500 noticeable" style="left: 42%;"></div>
+      <div class="bp-tick" data-label="~1.5k Phase 2 needed" style="left: 64%;"></div>
+      <div class="bp-tick" data-label="~5k pg_trgm needed" style="left: 82%;"></div>
+      <div class="bp-tick" data-label="~10k OOM risk" style="left: 96%;"></div>
+    </div>
+    <div class="bp-issues">
+      <div><strong>Today, no scale needed</strong>Detail-page Related strip already fetches the whole catalog to render 4 cards (<code>project-detail-page.tsx:244</code>).</div>
+      <div><strong>~300–500 projects</strong>Gallery feels sluggish on mid-range laptops; ~1.25 MB raw JSON / ~300 KB gzipped over the wire.</div>
+      <div><strong>~50 forks per parent</strong>Without an index on <code>forked_from_project_id</code>, a popular template seq-scans on every read.</div>
+      <div><strong>~5,000+</strong>Search <code>ILIKE %term%</code> stops being viable; <code>pg_trgm</code> GIN earns its keep.</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- SEQUENCING RATIONALE                     -->
+  <!-- ════════════════════════════════════════ -->
+  <h2 class="section-h">Why this order</h2>
+  <div class="rationale">
+    <h3>Sequencing rationale</h3>
+    <p>
+      <strong>Phase 1 first because the cost is hours and the leverage is enormous.</strong> Skeletons + <code>keepPrev</code>, a 200&nbsp;ms search debounce, capping the card stagger, and adding the missing indexes are all small, independent changes. None of them require server work. They're the difference between today's gallery feeling responsive at 300 entries and feeling broken at 300 entries — without changing the architecture at all.
+    </p>
+    <p>
+      <strong>Phase 2 is the architectural reshape — sequenced by dependency.</strong> Server-side pagination on <code>/api/projects</code> goes first because everything else in Phase 2 builds on it: the Related-strip endpoint reuses its cursor helper, the per-version sidecar fix changes the same query path, server-side filtering reuses the same response envelope. The four items can ship as four separate PRs but they share a single migration of the read path.
+    </p>
+    <p>
+      <strong>Phase 3 is the larger reshape — gated by measurement.</strong> <code>pg_trgm</code>, virtualization, and a materialized card view are all real wins, but each is more expensive to build and maintain than the Phase 2 items, and each only earns its keep past a threshold (~5k rows for trgm, ~1k rendered cards for virtualization). We don't ship them on faith — we ship them when the numbers from Phase 2's measurement plan say so.
+    </p>
+    <p>
+      <strong>What can ship in parallel:</strong> Phase 1 items are all independent. Within Phase 2, the Related-strip rewrite (R2) and indexes are independent of pagination and can be picked up by a second contributor. Phase 3 is all sequential with measurement gates.
+    </p>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 1 — CHEAP & NOW                    -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase p1-block">
+    <div class="phase-head">
+      <div class="phase-num p1">1</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Cheap &amp; now — perceived perf + obvious gaps</div>
+          <span class="phase-pill now">Phase 1</span>
+          <span class="phase-est">~3 PRs · 1–2 days each</span>
+        </div>
+        <p class="phase-blurb">Hours-of-work changes that buy ~10× the headroom we have today. None require new endpoints. Each item is independent and can ship as its own PR. Together they pre-empt the "feels broken" experience at ~300–500 projects without touching the architecture.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="items">
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Skeleton grid + <code>placeholderData: keepPrev</code></div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary">Replace the lone <code>LoadingLine</code> with a 12-card skeleton grid for cold loads; keep previous results dimmed during filter changes so the page never falls apart.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:1492</code>
+            <code>use-projects.ts:23</code>
+            <span class="pre-empt">"page falls apart on filter change"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">200&nbsp;ms search debounce + dim-pulse</div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary">Typing "platform" today fires 8 sequential <code>ILIKE %term%</code> scans. Debounce the input, treat "input dirty but URL not yet updated" as a first-class state with a pulse hint.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:1093</code>
+            <span class="pre-empt">"every keystroke hits the DB"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Cap the per-card stagger delay</div>
+            <span class="item-effort xs">XS</span>
+          </div>
+          <div class="item-summary">Today the 100th card animates in at 11&nbsp;s, the 500th at 55&nbsp;s. Cap <code>animationDelay</code> to the first ~12 cards; the rest fade in together.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:1514</code>
+            <span class="pre-empt">"animation never finishes"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Card hover prefetch on detail link</div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary"><code>queryClient.prefetchQuery(['project', id])</code> on <code>onMouseEnter</code>. Detail page warms while the user moves the cursor — first paint feels instant.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:1517</code>
+            <span class="pre-empt">"every detail click pays a round-trip"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Add the missing indexes</div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary">One migration: <code>forked_from_project_id</code>, <code>created_by</code>, <code>project_metadata.team</code>, <code>project_metadata.product_area</code>, composite <code>(status, updated_at DESC)</code>.</div>
+          <div class="item-foot">
+            <code>drizzle/0006_*.sql</code>
+            <span class="pre-empt">"forks-strip seq-scans every read"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Compress the cloud icon assets</div>
+            <span class="item-effort xs">XS</span>
+          </div>
+          <div class="item-summary"><code>3d-tableau.png</code> ships at 1.2&nbsp;MB; re-export at 144&nbsp;px @2x WebP. Same for Slack (307&nbsp;KB). ~1.4&nbsp;MB shaved off the route bundle.</div>
+          <div class="item-foot">
+            <code>src/assets/icons/3d-*.png</code>
+            <span class="pre-empt">"cold first paint over hotel Wi-Fi"</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="unlock">
+        <div class="unlock-label">What this unlocks</div>
+        <div class="unlock-row">
+          <div>
+            <span class="k">Catalog comfortable up to</span>
+            <strong>~1,000 projects</strong> with no architectural change. Today's pain points (filter flash, search lag, animation tail, cold first paint) all disappear well before the wire payload becomes a problem.
+          </div>
+          <div>
+            <span class="k">Users will feel</span>
+            <strong>Filter changes feel instant.</strong> Search no longer lags behind the cursor. First detail-page paint is warm. Cold loads show a real shape, not a thin scanning bar over emptiness.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 2 — MEDIUM                         -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase p2-block">
+    <div class="phase-head">
+      <div class="phase-num p2">2</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Medium — structural reshape of the read path</div>
+          <span class="phase-pill medium">Phase 2</span>
+          <span class="phase-est">~4 PRs · 2–4 days each</span>
+        </div>
+        <p class="phase-blurb">The architectural changes that let the catalog cross 1,000. Server-side pagination is the keystone — it bounds payload, it bounds JS work, it bounds DOM size. Once it's in place, the rest of Phase 2 is a focused tour of the read path: kill the Related-strip full-catalog fetch, fix the per-version over-fetch, and move the remaining client-side filters to SQL.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="items">
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Server-side pagination on <code>/api/projects</code></div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Cursor-based: <code>?limit=60&amp;cursor=&lt;b64&gt;</code>, response envelope <code>{ items, nextCursor, totalCount }</code>. React Query side switches to <code>useInfiniteQuery</code>. UI ships as "Load more + count" per <a href="scale-pagination-vs-infinite.html">scale-pagination-vs-infinite</a>.</div>
+          <div class="item-foot">
+            <code>app/api/projects/route.ts</code>
+            <code>queries/projects.ts:348</code>
+            <span class="pre-empt">"~1.25 MB JSON at 500 projects"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Fix the N+1 sidecar over-fetch</div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Per-version tables today return all version rows then drop ~80% in JS. Push the <code>(project_id, version_id)</code> filter into SQL via tuple <code>inArray</code> or per-project subselects.</div>
+          <div class="item-foot">
+            <code>queries/projects.ts:151</code>
+            <span class="pre-empt">"5× wasted Postgres → Node hops"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Replace catalog-fetch-for-Related on detail page</div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary">New <code>GET /api/projects/:id/related?limit=4</code> uses the same productArea/team match server-side with <code>LIMIT 4</code>. Reuses Phase 2's cursor helper.</div>
+          <div class="item-foot">
+            <code>project-detail-page.tsx:244</code>
+            <span class="pre-empt">"every detail page = full catalog"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Server-side filtering for the 6 client-side filters</div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Move <code>personas</code>, <code>jtbds</code>, <code>surfaces</code>, <code>category</code>, <code>release</code>, <code>topic</code>, <code>crossCloud</code> from JS <code>.filter()</code> chains into SQL. <code>crossCloud</code> is one subquery: <code>(SELECT count(*) FROM project_clouds WHERE project_id = projects.id) &gt; 1</code>.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:780</code>
+            <code>queries/projects.ts</code>
+            <span class="pre-empt">"25k string compares per render"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Facets endpoint for filter counts</div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Persona / JTBD / topic histograms move out of in-render aggregation into <code>GET /api/projects/facets?…</code>. Cached aggressively — they don't change per keystroke.</div>
+          <div class="item-foot">
+            <code>app/api/projects/facets/route.ts</code>
+            <span class="pre-empt">"O(personas × projects) per render"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Switch card covers to <code>next/image</code></div>
+            <span class="item-effort s">S</span>
+          </div>
+          <div class="item-summary">Today's <code>&lt;img loading="lazy"&gt;</code> has no width/height (CLS), no AVIF/WebP, no <code>sizes</code>. <code>next/image</code> with <code>sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"</code>.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx:1535</code>
+            <span class="pre-empt">"image weight on mobile"</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="unlock">
+        <div class="unlock-label">What this unlocks</div>
+        <div class="unlock-row">
+          <div>
+            <span class="k">Catalog comfortable up to</span>
+            <strong>~10,000 projects</strong> with hundreds of concurrent browsers. Payload is bounded to one page, server work scales with page size not catalog size, JS pipeline scales with rendered cards not total cards.
+          </div>
+          <div>
+            <span class="k">Users will feel</span>
+            <strong>Detail pages open without paying for the gallery.</strong> Filter changes touch only what's visible. Per-version content arrives with no over-fetch. Cards lay out without jumps. Mobile data plans stop suffering.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 3 — LARGER RESHAPE                 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase p3-block">
+    <div class="phase-head">
+      <div class="phase-num p3">3</div>
+      <div class="phase-meta">
+        <div class="phase-row1">
+          <div class="phase-name">Larger reshape — gated by measurement</div>
+          <span class="phase-pill larger">Phase 3</span>
+          <span class="phase-est">~3 PRs · 1+ week each</span>
+        </div>
+        <p class="phase-blurb">Real wins, but each is more expensive to build and maintain than anything in Phase 2, and each only earns its keep past a threshold. We don't ship Phase 3 on faith — we ship each item when the Phase 2 measurement plan says it's needed. Mention them now so the team knows what's <em>after</em>, not <em>during</em>.</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <div class="items">
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title"><code>pg_trgm</code> GIN index for search</div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Past ~5,000 rows, <code>ILIKE %term%</code> sequential scans dominate. <code>pg_trgm</code> GIN on <code>lower(title || ' ' || summary)</code>, or a <code>tsvector</code> generated column with <code>to_tsquery</code>.</div>
+          <div class="item-foot">
+            <code>queries/projects.ts:365</code>
+            <span class="pre-empt">"search lags past 5k rows"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Virtualize the grid</div>
+            <span class="item-effort l">L</span>
+          </div>
+          <div class="item-summary"><code>@tanstack/react-virtual</code> over the grid. Useful only past ~1,000 rendered cards — otherwise the cost of the abstraction outweighs the win. Animation continuity gets harder; defer until measurements demand it.</div>
+          <div class="item-foot">
+            <code>gallery-page.tsx</code>
+            <span class="pre-empt">"DOM size past 1k cards"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Materialized <code>project_card_view</code></div>
+            <span class="item-effort l">L</span>
+          </div>
+          <div class="item-summary">Card payload assembled from 5+ tables on every read. A materialized view (or a <code>card_payload jsonb</code> column refreshed by trigger) makes the gallery list query a single indexed scan with a cursor.</div>
+          <div class="item-foot">
+            <code>drizzle/00xx_*.sql</code>
+            <span class="pre-empt">"O(joins) per card"</span>
+          </div>
+        </div>
+
+        <div class="item">
+          <div class="item-head">
+            <div class="item-title">Image CDN in front of the Bucketeer proxy</div>
+            <span class="item-effort m">M</span>
+          </div>
+          <div class="item-summary">Today every image hits <code>/api/media?key=…</code> through Node. <code>cache-control: immutable</code> is correct, but with no edge cache, the same dyno serves every byte. Cloudflare or Cloudinary in front.</div>
+          <div class="item-foot">
+            <code>app/api/media/route.ts</code>
+            <span class="pre-empt">"all images go through Node"</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="unlock">
+        <div class="unlock-label">What this unlocks</div>
+        <div class="unlock-row">
+          <div>
+            <span class="k">Catalog comfortable up to</span>
+            <strong>50,000+ projects</strong>, with search-as-you-type still interactive, deep-positioned scroll fluid, and image bandwidth offloaded from the Heroku dyno.
+          </div>
+          <div>
+            <span class="k">Users will feel</span>
+            <strong>Nothing different — when it works.</strong> Phase 3 is invisible by design: it keeps the experience Phase 2 delivered <em>at a smaller catalog</em> consistent as the catalog grows another order of magnitude.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- WHAT'S THE NEXT PR                       -->
+  <!-- ════════════════════════════════════════ -->
+  <h2 class="section-h">What's the next PR · the Phase 1 ship list</h2>
+  <div class="next-prs">
+    <h3>The first three PRs, in order</h3>
+    <p class="deck">All three are independent and could ship in any sequence; this order minimizes review surface area and lets each PR demo a self-contained perceived-perf win.</p>
+    <div class="pr-list">
+      <div class="pr-card">
+        <span class="pr-num">PR&nbsp;#1</span>
+        <span class="pr-title">Skeleton grid + <code>placeholderData: keepPrev</code> on the gallery list</span>
+        <span class="phase-pill now">Phase 1</span>
+      </div>
+      <div class="pr-card">
+        <span class="pr-num">PR&nbsp;#2</span>
+        <span class="pr-title">Search debounce (200&nbsp;ms) + dim-pulse on dirty input</span>
+        <span class="phase-pill now">Phase 1</span>
+      </div>
+      <div class="pr-card">
+        <span class="pr-num">PR&nbsp;#3</span>
+        <span class="pr-title">Migration <code>0006_*</code>: missing indexes on projects + project_metadata</span>
+        <span class="phase-pill now">Phase 1</span>
+      </div>
+      <div class="pr-card p2">
+        <span class="pr-num">PR&nbsp;#4</span>
+        <span class="pr-title">Cursor pagination on <code>/api/projects</code> · "Load more + count" UI · the Phase 2 keystone</span>
+        <span class="phase-pill medium">Phase 2</span>
+      </div>
+      <div class="pr-card p2">
+        <span class="pr-num">PR&nbsp;#5</span>
+        <span class="pr-title">Replace Related-strip full-catalog fetch with <code>/api/projects/:id/related</code></span>
+        <span class="phase-pill medium">Phase 2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- MEASUREMENT                              -->
+  <!-- ════════════════════════════════════════ -->
+  <h2 class="section-h">How we'll know each phase worked</h2>
+  <div class="measurement">
+    <h3>Measurement plan</h3>
+    <p class="deck">One number per phase, captured before and after on a deployed Heroku build (not local — local Wi-Fi hides everything). Plus instrumentation that tells us when Phase 3 thresholds get crossed.</p>
+    <table class="metric-table">
+      <thead>
+        <tr>
+          <th style="width:90px">Phase</th>
+          <th>What we measure</th>
+          <th>Where to instrument</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="phase-tag p1">Phase&nbsp;1</span></td>
+          <td>Time-to-stable-grid on filter change (cold cache flushed, "Mobile" → "Service")</td>
+          <td>Lighthouse user-flow on a deployed preview · CLS ≤ 0.05</td>
+          <td><span class="metric-val">&lt; 250&nbsp;ms perceived</span> (skeleton + keepPrev hides the fetch)</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p1">Phase&nbsp;1</span></td>
+          <td>Search keystrokes per network request</td>
+          <td>Network panel; type "platform" at typical speed</td>
+          <td><span class="metric-val">1 request</span> (down from 8)</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p2">Phase&nbsp;2</span></td>
+          <td>Gallery payload size (gzipped)</td>
+          <td><code>curl -I https://app/api/projects</code> · <code>Content-Length</code></td>
+          <td><span class="metric-val">&lt; 50&nbsp;KB</span> per page (60 items), independent of catalog size</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p2">Phase&nbsp;2</span></td>
+          <td>Detail-page first contentful paint on deep-link (cold cache)</td>
+          <td>Lighthouse on <code>/project/abc123</code> direct nav</td>
+          <td><span class="metric-val">&lt; 1.5&nbsp;s on Fast 3G</span> (no full-catalog fetch in the critical path)</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p2">Phase&nbsp;2</span></td>
+          <td>Per-version sidecar over-fetch ratio</td>
+          <td>Postgres <code>EXPLAIN ANALYZE</code> on <code>loadProjectsByIds</code></td>
+          <td><span class="metric-val">&lt; 1.1×</span> rows fetched vs. rows rendered (down from ~5×)</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p3">Phase&nbsp;3 trigger</span></td>
+          <td>Search query latency at p95</td>
+          <td>Heroku Postgres <code>pg_stat_statements</code> on the <code>ILIKE</code> path</td>
+          <td>Trigger <code>pg_trgm</code> migration when p95 &gt; 200&nbsp;ms <em>or</em> row count &gt; 5,000</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p3">Phase&nbsp;3 trigger</span></td>
+          <td>Rendered card count at "Load more"-exhausted state</td>
+          <td>Front-end log on <code>?limit=N</code> when N &gt; threshold</td>
+          <td>Trigger virtualization when ≥ 1,000 cards land in DOM with measurable scroll jank</td>
+        </tr>
+        <tr>
+          <td><span class="phase-tag p3">Phase&nbsp;3 trigger</span></td>
+          <td>Forks per popular parent (post-forks-strip launch)</td>
+          <td><code>SELECT forked_from_project_id, count(*) FROM projects GROUP BY 1 ORDER BY 2 DESC LIMIT 10</code></td>
+          <td>Re-evaluate forks-strip pagination when any parent crosses 50 forks</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PARKED                                   -->
+  <!-- ════════════════════════════════════════ -->
+  <h2 class="section-h">Considered and explicitly deferred</h2>
+  <div class="parked">
+    <h3>Not doing yet, and why</h3>
+    <p class="deck">Each one is a real option. None are ruled out forever. But each would commit us to maintenance the catalog doesn't need yet — and the assessment is clear that Phase 1 + Phase 2 buy enough headroom that "yet" probably means a quarter or two.</p>
+    <ul class="parked-list">
+      <li>
+        <strong>Virtualize the grid right now</strong>
+        <span class="why">Pulls in <code>@tanstack/react-virtual</code>, complicates the card-in animation, and only earns its keep past ~1,000 cards in DOM. Phase 1's stagger cap + Phase 2's pagination defer that crossover indefinitely. Revisit when measurement says we're shipping pages of pages of pages.</span>
+      </li>
+      <li>
+        <strong>Switch to a different DB / move off Heroku Postgres</strong>
+        <span class="why">No measured signal points here. The slow paths in this codebase are all "we wrote the query badly" or "we fetched too much," not "Postgres can't keep up." Phase 2's index + filter cleanup likely closes the gap by 10×.</span>
+      </li>
+      <li>
+        <strong>Optimistic create/fork</strong>
+        <span class="why">Real win for perceived perf, but only matters once write paths are slow enough to feel. Today's create flow returns in ~200 ms on a warm dyno. Defer until Phase 3 measurement says writes are the new bottleneck.</span>
+      </li>
+      <li>
+        <strong>Replace React Query with a custom solution</strong>
+        <span class="why">RQ does what we need. <code>placeholderData: keepPrev</code> + <code>useInfiniteQuery</code> + the existing prefetch helpers cover Phase 1 and Phase 2 entirely. Custom code means custom bugs.</span>
+      </li>
+      <li>
+        <strong>Server-side rendering for the gallery and detail pages</strong>
+        <span class="why">AGENTS.md is explicit: "Always use Client Components." Phase 1's hover prefetch + Phase 2's smaller payloads close most of the SSR gap without changing the rendering model.</span>
+      </li>
+      <li>
+        <strong>Read-side denormalization (materialized card view) before Phase 2</strong>
+        <span class="why">Adds write-path complexity (refresh on every relevant write) and only pays off once joins dominate read latency. Phase 2's per-version fix and the new indexes are the right first move; revisit if Phase 2 measurement still shows joins as the bottleneck.</span>
+      </li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>

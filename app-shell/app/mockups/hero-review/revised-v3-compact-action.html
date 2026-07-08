@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revised V3: Compact Action-Oriented</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Avant Garde Demi';
+            src: url('../../assets/fonts/AvantGardePro-Demi.ttf') format('truetype');
+            font-weight: 600;
+            font-style: normal;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f6f9;
+            color: #181b20;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            height: 56px;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: inherit;
+        }
+        .logo span {
+            font-family: 'Avant Garde Demi', 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .topbar-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f3f4f6;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 8px 14px;
+            width: 380px;
+        }
+        .topbar-center svg { color: #9ca3af; flex-shrink: 0; }
+        .topbar-center input {
+            border: none; background: none; font-size: 13px;
+            color: #181b20; outline: none; width: 100%;
+        }
+        .topbar-center input::placeholder { color: #9ca3af; }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .topbar-btn {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            color: #6b7280;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .topbar-btn:hover { border-color: #181b20; color: #181b20; }
+
+        /* Compact Hero with inline theme nav */
+        .hero-bar {
+            background: #fff;
+            padding: 32px 32px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .hero-bar h1 {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .hero-bar p {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 24px;
+        }
+
+        /* Theme tabs */
+        .theme-tabs {
+            display: flex;
+            gap: 0;
+            overflow-x: auto;
+        }
+        .theme-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7280;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+            text-decoration: none;
+        }
+        .theme-tab:hover {
+            color: #181b20;
+            background: #f9fafb;
+        }
+        .theme-tab.active {
+            color: #181b20;
+            border-bottom-color: #181b20;
+            font-weight: 600;
+        }
+        .theme-tab-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .theme-tab-count {
+            font-size: 11px;
+            font-weight: 600;
+            background: #f3f4f6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #9ca3af;
+        }
+        .theme-tab.active .theme-tab-count {
+            background: #181b20;
+            color: #fff;
+        }
+
+        /* Content area */
+        .content-area {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 32px 80px;
+        }
+
+        /* Theme detail header */
+        .theme-detail-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .theme-detail-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .theme-detail-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #EBF5FF;
+        }
+        .theme-detail-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+        .theme-detail-text h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        .theme-detail-text p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        .theme-detail-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .theme-detail-stat {
+            text-align: center;
+            padding: 0 16px;
+            border-right: 1px solid #e5e7eb;
+        }
+        .theme-detail-stat:last-child { border: none; }
+        .theme-detail-stat strong {
+            display: block;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .theme-detail-stat span {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        /* Team provenance */
+        .theme-teams {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .team-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 7px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            color: #6b7280;
+        }
+        .team-chip-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        /* Three-lane layout */
+        .lanes {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        .lane {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .lane-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .lane-header h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+        .lane-header-count {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: #f3f4f6;
+            color: #9ca3af;
+        }
+        .lane-card {
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 11px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .lane-card:hover {
+            border-color: #d1d5db;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transform: translateY(-1px);
+        }
+        .lane-card-thumb {
+            height: 80px;
+            background: #e5e7eb;
+            position: relative;
+        }
+        .lane-card-status {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #fff;
+        }
+        .lane-card-status.ga { background: #10b981; }
+        .lane-card-status.progress { background: #f59e0b; }
+        .lane-card-status.vision { background: #8b5cf6; }
+        .lane-card-info {
+            padding: 10px 12px;
+        }
+        .lane-card-info h4 {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lane-card-info span {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        /* Annotation */
+        .annotation {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #181b20;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+            max-width: 90vw;
+            white-space: nowrap;
+        }
+        .annotation span {
+            opacity: 0.6;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="topbar">
+        <div class="topbar-left">
+            <a class="logo" href="#">
+                <svg width="32" height="23" viewBox="0 0 50 36" fill="none">
+                    <path d="M20.4 7.2c1.6-1.7 3.8-2.7 6.2-2.7 3.1 0 5.8 1.6 7.3 4.1 1.3-.6 2.7-.9 4.2-.9 5.5 0 10 4.5 10 10s-4.5 10-10 10c-.8 0-1.5-.1-2.2-.3-1.3 2.5-3.9 4.3-7 4.3-1.3 0-2.6-.3-3.7-.9-1.4 2.7-4.2 4.5-7.4 4.5-3.5 0-6.4-2.1-7.7-5.1-.6.1-1.2.2-1.9.2C3.6 30.4 0 26.8 0 22.2c0-3.4 2-6.3 4.9-7.5-.3-.9-.4-1.8-.4-2.8C4.5 6.3 9.1 1.5 14.8 1.5c2.8 0 5.3 1.2 7.1 3L20.4 7.2z" fill="#00A1E0"/>
+                </svg>
+                <span>Experience Gallery</span>
+            </a>
+        </div>
+        <div class="topbar-center">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M10.5 10.5L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <input type="text" placeholder="Search by name, persona, JTBD, or team...">
+        </div>
+        <div class="topbar-right">
+            <a class="topbar-btn" href="#">+ New Item</a>
+        </div>
+    </nav>
+
+    <div class="hero-bar">
+        <h1>What experiences are we building?</h1>
+        <p>Organized by the outcomes we create — spanning teams, products, and channels.</p>
+        <div class="theme-tabs">
+            <a class="theme-tab active" href="#">
+                <div class="theme-tab-dot" style="background: #1B96FF;"></div>
+                Revenue & Growth
+                <span class="theme-tab-count">32</span>
+            </a>
+            <a class="theme-tab" href="#">
+                <div class="theme-tab-dot" style="background: #E86DB0;"></div>
+                Customer Care
+                <span class="theme-tab-count">28</span>
+            </a>
+            <a class="theme-tab" href="#">
+                <div class="theme-tab-dot" style="background: #6366f1;"></div>
+                Intelligent Automation
+                <span class="theme-tab-count">22</span>
+            </a>
+            <a class="theme-tab" href="#">
+                <div class="theme-tab-dot" style="background: #FF6D3B;"></div>
+                Engagement & Loyalty
+                <span class="theme-tab-count">19</span>
+            </a>
+            <a class="theme-tab" href="#">
+                <div class="theme-tab-dot" style="background: #E6507A;"></div>
+                Operations & Workforce
+                <span class="theme-tab-count">24</span>
+            </a>
+            <a class="theme-tab" href="#">
+                <div class="theme-tab-dot" style="background: #E8762D;"></div>
+                Data & Insight
+                <span class="theme-tab-count">17</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="content-area">
+        <div class="theme-detail-header">
+            <div class="theme-detail-left">
+                <div class="theme-detail-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#1B96FF"><path d="M232,56v64L168,56Z" opacity="0.2"/><path d="M232,48H168a8,8,0,0,0-5.66,13.66L188.69,88,136,140.69l-34.34-34.35a8,8,0,0,0-11.32,0l-72,72a8,8,0,0,0,11.32,11.32L96,123.31l34.34,34.35a8,8,0,0,0,11.32,0L200,99.31l26.34,26.35A8,8,0,0,0,240,120V56A8,8,0,0,0,232,48Zm-8,52.69L187.31,64H224Z"/></svg>
+                </div>
+                <div class="theme-detail-text">
+                    <h2>Revenue & Growth</h2>
+                    <p>Pipeline, guided selling, forecasting, storefronts, and conversion</p>
+                </div>
+            </div>
+            <div class="theme-detail-right">
+                <div class="theme-detail-stat">
+                    <strong>12</strong>
+                    <span>Shipped</span>
+                </div>
+                <div class="theme-detail-stat">
+                    <strong>15</strong>
+                    <span>In Progress</span>
+                </div>
+                <div class="theme-detail-stat">
+                    <strong>5</strong>
+                    <span>Vision</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="theme-teams">
+            <div class="team-chip">
+                <div class="team-chip-dot" style="background: #1B96FF;"></div>
+                Sales
+            </div>
+            <div class="team-chip">
+                <div class="team-chip-dot" style="background: #45C65A;"></div>
+                Commerce
+            </div>
+            <div class="team-chip">
+                <div class="team-chip-dot" style="background: #6366f1;"></div>
+                Data Cloud
+            </div>
+            <div class="team-chip">
+                <div class="team-chip-dot" style="background: #E8762D;"></div>
+                Tableau
+            </div>
+        </div>
+
+        <div class="lanes">
+            <div class="lane">
+                <div class="lane-header">
+                    <h3>Shipped</h3>
+                    <span class="lane-header-count">12</span>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status ga">GA</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Forecast Confidence View</h4>
+                        <span>Sales + Tableau &middot; R262</span>
+                    </div>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status ga">GA</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Guided Selling Playbooks</h4>
+                        <span>Sales + Data Cloud &middot; R260</span>
+                    </div>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status ga">GA</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Storefront Builder v2</h4>
+                        <span>Commerce &middot; R260</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lane">
+                <div class="lane-header">
+                    <h3>In Progress</h3>
+                    <span class="lane-header-count">15</span>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status progress">WIP</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>AI Deal Scoring</h4>
+                        <span>Sales + Data Cloud &middot; R264</span>
+                    </div>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status progress">WIP</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Revenue Intelligence Hub</h4>
+                        <span>Sales + Tableau &middot; R264</span>
+                    </div>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb">
+                        <div class="lane-card-status progress">WIP</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Checkout Optimization</h4>
+                        <span>Commerce &middot; R264</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lane">
+                <div class="lane-header">
+                    <h3>Vision</h3>
+                    <span class="lane-header-count">5</span>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb" style="background: linear-gradient(135deg, #1e3a5f, #1B96FF);">
+                        <div class="lane-card-status vision">Vision</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Autonomous Deal Room</h4>
+                        <span>Sales + Slack + Agents</span>
+                    </div>
+                </div>
+                <div class="lane-card">
+                    <div class="lane-card-thumb" style="background: linear-gradient(135deg, #0d3320, #45C65A);">
+                        <div class="lane-card-status vision">Vision</div>
+                    </div>
+                    <div class="lane-card-info">
+                        <h4>Conversational Commerce</h4>
+                        <span>Commerce + Slack + Agents</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="annotation">
+        V3: Compact Action<span>Tab-based theme nav + detail view with Shipped/WIP/Vision lanes + team provenance chips</span>
+    </div>
+</body>
+</html>

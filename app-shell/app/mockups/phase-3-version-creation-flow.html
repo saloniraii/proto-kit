@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase 3 — Version creation flow (Path A + Path B)</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-deep: #f1f1f4;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-strong: rgba(0,0,0,0.16);
+    --accent: #1B96FF;
+    --accent-light: #eaf6ff;
+    --accent-tint: #f3f9ff;
+    --pink: #e4488a;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --amber-border: #fde68a;
+    --rose: #be123c;
+    --rose-light: #fee2e2;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --purple-border: #ddd6fe;
+    --slate: #475569;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 48px 24px 120px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* Intro */
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent); margin-bottom: 6px;
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 10px; }
+  .intro .lead {
+    font-size: 14px; color: var(--text-muted); margin-bottom: 14px; max-width: 820px;
+  }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+  .intro .principle {
+    background: var(--accent-tint); border: 1px solid #d4ebff;
+    padding: 12px 16px; border-radius: var(--radius-md);
+    font-size: 13px; color: #0e4d80; max-width: 820px;
+  }
+  .intro .principle strong { color: #003a66; }
+  .intro .principle.warn {
+    background: var(--amber-light); border-color: var(--amber-border);
+    color: #78350f; margin-top: 10px;
+  }
+  .intro .principle.warn strong { color: #78350f; }
+
+  /* Section */
+  .section { margin-bottom: 64px; }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px; padding: 0 4px;
+  }
+  .section-head h2 { font-size: 19px; letter-spacing: -.01em; }
+  .section-head .step {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+  }
+  .section-deck {
+    font-size: 13px; color: var(--text-muted); margin-bottom: 22px;
+    padding: 0 4px; max-width: 760px;
+  }
+
+  /* Path label + sub */
+  .path-label {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 8px;
+  }
+  .path-label.a { background: var(--purple-light); color: var(--purple); }
+  .path-label.b { background: var(--accent-light); color: var(--accent); }
+
+  /* Frame: simulated app surface */
+  .frame {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .frame-caption {
+    padding: 10px 16px; background: var(--bg-tint);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 11.5px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .frame-caption .pill-state {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 2px 7px; border-radius: 10px;
+  }
+  .frame-caption .pill-state.contrib { background: var(--green-light); color: var(--green); }
+  .frame-caption .pill-state.guest { background: var(--purple-light); color: var(--purple); }
+
+  /* ───────── Detail page header strip (simulated) ───────── */
+  .detail-strip {
+    padding: 22px 26px;
+  }
+  .detail-title {
+    font-size: 22px; font-weight: 700; letter-spacing: -.015em;
+    margin-bottom: 6px;
+  }
+  .detail-subline { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+  .detail-pills {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 6px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    color: var(--text);
+  }
+  .pill.cloud { background: var(--accent-light); color: var(--accent); border-color: #d4ebff; }
+  .pill.persona { background: var(--purple-light); color: var(--purple); border-color: var(--purple-border); }
+
+  /* ───────── Version timeline (active CTA placement) ───────── */
+  .timeline-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 16px; background: var(--bg-tint);
+    border: 1px solid var(--border-soft); border-radius: var(--radius-md);
+  }
+  .timeline-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-muted);
+  }
+  .v-pill {
+    display: inline-flex; flex-direction: column; align-items: center;
+    padding: 6px 12px; border-radius: 999px; background: white;
+    border: 1px solid var(--border-soft); font-size: 12px; font-weight: 600;
+    color: var(--text-muted); cursor: pointer;
+  }
+  .v-pill .v-date { font-size: 10px; color: var(--text-soft); margin-top: 1px; font-weight: 500; }
+  .v-pill.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .v-pill.active .v-date { color: rgba(255,255,255,0.85); }
+
+  .timeline-divider {
+    width: 1px; height: 28px; background: var(--border-soft); margin: 0 4px;
+  }
+
+  .new-version-cta {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px;
+    background: white; border: 1px dashed var(--accent);
+    color: var(--accent); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .12s;
+  }
+  .new-version-cta:hover { background: var(--accent-light); }
+  .new-version-cta .plus { font-size: 14px; line-height: 1; }
+  .new-version-cta.disabled {
+    border-style: solid; border-color: var(--border-soft);
+    color: var(--text-soft); background: transparent; cursor: not-allowed;
+  }
+
+  .role-flag {
+    margin-left: auto; font-size: 11px; color: var(--text-muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .role-flag .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  }
+  .role-flag .dot.muted { background: var(--text-soft); }
+
+  /* Two side-by-side timeline frames (contributor / guest) */
+  .timeline-pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+
+  /* ───────── Modal ───────── */
+  .modal-wrap {
+    background: var(--bg-deep); padding: 30px;
+    border: 1px solid var(--border-soft); border-radius: var(--radius-lg);
+  }
+  .modal {
+    max-width: 620px; margin: 0 auto;
+    background: white; border-radius: var(--radius-md);
+    box-shadow: 0 24px 56px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.06);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 18px 22px 14px; border-bottom: 1px solid var(--border-soft);
+  }
+  .modal-eyebrow {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--accent); margin-bottom: 4px;
+  }
+  .modal-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .modal-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
+  .modal-body { padding: 18px 22px; }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-muted); margin-bottom: 6px;
+  }
+  .field-state {
+    font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .field-state.prefilled { background: var(--green-light); color: var(--green); }
+  .field-state.shared { background: #f3f4f6; color: #6b7280; }
+  .field-input {
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 6px; padding: 9px 12px; font-size: 13px;
+    color: var(--text);
+  }
+  .field-input.locked { color: var(--text-muted); background: #fafafb; }
+  .field-input.area { min-height: 64px; line-height: 1.55; }
+  .field-input .live-tag {
+    display: inline-block; font-size: 10px; padding: 1px 5px;
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 4px; margin-left: 8px; color: var(--text-soft);
+  }
+  .field-hint {
+    font-size: 11px; color: var(--text-muted); margin-top: 4px;
+  }
+
+  /* ───────── App-faithful modal controls (Path A render) ───────── */
+  .app-modal {
+    max-width: 640px; margin: 0 auto;
+    background: white; border-radius: 14px;
+    box-shadow: 0 24px 56px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.06);
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .app-modal-head {
+    padding: 20px 24px 16px; border-bottom: 1px solid var(--border-soft);
+  }
+  .app-modal-title {
+    font-size: 18px; font-weight: 600; letter-spacing: -.01em;
+  }
+  .app-modal-sub {
+    font-size: 13px; color: var(--text-muted); margin-top: 4px;
+  }
+  .app-modal-body { padding: 20px 24px; }
+  .app-field { margin-bottom: 18px; }
+  .app-field:last-child { margin-bottom: 0; }
+  .app-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text);
+    margin-bottom: 6px;
+  }
+  .app-label .req { color: var(--rose); font-size: 13px; }
+  .app-label .help {
+    font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-left: 2px;
+  }
+  .app-input {
+    display: flex; align-items: center;
+    width: 100%; height: 40px;
+    background: white; border: 1px solid #d1d5db;
+    border-radius: 8px; padding: 0 12px;
+    font-size: 14px; color: var(--text);
+  }
+  .app-input.disabled {
+    background: #f9fafb; color: var(--text-muted);
+  }
+  .app-textarea {
+    width: 100%; min-height: 88px;
+    background: white; border: 1px solid #d1d5db;
+    border-radius: 8px; padding: 10px 12px;
+    font-family: inherit; font-size: 14px; color: var(--text);
+    line-height: 1.55; resize: vertical;
+  }
+  .app-select {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; height: 40px;
+    background: white; border: 1px solid #d1d5db;
+    border-radius: 8px; padding: 0 12px;
+    font-size: 14px; color: var(--text);
+  }
+  .app-select .chevron {
+    color: var(--text-muted); font-size: 12px;
+  }
+
+  /* Drop-zone tile (matches new-project-page.tsx upload control) */
+  .app-dropzone {
+    width: 100%; padding: 24px 20px;
+    border: 1px dashed #d1d5db; border-radius: 12px;
+    background: #fafafb;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    text-align: center;
+    transition: background .15s, border-color .15s;
+    cursor: pointer;
+  }
+  .app-dropzone:hover { background: #f3f4f6; border-color: #9ca3af; }
+  .app-dropzone .plus-glyph {
+    width: 26px; height: 26px; display: inline-flex;
+    align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 22px; line-height: 1;
+    font-weight: 300;
+  }
+  .app-dropzone .dz-line { font-size: 13px; color: var(--text); }
+  .app-dropzone .dz-line .browse {
+    font-weight: 600; text-decoration: underline; color: var(--text);
+  }
+  .app-dropzone .dz-sub { font-size: 11.5px; color: var(--text-muted); }
+
+  .media-strip {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    margin-top: 10px;
+  }
+  .media-tile {
+    aspect-ratio: 1 / 1; border-radius: 6px;
+    background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+    position: relative;
+  }
+  .media-tile.cover { background: linear-gradient(135deg, #1e3a8a, #1B96FF); }
+  .media-tile.cover::before {
+    content: 'COVER'; position: absolute; top: 4px; left: 4px;
+    font-size: 8px; font-weight: 700; letter-spacing: .06em;
+    background: rgba(0,0,0,0.45); color: white;
+    padding: 1px 5px; border-radius: 3px;
+  }
+  .media-tile.video { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+  .media-tile.video::after {
+    content: '▶'; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px;
+  }
+
+  /* Chip groups */
+  .chip-row {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 8px 10px; min-height: 40px;
+    border: 1px solid #d1d5db; border-radius: 8px;
+    background: white;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; padding: 3px 8px; border-radius: 6px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    color: var(--text);
+  }
+  .chip.persona { background: var(--purple-light); color: var(--purple); border-color: var(--purple-border); }
+  .chip.tag { background: #f1f5f9; color: var(--slate); border-color: #e2e8f0; }
+  .chip .x {
+    font-size: 11px; color: var(--text-soft); cursor: pointer;
+    margin-left: 1px;
+  }
+  .chip-add {
+    font-size: 12px; color: var(--text-muted); padding: 3px 8px;
+    cursor: text;
+  }
+
+  /* Segmented confidence stepper (matches the shipped Design Status select but rendered as 5-stage stepper for honesty) */
+  .stage-stepper {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    padding: 4px; background: var(--bg-tint);
+    border-radius: 8px; border: 1px solid var(--border-soft);
+  }
+  .stage-cell {
+    text-align: center; padding: 6px 4px;
+    font-size: 11px; font-weight: 500; color: var(--text-muted);
+    border-radius: 5px; cursor: pointer;
+  }
+  .stage-cell.active {
+    background: white; color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+  }
+
+  /* Avatar row for contributors */
+  .contrib-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    background: white;
+  }
+  .av {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; color: white;
+    border: 2px solid white;
+  }
+  .av.a { background: linear-gradient(135deg, #f9a8d4, #c084fc); }
+  .av.b { background: linear-gradient(135deg, #6ee7b7, #3b82f6); }
+  .av.c { background: linear-gradient(135deg, #fcd34d, #f97316); }
+  .av.d { background: linear-gradient(135deg, #c4b5fd, #1B96FF); margin-left: -10px; }
+  .av-stack { display: flex; }
+  .av-stack .av:not(:first-child) { margin-left: -10px; }
+  .contrib-name { font-size: 13px; color: var(--text); }
+  .contrib-add {
+    margin-left: auto; font-size: 12px; color: var(--accent);
+    cursor: pointer; font-weight: 500;
+  }
+
+  .app-modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px;
+    padding: 14px 24px; background: var(--bg-tint);
+    border-top: 1px solid var(--border-soft);
+  }
+  .app-btn {
+    font-size: 13px; font-weight: 500; padding: 9px 16px;
+    border-radius: 8px; border: 1px solid #d1d5db;
+    background: white; color: var(--text); cursor: pointer;
+  }
+  .app-btn.primary {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  .app-btn.primary:hover { background: #1788e6; }
+
+  /* Annotation panel — separate from the rendered modal */
+  .annotated-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px;
+    align-items: flex-start;
+    background: var(--bg-deep); padding: 30px;
+    border: 1px solid var(--border-soft); border-radius: var(--radius-lg);
+  }
+  .anno-panel {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); padding: 18px 20px;
+  }
+  .anno-panel h4 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .anno-list { list-style: none; padding: 0; margin: 0; }
+  .anno-list li {
+    padding: 10px 0; border-bottom: 1px dashed var(--border-soft);
+    font-size: 12.5px; line-height: 1.55; color: var(--text);
+  }
+  .anno-list li:last-child { border-bottom: none; }
+  .anno-list li strong {
+    display: block; font-size: 11px; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .anno-list li code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px;
+    background: var(--bg-tint); padding: 1px 5px; border-radius: 3px;
+    color: var(--text-muted);
+  }
+  @media (max-width: 980px) {
+    .annotated-row { grid-template-columns: 1fr; }
+  }
+
+  /* ───────── "What changed" placement — full detail page renders ───────── */
+  .placement-section { display: flex; flex-direction: column; gap: 28px; }
+  .placement-frame-full {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .placement-frame-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px; border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-tint);
+  }
+  .placement-frame-head .ph-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .12em;
+    padding: 3px 8px; border-radius: 5px;
+    background: var(--accent-light); color: var(--accent);
+    margin-right: 8px;
+  }
+  .placement-frame-head .ph-tag.b { background: var(--green-light); color: var(--green); }
+  .placement-frame-head .ph-tag.c { background: #f3f4f6; color: var(--slate); }
+  .placement-frame-head .ph-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .placement-frame-head .ph-sub {
+    font-size: 11.5px; color: var(--text-muted); margin-left: 10px;
+  }
+
+  /* Browser chrome */
+  .browser-chrome {
+    background: #ebebed; padding: 8px 14px;
+    display: flex; align-items: center; gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #d6d6d8;
+  }
+  .browser-dots span:nth-child(1) { background: #ff5f57; }
+  .browser-dots span:nth-child(2) { background: #ffbd2e; }
+  .browser-dots span:nth-child(3) { background: #28c840; }
+  .browser-url {
+    flex: 1; background: white; border-radius: 6px;
+    padding: 4px 10px; font-size: 11px; color: var(--text-muted);
+    font-family: 'SF Mono', ui-monospace, monospace;
+  }
+
+  /* Detail page render */
+  .dp-render { background: #fafafb; padding: 32px 56px 56px; min-height: 540px; }
+  .dp-back {
+    font-size: 12px; color: var(--text-muted); margin-bottom: 18px;
+  }
+  .dp-back .arr { color: var(--text-soft); }
+  .dp-hero {
+    height: 280px; border-radius: 14px;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), transparent 60%),
+      linear-gradient(135deg, #1e3a8a 0%, #1B96FF 50%, #5dc3ff 100%);
+    position: relative; overflow: hidden;
+    margin-bottom: 22px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dp-hero .hero-mock-card {
+    width: 26%; height: 64%; background: white;
+    border-radius: 10px; box-shadow: 0 22px 50px rgba(0,0,0,.32);
+    display: flex; flex-direction: column;
+  }
+  .dp-hero .hero-mock-bar {
+    height: 16%; background: linear-gradient(145deg,#87b4ff,#d5e7ff);
+    border-radius: 10px 10px 0 0;
+  }
+  .dp-hero .hero-mock-body {
+    padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    flex: 1;
+  }
+  .dp-hero .mock-line {
+    height: 8px; background: #e2e8f0; border-radius: 3px;
+  }
+  .dp-hero .mock-line.short { width: 60%; }
+  .dp-hero .mock-line.lg { height: 38px; background: #f1f5f9; }
+  .dp-hero-counter {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(0,0,0,.45); color: white;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 500;
+  }
+
+  .dp-title {
+    font-size: 28px; font-weight: 700; letter-spacing: -.015em;
+    text-align: center; margin-bottom: 4px;
+  }
+  .dp-title-meta {
+    font-size: 12px; color: var(--text-muted); text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .dp-pills {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; margin-bottom: 26px;
+  }
+  .dp-pill {
+    font-size: 13px; padding: 4px 12px; border-radius: 6px;
+    background: white; border: 1px solid var(--border-soft);
+    color: var(--text); font-weight: 500;
+  }
+  .dp-pill.cloud { background: var(--accent-light); color: var(--accent); border-color: #d4ebff; }
+  .dp-pill.persona { background: var(--purple-light); color: var(--purple); border-color: var(--purple-border); }
+  .dp-pill.confidence {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .confidence-dots { display: inline-flex; gap: 2px; }
+  .confidence-dots span {
+    width: 5px; height: 12px; border-radius: 1px;
+    background: rgba(27,150,255,.25);
+  }
+  .confidence-dots span.on { background: var(--accent); }
+
+  .dp-overview-h {
+    font-size: 22px; font-weight: 700; letter-spacing: -.01em;
+    margin-bottom: 14px;
+  }
+
+  /* Version timeline (rendered to look like the actual app component) */
+  .dp-timeline {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; background: white;
+    border: 1px solid var(--border-soft); border-radius: 999px;
+    margin-bottom: 16px; width: fit-content;
+    position: relative;
+  }
+  .dp-vpill {
+    display: inline-flex; flex-direction: column; align-items: center;
+    padding: 6px 14px; border-radius: 999px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    font-size: 13px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; position: relative;
+  }
+  .dp-vpill .dp-vdate { font-size: 10px; color: var(--text-soft); margin-top: 1px; font-weight: 500; }
+  .dp-vpill.active {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  .dp-vpill.active .dp-vdate { color: rgba(255,255,255,.85); }
+  .dp-vpill.hovered {
+    background: white; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(27,150,255,.18);
+  }
+
+  .dp-summary-row {
+    display: flex; gap: 32px; align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .dp-summary {
+    flex: 1; font-size: 17px; line-height: 1.7;
+    color: var(--text-muted);
+  }
+  .dp-actions {
+    flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+  }
+  .dp-btn-prim {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent); color: white;
+    padding: 10px 20px; border-radius: 999px;
+    font-size: 14px; font-weight: 600;
+  }
+  .dp-btn-sec {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: white; color: var(--text);
+    padding: 10px 20px; border-radius: 999px;
+    font-size: 14px; font-weight: 600;
+    border: 1px solid var(--border-soft);
+  }
+
+  /* Variant A — hover tooltip */
+  .dp-hover-tip {
+    position: absolute; top: calc(100% + 10px); left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937; color: white;
+    border-radius: 8px; padding: 12px 14px;
+    width: 280px;
+    font-size: 12.5px; line-height: 1.5;
+    z-index: 5;
+    box-shadow: 0 12px 28px rgba(0,0,0,.22);
+  }
+  .dp-hover-tip::before {
+    content: ''; position: absolute; bottom: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent; border-bottom-color: #1f2937;
+  }
+  .dp-hover-tip .tip-meta {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+    color: rgba(255,255,255,.55); margin-bottom: 5px;
+  }
+  .dp-hover-tip .tip-note {
+    color: white; font-size: 12.5px; line-height: 1.5;
+  }
+  .dp-hover-tip .tip-more {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,.12);
+    font-size: 11.5px; font-weight: 600;
+    color: #87cefa; cursor: pointer;
+  }
+  .dp-hover-tip .tip-more::after { content: '→'; font-size: 12px; }
+  .dp-hover-cursor {
+    position: absolute; left: 50%; bottom: -8px;
+    transform: translateX(8px);
+    font-size: 18px; pointer-events: none;
+    z-index: 6;
+  }
+
+  /* Version history modal (opens from "See more" in tooltip) */
+  .vh-overlay {
+    position: absolute; inset: 0;
+    background: rgba(15, 23, 42, .42);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 64px;
+    z-index: 10; backdrop-filter: blur(2px);
+  }
+  .vh-modal {
+    background: white; border-radius: 14px;
+    width: min(560px, 92%);
+    box-shadow: 0 24px 60px rgba(0,0,0,.28);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    max-height: 80%;
+  }
+  .vh-modal-head {
+    padding: 18px 22px 14px; border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px;
+  }
+  .vh-modal-head h3 {
+    font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+    margin-bottom: 3px;
+  }
+  .vh-modal-head .vh-sub {
+    font-size: 12px; color: var(--text-muted);
+  }
+  .vh-modal-close {
+    flex-shrink: 0; width: 26px; height: 26px;
+    border-radius: 6px; background: var(--bg-tint);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 14px; cursor: pointer;
+  }
+  .vh-modal-body {
+    padding: 8px 22px 18px;
+    overflow-y: auto;
+  }
+
+  /* Variant B — inline "What's new" callout below the timeline */
+  .dp-whats-new {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 16px; margin-bottom: 22px;
+    background: var(--accent-tint); border: 1px solid #d4ebff;
+    border-radius: 10px;
+    max-width: 720px;
+  }
+  .dp-whats-new .wn-icon {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+  }
+  .dp-whats-new .wn-body {
+    font-size: 14px; line-height: 1.6; color: #0e4d80;
+  }
+  .dp-whats-new .wn-body strong {
+    display: block; font-size: 11px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--accent);
+    margin-bottom: 3px; font-weight: 700;
+  }
+
+  /* Variant C — activity feed in a side panel */
+  .dp-with-aside {
+    display: grid; grid-template-columns: 1fr 320px; gap: 28px;
+    align-items: flex-start;
+  }
+  .dp-aside {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 12px; padding: 18px 20px;
+    position: sticky; top: 16px;
+  }
+  .dp-aside h4 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .feed-list { display: flex; flex-direction: column; gap: 0; }
+  .feed-row {
+    display: flex; gap: 10px; padding: 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .feed-row:last-child { border-bottom: none; }
+  .feed-row:first-child { padding-top: 0; }
+  .feed-rail {
+    width: 18px; flex-shrink: 0; position: relative;
+    display: flex; justify-content: center;
+  }
+  .feed-rail::before {
+    content: ''; position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 1px; background: var(--border-soft);
+    transform: translateX(-0.5px);
+  }
+  .feed-row:first-child .feed-rail::before { top: 14px; }
+  .feed-row:last-child .feed-rail::before { bottom: calc(100% - 14px); }
+  .feed-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); border: 2px solid white;
+    box-shadow: 0 0 0 1px var(--border-soft);
+    margin-top: 4px; position: relative; z-index: 1;
+  }
+  .feed-thumb {
+    flex-shrink: 0; width: 84px; height: 56px;
+    border-radius: 6px; overflow: hidden;
+    border: 1px solid var(--border-soft);
+    position: relative; margin-top: 2px;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), transparent 60%),
+      linear-gradient(135deg, #1e3a8a 0%, #1B96FF 50%, #5dc3ff 100%);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .feed-thumb.active {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .feed-thumb .ft-card {
+    width: 36%; height: 64%; background: white;
+    border-radius: 3px; box-shadow: 0 4px 10px rgba(0,0,0,.22);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .feed-thumb .ft-bar {
+    height: 22%; background: linear-gradient(145deg,#87b4ff,#d5e7ff);
+  }
+  .feed-thumb .ft-body {
+    padding: 3px; display: flex; flex-direction: column; gap: 2px;
+    flex: 1;
+  }
+  .feed-thumb .ft-line {
+    height: 2px; background: #e2e8f0; border-radius: 1px;
+  }
+  .feed-thumb .ft-line.lg { height: 7px; background: #f1f5f9; }
+  .feed-thumb.v2 {
+    background:
+      radial-gradient(circle at 70% 30%, rgba(255,255,255,0.22), transparent 60%),
+      linear-gradient(135deg, #0c4a6e 0%, #0ea5e9 50%, #93d2f2 100%);
+  }
+  .feed-thumb.v1 {
+    background: linear-gradient(135deg, #475569 0%, #94a3b8 100%);
+  }
+  .feed-thumb.v1 .ft-card { width: 30%; height: 56%; }
+  .feed-dot.muted { background: var(--text-soft); }
+  .feed-dot.active {
+    box-shadow: 0 0 0 1px var(--border-soft), 0 0 0 4px rgba(27,150,255,.18);
+  }
+  .feed-body { flex: 1; min-width: 0; }
+  .feed-meta {
+    font-size: 11px; color: var(--text-muted); margin-bottom: 4px;
+  }
+  .feed-meta .ver-badge {
+    display: inline-block; font-size: 9.5px; font-weight: 700;
+    background: var(--accent-light); color: var(--accent);
+    padding: 1px 6px; border-radius: 4px; margin-right: 5px;
+    letter-spacing: .04em;
+  }
+  .feed-meta .ver-badge.active {
+    background: var(--accent); color: white;
+  }
+  .feed-note { font-size: 12.5px; color: var(--text); line-height: 1.55; }
+  @media (max-width: 980px) {
+    .dp-with-aside { grid-template-columns: 1fr; }
+    .dp-aside { position: static; }
+  }
+
+  /* ───────── "What changed" integrated into Overview ───────── */
+  .ov-lede {
+    display: block;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: var(--accent-tint); border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    font-size: 14px; line-height: 1.6; color: #0e4d80;
+  }
+  .ov-lede .ov-lede-label {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--accent); margin-right: 8px;
+  }
+
+  .ov-subsection {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .ov-subsection h4 {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ov-subsection h4 .vbadge {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    background: var(--accent); color: white;
+    padding: 2px 7px; border-radius: 4px;
+    letter-spacing: .04em;
+  }
+  .ov-subsection p {
+    font-size: 17px; line-height: 1.7; color: var(--text-muted);
+  }
+  .ov-subsection .ov-history-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 12px;
+    background: white; color: var(--text);
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border-soft);
+    cursor: pointer;
+  }
+  .ov-subsection .ov-history-btn .vh-icon {
+    font-size: 12px; color: var(--text-muted);
+  }
+  .ov-subsection .ov-history-btn .vh-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--bg-tint); color: var(--text-muted);
+    font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 999px;
+    margin-left: 2px;
+  }
+
+  /* "What's new" header row with inline version switcher */
+  .ov-subsection .ov-head-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .ov-subsection .ov-head-row h4 { margin-bottom: 0; }
+  .v-switcher {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px; background: white;
+    border: 1px solid var(--border-soft); border-radius: 999px;
+  }
+  .v-switcher .vs-arrow {
+    width: 26px; height: 26px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 14px;
+    cursor: pointer;
+  }
+  .v-switcher .vs-arrow:hover { background: var(--bg-tint); }
+  .v-switcher .vs-arrow.disabled {
+    color: var(--border); cursor: default;
+  }
+  .v-switcher .vs-arrow.disabled:hover { background: transparent; }
+  .v-switcher .vs-current {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 0 10px; font-size: 13px; font-weight: 600;
+    color: var(--text);
+  }
+  .v-switcher .vs-current .vs-pos { color: var(--text-muted); font-weight: 500; font-size: 11.5px; }
+
+  /* Vertical version pill stack (alternate to horizontal switcher) */
+  .v-stack {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-top: 14px;
+  }
+  .v-stack-pill {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    font-size: 13px; font-weight: 600; color: var(--text);
+    cursor: pointer;
+  }
+  .v-stack-pill:hover { background: var(--bg-tint); }
+  .v-stack-pill.active {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  .v-stack-pill.active .vsp-meta { color: rgba(255,255,255,.85); }
+  .v-stack-pill .vsp-label {
+    display: inline-flex; align-items: baseline; gap: 6px;
+  }
+  .v-stack-pill .vsp-meta { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+  .v-stack-pill .vsp-tag {
+    font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em;
+    background: rgba(255,255,255,.18); color: white;
+    padding: 1px 6px; border-radius: 4px;
+  }
+  .v-stack-pill.history {
+    justify-content: center; gap: 6px;
+    background: var(--bg-tint); border-style: dashed;
+    color: var(--text-muted); font-weight: 600; font-size: 12.5px;
+  }
+  .v-stack-pill.history:hover { background: white; color: var(--accent); border-color: var(--accent); border-style: solid; }
+  .v-stack-pill.history .vsp-icon { font-size: 12px; }
+
+  /* Side-rail variant — stack sits to the RIGHT of "What's new" content */
+  .ov-subsection.with-side-stack { display: grid; grid-template-columns: 1fr 200px; gap: 32px; align-items: start; }
+  .ov-subsection.with-side-stack .ov-side-content { display: flex; flex-direction: column; }
+  .ov-subsection.with-side-stack .v-side-stack {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-top: 0;
+  }
+  .ov-subsection.with-side-stack .v-side-stack .v-stack-pill {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  @media (max-width: 980px) {
+    .ov-subsection.with-side-stack { grid-template-columns: 1fr; }
+  }
+
+  /* Multi-link action stack for entries (right column) */
+  .dp-actions-multi {
+    flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+    width: 220px;
+  }
+  .dp-actions-multi .ml-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 600;
+    background: white; color: var(--text);
+    border: 1px solid var(--border-soft);
+    cursor: pointer;
+  }
+  .dp-actions-multi .ml-btn .ml-icon {
+    width: 18px; height: 18px; display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  .dp-actions-multi .ml-btn.primary {
+    background: var(--accent); color: white; border-color: var(--accent);
+  }
+  .dp-actions-multi .ml-btn.primary .ml-icon { color: white; }
+  .dp-actions-multi .ml-btn .ml-arrow {
+    margin-left: auto; color: var(--text-soft); font-size: 12px;
+  }
+  .dp-actions-multi .ml-btn.primary .ml-arrow { color: rgba(255,255,255,.85); }
+
+  /* Real-app-faithful action lockup (Prototype + Share feedback) */
+  .dp-actions-real {
+    flex-shrink: 0; display: flex; flex-direction: column;
+    align-items: center; gap: 8px;
+  }
+  .dp-actions-real .pa-prototype {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 999px;
+    background: var(--accent); color: white;
+    font-size: 14px; font-weight: 600;
+  }
+  .dp-actions-real .pa-prototype .pa-glyph {
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 13px; font-weight: 700;
+  }
+  .dp-actions-real .pa-prototype .pa-arrow {
+    font-size: 11px; opacity: .6;
+  }
+  .dp-actions-real .pa-feedback {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 500; color: var(--text-muted);
+  }
+  .dp-actions-real .pa-feedback .pa-slack {
+    width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Asset chip row (V2MOM, PRD, Figma, etc.) — full-width below summary */
+  .dp-asset-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 14px;
+  }
+  .dp-asset-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 6px;
+    background: white; border: 1px solid var(--border-soft);
+    font-size: 13px; font-weight: 500; color: var(--text);
+  }
+  .dp-asset-chip .ac-icon { font-size: 12px; color: var(--text-muted); }
+  .dp-asset-chip .ac-arrow { font-size: 10px; color: var(--text-soft); margin-left: 2px; }
+
+  .ov-aside-wrap {
+    display: grid; grid-template-columns: 1fr 260px; gap: 24px;
+    align-items: flex-start; margin-bottom: 24px;
+  }
+  .ov-aside {
+    background: white; border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .ov-aside .oa-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .ov-aside .oa-label .vbadge {
+    display: inline-block; font-size: 9.5px; font-weight: 700;
+    background: var(--accent); color: white;
+    padding: 1px 6px; border-radius: 3px;
+    letter-spacing: .04em;
+  }
+  .ov-aside .oa-body {
+    font-size: 13px; line-height: 1.55; color: var(--text);
+  }
+  @media (max-width: 980px) {
+    .ov-aside-wrap { grid-template-columns: 1fr; }
+  }
+
+  /* Recommendation callout */
+  .reco-callout {
+    margin-top: 16px;
+    background: var(--accent-tint); border: 1px solid #d4ebff;
+    border-radius: var(--radius-md); padding: 14px 18px;
+    font-size: 13px; color: #0e4d80; line-height: 1.55;
+  }
+  .reco-callout strong { color: #003a66; font-weight: 700; }
+  .reco-callout .reco-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 2px 7px; border-radius: 5px;
+    background: white; color: var(--accent);
+    margin-right: 8px;
+  }
+
+  .changed-block {
+    border: 1px solid #d4ebff; border-radius: 6px;
+    background: var(--accent-tint); overflow: hidden;
+  }
+  .changed-toggle {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    font-size: 12px; color: #0e4d80;
+  }
+  .changed-toggle input { margin: 0; }
+  .changed-toggle strong { color: #003a66; font-weight: 700; }
+  .changed-reveal {
+    border-top: 1px solid #d4ebff; background: white;
+    padding: 12px;
+  }
+  .changed-textarea {
+    width: 100%; min-height: 72px;
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 6px; padding: 10px 12px;
+    font-family: inherit; font-size: 13px; color: var(--text);
+    line-height: 1.55; resize: vertical;
+  }
+  .changed-seed-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 8px; flex-wrap: wrap;
+  }
+  .seed-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; padding: 3px 7px; border-radius: 10px;
+    background: #f3f4f6; color: #6b7280;
+  }
+  .seed-tag .seed-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #9ca3af;
+  }
+  .seed-tag.user { background: var(--green-light); color: var(--green); }
+  .seed-tag.user .seed-dot { background: var(--green); }
+  .seed-helper {
+    font-size: 11px; color: var(--text-muted); flex: 1; min-width: 0;
+  }
+  .seed-actions { display: flex; gap: 6px; }
+  .seed-action-btn {
+    font-size: 11px; font-weight: 600; padding: 4px 9px;
+    border-radius: 5px; background: white; border: 1px solid var(--border-soft);
+    color: var(--text-muted); cursor: pointer;
+  }
+  .seed-action-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+  .modal-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 14px 22px; background: var(--bg-tint);
+    border-top: 1px solid var(--border-soft);
+  }
+  .foot-meta { font-size: 11.5px; color: var(--text-muted); }
+  .foot-actions { display: flex; gap: 8px; }
+  .btn {
+    font-size: 12.5px; font-weight: 600; padding: 8px 14px;
+    border-radius: 6px; border: 1px solid var(--border-soft);
+    background: white; color: var(--text); cursor: pointer;
+  }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent); color: white;
+  }
+  .btn.danger {
+    background: var(--rose); border-color: var(--rose); color: white;
+  }
+
+  /* Snapshot callout */
+  .snapshot-callout {
+    margin-top: 14px;
+    background: var(--green-light); border: 1px solid #bbf7d0;
+    border-radius: 6px; padding: 10px 12px;
+    font-size: 12px; color: #14532d;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .snapshot-callout .key {
+    font-weight: 700; text-transform: uppercase; font-size: 10px;
+    letter-spacing: .1em; color: var(--green);
+  }
+
+  /* ───────── Intake form (Path B) ───────── */
+  .intake-frame { padding: 22px 26px; }
+  .intake-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px;
+    margin-bottom: 18px;
+  }
+  .intake-grid .field { margin-bottom: 0; }
+  .intake-grid .field.full { grid-column: 1 / -1; }
+
+  .filled-input {
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    border-radius: 6px; padding: 9px 12px; font-size: 13px;
+    color: var(--text);
+  }
+
+  /* Match prompt — three role variants */
+  .match-prompt {
+    margin-top: 6px;
+    border-radius: 8px; padding: 14px 16px;
+    font-size: 12.5px;
+    border: 1px solid; position: relative;
+  }
+  .match-prompt.contrib {
+    background: var(--amber-light); border-color: var(--amber-border); color: #78350f;
+  }
+  .match-prompt.fork {
+    background: var(--purple-light); border-color: var(--purple-border); color: #4c1d95;
+  }
+  .match-prompt.fallback {
+    background: #f3f4f6; border-color: #d1d5db; color: #374151;
+  }
+  .match-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+  }
+  .match-icon {
+    width: 18px; height: 18px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .match-prompt.contrib .match-icon { background: var(--amber); color: white; }
+  .match-prompt.fork .match-icon { background: var(--purple); color: white; }
+  .match-prompt.fallback .match-icon { background: #6b7280; color: white; }
+  .match-title { font-weight: 700; font-size: 13px; }
+  .match-prompt.contrib .match-title { color: #78350f; }
+  .match-prompt.fork .match-title { color: #4c1d95; }
+  .match-prompt.fallback .match-title { color: #1f2937; }
+  .match-body { line-height: 1.55; margin-top: 4px; margin-bottom: 10px; }
+  .match-body strong { font-weight: 700; }
+
+  .match-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt {
+    font-size: 12px; font-weight: 600; padding: 6px 12px;
+    border-radius: 6px; background: white; border: 1px solid;
+    cursor: pointer;
+  }
+  .match-prompt.contrib .opt { border-color: var(--amber-border); color: #78350f; }
+  .match-prompt.contrib .opt.primary { background: var(--amber); border-color: var(--amber); color: white; }
+  .match-prompt.fork .opt { border-color: var(--purple-border); color: #4c1d95; }
+  .match-prompt.fork .opt.primary { background: var(--purple); border-color: var(--purple); color: white; }
+  .match-prompt.fallback .opt { border-color: #d1d5db; color: #374151; }
+  .match-prompt.fallback .opt.primary { background: #374151; border-color: #374151; color: white; }
+
+  .match-rationale {
+    font-size: 11px; color: var(--text-muted); margin-top: 8px;
+    padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08);
+  }
+  .match-prompt.contrib .match-rationale { border-top-color: rgba(120,83,15,0.18); color: #78350f; opacity: .85; }
+  .match-prompt.fork .match-rationale { border-top-color: rgba(76,29,149,0.18); color: #4c1d95; opacity: .85; }
+  .match-prompt.fallback .match-rationale { border-top-color: rgba(0,0,0,0.10); }
+
+  /* Stack of role variants */
+  .role-stack {
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .role-row {
+    display: grid; grid-template-columns: 180px 1fr; gap: 16px;
+    align-items: start;
+  }
+  .role-meta {
+    padding: 12px 14px; background: var(--bg-tint);
+    border-radius: 8px; border: 1px solid var(--border-soft);
+  }
+  .role-meta .role-name {
+    font-size: 12px; font-weight: 700; margin-bottom: 4px;
+  }
+  .role-meta .role-desc {
+    font-size: 11px; color: var(--text-muted); line-height: 1.5;
+  }
+
+  /* ───────── Detection rules ───────── */
+  .rule-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  .rule-card {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); padding: 16px 18px;
+  }
+  .rule-card .rule-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-tint); color: var(--accent);
+    font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .rule-card h4 { font-size: 13px; margin-bottom: 4px; }
+  .rule-card p { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .rule-card code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px;
+    background: var(--bg-tint); padding: 1px 5px; border-radius: 3px;
+  }
+
+  /* ───────── Open questions ───────── */
+  .questions {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .questions h3 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-muted); margin-bottom: 14px;
+  }
+  .questions ol {
+    list-style: none; counter-reset: q;
+  }
+  .questions li {
+    counter-increment: q; padding: 14px 0 14px 36px; position: relative;
+    border-bottom: 1px solid var(--border-soft); font-size: 13px;
+    line-height: 1.55;
+  }
+  .questions li:last-child { border-bottom: none; }
+  .questions li::before {
+    content: counter(q); position: absolute; left: 0; top: 14px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-tint); color: var(--accent);
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .questions li strong { display: block; margin-bottom: 3px; }
+  .questions li span { color: var(--text-muted); }
+
+  /* Subtle phase-3 banner ribbon */
+  .ribbon {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px;
+    background: var(--amber-light); color: var(--amber);
+    border: 1px solid var(--amber-border);
+    margin-left: 8px; letter-spacing: .06em; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+<div class="wrap">
+
+  <!-- ════════════ INTRO ════════════ -->
+  <div class="intro">
+    <div class="eyebrow">Phase 3 · Versioning &amp; Forking plan</div>
+    <h1>Version creation flow — UI for Path A and Path B</h1>
+    <p class="lead">
+      Phase 1 shipped per-version content storage; Phase 2 wired version-switching into the detail page. Phase 3 is the moment the user <em>creates</em> a new version. <a href="version-snapshot-model.html">version-snapshot-model.html</a> defined the two trigger paths conceptually — this file makes them concrete: where the CTA lives, what the modal looks like, what the detected-match prompt looks like during intake, and how each role branches. The companion file <a href="phase-3-version-display.html">phase-3-version-display.html</a> covers how the resulting versions are <em>displayed and navigated</em> on the detail page once they exist.
+    </p>
+    <div class="principle">
+      <strong>Same outcome, two entry points.</strong> Both paths end at the same data shape: the previous version's per-version fields freeze, a new active version begins. What differs is <em>where the user is</em> when the moment happens (detail page vs. intake form) and <em>who they are</em> relative to the existing project.
+    </div>
+    <div class="principle warn">
+      <strong>Phase 4 isn't built yet.</strong> Path B's "non-contributor → fork" branch needs a destination that doesn't exist until the fork flow ships. For Phase 3, the non-contributor variant of the prompt offers <em>"Create as a separate project"</em> as the safe fallback — same end-state as today, with a soft mention that fork-with-lineage is coming. When Phase 4 ships, that primary action upgrades to "Fork from this project" without changing surrounding chrome.
+    </div>
+  </div>
+
+  <!-- ════════════ PATH A — TIMELINE CTA ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Path A · Step 1</span>
+        <h2 style="margin-top:4px">Where the "New version" CTA lives</h2>
+      </div>
+      <span class="path-label a">Path A · Explicit</span>
+    </div>
+    <p class="section-deck">
+      The CTA sits at the trailing edge of the version timeline, after the active version pill. Visible to contributors only. Non-contributors see the same timeline without the CTA — the slot collapses cleanly so the row doesn't reflow on role change.
+    </p>
+
+    <div class="timeline-pair">
+      <!-- Contributor view -->
+      <div class="frame">
+        <div class="frame-caption">
+          <span>Detail page · viewer:</span>
+          <span class="pill-state contrib">● Contributor</span>
+          <span style="margin-left:auto">@arapp on team for v1, v2</span>
+        </div>
+        <div class="detail-strip">
+          <div class="detail-title">Pipeline Dashboard Refresh</div>
+          <div class="detail-subline">/p/pipeline-dashboard · created Mar 12, 2026</div>
+          <div class="detail-pills">
+            <span class="pill cloud">Sales</span>
+            <span class="pill persona">Sales Rep</span>
+            <span class="pill">Lightning</span>
+            <span class="pill">Validated</span>
+          </div>
+          <div class="timeline-row">
+            <span class="timeline-label">Versions</span>
+            <span class="v-pill"><span>v1</span><span class="v-date">Mar 2026</span></span>
+            <span class="v-pill active"><span>v2</span><span class="v-date">May 2026</span></span>
+            <span class="timeline-divider"></span>
+            <button class="new-version-cta">
+              <span class="plus">+</span> New version
+            </button>
+            <span class="role-flag"><span class="dot"></span>contributor — CTA visible</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-contributor view -->
+      <div class="frame">
+        <div class="frame-caption">
+          <span>Detail page · viewer:</span>
+          <span class="pill-state guest">● Non-contributor</span>
+          <span style="margin-left:auto">browsing someone else's project</span>
+        </div>
+        <div class="detail-strip">
+          <div class="detail-title">Pipeline Dashboard Refresh</div>
+          <div class="detail-subline">/p/pipeline-dashboard · created Mar 12, 2026</div>
+          <div class="detail-pills">
+            <span class="pill cloud">Sales</span>
+            <span class="pill persona">Sales Rep</span>
+            <span class="pill">Lightning</span>
+            <span class="pill">Validated</span>
+          </div>
+          <div class="timeline-row">
+            <span class="timeline-label">Versions</span>
+            <span class="v-pill"><span>v1</span><span class="v-date">Mar 2026</span></span>
+            <span class="v-pill active"><span>v2</span><span class="v-date">May 2026</span></span>
+            <span class="role-flag"><span class="dot muted"></span>non-contributor — CTA hidden, fork lives in ⋯ menu</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="section-deck" style="margin-top:14px;">
+      <strong>Why the trailing slot.</strong> The timeline already reads left-to-right as "history → current"; the CTA naturally extends that sequence one step further into "what comes next." Putting it inside the timeline (not adjacent to the prototype CTA) frames versioning as a property of the project's narrative, not the prototype artifact — consistent with how <a href="version-timeline-placements.html">version-timeline-placements.html</a> argued for below-hero placement of the timeline itself.
+    </p>
+  </div>
+
+  <!-- ════════════ PATH A — MODAL ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Path A · Step 2</span>
+        <h2 style="margin-top:4px">"New version" modal — as it would render in the app</h2>
+      </div>
+      <span class="path-label a">Path A · Explicit</span>
+    </div>
+    <p class="section-deck">
+      Modal on the left is what the user actually sees — same form controls and visual treatment as today's "New project" page (file dropzone, chip rows, segmented stage stepper, primary button on the right). Notes on the right explain the design choices and are <em>not</em> rendered in the app.
+    </p>
+
+    <div class="annotated-row">
+
+      <!-- LEFT: app-faithful modal -->
+      <div class="app-modal">
+        <div class="app-modal-head">
+          <div class="app-modal-title">New version of Pipeline Dashboard Refresh</div>
+          <div class="app-modal-sub">When you save, v2 becomes historical and your changes become v3.</div>
+        </div>
+
+        <div class="app-modal-body">
+
+          <div class="app-field">
+            <div class="app-label">Title <span class="help">— stays the same across versions</span></div>
+            <div class="app-input disabled">Pipeline Dashboard Refresh</div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Summary <span class="req">*</span></div>
+            <textarea class="app-textarea">Pivoted from layout work to a forecast-narrative pattern. Hero band now tells the rep what changed since their last visit; charts moved into a collapsed inspector.</textarea>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Images &amp; Video <span class="req">*</span> <span class="help">first image is the cover</span></div>
+            <div class="app-dropzone">
+              <span class="plus-glyph">+</span>
+              <div class="dz-line">Drag &amp; drop images or <span class="browse">browse</span></div>
+              <div class="dz-sub">PNG, JPG, WebP, GIF, MP4 — multiple allowed</div>
+            </div>
+            <div class="media-strip">
+              <div class="media-tile cover"></div>
+              <div class="media-tile"></div>
+              <div class="media-tile"></div>
+              <div class="media-tile video"></div>
+              <div class="media-tile"></div>
+            </div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Personas</div>
+            <div class="chip-row">
+              <span class="chip persona">Sales Rep <span class="x">×</span></span>
+              <span class="chip-add">+ Add persona</span>
+            </div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">JTBD</div>
+            <div class="app-input">Forecast my quota</div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Topics</div>
+            <div class="chip-row">
+              <span class="chip tag">dashboards <span class="x">×</span></span>
+              <span class="chip tag">beta <span class="x">×</span></span>
+              <span class="chip-add">+ Add topic</span>
+            </div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Design Status</div>
+            <div class="stage-stepper">
+              <div class="stage-cell">Gathering Info</div>
+              <div class="stage-cell active">First Draft</div>
+              <div class="stage-cell">Fully Defined</div>
+              <div class="stage-cell">Refined</div>
+              <div class="stage-cell">Final</div>
+            </div>
+          </div>
+
+          <div class="app-field">
+            <div class="app-label">Contributors</div>
+            <div class="contrib-row">
+              <div class="av-stack">
+                <span class="av a">AR</span>
+                <span class="av c">SH</span>
+                <span class="av d">KM</span>
+              </div>
+              <span class="contrib-name">@arapp, @sham, @kavya</span>
+              <span class="contrib-add">+ Add</span>
+            </div>
+          </div>
+
+          <div class="app-field">
+            <div class="changed-block">
+              <div class="changed-toggle">
+                <input type="checkbox" id="changed" checked>
+                <label for="changed"><strong>Add a "what changed" note</strong></label>
+              </div>
+              <div class="changed-reveal">
+                <textarea class="changed-textarea">Summary edited · cover replaced · 1 contributor added (Kavya) · confidence reset to First Draft</textarea>
+                <div class="changed-seed-row">
+                  <span class="seed-tag"><span class="seed-dot"></span>Auto-seeded</span>
+                  <span class="seed-helper">Edit or replace — a sentence about <em>why</em> usually reads better than the diff.</span>
+                  <div class="seed-actions">
+                    <button class="seed-action-btn">Clear</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="app-modal-foot">
+          <button class="app-btn">Cancel</button>
+          <button class="app-btn primary">Save as v3</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: design notes (not in app) -->
+      <div class="anno-panel">
+        <h4>Design notes (not rendered)</h4>
+        <ul class="anno-list">
+          <li>
+            <strong>Title — disabled</strong>
+            Project identity is shared across versions. Greyed-out input + small helper. Editing happens on the project settings page, not here.
+          </li>
+          <li>
+            <strong>Summary — prefilled from v2</strong>
+            Most-edited per-version field. Pre-populating beats blank because v2's intent is the natural starting point for v3.
+          </li>
+          <li>
+            <strong>Images &amp; Video — prefilled from v2</strong>
+            Same dropzone/grid as <code>new-project-page.tsx</code>. Tiles already populated; user reorders, removes, or adds. v2's media stays attached to v2 server-side.
+          </li>
+          <li>
+            <strong>Personas / JTBD / Topics / Contributors — prefilled from v2</strong>
+            Per Phase 1.5, these are now per-version. Same chip + autocomplete patterns as today's form so users don't relearn anything.
+          </li>
+          <li>
+            <strong>Design Status — soft default to "First Draft"</strong>
+            v2 was at "Validated"; we're proposing the stepper resets one stage when starting a new version. <em>Open question</em> — opinionated reset vs. pure prefill of v2's value. See questions panel below.
+          </li>
+          <li>
+            <strong>"What changed" note — hybrid</strong>
+            Toggle reveals a textarea pre-seeded with a mechanical field-diff. User can keep, edit, or clear-and-rewrite. Surfaces as v3's hover tooltip on the timeline and as v3's row in the "See full history" modal.
+          </li>
+          <li>
+            <strong>Save button</strong>
+            Single primary action — "Save as v3." Snapshot of v2 fires on the server during save (sub-100ms expected); on success, the detail page swaps to v3.
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ════════════ PATH B — DETECTION RULES ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Path B · Step 1</span>
+        <h2 style="margin-top:4px">When the system suggests a match during intake</h2>
+      </div>
+      <span class="path-label b">Path B · Detected</span>
+    </div>
+    <p class="section-deck">
+      User starts the standard "New project" flow. Once they've filled in identifying attributes, a server-side check looks for overlap with existing projects. If it finds a strong candidate, an inline prompt offers to make the new entry a version of the existing project — branching on whether the user is already a contributor.
+    </p>
+    <div class="rule-grid">
+      <div class="rule-card">
+        <div class="rule-num">1</div>
+        <h4>Match signal: ≥3 identifying attributes overlap</h4>
+        <p>Same <code>title</code> tokens (fuzzy) <strong>+</strong> same <code>cloud</code> <strong>+</strong> ≥1 shared <code>persona</code>. Recommendation: this threshold is a soft suggestion (banner), not a blocker.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">2</div>
+        <h4>Trigger: on attribute commit, not keystroke</h4>
+        <p>Check fires when persona/cloud/JTBD chips are added. Avoids noisy banner flips while typing the title.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-num">3</div>
+        <h4>Branch on viewer authorship</h4>
+        <p>If <code>viewerId ∈ project.contributors</code> across <em>any</em> version → contributor prompt. Otherwise → fork prompt (Phase 4) or fallback (Phase 3 only).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ PATH B — INTAKE WITH PROMPT ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Path B · Step 2</span>
+        <h2 style="margin-top:4px">Intake form with inline match prompt — three role variants</h2>
+      </div>
+      <span class="path-label b">Path B · Detected</span>
+    </div>
+    <p class="section-deck">
+      Same intake form, same trigger, three different prompts based on the viewer's relationship to the matched project. The prompt sits between the attribute fields (where the match is detected) and the rest of the form (which the user can still finish if they pick "Start unrelated").
+    </p>
+
+    <div class="role-stack">
+
+      <!-- ROLE 1 — Contributor on matched project -->
+      <div class="role-row">
+        <div class="role-meta">
+          <div class="role-name">Contributor on match</div>
+          <div class="role-desc">Viewer is on the team of the matched project (any version). Versioning is offered.</div>
+        </div>
+        <div class="frame">
+          <div class="frame-caption">
+            <span>New project intake · viewer:</span>
+            <span class="pill-state contrib">● Contributor on "Pipeline Dashboard Refresh"</span>
+          </div>
+          <div class="intake-frame">
+            <div class="intake-grid">
+              <div class="field"><div class="field-label"><span>Title</span></div><div class="filled-input">Pipeline forecast banner</div></div>
+              <div class="field"><div class="field-label"><span>Cloud</span></div><div class="filled-input">Sales</div></div>
+              <div class="field"><div class="field-label"><span>Persona</span></div><div class="filled-input">Sales Rep</div></div>
+              <div class="field"><div class="field-label"><span>JTBD</span></div><div class="filled-input">Forecast my quota</div></div>
+            </div>
+
+            <div class="match-prompt contrib">
+              <div class="match-head">
+                <span class="match-icon">⚡</span>
+                <span class="match-title">Looks similar to "Pipeline Dashboard Refresh"</span>
+              </div>
+              <div class="match-body">
+                You're a contributor on this project (3 attributes match: <strong>Sales</strong>, <strong>Sales Rep</strong>, <strong>title overlap</strong>). Continue this project's story, or start an unrelated one?
+              </div>
+              <div class="match-actions">
+                <button class="opt primary">Continue as v3 of Pipeline Dashboard Refresh</button>
+                <button class="opt">Start unrelated</button>
+              </div>
+              <div class="match-rationale">
+                Picking "Continue as v3" routes to the same modal as Path A — prefilled from the matched project's v2, with the title you typed prefilled into the summary so your work isn't lost.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROLE 2 — Non-contributor (Phase 4 future state) -->
+      <div class="role-row">
+        <div class="role-meta">
+          <div class="role-name">Non-contributor <span class="ribbon">Phase 4</span></div>
+          <div class="role-desc">Viewer is not on the team. Forking is offered (this is the target end-state once the fork flow ships).</div>
+        </div>
+        <div class="frame">
+          <div class="frame-caption">
+            <span>New project intake · viewer:</span>
+            <span class="pill-state guest">● Not on the team</span>
+            <span style="margin-left:auto">Phase 4 target</span>
+          </div>
+          <div class="intake-frame">
+            <div class="intake-grid">
+              <div class="field"><div class="field-label"><span>Title</span></div><div class="filled-input">Pipeline rep forecast bar</div></div>
+              <div class="field"><div class="field-label"><span>Cloud</span></div><div class="filled-input">Sales</div></div>
+              <div class="field"><div class="field-label"><span>Persona</span></div><div class="filled-input">Sales Rep</div></div>
+              <div class="field"><div class="field-label"><span>JTBD</span></div><div class="filled-input">Forecast my quota</div></div>
+            </div>
+
+            <div class="match-prompt fork">
+              <div class="match-head">
+                <span class="match-icon">⤳</span>
+                <span class="match-title">Looks similar to "Pipeline Dashboard Refresh" (by @arapp, @sham)</span>
+              </div>
+              <div class="match-body">
+                Fork it into your own project to build on their work, or start unrelated? <strong>Forking creates a separate project with a lineage link back</strong> — the original team keeps full control of theirs; you get a fresh canvas with their context as a starting point.
+              </div>
+              <div class="match-actions">
+                <button class="opt primary">Fork from Pipeline Dashboard Refresh</button>
+                <button class="opt">Start unrelated</button>
+              </div>
+              <div class="match-rationale">
+                Authorship guardrail: non-contributors never get "Continue as v3" — that would let any designer rewrite anyone's project. Fork preserves the boundary.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROLE 3 — Non-contributor, Phase 3 fallback -->
+      <div class="role-row">
+        <div class="role-meta">
+          <div class="role-name">Non-contributor <span class="ribbon">Phase 3 only</span></div>
+          <div class="role-desc">Same viewer as above, but Phase 4 isn't built yet. Falls back to today's behavior with a heads-up.</div>
+        </div>
+        <div class="frame">
+          <div class="frame-caption">
+            <span>New project intake · viewer:</span>
+            <span class="pill-state guest">● Not on the team</span>
+            <span style="margin-left:auto">Phase 3 ships this</span>
+          </div>
+          <div class="intake-frame">
+            <div class="intake-grid">
+              <div class="field"><div class="field-label"><span>Title</span></div><div class="filled-input">Pipeline rep forecast bar</div></div>
+              <div class="field"><div class="field-label"><span>Cloud</span></div><div class="filled-input">Sales</div></div>
+              <div class="field"><div class="field-label"><span>Persona</span></div><div class="filled-input">Sales Rep</div></div>
+              <div class="field"><div class="field-label"><span>JTBD</span></div><div class="filled-input">Forecast my quota</div></div>
+            </div>
+
+            <div class="match-prompt fallback">
+              <div class="match-head">
+                <span class="match-icon">i</span>
+                <span class="match-title">Heads up — looks similar to "Pipeline Dashboard Refresh"</span>
+              </div>
+              <div class="match-body">
+                Same cloud + persona + title overlap. You're not on that project's team, so it can't become a new version of theirs. <strong>Continue as a separate project</strong> for now — fork-with-lineage is in flight and will replace this option soon.
+              </div>
+              <div class="match-actions">
+                <button class="opt primary">Create as a separate project</button>
+                <button class="opt">Open the matched project</button>
+                <button class="opt">Dismiss</button>
+              </div>
+              <div class="match-rationale">
+                Same end-state as today (independent project, no link). Soft mention of forking primes users for the upgrade — the primary action will become "Fork from this project" when Phase 4 ships.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ OPEN QUESTIONS ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Reactions wanted</span>
+        <h2 style="margin-top:4px">Open questions before Phase 3 ships</h2>
+      </div>
+    </div>
+
+    <div class="questions">
+      <h3>Decisions that fall out of these mockups</h3>
+      <ol>
+        <li>
+          <strong>Path A CTA placement — trailing slot in the timeline, or in the ⋯ menu next to the prototype CTA?</strong>
+          <span>Mockup proposes the trailing slot inside the timeline. The ⋯ menu was chosen for fork (per <a href="fork-cta-by-role.html">fork-cta-by-role.html</a>) so the page chrome stays consistent across roles. Versioning is contributor-only and high-frequency for active projects, so a more visible affordance feels right — but worth confirming whether putting it both in the timeline and in the ⋯ menu (Edit / <em>Publish new version</em> / Delete) is helpful redundancy or duplication.</span>
+        </li>
+        <li>
+          <strong>Workflow on save — make v3 active, or stage as draft?</strong>
+          <span>Mockup makes v3 active immediately on save (matches Phase 2's display assumption). A "save as draft" path would let contributors iterate before flipping the active flag. Recommendation: ship "active on save" in Phase 3; revisit drafts only if real-world friction shows up.</span>
+        </li>
+        <li>
+          <strong>Confidence reset on new version — opinionated default or pure prefill?</strong>
+          <span>Mockup softly suggests dropping confidence one stage when versioning forward (Validated → Exploring) since "creating a new version" usually means the work is in flux again. Alternative: pure prefill (keep v2's value); user always edits intentionally. Slight opinion vs. zero opinion.</span>
+        </li>
+        <li>
+          <strong>Match-prompt aggressiveness in Path B.</strong>
+          <span>Inline banner (current mockup) is non-blocking — user can ignore and proceed. A modal would be harder to dismiss but more disruptive. Recommendation: keep the banner; if telemetry shows users blowing past matches that should have been versions, escalate.</span>
+        </li>
+        <li>
+          <strong>Phase 3 fallback copy — "fork is coming" mention or stay silent?</strong>
+          <span>Mockup includes a soft mention so users aren't surprised when the primary action upgrades. Alternative: ship the fallback silently and let the upgrade speak for itself. Calling it out feels honest; staying silent avoids dead-link feel if Phase 4 slips.</span>
+        </li>
+        <li>
+          <strong>Does the modal block during snapshot, or fire-and-forget?</strong>
+          <span>Server-side: snapshot of v2's per-version fields is a small write set (rows already exist for summary, media, success criteria, workType, personas, JTBDs, tags, contributors — all keyed by version_id post Phase 1.5). Should be sub-100ms. Recommendation: block during save with a spinner; on success, swap detail page to v3.</span>
+        </li>
+        <li>
+          <strong>"What changed" note — manual, auto-generated, or hybrid?</strong>
+          <span>Mockup ships the <em>hybrid</em> approach: checking the toggle reveals an editable textarea pre-seeded with a mechanical field-diff string ("Summary edited · cover replaced · 1 contributor added"). User can keep, edit, or clear-and-rewrite it. Reasoning: the system knows <em>what</em> changed, the user knows <em>why</em> — seeding gives a starting point on slow days without forcing the mechanical phrasing on people who have a sharper narrative ready. Alternatives considered: pure manual (extra friction; risks empty notes for trivial-looking changes that actually mattered) and pure auto-generated (consistent but flavorless; the "why" never surfaces). Worth confirming, especially the seed phrasing. Where this note <em>shows up</em> on the detail page is covered in <a href="phase-3-version-display.html">phase-3-version-display.html</a>.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
