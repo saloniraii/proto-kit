@@ -123,40 +123,16 @@
                 </div>
             </template>
 
-            <!-- Usage warning: scoped notification -->
-            <template lwc:if={showUsageNotification}>
-                <div class={usageNotificationClass} role="status">
-                    <div class="usage-notification__content">
-                        <template lwc:if={showNotificationIcon}>
-                            <lightning-icon icon-name={usageNotificationIcon} size="xx-small" alternative-text="Usage warning" class="usage-notification__icon"></lightning-icon>
-                        </template>
-                        <p class="usage-notification__text">{usageNotificationMessage}</p>
+            <!-- Unified input dock — transforms through states -->
+            <div class={chatDockClass}>
+                <template lwc:if={isAtLimit}>
+                    <div class="chat-dock__limit-bar">
+                        <span class="chat-dock__limit-label">{limitFooterMessage}</span>
+                        <a href="javascript:void(0)" class="chat-dock__limit-link" onclick={handleUpgrade}>Upgrade plan</a>
                     </div>
-                    <div class="usage-notification__bar">
-                        <div class="usage-bar-track">
-                            <div class={usageBarFillClass} style={usageBarFillStyle}></div>
-                        </div>
-                    </div>
-                </div>
-            </template>
-
-            <!-- Inline limit: replaces input when limit hit mid-conversation -->
-            <template lwc:if={showInlineLimit}>
-                <div class="chat-inline-limit">
-                    <div class="chat-inline-limit__content">
-                        <lightning-icon icon-name="utility:error" size="xx-small" alternative-text="Limit reached" class="chat-inline-limit__icon"></lightning-icon>
-                        <div class="chat-inline-limit__text">
-                            <p class="chat-inline-limit__heading">You've reached your monthly limit</p>
-                            <p class="chat-inline-limit__body">Your {totalMessages} messages reset on July 1. <a href="javascript:void(0)" class="chat-inline-limit__link" onclick={handleUpgrade}>Upgrade plan</a></p>
-                        </div>
-                    </div>
-                </div>
-            </template>
-
-            <!-- Input area (hidden when at limit) -->
-            <template lwc:if={showChatInput}>
-                <div class="chat-input-area">
-                    <div class="chat-input-container">
+                </template>
+                <template lwc:else>
+                    <div class="chat-dock__input-row">
                         <textarea
                             class="chat-textarea"
                             placeholder="Describe your task or ask a question..."
@@ -167,44 +143,25 @@
                             <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
                         </button>
                     </div>
-                </div>
-            </template>
+                </template>
+                <!-- Progress bar (approaching/warning only) -->
+                <template lwc:if={showDockProgress}>
+                    <div class="chat-dock__progress">
+                        <div class={dockProgressFillClass} style={usageBarFillStyle}></div>
+                    </div>
+                </template>
+                <!-- Usage text -->
+                <template lwc:if={showDockUsageText}>
+                    <div class={dockUsageTextClass}>
+                        <span>{dockUsageLabel}</span>
+                    </div>
+                </template>
+            </div>
         </div>
     </template>
 
-    <!-- ============= PROTOTYPE CONTROLS ============= -->
-    <template lwc:if={showPrototypeControls}>
-        <div class="proto-controls">
-            <button class="proto-controls__toggle" onclick={handleProtoToggle} title="Prototype limit controls">limit states</button>
-            <template lwc:if={isProtoMenuOpen}>
-                <div class="proto-controls__menu">
-                    <span class="proto-controls__label">PROTOTYPE: Limit States</span>
-                    <button class={protoNormalClass} onclick={handleSetNormal}>
-                        <span class="proto-controls__dot proto-controls__dot_normal"></span>
-                        Normal
-                    </button>
-                    <button class={protoApproachingClass} onclick={handleSetApproaching}>
-                        <span class="proto-controls__dot proto-controls__dot_approaching"></span>
-                        Approaching limit
-                    </button>
-                    <button class={protoWarningClass} onclick={handleSetWarning}>
-                        <span class="proto-controls__dot proto-controls__dot_warning"></span>
-                        Near limit
-                    </button>
-                    <button class={protoAtLimitInlineClass} onclick={handleSetAtLimitInline}>
-                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
-                        At limit (in chat)
-                    </button>
-                    <button class={protoAtLimitFullClass} onclick={handleSetAtLimitFull}>
-                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
-                        At limit (return)
-                    </button>
-                </div>
-            </template>
-        </div>
-    </template>
 
-    <!-- ============= STATE 4: AT LIMIT ============= -->
+    <!-- ============= STATE 4: AT LIMIT (full-panel, return state) ============= -->
     <template lwc:if={showAtLimit}>
         <div class="panel-state panel-state_atlimit">
             <div class="state-content">
@@ -215,11 +172,7 @@
                 <p class="state-body">Your {totalMessages} included messages reset on July 1 (9 days). Upgrade your plan for more.</p>
 
                 <div class="limit-actions">
-                    <lightning-button
-                        variant="brand"
-                        label="Upgrade plan"
-                        onclick={handleUpgrade}>
-                    </lightning-button>
+                    <button class="limit-actions__btn" onclick={handleUpgrade}>Upgrade plan</button>
                 </div>
             </div>
         </div>

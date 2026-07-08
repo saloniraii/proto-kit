@@ -32,6 +32,7 @@ const PLACEHOLDERS = [
 const AI_ENABLED_KEY = 'proto-kit-ai-enabled';
 const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
+const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
 const USAGE_KEY = 'proto-kit-agentforce-usage';
 const TOTAL_MESSAGES = 50;
 const APPROACHING_THRESHOLD = 0.8;
@@ -492,8 +493,9 @@ export default class Coworker extends LightningElement {
     _hitLimitInConversation = false;
 
     _initUsage() {
-        const saved = localStorage.getItem(USAGE_KEY);
-        this._messagesUsed = saved ? parseInt(saved, 10) : 0;
+        // Default to normal (0) on fresh load — prototype starts clean
+        localStorage.removeItem(USAGE_KEY);
+        this._messagesUsed = 0;
     }
 
     _incrementUsage() {
@@ -681,22 +683,36 @@ export default class Coworker extends LightningElement {
             : 'proto-controls__item';
     }
 
+    /** Broadcast usage state to panel so both stay in sync */
+    _broadcastUsage(hitInConversation) {
+        window.dispatchEvent(new CustomEvent(USAGE_CHANGE_EVENT, {
+            detail: {
+                messagesUsed: this._messagesUsed,
+                hitLimitInConversation: hitInConversation,
+                source: 'coworker'
+            }
+        }));
+    }
+
     handleSetNormal() {
         this._messagesUsed = 0;
         this._hitLimitInConversation = false;
         localStorage.setItem(USAGE_KEY, '0');
+        this._broadcastUsage(false);
         this._isProtoMenuOpen = false;
     }
 
     handleSetApproaching() {
         this._messagesUsed = Math.ceil(TOTAL_MESSAGES * APPROACHING_THRESHOLD);
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
+        this._broadcastUsage(false);
         this._isProtoMenuOpen = false;
     }
 
     handleSetWarning() {
         this._messagesUsed = Math.ceil(TOTAL_MESSAGES * WARNING_THRESHOLD);
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
+        this._broadcastUsage(false);
         this._isProtoMenuOpen = false;
     }
 
@@ -708,6 +724,7 @@ export default class Coworker extends LightningElement {
             this._startConversation('find-opps');
         }
         this._clearTextareas();
+        this._broadcastUsage(true);
         this._isProtoMenuOpen = false;
     }
 
@@ -717,6 +734,7 @@ export default class Coworker extends LightningElement {
         this._hitLimitInConversation = false;
         this._inConversation = false;
         this._clearTextareas();
+        this._broadcastUsage(false);
         this._isProtoMenuOpen = false;
     }
 

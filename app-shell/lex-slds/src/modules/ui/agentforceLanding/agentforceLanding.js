@@ -2,6 +2,7 @@ import { LightningElement, api } from 'lwc';
 
 const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
+const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
 
 // Credit limit simulation constants
 const USAGE_KEY = 'proto-kit-agentforce-usage';
@@ -51,10 +52,15 @@ export default class AgentforceLanding extends LightningElement {
         // Listen for state changes from the Coworker page component
         this._handleStateChange = this._onExternalStateChange.bind(this);
         window.addEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
+
+        // Listen for usage/limit state changes from the shared proto menu
+        this._handleUsageChange = this._onUsageChange.bind(this);
+        window.addEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
     }
 
     disconnectedCallback() {
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
+        window.removeEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
     }
 
     /** Handle state changes triggered by the Coworker page */
@@ -67,6 +73,24 @@ export default class AgentforceLanding extends LightningElement {
                 this._startWaitingSequence();
             }
         }
+    }
+
+    /** Handle usage/limit state changes from the coworker proto menu */
+    _onUsageChange(event) {
+        const { messagesUsed, hitLimitInConversation, source } = event.detail || {};
+        if (source === 'panel') return;
+        this._messagesUsed = messagesUsed;
+        this._hitLimitInConversation = hitLimitInConversation;
+        localStorage.setItem(USAGE_KEY, String(messagesUsed));
+        if (hitLimitInConversation && !this._inConversation) {
+            // Start a conversation so the inline limit state is visible
+            this._startConversation('top-opps');
+        }
+        if (!hitLimitInConversation && messagesUsed >= TOTAL_MESSAGES) {
+            // Return-at-limit: reset conversation so full-panel takeover shows
+            this._inConversation = false;
+        }
+        this._clearTextarea();
     }
 
     /** Broadcast state change to other components */
@@ -350,10 +374,9 @@ export default class AgentforceLanding extends LightningElement {
     /** Whether the user hit the limit during an active conversation (not on reload) */
     _hitLimitInConversation = false;
 
-    /** Initialize usage from localStorage */
+    /** Initialize usage — always start at normal (0) */
     _initUsage() {
-        const saved = localStorage.getItem(USAGE_KEY);
-        this._messagesUsed = saved ? parseInt(saved, 10) : 0;
+        this._messagesUsed = 0;
     }
 
     /** Increment usage count (called after each send in chat) */
@@ -362,6 +385,16 @@ export default class AgentforceLanding extends LightningElement {
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         if (this._messagesUsed >= TOTAL_MESSAGES) {
             this._hitLimitInConversation = true;
+            this._clearTextarea();
+        }
+    }
+
+    /** Clear textarea content when limit activates */
+    _clearTextarea() {
+        const textarea = this.template.querySelector('.chat-textarea');
+        if (textarea) {
+            textarea.value = '';
+            textarea.style.height = 'auto';
         }
     }
 
@@ -387,44 +420,50 @@ export default class AgentforceLanding extends LightningElement {
         return pct >= APPROACHING_THRESHOLD && pct < WARNING_THRESHOLD;
     }
 
-    get showUsageNotification() {
-        return this._panelState === 'chat' && (this.isApproaching || this.isWarning);
+    // ─── Dock state (matches coworker pattern) ────────────────────────
+
+    get chatDockClass() {
+        let cls = 'chat-dock';
+        if (this.isApproaching) cls += ' chat-dock_approaching';
+        if (this.isWarning) cls += ' chat-dock_warning';
+        if (this.isAtLimit) cls += ' chat-dock_limit';
+        return cls;
     }
 
-    get usageNotificationClass() {
-        const base = 'slds-scoped-notification usage-notification';
-        if (this.isWarning) {
-            return `${base} usage-notification_warning`;
-        }
-        return `${base} slds-scoped-notification_light`;
+    get showDockProgress() {
+        return this.isApproaching || this.isWarning;
     }
 
-    get usageNotificationIcon() {
-        return this.isWarning ? 'utility:warning' : '';
+    get showDockUsageText() {
+        return this.isApproaching || this.isWarning;
     }
 
-    get showNotificationIcon() {
-        return this.isWarning;
-    }
-
-    get usageBarFillClass() {
-        return this.isWarning
-            ? 'usage-bar-fill usage-bar-fill_warning'
-            : 'usage-bar-fill';
+    get dockProgressFillClass() {
+        if (this.isWarning) return 'chat-dock__progress-fill chat-dock__progress-fill_warning';
+        return 'chat-dock__progress-fill';
     }
 
     get usageBarFillStyle() {
         return `width: ${this.usagePercent}%`;
     }
 
-    get usageNotificationMessage() {
+    get dockUsageTextClass() {
+        if (this.isWarning) return 'chat-dock__usage-text chat-dock__usage-text_warning';
+        return 'chat-dock__usage-text';
+    }
+
+    get dockUsageLabel() {
         const remaining = this.messagesRemaining;
         if (this.isWarning) {
             return remaining === 1
-                ? 'Last Agentforce message before your monthly limit'
-                : `${remaining} messages left · Resets July 1`;
+                ? '1 message remaining'
+                : `${remaining} messages remaining`;
         }
-        return `${remaining} of ${TOTAL_MESSAGES} messages remaining this month`;
+        return `${remaining} of ${TOTAL_MESSAGES} remaining`;
+    }
+
+    get limitFooterMessage() {
+        return `Monthly limit reached · Resets July 1`;
     }
 
     get totalMessages() {
@@ -435,24 +474,10 @@ export default class AgentforceLanding extends LightningElement {
         return 'Resets July 1, 2026 (9 days)';
     }
 
-    /** Show chat input (hide when at limit mid-conversation) */
-    get showChatInput() {
-        return !this.isAtLimit;
-    }
-
-    /** Inline limit banner shown when limit is hit mid-conversation */
-    get showInlineLimit() {
-        return this.isAtLimit && this._hitLimitInConversation;
-    }
 
     /** Full-panel takeover shown when user returns while at limit */
     get showAtLimit() {
         return this._panelState === 'chat' && this.isAtLimit && !this._hitLimitInConversation;
-    }
-
-    /** Override showChat to hide chat when at limit */
-    get showChatContent() {
-        return this._panelState === 'chat' && !this.isAtLimit;
     }
 
     handleUpgrade() {
@@ -460,97 +485,6 @@ export default class AgentforceLanding extends LightningElement {
         console.info('[agentforce-panel] Upgrade button clicked');
     }
 
-    // ─── Prototype controls (jump between limit states) ─────────────────
-
-    _isProtoMenuOpen = false;
-
-    get showPrototypeControls() {
-        return this._panelState === 'chat';
-    }
-
-    get isProtoMenuOpen() {
-        return this._isProtoMenuOpen;
-    }
-
-    handleProtoToggle() {
-        this._isProtoMenuOpen = !this._isProtoMenuOpen;
-    }
-
-    get protoActiveState() {
-        if (this.isAtLimit && this._hitLimitInConversation) return 'atlimit-inline';
-        if (this.isAtLimit) return 'atlimit-full';
-        if (this.isWarning) return 'warning';
-        if (this.isApproaching) return 'approaching';
-        return 'normal';
-    }
-
-    get protoNormalClass() {
-        return this.protoActiveState === 'normal'
-            ? 'proto-controls__item proto-controls__item_active'
-            : 'proto-controls__item';
-    }
-
-    get protoApproachingClass() {
-        return this.protoActiveState === 'approaching'
-            ? 'proto-controls__item proto-controls__item_active'
-            : 'proto-controls__item';
-    }
-
-    get protoWarningClass() {
-        return this.protoActiveState === 'warning'
-            ? 'proto-controls__item proto-controls__item_active'
-            : 'proto-controls__item';
-    }
-
-    get protoAtLimitInlineClass() {
-        return this.protoActiveState === 'atlimit-inline'
-            ? 'proto-controls__item proto-controls__item_active'
-            : 'proto-controls__item';
-    }
-
-    get protoAtLimitFullClass() {
-        return this.protoActiveState === 'atlimit-full'
-            ? 'proto-controls__item proto-controls__item_active'
-            : 'proto-controls__item';
-    }
-
-    handleSetNormal() {
-        this._messagesUsed = 0;
-        this._hitLimitInConversation = false;
-        localStorage.setItem(USAGE_KEY, '0');
-        this._isProtoMenuOpen = false;
-    }
-
-    handleSetApproaching() {
-        this._messagesUsed = Math.ceil(TOTAL_MESSAGES * APPROACHING_THRESHOLD);
-        localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
-        this._isProtoMenuOpen = false;
-    }
-
-    handleSetWarning() {
-        // 96% = 48 used, 2 remaining
-        this._messagesUsed = Math.ceil(TOTAL_MESSAGES * WARNING_THRESHOLD);
-        localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
-        this._isProtoMenuOpen = false;
-    }
-
-    handleSetAtLimitInline() {
-        this._messagesUsed = TOTAL_MESSAGES;
-        localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
-        this._hitLimitInConversation = true;
-        // If not already in a conversation, start one so the inline state makes sense
-        if (!this._inConversation) {
-            this._startConversation('summarize');
-        }
-        this._isProtoMenuOpen = false;
-    }
-
-    handleSetAtLimitFull() {
-        this._messagesUsed = TOTAL_MESSAGES;
-        localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
-        this._hitLimitInConversation = false;
-        this._isProtoMenuOpen = false;
-    }
 
     // ─── Public: reset for prototype menu ─────────────────────────────
 
