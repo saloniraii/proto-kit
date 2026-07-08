@@ -1,16 +1,19 @@
-import './styles/tokens.css'
-import { WorkspaceLayout } from './components/templates/WorkspaceLayout'
-import { ConversationView } from './components/organisms/ConversationView'
-import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
-import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
+import './styles/design-tokens/global.css'
+import './styles/design-tokens/dark.css'
+import { Client } from './components/client/client'
+import ChannelView from './components/channel-view/channel-view'
+import { SlackbotConversationView } from './components/slackbot-conversation-view/slackbot-conversation-view'
+import { SkillsbotConversationView } from './components/skillsbot-conversation-view/skillsbot-conversation-view'
+import { TodayView } from './components/today-view/today-view'
+import { DetailPanel, type LeadDetailData } from './components/detail-panel/detail-panel'
 import { useState } from 'react'
 import {
-  mockStarredChannels,
+  mockSalesforceItems,
   mockChannels,
   mockDirectMessages,
-  mockMultiPersonDMs,
   mockApps,
 } from './data/mockSidebarData'
+import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon'
 
 const carmenLead: LeadDetailData = {
   name: 'Carmen Vega',
@@ -18,78 +21,97 @@ const carmenLead: LeadDetailData = {
   title: 'Senior Business Operations Manager',
   email: 'cvega@acmeinc.com',
   status: 'New',
-  statusColor: 'var(--color-ocean-50)',
+  statusColor: 'rgb(var(--dt_color-plt-ocean-50))',
   owner: 'You',
   createdDate: 'May 1, 2026',
   leadSource: 'Slack CRM Onboarding',
 };
 
-const allSidebarItems: { id: string; name: string }[] = [
-  ...mockStarredChannels,
+const allSidebarItems: { id: string; name: string; icon?: IconName }[] = [
+  ...mockSalesforceItems,
   ...mockChannels,
   ...mockDirectMessages,
-  ...mockMultiPersonDMs.map((m) => ({ id: m.id, name: m.names })),
   ...mockApps,
 ];
 
+const PAGE_ICONS: Record<string, { icon?: IconName; avatarSrc?: string }> = {
+  unreads: { icon: 'document' },
+  threads: { icon: 'threads' },
+  drafts: { icon: 'send' },
+};
+
 function App() {
   const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('slackbot');
+  const [activePage, setActivePage] = useState('general');
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
+  const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
 
-  const activeChannelName =
-    allSidebarItems.find((item) => item.id === activePage)?.name ?? activePage;
+  const activeItem = allSidebarItems.find((item) => item.id === activePage);
+  const activeChannelName = activeItem?.name ?? activePage;
+  const activePageMeta = PAGE_ICONS[activePage] ?? {};
+  const activeIcon = activePageMeta.icon ?? activeItem?.icon;
+  const activeAvatarSrc = activePageMeta.avatarSrc;
 
   return (
     <div style={{
-      fontFamily: 'var(--font-sans)',
-      fontSize: 'var(--text-base)',
-      backgroundColor: 'var(--color-aubergine-80)',
+      fontFamily: 'var(--font-family-default)',
+      fontSize: 'var(--dt_static_type-size-base)',
+      backgroundColor: 'rgb(var(--dt_color-plt-aubergine-80))',
       minHeight: '100vh'
     }}>
-      <WorkspaceLayout
+      <Client
         workspaceName="Acme Inc"
-        workspaceIcon="/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png"
+        workspaceIcon="images/workspaces/workspace-04.png"
         workspaceBadge={2}
-        userAvatar="/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png"
+        userAvatar="images/avatar-photo/Carmen Vega.png"
         userStatus="online"
-        userCustomStatus="🔮"
         activeTab={activeTab}
         onTabChange={setActiveTab}
         activePage={activePage}
         onPageClick={setActivePage}
-        starredChannels={mockStarredChannels}
         channels={mockChannels}
         directMessages={mockDirectMessages}
-        multiPersonDMs={mockMultiPersonDMs}
+        salesforceItems={mockSalesforceItems}
         apps={mockApps}
         onChannelClick={(id) => setActivePage(id)}
-        onDMClick={(id) => setActivePage(id)}
+        onDmClick={(id) => setActivePage(id)}
+        onSalesforceClick={(id) => setActivePage(id)}
         onAppClick={(id) => setActivePage(id)}
+        isSplitViewOpen={isSplitViewOpen}
+        onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
+        splitView={<SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />}
       >
         {/* Main content + optional detail panel side by side */}
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
 
           {/* Main pane — shrinks when detail panel is open */}
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
+            {activeTab === 'today' && (
+              <TodayView />
+            )}
+
             {activeTab === 'home' && activePage === 'slackbot' && (
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
             )}
 
-            {activeTab === 'home' && activePage !== 'slackbot' && (
-              <ConversationView channelName={activeChannelName} />
+            {activeTab === 'home' && activePage === 'skillsbot' && (
+              <SkillsbotConversationView />
             )}
 
-            {activeTab !== 'home' && (
+            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'skillsbot' && (
+              <ChannelView channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} />
+            )}
+
+            {activeTab !== 'home' && activeTab !== 'today' && (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 height: '100%',
-                color: '#ffffff',
+                color: 'var(--dt_color-constants-white)',
               }}>
                 <div style={{ textAlign: 'center' }}>
-                  <p style={{ fontSize: 'var(--text-base)', color: 'rgba(255, 255, 255, 0.7)' }}>
+                  <p style={{ fontSize: 'var(--dt_static_type-size-base)', color: 'var(--dt_color-content-inv-sec)' }}>
                     Active tab: <strong>{activeTab}</strong>
                   </p>
                 </div>
@@ -105,7 +127,7 @@ function App() {
             />
           )}
         </div>
-      </WorkspaceLayout>
+      </Client>
     </div>
   )
 }

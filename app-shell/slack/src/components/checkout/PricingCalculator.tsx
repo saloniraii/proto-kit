@@ -3,6 +3,8 @@ import type { CSSProperties } from 'react';
 interface PricingCalculatorProps {
   billingTerm: '1m' | '12m';
   onBillingTermChange: (term: '1m' | '12m') => void;
+  planId?: string;
+  seats?: number;
 }
 
 const features = [
@@ -12,14 +14,30 @@ const features = [
   'Unlimited app integrations, including AI assistants',
 ];
 
+const planCatalog: Record<
+  string,
+  { name: string; monthlyPerSeat: number; yearlyPerSeat: number }
+> = {
+  free: { name: 'Salesforce Free', monthlyPerSeat: 0, yearlyPerSeat: 0 },
+  starter: { name: 'Starter Suite', monthlyPerSeat: 25, yearlyPerSeat: 25 },
+  pro: { name: 'Pro Suite', monthlyPerSeat: 100, yearlyPerSeat: 100 },
+};
+
 export function PricingCalculator({
   billingTerm,
   onBillingTermChange,
+  planId,
+  seats = 1,
 }: PricingCalculatorProps) {
-  const monthlyPerSeat = billingTerm === '1m' ? 8.75 : 7.25;
-  const seats = 1;
+  const plan = (planId && planCatalog[planId]) || {
+    name: 'Slack Pro',
+    monthlyPerSeat: 8.75,
+    yearlyPerSeat: 7.25,
+  };
+  const monthlyPerSeat =
+    billingTerm === '1m' ? plan.monthlyPerSeat : plan.yearlyPerSeat;
   const subtotal = monthlyPerSeat * seats;
-  const discount = subtotal * 0.5;
+  const discount = planId === 'starter' ? subtotal * 0.7 : subtotal * 0.5;
   const tax = 0;
   const dueToday = subtotal - discount + tax;
 
@@ -44,7 +62,7 @@ export function PricingCalculator({
               fontWeight: 'var(--weight-bold)',
             }}
           >
-            Slack Pro
+            {plan.name}
           </h3>
         </div>
         <select
@@ -122,13 +140,13 @@ export function PricingCalculator({
             <>
               ${monthlyPerSeat.toFixed(2)} USD{' '}
               <span style={{ color: 'var(--content-tertiary)' }}>×</span> {seats}{' '}
-              member
+              {seats === 1 ? 'member' : 'members'}
             </>
           }
           value={`$${subtotal.toFixed(2)} USD`}
         />
         <Row
-          label="Plan discount (50%)"
+          label={`Plan discount (${planId === 'starter' ? 70 : 50}%)`}
           value={`-$${discount.toFixed(2)} USD`}
         />
         <Row label="Sales tax" value={`$${tax.toFixed(2)} USD`} />
@@ -201,7 +219,7 @@ export function PricingCalculator({
           cursor: 'pointer',
         }}
       >
-        Purchase Slack Pro
+        Purchase {plan.name}
       </button>
 
       <p

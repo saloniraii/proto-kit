@@ -7,6 +7,9 @@ import {
 } from './components/admin/AdminSidebar';
 import { AdminHome } from './components/admin/AdminHome';
 import { BillingPage } from './components/admin/BillingPage';
+import { OrganizationsPage } from './components/admin/OrganizationsPage';
+import { OrganizationDetailPage } from './components/admin/OrganizationDetailPage';
+import { PricingPage } from './components/admin/PricingPage';
 
 const subSectionToSection: Record<AdminSubSection, AdminSection> = {
   'sf-organizations': 'salesforce',
@@ -52,19 +55,25 @@ const validSections = new Set<AdminSection>([
 function parseHash(hash: string): {
   section: AdminSection;
   sub?: AdminSubSection;
+  detailId?: string;
 } {
   const raw = hash.replace(/^#/, '');
   if (!raw) return { section: 'home' };
-  if (raw in hashAliases) {
-    const sub = hashAliases[raw];
-    return { section: subSectionToSection[sub], sub };
+
+  // Handle detail routes like `organizations/acmeinc`.
+  const [head, ...rest] = raw.split('/');
+  const detailId = rest.length ? rest.join('/') : undefined;
+
+  if (head in hashAliases) {
+    const sub = hashAliases[head];
+    return { section: subSectionToSection[sub], sub, detailId };
   }
-  if (raw in subSectionToSection) {
-    const sub = raw as AdminSubSection;
-    return { section: subSectionToSection[sub], sub };
+  if (head in subSectionToSection) {
+    const sub = head as AdminSubSection;
+    return { section: subSectionToSection[sub], sub, detailId };
   }
-  if (validSections.has(raw as AdminSection)) {
-    return { section: raw as AdminSection };
+  if (validSections.has(head as AdminSection)) {
+    return { section: head as AdminSection, detailId };
   }
   return { section: 'home' };
 }
@@ -79,6 +88,7 @@ export function Admin() {
   const [activeSubSection, setActiveSubSection] = useState<
     AdminSubSection | undefined
   >(initial.sub);
+  const [detailId, setDetailId] = useState<string | undefined>(initial.detailId);
 
   // Keep state in sync with browser back/forward and external #hash changes.
   useEffect(() => {
@@ -86,6 +96,7 @@ export function Admin() {
       const next = parseHash(window.location.hash);
       setActiveSection(next.section);
       setActiveSubSection(next.sub);
+      setDetailId(next.detailId);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -93,17 +104,22 @@ export function Admin() {
 
   // Reflect current section in the URL hash so links are always shareable.
   useEffect(() => {
-    const desiredHash = activeSubSection
-      ? `#${activeSubSection}`
+    const base = activeSubSection
+      ? activeSubSection
       : activeSection === 'home'
         ? ''
-        : `#${activeSection}`;
+        : activeSection;
+    const desiredHash = base
+      ? detailId
+        ? `#${base}/${detailId}`
+        : `#${base}`
+      : '';
     if (window.location.hash !== desiredHash) {
       const url =
         window.location.pathname + window.location.search + desiredHash;
       window.history.replaceState(null, '', url);
     }
-  }, [activeSection, activeSubSection]);
+  }, [activeSection, activeSubSection, detailId]);
 
   const workspaceName = 'Acme Inc';
   const workspaceIcon = '/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png';
@@ -119,6 +135,7 @@ export function Admin() {
       setActiveSection(id as AdminSection);
       setActiveSubSection(undefined);
     }
+    setDetailId(undefined);
   }
 
   return (
@@ -139,10 +156,12 @@ export function Admin() {
         onSectionClick={(id) => {
           setActiveSection(id);
           setActiveSubSection(undefined);
+          setDetailId(undefined);
         }}
         onSubSectionClick={(id) => {
           setActiveSection(subSectionToSection[id]);
           setActiveSubSection(id);
+          setDetailId(undefined);
         }}
       >
         {activeSection === 'home' && (
@@ -151,7 +170,45 @@ export function Admin() {
 
         {activeSubSection === 'settings-billing' && <BillingPage />}
 
-        {activeSection !== 'home' && activeSubSection !== 'settings-billing' && (
+        {activeSubSection === 'sf-organizations' &&
+          (() => {
+            const [orgId, subRoute] = (detailId ?? '').split('/');
+            if (orgId && subRoute === 'pricing') {
+              return (
+                <PricingPage
+                  orgId={orgId}
+                  onBack={() => setDetailId(orgId)}
+                  onPurchase={(planId, users) => {
+                    const params = new URLSearchParams({
+                      plan: planId,
+                      users: String(users),
+                      org: orgId,
+                    });
+                    window.location.href = `/checkout.html?${params.toString()}`;
+                  }}
+                />
+              );
+            }
+            if (orgId) {
+              return (
+                <OrganizationDetailPage
+                  orgId={orgId}
+                  onBack={() => setDetailId(undefined)}
+                  onUpgrade={(id) => setDetailId(`${id}/pricing`)}
+                />
+              );
+            }
+            return (
+              <OrganizationsPage
+                onEditOrganization={(id) => setDetailId(id)}
+                onUpgrade={(id) => setDetailId(`${id}/pricing`)}
+              />
+            );
+          })()}
+
+        {activeSection !== 'home' &&
+          activeSubSection !== 'settings-billing' &&
+          activeSubSection !== 'sf-organizations' && (
           <div style={{ padding: '32px 40px' }}>
             <h1
               style={{

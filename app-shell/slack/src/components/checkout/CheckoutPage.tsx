@@ -18,9 +18,15 @@ import { PricingCalculator } from './PricingCalculator';
 
 interface CheckoutPageProps {
   workspaceName: string;
+  planId?: string;
+  seats?: number;
 }
 
-export function CheckoutPage({ workspaceName }: CheckoutPageProps) {
+export function CheckoutPage({
+  workspaceName,
+  planId,
+  seats = 1,
+}: CheckoutPageProps) {
   const [billingTerm, setBillingTerm] = useState<'1m' | '12m'>('1m');
 
   return (
@@ -61,6 +67,8 @@ export function CheckoutPage({ workspaceName }: CheckoutPageProps) {
           <PricingCalculator
             billingTerm={billingTerm}
             onBillingTermChange={setBillingTerm}
+            planId={planId}
+            seats={seats}
           />
         </aside>
       </main>

@@ -2,36 +2,25 @@
  * Mock data for Sidebar component
  */
 
-export const mockStarredChannels = [
-  { id: 'announcements', name: 'announcements', isBold: true },
-  { id: 'helpdesk', name: 'helpdesk', isPrivate: false },
-  { id: 'marketing', name: 'marketing' },
-  { id: 'hiring', name: 'hiring', isPrivate: true },
+export const mockSalesforceItems = [
+  { id: 'sf-leads', name: 'Leads', icon: 'sf-lead' as const },
+  { id: 'sf-accounts', name: 'Accounts', icon: 'sf-account' as const },
+  { id: 'sf-opportunities', name: 'Opportunities', icon: 'sf-opportunity' as const },
 ];
 
 export const mockChannels = [
-  { id: 'project-acme', name: 'project-acme' },
+  { id: 'general', name: 'general', isBold: true },
   { id: 'sales', name: 'sales' },
-  { id: 'support', name: 'support' },
-  { id: 'user-feedback', name: 'user-feedback' },
+  { id: 'deals-won', name: 'deals-won' },
+  { id: 'product-feedback', name: 'product-feedback', isMuted: true },
+  { id: 'random', name: 'random' },
 ];
 
 export const mockDirectMessages = [
-  {
-    id: 'arcadio',
-    name: 'Arcadio Buendia',
-    avatar: '/pages/a-rice/slackcrm-hg/images/avatar-photo/Arcadio Buendia.png',
-    status: 'online' as const,
-    isBold: true,
-  },
-];
-
-export const mockMultiPersonDMs = [
-  {
-    id: 'mpdm-1',
-    names: 'Lee Hao, Lisa Dawson',
-    participantCount: 3,
-  },
+  { id: 'dm-alex', name: 'Alex Kim', isBold: true, badge: 2 },
+  { id: 'dm-sarah', name: 'Sarah Chen' },
+  { id: 'dm-marcus', name: 'Marcus Johnson' },
+  { id: 'dm-priya', name: 'Priya Patel' },
 ];
 
 export const mockApps = [
