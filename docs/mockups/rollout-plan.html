@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Experience Gallery — 6-Week Rollout</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0e1117;
+    --surface: #161b22;
+    --surface-raised: #1c2129;
+    --border: rgba(255,255,255,0.06);
+    --border-bright: rgba(255,255,255,0.12);
+    --text-1: rgba(255,255,255,0.92);
+    --text-2: rgba(255,255,255,0.60);
+    --text-3: rgba(255,255,255,0.35);
+    --accent: #1B96FF;
+    --accent-soft: rgba(27,150,255,0.12);
+    --accent-border: rgba(27,150,255,0.25);
+    --green: #45C65A;
+    --green-soft: rgba(69,198,90,0.12);
+    --green-border: rgba(69,198,90,0.25);
+    --amber: #F59E0B;
+    --amber-soft: rgba(245,158,11,0.12);
+    --amber-border: rgba(245,158,11,0.25);
+    --purple: #8B5CF6;
+    --purple-soft: rgba(139,92,246,0.12);
+    --purple-border: rgba(139,92,246,0.25);
+    --pink: #E6507A;
+    --pink-soft: rgba(230,80,122,0.12);
+    --pink-border: rgba(230,80,122,0.25);
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text-1);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- Hero ---- */
+  .hero {
+    position: relative;
+    padding: 80px 32px 64px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(80% 120% at 50% 0%, rgba(27,150,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: 2.8rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .hero p {
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-2);
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  /* ---- Layout ---- */
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+  }
+
+  /* ---- Strategy ---- */
+  .strategy {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 48px;
+  }
+  .strategy h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .strategy-item {
+    display: flex;
+    gap: 12px;
+  }
+  .strategy-num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .strategy-item h3 {
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .strategy-item p {
+    font-size: 0.78rem;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  /* ---- Parallel tracks ---- */
+  .tracks {
+    margin-bottom: 48px;
+  }
+  .tracks h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .tracks > p {
+    color: var(--text-2);
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+    max-width: 680px;
+  }
+  .track-wrapper {
+    position: relative;
+  }
+  .track-playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--text-1);
+    z-index: 2;
+    pointer-events: none;
+    /* 80px label + (2/6 * remaining width) — 2 weeks into 6 */
+    left: calc(80px + (100% - 80px) * 0.333);
+  }
+  .track-playhead::before {
+    content: 'Today \2022  May 11';
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-1);
+    white-space: nowrap;
+  }
+  .track-playhead::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 8px;
+    background: var(--text-1);
+    border-radius: 50%;
+  }
+  .track-diagram {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .track-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    text-align: center;
+    line-height: 1.3;
+  }
+  .track-label:nth-last-child(2) {
+    border-bottom: none;
+  }
+  .track-bar-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    align-items: center;
+  }
+  .track-bar-row:last-child {
+    border-bottom: none;
+  }
+  .track-bar {
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-bar.green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .track-bar.accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+  .track-bar.purple { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
+  .track-bar.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+  .track-bar.pink { background: var(--pink-soft); color: var(--pink); border: 1px solid var(--pink-border); }
+  .track-bar.ghost {
+    background: rgba(255,255,255,0.02);
+    border: 1px dashed rgba(255,255,255,0.08);
+    color: var(--text-3);
+  }
+  .track-week-headers {
+    display: grid;
+    grid-template-columns: 80px repeat(6, 1fr);
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+  .track-week-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-3);
+    text-align: center;
+    padding: 4px;
+  }
+
+  /* ---- Phase sections ---- */
+  .phase {
+    margin-bottom: 48px;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .phase-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .phase-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .phase-badge.green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+  .phase-badge.green .phase-badge-dot { background: var(--green); }
+  .phase-badge.accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+  .phase-badge.accent .phase-badge-dot { background: var(--accent); }
+  .phase-badge.purple { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
+  .phase-badge.purple .phase-badge-dot { background: var(--purple); }
+  .phase-badge.pink { background: var(--pink-soft); color: var(--pink); border: 1px solid var(--pink-border); }
+  .phase-badge.pink .phase-badge-dot { background: var(--pink); }
+
+  .phase-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .phase-meta {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--text-3);
+    font-family: var(--mono);
+  }
+  .phase-goal {
+    font-size: 0.9rem;
+    color: var(--text-2);
+    margin-bottom: 18px;
+    max-width: 720px;
+    line-height: 1.6;
+  }
+
+  /* Feature grid */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 10px;
+  }
+  .feature {
+    display: flex;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    transition: border-color 0.2s;
+  }
+  .feature:hover {
+    border-color: var(--border-bright);
+  }
+  .feature-icon {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-xs);
+  }
+  .feature-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .feature-icon.green { background: var(--green-soft); }
+  .feature-icon.accent { background: var(--accent-soft); }
+  .feature-icon.purple { background: var(--purple-soft); }
+  .feature-icon.pink { background: var(--pink-soft); }
+  .feature-icon.amber { background: var(--amber-soft); }
+  .feature-body h4 {
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .feature-body p {
+    font-size: 0.75rem;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+  .feature-tags {
+    display: flex;
+    gap: 4px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+  .feature-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-3);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .feature-tag.done {
+    color: var(--green);
+    background: var(--green-soft);
+    border-color: var(--green-border);
+  }
+
+  /* ---- Callout ---- */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 18px 22px;
+    margin-top: 16px;
+  }
+  .callout.green { border-left-color: var(--green); }
+  .callout.amber { border-left-color: var(--amber); }
+  .callout-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 5px;
+  }
+  .callout.green .callout-label { color: var(--green); }
+  .callout.amber .callout-label { color: var(--amber); }
+  .callout p {
+    font-size: 0.8rem;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+
+  /* ---- Rings ---- */
+  .rings {
+    margin-bottom: 48px;
+  }
+  .rings h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .rings > p {
+    color: var(--text-2);
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+  }
+  .ring-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .ring {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ring::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .ring.r1::before { background: var(--green); }
+  .ring.r2::before { background: var(--accent); }
+  .ring.r3::before { background: var(--purple); }
+  .ring-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 5px;
+  }
+  .ring h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .ring .ring-size {
+    font-size: 0.8rem;
+    color: var(--text-2);
+    margin-bottom: 10px;
+  }
+  .ring ul {
+    list-style: none;
+    padding: 0;
+  }
+  .ring ul li {
+    font-size: 0.78rem;
+    color: var(--text-2);
+    padding: 4px 0;
+    border-top: 1px solid var(--border);
+  }
+  .ring ul li:first-child { border-top: none; }
+
+  /* ---- Metrics ---- */
+  .metrics {
+    margin-bottom: 48px;
+  }
+  .metrics h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .metrics > p {
+    color: var(--text-2);
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+  }
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    text-align: center;
+  }
+  .metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .metric-value.green { color: var(--green); }
+  .metric-value.accent { color: var(--accent); }
+  .metric-value.purple { color: var(--purple); }
+  .metric-label {
+    font-size: 0.78rem;
+    color: var(--text-2);
+  }
+  .metric-phase {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-3);
+    margin-top: 6px;
+  }
+
+  /* ---- Needs ---- */
+  .needs {
+    margin-bottom: 48px;
+  }
+  .needs h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .needs > p {
+    color: var(--text-2);
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+    max-width: 680px;
+  }
+  .needs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .need {
+    display: flex;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+  }
+  .need-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-xs);
+    background: var(--amber-soft);
+  }
+  .need-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .need-body h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .need-body p {
+    font-size: 0.78rem;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  /* ---- Footer ---- */
+  .footer {
+    text-align: center;
+    padding: 48px 32px;
+    border-top: 1px solid var(--border);
+    color: var(--text-3);
+    font-size: 0.78rem;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 2rem; }
+    .strategy-grid, .ring-row, .metric-grid, .needs-grid { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr; }
+    .track-diagram { grid-template-columns: 60px 1fr; }
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="hero">
+  <div class="hero-eyebrow">Experience Gallery</div>
+  <h1>6-Week Rollout</h1>
+  <p>A compressed, parallel-track plan to go from prototype to org-wide gallery in 6 weeks. Three phases, three audience rings, two workstreams running simultaneously.</p>
+</div>
+
+<div class="page">
+
+  <!-- ============================================== -->
+  <!-- How we compress the timeline                    -->
+  <!-- ============================================== -->
+  <div class="strategy">
+    <h2>How we hit 6 weeks</h2>
+    <div class="strategy-grid">
+      <div class="strategy-item">
+        <div class="strategy-num">1</div>
+        <div>
+          <h3>Ship the static gallery now</h3>
+          <p>The GHE Pages prototype already works. Share it this week as a read-only gallery with seed content. Ring 1 starts giving feedback before a single API endpoint exists.</p>
+        </div>
+      </div>
+      <div class="strategy-item">
+        <div class="strategy-num">2</div>
+        <div>
+          <h3>Run two tracks in parallel</h3>
+          <p>Adrian refines the front-end and seeds content. Kavya builds the backend (auth, CRUD, Cloudinary). They converge at week 3 when the Next.js app ships with full create/edit.</p>
+        </div>
+      </div>
+      <div class="strategy-item">
+        <div class="strategy-num">3</div>
+        <div>
+          <h3>Front-end is already ahead</h3>
+          <p>Browse modes, card grid, filters, hero transitions, team data, cloud detail views are built. Most of "Phase 2" is connecting existing UI to real data, not building new screens.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- Parallel track swimlane                         -->
+  <!-- ============================================== -->
+  <div class="tracks">
+    <h2>Parallel Workstreams</h2>
+    <p>Two tracks run simultaneously, converging at week 3. Content seeding runs continuously as a third track from day one.</p>
+    <div class="track-wrapper">
+      <div class="track-playhead"></div>
+      <div class="track-week-headers">
+        <div></div>
+        <div class="track-week-header">Week 1<br><span style="opacity:0.5">Apr 27</span></div>
+        <div class="track-week-header">Week 2<br><span style="opacity:0.5">May 4</span></div>
+        <div class="track-week-header">Week 3<br><span style="opacity:0.5">May 11</span></div>
+        <div class="track-week-header">Week 4<br><span style="opacity:0.5">May 18</span></div>
+        <div class="track-week-header">Week 5<br><span style="opacity:0.5">May 25</span></div>
+        <div class="track-week-header">Week 6<br><span style="opacity:0.5">Jun 1</span></div>
+      </div>
+      <div class="track-diagram">
+        <div class="track-label">Adrian<br>Front-end</div>
+        <div class="track-bar-row">
+          <div class="track-bar green" style="grid-column: 1 / 3;">Ship static gallery</div>
+          <div class="track-bar accent" style="grid-column: 3 / 5;">Rich detail + media UI</div>
+          <div class="track-bar purple" style="grid-column: 5 / 7;">Spotlight + Slack unfurl</div>
+        </div>
+        <div class="track-label">Kavya<br>Backend</div>
+        <div class="track-bar-row">
+          <div class="track-bar green" style="grid-column: 1 / 2;">Research + setup</div>
+          <div class="track-bar green" style="grid-column: 2 / 3;">Auth + DB</div>
+          <div class="track-bar green" style="grid-column: 3 / 4;">CRUD API + Cloudinary</div>
+          <div class="track-bar accent" style="grid-column: 4 / 5;">Edit + contributors</div>
+          <div class="track-bar purple" style="grid-column: 5 / 7;">Fork + notifications</div>
+        </div>
+        <div class="track-label">Content<br>Seeding</div>
+        <div class="track-bar-row">
+          <div class="track-bar amber" style="grid-column: 1 / 3;">Seed Field Service items</div>
+          <div class="track-bar amber" style="grid-column: 3 / 5;">Recruit 1-2 items per cloud</div>
+          <div class="track-bar amber" style="grid-column: 5 / 7;">Ring 2 teams self-serve</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- PHASE 1: Launch (Weeks 1-2)                     -->
+  <!-- ============================================== -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-badge green"><span class="phase-badge-dot"></span>Phase 1 &mdash; Launch</span>
+      <span class="phase-title">Get work on the wall, start the feedback loop</span>
+      <span class="phase-meta">Weeks 1-2 &middot; Ring 1</span>
+    </div>
+    <p class="phase-goal">
+      Ship the static prototype on GHE Pages immediately as a read-only gallery. In parallel, Kavya lands auth + Postgres + CRUD. By end of week 2, Ring 1 testers can both browse and create.
+    </p>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor" opacity=".3"/><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Static gallery on GHE Pages (day 1)</h4>
+          <p>Share the existing prototype now. Seed data, browse modes, card grid, cloud detail views already work. Ring 1 starts using it before the backend exists.</p>
+          <div class="feature-tags"><span class="feature-tag done">front-end done</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="10" rx="2" fill="currentColor" opacity=".3"/><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/><path d="M8 11V7a4 4 0 118 0v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Google OAuth</h4>
+          <p>@salesforce.com domain restriction. One click, no provisioning. This gates write access, not read access.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15a7 7 0 0114 0H3z" fill="currentColor" opacity=".3"/><path d="M6.5 15a4.5 4.5 0 119 0" stroke="currentColor" stroke-width="1.5"/><path d="M3 15h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4 18h16M6 21h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Heroku + Postgres</h4>
+          <p>Deploy Next.js app to Industries UX Heroku space. Postgres for persistence. Migrate off localStorage.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" fill="currentColor" opacity=".3"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Create + browse + detail</h4>
+          <p>Form to add gallery items with all metadata. Card grid, search, basic filters, detail view with outbound links. Shareable URLs.</p>
+          <div class="feature-tags"><span class="feature-tag done">front-end done</span><span class="feature-tag">api needed</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" fill="currentColor" opacity=".3"/><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Hero browse modes</h4>
+          <p>Discover (sentence builder), Teams (cloud tiles with transitions), Persona, Task, Surface. All five modes, working against real data.</p>
+          <div class="feature-tags"><span class="feature-tag done">front-end done</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon green"><svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v16H4z" rx="2" fill="currentColor" opacity=".3"/><path d="M8 2v4M16 2v4M4 10h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Seed Field Service content</h4>
+          <p>Manually add 10-12 real gallery items from Field Service R262 work. Real screenshots, real descriptions. This is the content that proves the gallery works.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout green">
+      <div class="callout-label">Why this works in 2 weeks</div>
+      <p>The front-end is already built. The static gallery ships on day 1 as a read-only experience. Kavya's backend work (auth, DB schema, CRUD API) is the only net-new work, and it's a well-understood problem. The two tracks run in parallel and converge when the Next.js app deploys.</p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- PHASE 2: Enrich + Expand (Weeks 3-4)            -->
+  <!-- ============================================== -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-badge accent"><span class="phase-badge-dot"></span>Phase 2 &mdash; Enrich + Expand</span>
+      <span class="phase-title">Rich items, more clouds, Ring 2</span>
+      <span class="phase-meta">Weeks 3-4 &middot; Ring 1 &rarr; 2</span>
+    </div>
+    <p class="phase-goal">
+      Make each gallery item compelling enough to share with a VP. Multi-image with Cloudinary, contributors, editing, rich detail view. Simultaneously recruit 1-2 items from each cloud team to break out of the Field Service bubble.
+    </p>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="16" rx="2" fill="currentColor" opacity=".3"/><rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="8.5" cy="10.5" r="2" stroke="currentColor" stroke-width="1.5"/><path d="M2 17l5-4 3 3 4-5 8 6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Multi-image + Cloudinary</h4>
+          <p>Upload multiple images per item. Cloudinary handles storage, transforms, and CDN. Image carousel in the detail view. Cover image selection.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z" fill="currentColor" opacity=".3"/><path d="M4 20h4l10.5-10.5a2.121 2.121 0 00-3-3L5 17v3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Edit your own items</h4>
+          <p>Update status, add images, refine descriptions. Items are living artifacts. This is essential — without it, stale items erode trust.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7" r="4" fill="currentColor" opacity=".3"/><path d="M2 21v-2a4 4 0 014-4h6a4 4 0 014 4v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M19 8v6M22 11h-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Contributors</h4>
+          <p>Tag team members by name and role. Cross-reference with GUS for lookup. Shows who built what, so people know who to talk to.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" fill="currentColor" opacity=".3"/><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 13h4M7 17h8M7 9h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Rich detail view</h4>
+          <p>Full-page detail: image carousel, all metadata, contributor list, open items, outbound links. The single page someone sends to a stakeholder.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><path d="M21 3L10 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M21 3l-7 18-3-8-8-3 18-7z" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Slack unfurl</h4>
+          <p>Share a gallery URL in Slack and get a rich preview: cover image, title, status, cloud. Passive distribution — items surface where people already are.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon accent"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity=".3"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M3 12h18M12 3a15 15 0 014 9 15 15 0 01-4 9 15 15 0 01-4-9 15 15 0 014-9z" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Recruit cross-cloud content</h4>
+          <p>Personally ask 1-2 designers from each cloud to add one item. Target: 5+ clouds represented. Content is the feature — everything else is just UI.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span><span class="feature-tag">critical</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <div class="callout-label">Ring 2 entry criteria</div>
+      <p>Open Ring 2 when at least 5 clouds have content and Ring 1 testers report that they've shared a gallery item URL with someone outside the test group. That's the signal that the gallery is useful enough to expand.</p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- PHASE 3: Connect (Weeks 5-6)                    -->
+  <!-- ============================================== -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-badge purple"><span class="phase-badge-dot"></span>Phase 3 &mdash; Connect</span>
+      <span class="phase-title">Cross-cloud discovery, community, org-wide</span>
+      <span class="phase-meta">Weeks 5-6 &middot; Ring 2 &rarr; 3</span>
+    </div>
+    <p class="phase-goal">
+      With content from multiple clouds, the discovery features pay off. Teams view, spotlight, forking, and related work turn the gallery from a portfolio into an organizational tool. Open to the full experience org.
+    </p>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="7" r="4" fill="currentColor" opacity=".3"/><path d="M2 21v-2a4 4 0 014-4h6a4 4 0 014 4v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M20 8v6M17 11h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Teams view with rosters</h4>
+          <p>Cloud-level pages: team members, design principles, resources. Org chart integration for names, roles, locations. Already built in front-end — needs real team data API.</p>
+          <div class="feature-tags"><span class="feature-tag done">front-end done</span><span class="feature-tag">api needed</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="18" r="3" fill="currentColor" opacity=".3"/><circle cx="6" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="18" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="18" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M6 9v1a3 3 0 003 3h6a3 3 0 003-3V9M12 13v2" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Fork a gallery item</h4>
+          <p>Duplicate someone's item as a starting point. Lineage preserved. Zero-friction collaboration — no coordination needed, just build on what's there.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" fill="currentColor" opacity=".3"/><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Spotlight</h4>
+          <p>Weekly highlight of noteworthy work. Curated by Adrian initially, pushed to Slack. Builds momentum and gives leadership passive visibility.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity=".3"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity=".3"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="currentColor" opacity=".3"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="currentColor" opacity=".3"/><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Related work</h4>
+          <p>Suggestions on detail pages based on shared personas, JTBD, tags. Surfaces connections between teams working on similar problems.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" fill="currentColor" opacity=".3"/><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        <div class="feature-body">
+          <h4>Follow + notifications</h4>
+          <p>Follow a cloud or tag. Get notified on new matches. Pulls people back without them having to remember to check.</p>
+          <div class="feature-tags"><span class="feature-tag">kavya</span></div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon purple"><svg viewBox="0 0 24 24" fill="none"><path d="M4 14l1-1 4 4-1 1a2 2 0 01-3 0l-1-1a2 2 0 010-3z" fill="currentColor" opacity=".3"/><path d="M15 4l5 5-10 10-5-5L15 4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 4l2-2 5 5-2 2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 14l1-1 4 4-1 1a2 2 0 01-3 0l-1-1a2 2 0 010-3z" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="feature-body">
+          <h4>Org-wide launch</h4>
+          <p>Open to the full experience org. Spotlight announcement, Slack post, leadership briefing. The gallery is no longer a pilot.</p>
+          <div class="feature-tags"><span class="feature-tag">adrian</span><span class="feature-tag">milestone</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <div class="callout-label">What comes after week 6</div>
+      <p>Pattern finder agent, Origin Story auto-generation, Okta SSO, validation tracking, Accelerator Home integration, and analytics. These depend on the broader XF platform and are not blocked by the gallery timeline. They're additive, not essential for org-wide launch.</p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- Audience Rings                                  -->
+  <!-- ============================================== -->
+  <div class="rings">
+    <h2>Audience Rings</h2>
+    <p>Each ring earns the next. Don't expand until the current ring is getting value.</p>
+    <div class="ring-row">
+      <div class="ring r1">
+        <div class="ring-label">Ring 1 &middot; Weeks 1-2</div>
+        <h3>Founding Team + Testers</h3>
+        <div class="ring-size">3-5 people</div>
+        <ul>
+          <li>Adrian, Kavya, + hand-picked testers</li>
+          <li>Start with static gallery on day 1</li>
+          <li>Migrate to live app at end of week 2</li>
+          <li>Seed Field Service content, give feedback</li>
+        </ul>
+      </div>
+      <div class="ring r2">
+        <div class="ring-label">Ring 2 &middot; Weeks 3-4</div>
+        <h3>Cross-Cloud Design Leads</h3>
+        <div class="ring-size">15-25 people</div>
+        <ul>
+          <li>1-2 designers from each cloud team</li>
+          <li>Each adds at least one gallery item</li>
+          <li>Tests whether teams self-serve</li>
+          <li>Validates cross-cloud discovery</li>
+        </ul>
+      </div>
+      <div class="ring r3">
+        <div class="ring-label">Ring 3 &middot; Weeks 5-6</div>
+        <h3>Full Experience Org</h3>
+        <div class="ring-size">100+ people</div>
+        <ul>
+          <li>All UX designers, researchers, content</li>
+          <li>PM + engineering as consumers</li>
+          <li>Spotlight keeps momentum</li>
+          <li>Forking creates compound value</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- Success signals                                 -->
+  <!-- ============================================== -->
+  <div class="metrics">
+    <h2>Success Signals</h2>
+    <p>One honest metric per phase. If it's not met, don't advance.</p>
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-value green">5+</div>
+        <div class="metric-label">Ring 1 testers share a gallery link unprompted</div>
+        <div class="metric-phase">End of week 2</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value accent">5+</div>
+        <div class="metric-label">Clouds with at least 2 items each</div>
+        <div class="metric-phase">End of week 4</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value purple">Weekly</div>
+        <div class="metric-label">New items added without anyone asking</div>
+        <div class="metric-phase">End of week 6</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- What we need                                    -->
+  <!-- ============================================== -->
+  <div class="needs">
+    <h2>What We Need to Hit 6 Weeks</h2>
+    <p>The plan is aggressive but realistic if these four things are in place. Each one that slips adds a week.</p>
+    <div class="needs-grid">
+      <div class="need">
+        <div class="need-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.5"><circle cx="12" cy="13" r="8" fill="var(--amber)" opacity=".3"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5" stroke-linecap="round"/><path d="M12 5V3M9 3h6" stroke-linecap="round"/></svg></div>
+        <div class="need-body">
+          <h4>Kavya at ~80% capacity on this</h4>
+          <p>Auth, CRUD, Cloudinary, edit, fork, and notifications in 6 weeks. This is the critical path. If Kavya is split across other projects, the backend becomes the bottleneck.</p>
+        </div>
+      </div>
+      <div class="need">
+        <div class="need-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.78 7.78 5.5 5.5 0 017.78-7.78z" fill="var(--amber)" opacity=".3"/><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.78 7.78 5.5 5.5 0 017.78-7.78L19 4m2-2l-4.35 4.35" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="need-body">
+          <h4>Cloudinary access resolved this week</h4>
+          <p>The Heroku add-on request is pending. Multi-image upload gates the Phase 2 "rich item" experience. Without it, items are text-only until it's unblocked.</p>
+        </div>
+      </div>
+      <div class="need">
+        <div class="need-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7A8.38 8.38 0 014 11.5a8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" fill="var(--amber)" opacity=".3"/><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7A8.38 8.38 0 014 11.5a8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" stroke-linejoin="round"/></svg></div>
+        <div class="need-body">
+          <h4>Design leads willing to seed content</h4>
+          <p>Adrian personally recruits 1-2 designers from each cloud to add one item in weeks 3-4. If nobody outside Field Service adds content, cross-cloud discovery never becomes real.</p>
+        </div>
+      </div>
+      <div class="need">
+        <div class="need-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z" fill="var(--amber)" opacity=".3"/><path d="M12 2L2 7l10 5 10-5-10-5z" stroke-linejoin="round"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="need-body">
+          <h4>Leadership air cover for org-wide launch</h4>
+          <p>A Slack announcement from Parag or Jason at week 5 converts "interesting side project" into "this is how we share work now." Social proof from leadership is the highest-leverage adoption driver.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Experience Gallery &middot; 6-Week Rollout Plan &middot; May 2026 &middot; Experience Foundry
+</div>
+
+</body>
+</html>

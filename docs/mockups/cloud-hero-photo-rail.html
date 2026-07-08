@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Hero — Photo Rail + Backdrop Collage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #f5f5f7;
+    color: #1a1a1a;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 56px 24px 160px; }
+
+  .intro {
+    max-width: 880px; margin: 0 auto 48px;
+    padding: 28px 32px;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.07);
+    border-radius: 16px;
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: #888; margin-bottom: 12px;
+  }
+  .intro h1 { font-size: 24px; letter-spacing: -.02em; margin-bottom: 12px; line-height: 1.2; }
+  .intro p { font-size: 14px; line-height: 1.6; color: #5b5b62; margin-bottom: 8px; }
+
+  .section-label {
+    max-width: 1180px; margin: 0 auto 14px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: #888;
+  }
+  .section-title {
+    max-width: 1180px; margin: 0 auto 4px;
+    font-size: 18px; font-weight: 600;
+  }
+  .section-sub {
+    max-width: 1180px; margin: 0 auto 22px;
+    font-size: 13px; color: #6b6b73; line-height: 1.55;
+  }
+
+  /* ─── Hero canvas ───────────────────────────────────────────────── */
+  .hero-frame {
+    max-width: 1180px; margin: 0 auto 72px;
+    border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.07);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    background: #fff;
+  }
+  .hero {
+    position: relative;
+    height: 580px;
+    background: #1a1a1a; /* fallback */
+    color: #fff;
+    overflow: hidden;
+  }
+
+  /* Field Service palette (matches site) */
+  .hero[data-cloud="field-service"] {
+    background-color: #5a1a3a;
+    background-image: radial-gradient(95% 130% at 50% 0%, #c44b7a 0%, #7d2552 45%, #3a1228 100%);
+  }
+  .hero[data-cloud="sales"] {
+    background-color: #062a4f;
+    background-image: radial-gradient(95% 130% at 50% 0%, #2ea8ff 0%, #0c4d8c 45%, #062a4f 100%);
+  }
+  .hero[data-cloud="service"] {
+    background-color: #4a1138;
+    background-image: radial-gradient(95% 130% at 50% 0%, #ff7ab8 0%, #b03d7e 45%, #4a1138 100%);
+  }
+
+  /* Backdrop collage layer — heavily blurred persona photos */
+  .backdrop {
+    position: absolute; inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .backdrop-tile {
+    position: absolute;
+    background-size: cover; background-position: center;
+    border-radius: 50%;
+    filter: blur(40px) saturate(.9);
+    opacity: .14;
+    mix-blend-mode: lighten;
+  }
+  .backdrop-tile.t1 { width: 360px; height: 360px; left: 8%; top: 8%; }
+  .backdrop-tile.t2 { width: 420px; height: 420px; left: 32%; top: 28%; opacity: .10; }
+  .backdrop-tile.t3 { width: 320px; height: 320px; left: 18%; top: 58%; opacity: .12; }
+  .backdrop-tile.t4 { width: 280px; height: 280px; left: 48%; top: 8%; opacity: .10; }
+
+  /* Overlay gradients to keep text legible */
+  .hero::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 35%),
+      radial-gradient(80% 70% at 50% 50%, transparent 0%, rgba(0,0,0,.10) 100%);
+  }
+
+  /* Subtle grid texture (matches site) */
+  .grid-texture {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    opacity: .07; mix-blend-mode: overlay;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,.5) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.5) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(80% 70% at 50% 50%, rgba(0,0,0,.5) 0%, transparent 85%);
+            mask-image: radial-gradient(80% 70% at 50% 50%, rgba(0,0,0,.5) 0%, transparent 85%);
+  }
+
+  /* ─── Hero content (asymmetric) ─────────────────────────────────── */
+  .hero-inner {
+    position: relative; z-index: 2;
+    height: 100%;
+    max-width: 1180px; margin: 0 auto;
+    padding: 0 56px 0 56px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .hero-left {
+    display: flex; flex-direction: column;
+    align-items: flex-start;
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .32em;
+    color: rgba(255,255,255,.7);
+    margin-bottom: 18px;
+  }
+  .title-row {
+    display: flex; align-items: center; gap: 20px;
+  }
+  .cloud-icon {
+    width: 96px; height: 96px;
+    background-image: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .cloud-icon svg { width: 64px; height: 64px; }
+  .cloud-name {
+    font-size: 72px; font-weight: 600;
+    line-height: 1.05; letter-spacing: -.02em;
+  }
+  .tagline {
+    margin-top: 18px; max-width: 460px;
+    font-size: 16px; line-height: 1.55;
+    color: rgba(255,255,255,.78);
+  }
+
+  /* ─── Right rail: 88px circle persona column ────────────────────── */
+  .rail {
+    display: flex; flex-direction: column;
+    gap: 14px;
+  }
+  .rail-label {
+    font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .16em;
+    color: rgba(255,255,255,.55);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+  .persona-row {
+    display: flex; align-items: center;
+    gap: 14px;
+    padding: 8px 14px 8px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: all .25s cubic-bezier(.22,1,.36,1);
+  }
+  .persona-row:hover {
+    background: rgba(255,255,255,.10);
+    border-color: rgba(255,255,255,.18);
+    transform: translateX(-3px);
+  }
+  .persona-photo {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,.12);
+  }
+  .persona-meta {
+    display: flex; flex-direction: column;
+    min-width: 0;
+  }
+  .persona-name {
+    font-size: 15px; font-weight: 600;
+    color: #fff; letter-spacing: -.01em;
+    line-height: 1.2;
+  }
+  .persona-role {
+    font-size: 12px;
+    color: rgba(255,255,255,.55);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  /* Variant B — bigger 88px round, name overlay below */
+  .variant-b .rail { gap: 12px; }
+  .variant-b .persona-row {
+    background: transparent;
+    border: none;
+    padding: 0;
+    backdrop-filter: none;
+    flex-direction: row; align-items: center;
+    gap: 14px;
+  }
+  .variant-b .persona-row:hover {
+    background: transparent;
+    transform: translateX(-3px);
+  }
+  .variant-b .persona-photo {
+    width: 88px; height: 88px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.15);
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  }
+  .variant-b .persona-name {
+    font-size: 17px;
+  }
+  .variant-b .persona-role {
+    font-size: 13px;
+  }
+
+  /* Below-hero filter strip (matches actual site) */
+  .filter-strip {
+    background: #0a0a0c;
+    color: #fff;
+    padding: 16px 24px;
+    text-align: center;
+  }
+  .filter-strip-inner {
+    display: inline-flex; gap: 12px;
+    font-size: 13px;
+  }
+  .filter-pill {
+    padding: 7px 18px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.6);
+  }
+  .filter-pill.active {
+    color: #fff;
+    border-color: rgba(255,255,255,.5);
+  }
+
+  /* Footnote */
+  .annotation {
+    max-width: 1180px; margin: -52px auto 56px;
+    padding: 18px 24px;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.07);
+    border-radius: 12px;
+    font-size: 13px; line-height: 1.6; color: #5b5b62;
+  }
+  .annotation b { color: #1a1a1a; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="intro">
+  <div class="eyebrow">Cloud hero — photo rail + collage backdrop</div>
+  <h1>Putting the persona photos to work on cloud pages</h1>
+  <p>The current cloud hero shows initials-only persona chips on the right. Now that personas have real photos (PR #47), this mockup explores swapping the chips for a vertical column of 88px circle photos and adding a heavily-blurred persona collage in the empty middle of the gradient.</p>
+  <p>Two variants below: <b>A</b> uses pill rows with photo + name + role on a glass background. <b>B</b> drops the pill chrome — bare photo + name, more editorial. Pick the one that reads better against the magenta hero.</p>
+</div>
+
+<!-- Variant A -->
+<div class="section-label">Variant A — pill rows</div>
+<div class="section-title">Field Service · pill-style rail</div>
+<div class="section-sub">Each persona is a glass-style pill with the persona photo, name, and a one-line role. Hovering nudges left and brightens the background.</div>
+
+<div class="hero-frame">
+  <div class="hero" data-cloud="field-service">
+    <div class="backdrop">
+      <div class="backdrop-tile t1" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t2" style="background-image:url('https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t3" style="background-image:url('https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t4" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=800&h=800&fit=crop&crop=face')"></div>
+    </div>
+    <div class="grid-texture"></div>
+    <div class="hero-inner">
+      <div class="hero-left">
+        <p class="eyebrow">Experience Foundry</p>
+        <div class="title-row">
+          <div class="cloud-icon">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M32 6c-9 0-16 7-16 16 0 12 16 32 16 32s16-20 16-32c0-9-7-16-16-16z" fill="#ff5b8a" stroke="#fff" stroke-width="1.5" opacity=".95"/>
+              <circle cx="32" cy="22" r="6" fill="#fff" opacity=".95"/>
+            </svg>
+          </div>
+          <h1 class="cloud-name">Field Service</h1>
+        </div>
+        <p class="tagline">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</p>
+      </div>
+      <div class="rail">
+        <div class="rail-label">Job Performers</div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=200&h=200&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Dispatcher</span>
+            <span class="persona-role">on 6 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=200&h=200&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Field Technician</span>
+            <span class="persona-role">on 5 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=200&h=200&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Service Manager</span>
+            <span class="persona-role">on 3 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&h=200&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Customer</span>
+            <span class="persona-role">on 2 projects</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="filter-strip">
+    <div class="filter-strip-inner">
+      <span class="filter-pill">Discover</span>
+      <span class="filter-pill active">Teams</span>
+      <span class="filter-pill">Job Performer</span>
+      <span class="filter-pill">Job to be done</span>
+      <span class="filter-pill">Surface</span>
+    </div>
+  </div>
+</div>
+<div class="annotation">
+  <b>Variant A.</b> Glass-style pill row. The pill chrome reinforces "tap to filter" affordance. 64px photo keeps the pill height tight enough that 4 personas fit comfortably without crowding. Hover lifts left + brightens. Backdrop collage uses 4 of the cloud's persona photos at 10–14% opacity, 40px blur — present but not legible.
+</div>
+
+<!-- Variant B -->
+<div class="section-label">Variant B — bare photos, no pill</div>
+<div class="section-title">Field Service · editorial rail</div>
+<div class="section-sub">Same right column, but the photos go to 88px and the pill chrome is dropped. Reads more like a contact sheet, less like a filter.</div>
+
+<div class="hero-frame variant-b">
+  <div class="hero" data-cloud="field-service">
+    <div class="backdrop">
+      <div class="backdrop-tile t1" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t2" style="background-image:url('https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t3" style="background-image:url('https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=800&h=800&fit=crop&crop=face')"></div>
+      <div class="backdrop-tile t4" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=800&h=800&fit=crop&crop=face')"></div>
+    </div>
+    <div class="grid-texture"></div>
+    <div class="hero-inner">
+      <div class="hero-left">
+        <p class="eyebrow">Experience Foundry</p>
+        <div class="title-row">
+          <div class="cloud-icon">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M32 6c-9 0-16 7-16 16 0 12 16 32 16 32s16-20 16-32c0-9-7-16-16-16z" fill="#ff5b8a" stroke="#fff" stroke-width="1.5" opacity=".95"/>
+              <circle cx="32" cy="22" r="6" fill="#fff" opacity=".95"/>
+            </svg>
+          </div>
+          <h1 class="cloud-name">Field Service</h1>
+        </div>
+        <p class="tagline">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</p>
+      </div>
+      <div class="rail">
+        <div class="rail-label">Job Performers</div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&h=240&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Dispatcher</span>
+            <span class="persona-role">on 6 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=240&h=240&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Field Technician</span>
+            <span class="persona-role">on 5 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=240&h=240&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Service Manager</span>
+            <span class="persona-role">on 3 projects</span>
+          </div>
+        </div>
+        <div class="persona-row">
+          <img class="persona-photo" src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=240&h=240&fit=crop&crop=face" alt="">
+          <div class="persona-meta">
+            <span class="persona-name">Customer</span>
+            <span class="persona-role">on 2 projects</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="filter-strip">
+    <div class="filter-strip-inner">
+      <span class="filter-pill">Discover</span>
+      <span class="filter-pill active">Teams</span>
+      <span class="filter-pill">Job Performer</span>
+      <span class="filter-pill">Job to be done</span>
+      <span class="filter-pill">Surface</span>
+    </div>
+  </div>
+</div>
+<div class="annotation">
+  <b>Variant B.</b> Photo size jumps to 88px (matches the home Job Performer hero exactly). No pill chrome — just a row of photo + name. Loses the "tap to filter" affordance, so we'd need a hover state that's more obvious (subtle scale, ring around the photo). Higher visual weight; risk: feels like a "team page" instead of a "filter chooser." Compare side by side with A and decide whether the affordance loss is worth the editorial polish.
+</div>
+
+<!-- ─── Mobile previews ─────────────────────────────────────────── -->
+
+<style>
+  .mobile-row {
+    max-width: 1180px; margin: 0 auto 72px;
+    display: grid;
+    grid-template-columns: 390px 390px;
+    gap: 36px;
+    justify-content: center;
+  }
+  @media (max-width: 880px) {
+    .mobile-row { grid-template-columns: 1fr; }
+  }
+  .mobile-frame {
+    width: 390px;
+    border-radius: 32px;
+    background: #1a1a1a;
+    padding: 12px;
+    box-shadow:
+      0 0 0 2px rgba(0,0,0,0.10),
+      0 24px 48px rgba(0,0,0,0.18);
+  }
+  .mobile-screen {
+    border-radius: 22px;
+    overflow: hidden;
+    background: #0a0a0c;
+  }
+  .mobile-hero {
+    position: relative;
+    height: 660px;
+    color: #fff;
+    overflow: hidden;
+    background-color: #5a1a3a;
+    background-image: radial-gradient(95% 130% at 50% 0%, #c44b7a 0%, #7d2552 45%, #3a1228 100%);
+  }
+  .mobile-backdrop {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .mobile-backdrop .b-tile {
+    position: absolute;
+    border-radius: 50%;
+    background-size: cover; background-position: center;
+    filter: blur(40px) saturate(.9);
+    opacity: .14; mix-blend-mode: lighten;
+  }
+  .mobile-backdrop .b-tile.t1 { width: 220px; height: 220px; left: -8%; top: 6%; }
+  .mobile-backdrop .b-tile.t2 { width: 260px; height: 260px; left: 50%; top: 40%; opacity: .10; }
+  .mobile-backdrop .b-tile.t3 { width: 200px; height: 200px; left: 10%; top: 60%; opacity: .12; }
+  .mobile-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 35%);
+  }
+
+  .mobile-hero-inner {
+    position: relative; z-index: 2;
+    height: 100%; padding: 56px 24px 24px;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+  }
+  .m-eyebrow {
+    font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .32em;
+    color: rgba(255,255,255,.7);
+  }
+  .m-icon {
+    width: 80px; height: 80px;
+    margin-top: 18px;
+    background-image: radial-gradient(70% 70% at 50% 35%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 60%, transparent 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .m-icon svg { width: 56px; height: 56px; }
+  .m-title {
+    margin-top: 12px;
+    font-size: 50px; font-weight: 600;
+    line-height: 1.05; letter-spacing: -.02em;
+  }
+  .m-tagline {
+    margin-top: 14px; max-width: 320px;
+    font-size: 14px; line-height: 1.5;
+    color: rgba(255,255,255,.78);
+  }
+  .m-rail-label {
+    margin-top: 26px;
+    font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .16em;
+    color: rgba(255,255,255,.55);
+  }
+  .m-rail {
+    margin-top: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    width: 100%; max-width: 320px;
+  }
+
+  /* Mobile Variant A — pill rows, full width */
+  .m-pill {
+    display: flex; align-items: center;
+    gap: 12px;
+    padding: 7px 16px 7px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .m-pill img {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255,255,255,.12);
+    flex-shrink: 0;
+  }
+  .m-pill .m-meta { display: flex; flex-direction: column; align-items: flex-start; }
+  .m-pill .m-name { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  .m-pill .m-role { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 2px; }
+
+  /* Mobile Variant B — bare photo + name, horizontal scroll OR 2-col grid */
+  .m-rail-b {
+    margin-top: 14px;
+    width: 100%; max-width: 320px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 12px;
+  }
+  .m-card-b { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .m-card-b img {
+    width: 80px; height: 80px;
+    border-radius: 18px;
+    object-fit: cover;
+    border: 1px solid rgba(255,255,255,.15);
+    box-shadow: 0 6px 16px rgba(0,0,0,.3);
+  }
+  .m-card-b .m-name { font-size: 13px; font-weight: 600; }
+  .m-card-b .m-role { font-size: 11px; color: rgba(255,255,255,.55); }
+
+  /* Faux nav bar at top of mobile screen */
+  .m-statusbar {
+    height: 36px;
+    background: rgba(0,0,0,.18);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    font-size: 11px; font-weight: 600;
+    color: rgba(255,255,255,.85);
+    position: relative; z-index: 3;
+  }
+
+  /* filter strip for mobile */
+  .m-filter-strip {
+    background: #0a0a0c;
+    color: #fff;
+    padding: 10px 12px;
+    display: flex; gap: 6px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m-filter-strip span {
+    flex-shrink: 0;
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.6);
+    font-size: 12px;
+  }
+  .m-filter-strip span.active { color: #fff; border-color: rgba(255,255,255,.5); }
+
+  .mobile-caption {
+    text-align: center;
+    font-size: 12px; color: #6b6b73;
+    margin-top: 14px;
+    font-weight: 500;
+  }
+  .mobile-caption b { color: #1a1a1a; font-weight: 600; }
+</style>
+
+<div class="section-label">Mobile renders</div>
+<div class="section-title">How both variants land at 390px</div>
+<div class="section-sub">The desktop right rail can't survive a 390px viewport — the persona column has to fold below the title. Variant A keeps the pill-row format, just full-width and stacked. Variant B switches to a 2-column grid of bare-photo cards (the column would be too tall otherwise).</div>
+
+<div class="mobile-row">
+
+  <div>
+    <div class="mobile-frame">
+      <div class="mobile-screen">
+        <div class="m-statusbar">
+          <span>9:41</span>
+          <span style="display:flex;gap:5px;align-items:center;font-size:9px;letter-spacing:.04em">5G ●●●●●</span>
+        </div>
+        <div class="mobile-hero">
+          <div class="mobile-backdrop">
+            <div class="b-tile t1" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&h=600&fit=crop&crop=face')"></div>
+            <div class="b-tile t2" style="background-image:url('https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=600&h=600&fit=crop&crop=face')"></div>
+            <div class="b-tile t3" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=600&h=600&fit=crop&crop=face')"></div>
+          </div>
+          <div class="mobile-hero-inner">
+            <div class="m-eyebrow">Experience Foundry</div>
+            <div class="m-icon">
+              <svg viewBox="0 0 64 64" fill="none">
+                <path d="M32 6c-9 0-16 7-16 16 0 12 16 32 16 32s16-20 16-32c0-9-7-16-16-16z" fill="#ff5b8a" stroke="#fff" stroke-width="1.5" opacity=".95"/>
+                <circle cx="32" cy="22" r="6" fill="#fff" opacity=".95"/>
+              </svg>
+            </div>
+            <h1 class="m-title">Field Service</h1>
+            <p class="m-tagline">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</p>
+            <div class="m-rail-label">Job Performers</div>
+            <div class="m-rail">
+              <div class="m-pill">
+                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=200&h=200&fit=crop&crop=face" alt="">
+                <div class="m-meta">
+                  <span class="m-name">Dispatcher</span>
+                  <span class="m-role">on 6 projects</span>
+                </div>
+              </div>
+              <div class="m-pill">
+                <img src="https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=200&h=200&fit=crop&crop=face" alt="">
+                <div class="m-meta">
+                  <span class="m-name">Field Technician</span>
+                  <span class="m-role">on 5 projects</span>
+                </div>
+              </div>
+              <div class="m-pill">
+                <img src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=200&h=200&fit=crop&crop=face" alt="">
+                <div class="m-meta">
+                  <span class="m-name">Service Manager</span>
+                  <span class="m-role">on 3 projects</span>
+                </div>
+              </div>
+              <div class="m-pill">
+                <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&h=200&fit=crop&crop=face" alt="">
+                <div class="m-meta">
+                  <span class="m-name">Customer</span>
+                  <span class="m-role">on 2 projects</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="m-filter-strip">
+          <span>Discover</span>
+          <span class="active">Teams</span>
+          <span>Job Performer</span>
+          <span>Job to be done</span>
+          <span>Surface</span>
+        </div>
+      </div>
+    </div>
+    <div class="mobile-caption"><b>Variant A · mobile</b> — pill rows, full width, stacked vertically</div>
+  </div>
+
+  <div>
+    <div class="mobile-frame">
+      <div class="mobile-screen">
+        <div class="m-statusbar">
+          <span>9:41</span>
+          <span style="display:flex;gap:5px;align-items:center;font-size:9px;letter-spacing:.04em">5G ●●●●●</span>
+        </div>
+        <div class="mobile-hero">
+          <div class="mobile-backdrop">
+            <div class="b-tile t1" style="background-image:url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&h=600&fit=crop&crop=face')"></div>
+            <div class="b-tile t2" style="background-image:url('https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=600&h=600&fit=crop&crop=face')"></div>
+            <div class="b-tile t3" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=600&h=600&fit=crop&crop=face')"></div>
+          </div>
+          <div class="mobile-hero-inner">
+            <div class="m-eyebrow">Experience Foundry</div>
+            <div class="m-icon">
+              <svg viewBox="0 0 64 64" fill="none">
+                <path d="M32 6c-9 0-16 7-16 16 0 12 16 32 16 32s16-20 16-32c0-9-7-16-16-16z" fill="#ff5b8a" stroke="#fff" stroke-width="1.5" opacity=".95"/>
+                <circle cx="32" cy="22" r="6" fill="#fff" opacity=".95"/>
+              </svg>
+            </div>
+            <h1 class="m-title">Field Service</h1>
+            <p class="m-tagline">Scheduling, dispatch and mobile workforce. The work shaping how this cloud is designed, end to end.</p>
+            <div class="m-rail-label">Job Performers</div>
+            <div class="m-rail-b">
+              <div class="m-card-b">
+                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=240&h=240&fit=crop&crop=face" alt="">
+                <span class="m-name">Dispatcher</span>
+                <span class="m-role">6 projects</span>
+              </div>
+              <div class="m-card-b">
+                <img src="https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=240&h=240&fit=crop&crop=face" alt="">
+                <span class="m-name">Field Technician</span>
+                <span class="m-role">5 projects</span>
+              </div>
+              <div class="m-card-b">
+                <img src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=240&h=240&fit=crop&crop=face" alt="">
+                <span class="m-name">Service Manager</span>
+                <span class="m-role">3 projects</span>
+              </div>
+              <div class="m-card-b">
+                <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=240&h=240&fit=crop&crop=face" alt="">
+                <span class="m-name">Customer</span>
+                <span class="m-role">2 projects</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="m-filter-strip">
+          <span>Discover</span>
+          <span class="active">Teams</span>
+          <span>Job Performer</span>
+          <span>Job to be done</span>
+          <span>Surface</span>
+        </div>
+      </div>
+    </div>
+    <div class="mobile-caption"><b>Variant B · mobile</b> — bare-photo 2-col grid</div>
+  </div>
+
+</div>
+
+<div class="annotation">
+  <b>Mobile notes.</b> The right-rail layout doesn't survive at 390px — both variants fold below the cloud title. Variant A stays as full-width pill rows (4 stack vertically, takes about 240px of vertical space). Variant B switches to a 2-column grid of bare-photo cards (more compact, ~210px tall, but the photos shrink to 72px). Backdrop collage is reduced to 3 tiles to keep performance reasonable. Filter strip below is unchanged from today.
+</div>
+
+</body>
+</html>

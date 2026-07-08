@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gallery Card — Diagrammed</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #f5f5f7;
+    --surface: #fff;
+    --text: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-muted: #86868b;
+    --border: #e5e5e7;
+    --accent: #E6507A;        /* Field Service color (project.metadata.team) */
+    --line: #C2410C;          /* annotation lines */
+    --line-bg: rgba(194, 65, 12, 0.08);
+    --code-bg: #f5f5f7;
+    --code-border: #e5e5e7;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+}
+
+.page {
+    min-height: 100vh;
+    padding: 48px 32px 80px;
+}
+
+.title-block {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+}
+.title-block .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+.title-block h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+}
+.title-block p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 720px;
+    line-height: 1.6;
+}
+
+/* ───────── Layout ───────── */
+.diagram-layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 56px;
+    align-items: start;
+    position: relative;
+}
+
+/* ───────── Card replica ───────── */
+.card-stage {
+    position: sticky;
+    top: 32px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    padding: 24px;
+}
+.gallery-card {
+    width: 320px;
+    background: var(--surface);
+    border: 1px solid #e5e5e7;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    position: relative;
+}
+.gallery-card .header-band {
+    height: 128px;
+    padding: 16px;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    background: linear-gradient(140deg, rgba(230, 80, 122, 0.16), rgba(230, 80, 122, 0.05) 55%, transparent);
+}
+.gallery-card .header-band::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: rgba(230, 80, 122, 0.33);
+}
+.gallery-card .badges-left {
+    display: flex; gap: 6px; flex-wrap: wrap;
+}
+.badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.85);
+    color: var(--text);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.badge-fresh {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+.badge-status {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.badge-status .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 0 0 rgba(245,158,11,0.5);
+    animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.gallery-card .body {
+    padding: 16px 20px 8px;
+}
+.gallery-card .date {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+.gallery-card .title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 6px;
+}
+.gallery-card .desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    margin-bottom: 12px;
+}
+.gallery-card .tags {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.tag {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+.gallery-card .meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding-bottom: 12px;
+}
+
+.gallery-card .footer {
+    border-top: 1px solid #ededef;
+    background: rgba(0,0,0,0.015);
+    padding: 12px 20px;
+    display: flex; justify-content: space-between;
+}
+.btn {
+    font-size: 12px; font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+.btn-secondary { background: #f0f0f2; }
+
+/* ───────── Hotspot dots ───────── */
+.hotspot {
+    position: absolute;
+    width: 22px; height: 22px;
+    background: var(--line);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(194,65,12,0.4), 0 0 0 4px rgba(194,65,12,0.12);
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.2s ease;
+}
+.hotspot:hover {
+    transform: scale(1.15);
+}
+
+/* ───────── Annotation list ───────── */
+.annotations {
+    display: flex; flex-direction: column; gap: 14px;
+}
+.annotation {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    position: relative;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.annotation:hover {
+    border-color: rgba(194,65,12,0.4);
+    box-shadow: 0 2px 12px rgba(194,65,12,0.08);
+}
+.annotation-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+}
+.annotation-num {
+    width: 22px; height: 22px;
+    background: var(--line);
+    color: #fff;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+}
+.annotation-label {
+    font-size: 13px; font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.005em;
+}
+.annotation-source {
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+.annotation-source code {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text);
+}
+.annotation-detail {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    border-top: 1px solid #ededef;
+    padding-top: 8px;
+}
+.annotation-detail strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.legend {
+    margin-top: 32px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+.legend strong { color: var(--text); font-weight: 700; }
+.legend code {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11px;
+}
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page">
+
+<div class="title-block">
+    <div class="eyebrow">Diagrammed UI · for reference</div>
+    <h1>What populates a gallery card</h1>
+    <p>Each numbered hotspot maps to a piece of card UI. Hover over the matching annotation on the right to see exactly which field on the <code>Project</code> object (or which derived helper) provides the value, what data it comes from in the database, and where the user supplies it in the New / Edit form.</p>
+</div>
+
+<div class="diagram-layout">
+
+    <!-- ─────────── CARD REPLICA ─────────── -->
+    <div class="card-stage">
+        <div class="gallery-card">
+            <div class="header-band">
+                <div class="badges-left">
+                    <span class="badge" style="position: relative;">
+                        Release
+                        <span class="hotspot" style="top: -10px; left: -10px;">1</span>
+                    </span>
+                    <span class="badge badge-fresh" style="position: relative;">
+                        Fresh
+                        <span class="hotspot" style="top: -10px; left: -10px;">2</span>
+                    </span>
+                </div>
+                <span class="badge badge-status" style="position: relative;">
+                    <span class="dot"></span>
+                    Exploring
+                    <span class="hotspot" style="top: -10px; right: -10px;">3</span>
+                </span>
+            </div>
+            <div class="body">
+                <p class="date" style="position: relative;">
+                    5/19/2026
+                    <span class="hotspot" style="top: -6px; right: -10px;">4</span>
+                </p>
+                <h3 class="title" style="position: relative;">
+                    Testing the gallery create modal
+                    <span class="hotspot" style="top: -6px; right: -10px;">5</span>
+                </h3>
+                <p class="desc" style="position: relative;">
+                    Exploratory gallery item
+                    <span class="hotspot" style="top: -6px; right: -10px;">6</span>
+                </p>
+                <div class="tags" style="position: relative;">
+                    <!-- (empty — but tags would land here) -->
+                    <span style="font-size: 11px; color: var(--text-muted); font-style: italic;">tags appear here when set</span>
+                    <span class="hotspot" style="top: -10px; right: -10px;">7</span>
+                </div>
+                <p class="meta" style="position: relative;">
+                    Field Service · Release · mid
+                    <span class="hotspot" style="top: -6px; right: -10px;">8</span>
+                </p>
+            </div>
+            <div class="footer">
+                <span class="btn" style="position: relative;">
+                    Open
+                    <span class="hotspot" style="bottom: -10px; left: -10px;">9</span>
+                </span>
+                <span class="btn btn-secondary" style="position: relative;">
+                    Fork
+                    <span class="hotspot" style="bottom: -10px; right: -10px;">10</span>
+                </span>
+            </div>
+        </div>
+
+        <p style="margin-top: 20px; font-size: 11px; color: var(--text-muted); line-height: 1.5;">
+            Also note: the <strong style="color: var(--text);">background tint</strong> of the header band uses the <strong style="color: var(--text);">cloud's accent color</strong> (Field Service rose, in this case). Same color drives the "Fresh" pill background and the bottom hairline of the band.
+        </p>
+    </div>
+
+    <!-- ─────────── ANNOTATION LIST ─────────── -->
+    <div class="annotations">
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">1</span>
+                <span class="annotation-label">Category badge — "Release" or "Vision"</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.productArea</code>
+            </p>
+            <p class="annotation-detail">
+                Set in the New / Edit form via the <strong>Category</strong> dropdown ("Release" or "Vision"). Persisted in the <code>project_metadata.product_area</code> column. Always present — every project has a category.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">2</span>
+                <span class="annotation-label">"Fresh" badge — only when recently updated</span>
+            </div>
+            <p class="annotation-source">
+                Derived: <code>isFresh(project.updatedAt)</code>
+            </p>
+            <p class="annotation-detail">
+                Computed at render time. Returns <code>true</code> if the project's <code>updatedAt</code> is within the last <strong>21 days</strong> (constant <code>FRESH_THRESHOLD_DAYS</code> in <code>gallery-page.tsx</code>). Background color is the cloud's accent color, not a fixed pill color. Auto-disappears after 21 days of no edits.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">3</span>
+                <span class="annotation-label">Status badge — "Exploring", "Validated", "Handed-Off", "Shipped"</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.status</code> (label via <code>statusLabel[]</code>, color via <code>statusVariant()</code>)
+            </p>
+            <p class="annotation-detail">
+                Stored in <code>projects.status</code>. <strong>Not currently editable from the form</strong> — every newly created project is hardcoded to <code>"exploring"</code> in <code>createProject()</code>. The pulsing dot animation only appears when status is <code>"exploring"</code>. Color variant: yellow for exploring, green for validated, blue for handed-off, gray for shipped.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">4</span>
+                <span class="annotation-label">Date — last updated</span>
+            </div>
+            <p class="annotation-source">
+                Derived: <code>new Date(project.updatedAt).toLocaleDateString()</code>
+            </p>
+            <p class="annotation-detail">
+                <code>updatedAt</code> auto-refreshes any time the row is touched (Drizzle's <code>$onUpdate</code> hook). Locale-formatted via the browser, so different locales render differently (e.g. <code>5/19/2026</code> in US, <code>19/05/2026</code> in UK).
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">5</span>
+                <span class="annotation-label">Title</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.title</code>
+            </p>
+            <p class="annotation-detail">
+                Set in the New / Edit form's <strong>Title</strong> field. Required (form validation enforces min 3 chars). Stored in <code>projects.title</code>.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">6</span>
+                <span class="annotation-label">Description — line-clamped to 3 lines</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.story.summary</code>
+            </p>
+            <p class="annotation-detail">
+                Comes from the <strong>Description</strong> textarea in the form. Persisted in <code>stories.summary</code> (separate table joined to projects). Falls back to <code>"Exploratory gallery item"</code> when no description is supplied. Truncates with ellipsis if longer than 3 lines.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">7</span>
+                <span class="annotation-label">Topic tags — small outlined pills</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.tags[]</code>
+            </p>
+            <p class="annotation-detail">
+                Set via the <strong>Topics</strong> field (comma-separated input). Stored as rows in the <code>tags</code> table joined via <code>project_tags</code>. Order preserved in card render. <strong>Empty by default</strong> — that's why most cards don't show any. (See PR #6 / kavya-discussion topic 4 for the eventual JTBD vs Topic split.)
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">8</span>
+                <span class="annotation-label">Meta line — "Cloud · Category · Fidelity"</span>
+            </div>
+            <p class="annotation-source">
+                Source: <code>project.metadata.team</code> · <code>project.metadata.productArea</code> · <code>project.fidelity</code>
+            </p>
+            <p class="annotation-detail">
+                <strong>Cloud</strong> comes from the first cloud picked in the form (e.g. "Field Service").
+                <strong>Category</strong> repeats #1 above.
+                <strong>Fidelity</strong> is derived from the form's Category: "Vision" → <code>wireframe</code>, anything else → <code>mid</code>. Currently no UI control to choose <code>production</code> directly, even though the schema supports it.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">9</span>
+                <span class="annotation-label">"Open" button — go to detail page</span>
+            </div>
+            <p class="annotation-source">
+                Static affordance: <code>&lt;Link href="/project/&#123;project.id&#125;"&gt;</code>
+            </p>
+            <p class="annotation-detail">
+                Same target as clicking anywhere else on the card. Exists as a redundant explicit affordance for accessibility — keyboard users can tab to it. <code>onClick</code> stops propagation so the card's own click handler doesn't double-fire.
+            </p>
+        </div>
+
+        <div class="annotation">
+            <div class="annotation-header">
+                <span class="annotation-num">10</span>
+                <span class="annotation-label">"Fork" button — duplicate this gallery item</span>
+            </div>
+            <p class="annotation-source">
+                Action: <code>useForkProject().mutate(project.id)</code>
+            </p>
+            <p class="annotation-detail">
+                Creates a new project that copies title (with " (Fork)" suffix), all metadata, contributors, links, personas, success criteria. The new row's <code>parentProjectId</code> points back at this one. Useful for "draft a variant of this design without losing the original." <strong>Doesn't currently navigate to the new fork</strong> — you have to find it in the gallery list.
+            </p>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="legend" style="max-width: 1100px; margin: 32px auto 0;">
+    <strong>How to read this:</strong> <code>project.X</code> means the <code>Project</code> domain type (defined in <code>src/lib/domain/types.ts</code>). Each top-level field maps either to a column on the <code>projects</code> table directly, or to a related table (<code>project_metadata</code>, <code>stories</code>, <code>tags</code>, etc.) joined when fetching.
+    <br><br>
+    <strong>What's not on the card:</strong> contributors, links (Prototype/PRD/etc.), user personas, open items, design feedback loop, status timeline. Those all live on the detail page only — gallery cards are deliberately a "skim layer."
+</div>
+
+</div>
+
+</body>
+</html>

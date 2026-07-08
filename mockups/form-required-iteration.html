@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form — required indicators iteration</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --required: #c2410c;
+  --encouraged: #2563eb;
+  --gold: #b45309;
+
+  --fs: #E6507A;
+  --industries: #8B5CF6;
+  --sales: #1B96FF;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+.page-header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a1f47 100%);
+  color: #fff;
+  padding: 56px 40px 40px;
+}
+.page-header h1 {
+  font-family: 'Sora', sans-serif;
+  font-size: 2.1rem; font-weight: 700;
+  letter-spacing: -0.025em; margin-bottom: 10px;
+}
+.page-header p {
+  color: rgba(255,255,255,.65);
+  max-width: 800px;
+}
+
+.container { max-width: 1280px; margin: 0 auto; padding: 40px 40px 100px; }
+
+.section { margin-bottom: 72px; }
+.section-header {
+  display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+}
+.section-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: var(--text); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+.section-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
+}
+.section-desc { color: var(--muted); margin-bottom: 24px; max-width: 760px; line-height: 1.6; }
+
+.subhead {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft); margin-bottom: 12px;
+}
+
+.divider {
+  border: 0; border-top: 1px solid var(--border); margin: 56px 0;
+}
+
+/* ========= shared field styles ========= */
+.field { margin-bottom: 18px; }
+.field-label {
+  display: flex; align-items: baseline; gap: 6px;
+  margin-bottom: 6px;
+  font-size: 13px; font-weight: 600;
+  color: var(--text);
+}
+.field-input {
+  width: 100%; height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13px; background: #fafafa;
+  color: var(--text); font-family: inherit;
+}
+.field-input.empty { color: var(--soft); }
+.field-input.tall {
+  height: 64px; padding: 10px 12px;
+  resize: none;
+}
+
+.label-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.label-tag.required {
+  background: rgba(194,65,12,.08);
+  color: var(--required);
+  border: 1px solid rgba(194,65,12,.18);
+}
+.label-tag.encouraged {
+  background: rgba(37,99,235,.08);
+  color: var(--encouraged);
+  border: 1px solid rgba(37,99,235,.18);
+}
+
+.field-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+/* ========= LABEL VOCABULARY EXPLORER ========= */
+.vocab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 8px;
+}
+@media (max-width: 880px) { .vocab-grid { grid-template-columns: 1fr; } }
+.vocab-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.vocab-cell h4 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+.vocab-cell .field { margin-bottom: 0; }
+.vocab-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* ========= INLINE HINT VARIATIONS ========= */
+.hint-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 14px;
+}
+@media (max-width: 1100px) { .hint-row { grid-template-columns: 1fr; } }
+.hint-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.hint-cell h4 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+/* Hint variants */
+.hint-stakes {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  padding: 8px 10px;
+  background: rgba(0,0,0,.025);
+  border-radius: 5px;
+  border-left: 2px solid rgba(0,0,0,.18);
+}
+
+.hint-preview {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.hint-preview-label { font-weight: 500; }
+.preview-chip {
+  font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 700;
+  background: rgba(230,80,122,.13); color: var(--fs);
+}
+
+.hint-improve {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.hint-improve-pre { font-weight: 500; }
+.hint-improve-item {
+  background: rgba(0,0,0,.04);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.hint-current {
+  display: flex; gap: 6px; align-items: flex-start;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--encouraged);
+  line-height: 1.4;
+}
+.hint-current::before {
+  content: "›"; color: var(--encouraged); font-weight: 700; flex-shrink: 0;
+}
+
+.hint-quiet {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--soft);
+  font-style: italic;
+}
+
+.hint-direct {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hint-direct .arrow { color: var(--soft); }
+.hint-direct b { color: var(--text); font-weight: 600; }
+
+/* ========= FULL FORM PREVIEW ========= */
+.modal-frame {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 28px 32px;
+  max-width: 580px;
+  margin: 0 auto;
+  box-shadow: 0 16px 40px rgba(0,0,0,.06);
+}
+.modal-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 22px; padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.btn {
+  font-size: 13px; font-weight: 600;
+  height: 32px; padding: 0 14px;
+  border-radius: 6px; cursor: pointer;
+  border: none; font-family: inherit;
+}
+.btn-primary { background: var(--text); color: #fff; }
+.btn-secondary { background: transparent; color: var(--muted); }
+
+.field-cover {
+  width: 100%; height: 60px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--muted);
+  background: #fafafa;
+}
+
+.option-block {
+  margin-bottom: 32px;
+}
+
+.recommendation {
+  margin-top: 50px;
+  padding: 22px 26px;
+  border: 1px solid #c2eed6;
+  background: #f0fbf4;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.6; color: #16632c;
+}
+.recommendation strong { color: #0d471f; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+  <h1>Form — required indicators iteration</h1>
+  <p>Iterating on the previous mockup. Two specific concerns to address: (1) asterisk + "required" badge feels too busy → drop the asterisk, (2) "encouraged" is too soft → explore alternatives, (3) the supplemental line under Clouds isn't compelling → try richer hint patterns.</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- A. Asterisk vs. badge alone -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">A</span>
+    <span class="section-title">Marker style: asterisk + badge → badge only</span>
+  </div>
+  <p class="section-desc">
+    Quick before/after — the asterisk + tag was redundant. Just the tag is cleaner and still legible.
+  </p>
+
+  <div class="vocab-grid">
+    <div class="vocab-cell">
+      <h4>Before — asterisk + tag</h4>
+      <div class="field">
+        <div class="field-label">
+          Title
+          <span style="color: var(--required); font-weight: 700;">*</span>
+          <span class="label-tag required">required</span>
+        </div>
+        <input type="text" class="field-input" value="Salesforce Experience Gallery">
+      </div>
+      <p class="vocab-note">Two markers carrying the same signal. Visual noise.</p>
+    </div>
+
+    <div class="vocab-cell">
+      <h4>After — tag only</h4>
+      <div class="field">
+        <div class="field-label">
+          Title
+          <span class="label-tag required">required</span>
+        </div>
+        <input type="text" class="field-input" value="Salesforce Experience Gallery">
+      </div>
+      <p class="vocab-note">Calmer. The tag does all the work; the absence of the tag becomes its own signal for optional fields.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- B. Vocabulary for the second tier -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">B</span>
+    <span class="section-title">Label vocabulary for the second tier</span>
+  </div>
+  <p class="section-desc">
+    "Encouraged" is too soft. Below: candidate labels, all on the same field, so you can compare. The label sits in a blue tag style; the field below has the same styling in each.
+  </p>
+
+  <div class="vocab-grid">
+
+    <div class="vocab-cell">
+      <h4>1 — Recommended</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+      </div>
+      <p class="vocab-note">Conventional, familiar. Slightly firmer than "encouraged" but still has a "you could skip" feel. Safest choice.</p>
+    </div>
+
+    <div class="vocab-cell">
+      <h4>2 — For discovery</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">for discovery</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+      </div>
+      <p class="vocab-note">Explains the *why* compactly. Functional. Reads less like a status, more like a category. Could pair with "for filtering" or "for navigation" on different fields.</p>
+    </div>
+
+    <div class="vocab-cell">
+      <h4>3 — Helps findability</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">helps findability</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+      </div>
+      <p class="vocab-note">Verb-form makes it feel active. Slightly long for a tag.</p>
+    </div>
+
+    <div class="vocab-cell">
+      <h4>4 — No tag at all</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="field-hint">helps this item show up in cloud browse + filters</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+      </div>
+      <p class="vocab-note">Drop the second-tier tag entirely. Only "required" gets a tag. The hint replaces the tag's role. Cleanest option — most modern forms (Linear, Notion, GitHub) do this.</p>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- C. Supplemental hint variations -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">C</span>
+    <span class="section-title">Supplemental hint patterns</span>
+  </div>
+  <p class="section-desc">
+    The "Adding a cloud lets this item appear..." line was instructional but boring. Trying patterns that are more compelling — concrete previews, stakes, places-affected indicators.
+  </p>
+
+  <p class="subhead" style="margin-top: 8px;">Variant 1 — value-oriented preview</p>
+  <div class="hint-row">
+
+    <div class="hint-cell">
+      <h4>Show the chip you'll get</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+        <div class="hint-preview">
+          <span class="hint-preview-label">On cards:</span>
+          <span class="preview-chip">Field Service</span>
+          <span class="hint-preview-label" style="margin-left:8px;">In filters:</span>
+          <span class="preview-chip" style="background: rgba(0,0,0,.05); color: var(--muted);">Field Service</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-cell">
+      <h4>Stakes-oriented (loss-framing)</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+        <div class="hint-stakes">
+          Without a cloud, this item won't appear in <b>Teams browse</b> or <b>cloud filters</b>.
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-cell">
+      <h4>Places-affected list</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+        <div class="hint-improve">
+          <span class="hint-improve-pre">Surfaces in:</span>
+          <span class="hint-improve-item">card chip</span>
+          <span class="hint-improve-item">teams browse</span>
+          <span class="hint-improve-item">filters</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="subhead" style="margin-top: 28px;">Variant 2 — quieter alternatives</p>
+  <div class="hint-row">
+
+    <div class="hint-cell">
+      <h4>Direct, single-line</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+        <div class="hint-direct">
+          <span class="arrow">→</span>
+          Used for <b>card color</b>, <b>browse mode</b>, and <b>filtering</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-cell">
+      <h4>Italic, low-key</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add cloud..." />
+        <div class="hint-quiet">
+          Drives card color, cloud browse mode, and filters.
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-cell">
+      <h4>None — placeholder only</h4>
+      <div class="field">
+        <div class="field-label">
+          Clouds
+          <span class="label-tag encouraged">recommended</span>
+        </div>
+        <input type="text" class="field-input empty" placeholder="Add a cloud — improves discovery" />
+      </div>
+      <p style="font-size:11px; color: var(--muted); margin-top: 10px; line-height: 1.5;">
+        Push the why-it-matters into the placeholder. No additional line. Cleanest.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- D. The full form, two end-state proposals -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">D</span>
+    <span class="section-title">Two end-state form proposals</span>
+  </div>
+  <p class="section-desc">
+    Pulling the choices together. Same form, two opinions on how busy to make the second tier.
+  </p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+
+    <div class="option-block">
+      <p class="subhead">Proposal 1 — labels everywhere ("Required" + "Recommended")</p>
+      <div class="modal-frame">
+        <div class="modal-title">Edit Gallery Item</div>
+
+        <div class="field">
+          <div class="field-label">Title <span class="label-tag required">required</span></div>
+          <input type="text" class="field-input" value="Salesforce Experience Gallery">
+        </div>
+
+        <div class="field">
+          <div class="field-label">Cover image <span class="label-tag required">required</span> <span class="field-hint">first image becomes the cover</span></div>
+          <div class="field-cover">Drag &amp; drop or browse</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Description <span class="label-tag required">required</span></div>
+          <textarea class="field-input tall">An internal gallery for designers to publish prototypes...</textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Clouds <span class="label-tag encouraged">recommended</span></div>
+          <input type="text" class="field-input empty" placeholder="Add cloud..." />
+          <div class="hint-direct">
+            <span class="arrow">→</span>
+            Drives card color, browse mode, and filters
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Job Performers <span class="label-tag encouraged">recommended</span></div>
+          <input type="text" class="field-input empty" placeholder="Search job performers..." />
+          <div class="hint-direct">
+            <span class="arrow">→</span>
+            Powers persona browse and filters
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Links <span class="label-tag encouraged">add at least one</span></div>
+          <input type="text" class="field-input empty" placeholder="Prototype URL" />
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary">Cancel</button>
+          <button class="btn btn-primary">Save changes</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="option-block">
+      <p class="subhead">Proposal 2 — only required gets a tag</p>
+      <div class="modal-frame">
+        <div class="modal-title">Edit Gallery Item</div>
+
+        <div class="field">
+          <div class="field-label">Title <span class="label-tag required">required</span></div>
+          <input type="text" class="field-input" value="Salesforce Experience Gallery">
+        </div>
+
+        <div class="field">
+          <div class="field-label">Cover image <span class="label-tag required">required</span> <span class="field-hint">first image becomes the cover</span></div>
+          <div class="field-cover">Drag &amp; drop or browse</div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Description <span class="label-tag required">required</span></div>
+          <textarea class="field-input tall">An internal gallery for designers to publish prototypes...</textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Clouds</div>
+          <input type="text" class="field-input empty" placeholder="Add a cloud — drives card color, browse, filters" />
+        </div>
+
+        <div class="field">
+          <div class="field-label">Job Performers <span class="field-hint">who this work is for</span></div>
+          <input type="text" class="field-input empty" placeholder="Search job performers..." />
+        </div>
+
+        <div class="field">
+          <div class="field-label">Links <span class="field-hint">prototype, Figma, deck, GUS, etc.</span></div>
+          <input type="text" class="field-input empty" placeholder="Prototype URL" />
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary">Cancel</button>
+          <button class="btn btn-primary">Save changes</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="recommendation">
+  <strong>My take:</strong> Proposal 2 (only "required" gets a tag) is the cleanest, and matches how Linear / Notion / GitHub Issues handle this. The absence of "required" is itself the optional signal — no second-tier vocabulary needed. Stakes/recommendations live in the placeholder text, which keeps things tight.
+
+  <br><br>
+
+  But it has one real cost: <strong>users don't see the value of filling in encouraged fields</strong>. A motivated user fills everything; a rushed user fills only the required three and leaves clouds + personas + links empty, never realizing what they're missing. That's where Proposal 1 wins — the "recommended" tag plus the "→ Drives..." line is gentle but unmistakable.
+
+  <br><br>
+
+  <strong>Recommendation</strong>: go with Proposal 1, using <strong>"recommended"</strong> as the tier-2 label and the single-line <strong>"→ Drives X, Y, Z"</strong> hint pattern. It's the right balance of clarity and calm.
+
+  <br><br>
+
+  Pick a label vocabulary, pick a hint style — and we can stop iterating. Or push back if something still feels off.
+</div>
+
+</div>
+
+</body>
+</html>

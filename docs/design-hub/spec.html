@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Experience Foundry — Specification</title>
+  <link rel="stylesheet" href="design-hub.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink-100);
+           font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.65; }
+
+    .header { position: sticky; top: 0; z-index: 100;
+              background: var(--paper); border-bottom: 1px solid var(--rule); }
+    .header-inner { max-width: 860px; margin: 0 auto;
+                    display: flex; align-items: center; justify-content: space-between;
+                    padding: 14px 24px; }
+    .h-title { font-size: 14px; font-weight: 700; color: var(--ink-100); }
+    .h-sub { font-size: 10px; color: var(--ink-60); margin-top: 1px; }
+    .section-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    .section-nav a { font-size: 10px; color: var(--ink-60); text-decoration: none;
+                     padding: 2px 6px; border-radius: 4px; }
+    .section-nav a:hover { background: var(--paper-alt); color: var(--ink-100); }
+
+    .content { max-width: 720px; margin: 0 auto; padding: 32px 24px 96px; }
+
+    h1 { font-family: 'Libre Baskerville', Georgia, serif;
+         font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px;
+         color: var(--ink-100); line-height: 1.25; }
+    h2 { font-family: 'Libre Baskerville', Georgia, serif;
+         font-size: 22px; font-weight: 700; letter-spacing: -0.3px;
+         margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule);
+         color: var(--ink-100); }
+    h3 { font-size: 14px; font-weight: 600; text-transform: uppercase;
+         letter-spacing: 1px; color: var(--ink-60);
+         margin-top: 28px; margin-bottom: 10px; }
+    h4 { font-size: 15px; font-weight: 600; margin-top: 18px; margin-bottom: 6px; color: var(--ink-100); }
+    .deck { font-family: 'Libre Baskerville', Georgia, serif;
+            font-style: italic; font-size: 16px; color: var(--ink-80);
+            margin-bottom: 24px; line-height: 1.55; }
+    p { margin-bottom: 14px; color: var(--ink-80); }
+    ul, ol { margin: 0 0 14px 22px; color: var(--ink-80); }
+    li { margin-bottom: 4px; }
+    strong { color: var(--ink-100); font-weight: 600; }
+
+    .spec-meta { display: flex; gap: 20px; flex-wrap: wrap; padding: 14px 16px;
+                 background: var(--paper-alt); border: 1px solid var(--rule);
+                 border-radius: 8px; margin-bottom: 28px; font-size: 12px; }
+    .meta-item { display: flex; align-items: center; gap: 6px; color: var(--ink-60); }
+    .meta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dh-shipped); }
+
+    .persona-block { border-left: 3px solid var(--j1); padding: 12px 16px;
+                     background: var(--paper-alt); border-radius: 0 8px 8px 0;
+                     margin-bottom: 12px; }
+    .persona-block.j2 { border-left-color: var(--j2); }
+    .persona-block.j5 { border-left-color: var(--j5); }
+    .persona-name { font-size: 14px; font-weight: 600; color: var(--ink-100); margin-bottom: 4px; }
+    .persona-test { font-size: 12px; color: var(--ink-60); }
+    .persona-test em { color: var(--ink-80); }
+
+    .pullquote { font-family: 'Libre Baskerville', Georgia, serif;
+                 font-style: italic; font-size: 17px; color: var(--ink-100);
+                 border-left: 3px solid var(--j6); padding: 12px 20px;
+                 margin: 20px 0; line-height: 1.5; }
+
+    .principle-block { padding: 10px 14px; border: 1px solid var(--rule);
+                       border-radius: 8px; margin-bottom: 8px; }
+    .principle-num { font-size: 11px; font-weight: 700; color: var(--ink-40);
+                     text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .principle-title { font-size: 13px; font-weight: 600; color: var(--ink-100); margin-bottom: 3px; }
+    .principle-desc { font-size: 12px; color: var(--ink-60); line-height: 1.5; }
+
+    .tone-matrix { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+                   margin: 14px 0 20px; }
+    .tone-row { display: grid; grid-template-columns: 140px 140px 1fr;
+                border-bottom: 1px solid var(--rule); font-size: 12px; }
+    .tone-row:last-child { border-bottom: none; }
+    .tone-row.head { background: var(--paper-alt); font-weight: 600; color: var(--ink-100); }
+    .tone-context, .tone-mood, .tone-example { padding: 8px 12px; color: var(--ink-80); }
+    .tone-context { font-weight: 500; color: var(--ink-100); border-right: 1px solid var(--rule); }
+    .tone-mood { border-right: 1px solid var(--rule); }
+
+    .anti-ref { display: flex; gap: 8px; padding: 8px 12px; border: 1px solid var(--rule);
+                border-radius: 6px; margin-bottom: 6px; font-size: 12px; }
+    .anti-ref-x { color: var(--j6); font-weight: 700; flex-shrink: 0; }
+    .anti-ref-text { color: var(--ink-60); }
+
+    .tier { border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px;
+            margin-bottom: 12px; background: var(--paper); }
+    .tier-title { font-size: 14px; font-weight: 700; color: var(--ink-100); margin-bottom: 6px; }
+    .tier-week { font-size: 11px; font-weight: 500; color: var(--ink-60);
+                 background: var(--paper-alt); padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+
+    .token-table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 12px; }
+    .token-table th { text-align: left; padding: 6px 10px; background: var(--paper-alt);
+                      color: var(--ink-60); font-weight: 600; border-bottom: 1px solid var(--rule);
+                      font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .token-table td { padding: 6px 10px; border-bottom: 1px solid var(--rule); color: var(--ink-80); }
+    .token-table code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-100);
+                        background: var(--paper-alt); padding: 1px 4px; border-radius: 3px; }
+
+    .not-list li { color: var(--j6); }
+    .not-list li span { color: var(--ink-80); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-inner">
+      <div>
+        <div class="h-title">Experience Foundry &mdash; Specification</div>
+        <div class="h-sub">Living spec &middot; synced with backlog and architecture &middot; two repos</div>
+      </div>
+      <nav class="section-nav">
+        <a href="#vision">Vision</a>
+        <a href="#personas">Personas</a>
+        <a href="#position">Position</a>
+        <a href="#brand">Brand</a>
+        <a href="#design-system">Design System</a>
+        <a href="#voice">Voice</a>
+        <a href="#surfaces">Surfaces</a>
+        <a href="#build">Build Plan</a>
+        <a href="#not">Not List</a>
+        <a href="#done">Done</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- 1. VISION -->
+    <section id="vision">
+      <h1>Experience Foundry is a platform that turns fragmented vibe-coded prototypes into a sustainable, discoverable practice for Salesforce UX.</h1>
+      <p class="deck">A place to create, discover, interact with, and engage with design work &mdash; built on realistic data, simulation events, and shared infrastructure so that every exploration is one link away from any stakeholder.</p>
+
+      <div class="spec-meta">
+        <div class="meta-item"><div class="meta-dot"></div> <strong>Status</strong> Living spec, in build</div>
+        <div class="meta-item"><strong>Version</strong> 1.1</div>
+        <div class="meta-item"><strong>Last sync</strong> May 12 2026</div>
+        <div class="meta-item"><strong>Phase</strong> Gallery MVP + Next.js rebuild</div>
+        <div class="meta-item"><strong>Repos</strong> 2 (GHE prototype + GitHub Next.js)</div>
+      </div>
+    </section>
+
+    <!-- 2. PERSONAS -->
+    <section id="personas">
+      <h2>Who we're building for</h2>
+      <p>Three user roles, derived from the product spec. Their acceptance tests are the guardrails the backlog is built against.</p>
+
+      <div class="persona-block">
+        <div class="persona-name">Creator &mdash; UX Designer</div>
+        <div class="persona-test">Test: <em>Can a designer start a new prototype, configure container/fidelity/persona/data profile, and share a link to a stakeholder within 15 minutes?</em></div>
+      </div>
+
+      <div class="persona-block j2">
+        <div class="persona-name">Reviewer &mdash; Stakeholder / PM / Engineer / Leadership</div>
+        <div class="persona-test">Test: <em>Can a reviewer open a shared Gallery link, experience the prototype with persona switching and scenario triggers, and understand the design rationale from the Origin Story without a walkthrough?</em></div>
+      </div>
+
+      <div class="persona-block j5">
+        <div class="persona-name">Program Admin &mdash; Pilot Lead</div>
+        <div class="persona-test">Test: <em>Can an admin manage taxonomy, curate Spotlight entries, and monitor quality signals across the Gallery without engineering support?</em></div>
+      </div>
+
+      <h3>Seed personas (for prototype data)</h3>
+      <p>The system ships with six seed personas from the domain options: <strong>Dispatcher</strong>, <strong>Service Manager</strong>, <strong>Sales Rep</strong>, <strong>Admin</strong>, <strong>Support Agent</strong>, <strong>Operations Lead</strong>. Teams: Field Service, Sales, Service, Platform. Product areas: Scheduling, Routing, Analytics, Workspace.</p>
+    </section>
+
+    <!-- 3. POSITIONING -->
+    <section id="position">
+      <h2>Positioning</h2>
+      <p>250+ people at Salesforce are already vibe coding. The question isn't whether designers will prototype &mdash; it's whether they'll do it well. Without shared infrastructure, each effort reinvents its own data, its own hosting, its own way of sharing. The result is <strong>"prototype soup"</strong>: fragmented, siloed, impossible to maintain, and hard for engineering to trust.</p>
+
+      <div class="pullquote">"Stop debating what a design might feel like. Let people feel it."</div>
+
+      <p>XF isn't a new design tool. It's the <strong>infrastructure layer</strong> that makes every existing tool's output findable, trustworthy, and reusable. Success looks like: designers visit the Gallery to <em>start</em> their next project (by forking) more often than they start from scratch.</p>
+    </section>
+
+    <!-- 4. BRAND PERSONALITY -->
+    <section id="brand">
+      <h2>Brand personality</h2>
+      <p><strong>Playful makers' hub.</strong> Three words: <em>crafted, generous, alive.</em></p>
+
+      <ul>
+        <li><strong>Crafted:</strong> Typography and motion betray care; nothing feels generated. Spacing, weight, and rhythm are deliberate. The Gallery should feel like an opinionated design publication, not a SaaS dashboard.</li>
+        <li><strong>Generous:</strong> The audience is fellow designers. Reward them for poking around &mdash; hover surprises, keyboard shortcuts, console messages, alt-text personality. Make discovery itself part of the delight.</li>
+        <li><strong>Alive:</strong> This is a <em>foundry</em>, not a filing cabinet. Subtle motion, time-of-day sensitivity, things that breathe. The work inside is interactive; the gallery framing should match that energy.</li>
+      </ul>
+
+      <p>Voice in copy: warm, confident, designer-to-designer. Slightly irreverent, never cute. Specific over generic ("Pulling from 250+ designers' notebooks" beats "Loading...").</p>
+
+      <h3>Design principles</h3>
+
+      <div class="principle-block">
+        <div class="principle-num">01</div>
+        <div class="principle-title">Practice what we preach</div>
+        <div class="principle-desc">This is the gallery for design work &mdash; its own design has to be the best argument for the program. If the Gallery is mediocre, the pitch dies on the home screen.</div>
+      </div>
+      <div class="principle-block">
+        <div class="principle-num">02</div>
+        <div class="principle-title">Reward the curious</div>
+        <div class="principle-desc">Designers will inspect element, peek at hover states, try keyboard shortcuts. Hide things for them to find. Discovery is the personality.</div>
+      </div>
+      <div class="principle-block">
+        <div class="principle-num">03</div>
+        <div class="principle-title">Show provenance, not chrome</div>
+        <div class="principle-desc">Every cloud, persona, and project carries identity from its actual brand color and metadata &mdash; not from decorative ornament we invent.</div>
+      </div>
+      <div class="principle-block">
+        <div class="principle-num">04</div>
+        <div class="principle-title">Specific beats generic</div>
+        <div class="principle-desc">Every word and motion choice should be defensibly for XF and not transferable to a competitor. If it would work on a fintech landing page, it doesn't belong here.</div>
+      </div>
+      <div class="principle-block">
+        <div class="principle-num">05</div>
+        <div class="principle-title">Earn each delight</div>
+        <div class="principle-desc">Personality at the moments that matter (first visit, hover discovery, empty state, success), restraint everywhere else. Delight everywhere reads as noise.</div>
+      </div>
+
+      <h3>Anti-references</h3>
+
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Salesforce Lightning admin chrome.</strong> This is not an in-product surface. No Trailhead-blue reflex.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Generic SaaS marketing pages</strong> (Stripe-clean, Linear-clean, Vercel-clean). Excellent and exhausted; this needs more personality.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Awwwards-y hero</strong> with a single rotating word and 200vh of empty space. Editorial energy, not affectation.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Dribbble pastel gradient cards</strong> with thin sans-serif labels. Lazy gallery aesthetic.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Identical card grids.</strong> Vary by cloud, by status, by recency &mdash; let the grid breathe.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Glassmorphism as default.</strong> Acceptable in rare moments; never load-bearing aesthetic.</span></div>
+      <div class="anti-ref"><span class="anti-ref-x">&times;</span><span class="anti-ref-text"><strong>Neon-on-black &ldquo;AI/futuristic&rdquo; tropes.</strong> Vibe-coding is the means, not the brand.</span></div>
+    </section>
+
+    <!-- 5. DESIGN SYSTEM -->
+    <section id="design-system">
+      <h2>Design system</h2>
+      <p>The Next.js rebuild establishes a real token system. All colors use <strong>OKLCH</strong>. Tokens live in <code>src/app/globals.css</code>; components in <code>src/components/ui/</code>.</p>
+
+      <h3>Typography</h3>
+      <table class="token-table">
+        <tr><th>Family</th><th>Use</th><th>Source</th></tr>
+        <tr><td><code>--font-sans</code></td><td>Headings (display weight)</td><td>Avant Garde Pro Demi, locally hosted</td></tr>
+        <tr><td><code>--font-geist-sans</code></td><td>Body, UI labels</td><td>Geist</td></tr>
+        <tr><td><code>--font-mono</code></td><td>Kbd, technical details</td><td>Geist Mono</td></tr>
+      </table>
+
+      <h3>Motion tokens</h3>
+      <table class="token-table">
+        <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+        <tr><td><code>--duration-fast</code></td><td>160ms</td><td>Hover/focus state changes</td></tr>
+        <tr><td><code>--duration-base</code></td><td>240ms</td><td>Card hover, section transitions</td></tr>
+        <tr><td><code>--duration-slow</code></td><td>360ms</td><td>Hero entrance, large reveals</td></tr>
+        <tr><td><code>--ease-out-quart</code></td><td>cubic-bezier(0.25, 1, 0.5, 1)</td><td>Default ease-out</td></tr>
+      </table>
+      <p>Rules: always ease out (no bounce, no elastic). Never animate CSS layout properties. Honor <code>prefers-reduced-motion</code>. Stagger entrances by &le;60ms per item.</p>
+
+      <h3>Radius scale</h3>
+      <p>Base <code>--radius: 0.75rem</code> (12px). Convention: containers step up, contents step down. No mixing arbitrary radii. Scale: <code>sm</code> 0.45rem &rarr; <code>md</code> 0.6rem &rarr; <code>lg</code> 0.75rem &rarr; <code>xl</code> 1.05rem &rarr; <code>2xl</code> 1.35rem &rarr; <code>4xl</code> 1.95rem (pills).</p>
+
+      <h3>Component anti-patterns</h3>
+      <ul>
+        <li>No side-stripe borders (<code>border-l-4</code>-style accents)</li>
+        <li>No <code>background-clip: text</code> gradients</li>
+        <li>No glassmorphism as default &mdash; only the hero cloud tile uses it deliberately</li>
+        <li>No identical card grids &mdash; vary by accent color, status, recency</li>
+        <li>No <code>rounded-md</code> on a card-sized surface; no <code>rounded-2xl</code> on a chip</li>
+      </ul>
+    </section>
+
+    <!-- 6. VOICE & TONE -->
+    <section id="voice">
+      <h2>Voice &amp; tone</h2>
+      <p>XF's voice is <strong>warm, confident, designer-to-designer</strong>. Slightly irreverent, never cute. Specific over generic.</p>
+
+      <div class="tone-matrix">
+        <div class="tone-row head">
+          <div class="tone-context">Context</div>
+          <div class="tone-mood">Tone</div>
+          <div class="tone-example">Example</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Gallery browse</div>
+          <div class="tone-mood">Neutral, editorial</div>
+          <div class="tone-example">"Field Service &middot; Vision &middot; 3 explorations"</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Empty state</div>
+          <div class="tone-mood">Encouraging, specific</div>
+          <div class="tone-example">"Pulling from 250+ designers' notebooks"</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Spotlight digest</div>
+          <div class="tone-mood">Celebratory, concise</div>
+          <div class="tone-example">"This week: 4 new explorations across 3 clouds."</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Context Bar</div>
+          <div class="tone-mood">Precise, functional</div>
+          <div class="tone-example">"Viewing as Dispatcher &middot; Day 10 &middot; Desktop"</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Origin Story</div>
+          <div class="tone-mood">Narrative, authoritative</div>
+          <div class="tone-example">"This exploration started with a question: what if dispatchers never had to open a second tab?"</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Loading / progress</div>
+          <div class="tone-mood">Specific, never generic</div>
+          <div class="tone-example">"Hydrating with Field Service data&hellip;" not "Loading&hellip;"</div>
+        </div>
+        <div class="tone-row">
+          <div class="tone-context">Konami / easter eggs</div>
+          <div class="tone-mood">Playful, insider</div>
+          <div class="tone-example">The Gallery ships with a Konami code easter egg in the Next.js build</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SURFACES -->
+    <section id="surfaces">
+      <h2>Surfaces</h2>
+      <p>The 8 primary surfaces of XF, mapped to Next.js routes where implemented.</p>
+
+      <h4>Unified Gallery <code>/</code></h4>
+      <p>The browse experience. Card grid with cloud-colored accents, aurora background, animated sparks. Cloud picker hero with glass tiles. Filters by team, product area, work type, status, tags. Full-text search. Sort. Five browse modes in the prototype; cloud-picker hero in the Next.js rebuild.</p>
+
+      <h4>Project Detail <code>/project/[id]</code></h4>
+      <p>Section-nav detail with At a Glance, Overview, Details, Team, and Related sections. Sticky sidebar navigation tracks scroll position. Status stepper (exploring &rarr; validated &rarr; handed-off &rarr; shipped). Related projects by shared product area or team.</p>
+
+      <h4>Accelerator Home <code>/new</code></h4>
+      <p>Project creation form: title, designers, cloud, category, release, size, status, visibility, description, topics, design status, team (PM/Eng/CX), open items, validation status, and 7 external links (Prototype, Feedback, V2MOM, PRD, Deck, Video, Figma). Fork from existing project preserves lineage via <code>parentProjectId</code>.</p>
+
+      <h4>Cloud Page <code>/cloud/[cloudKey]</code></h4>
+      <p>Per-cloud landing filtered to that cloud's projects, team, and context.</p>
+
+      <h4>Prototype Context Bar</h4>
+      <p>Runtime control layer: persona switcher, scenario trigger menu, version selector, device shell switcher (desktop/mobile/embedded), timeline position scrubber with autoplay toggle, and Origin Story entry point.</p>
+
+      <h4>Origin Story</h4>
+      <p>Per-project narrative: summary text + snapshot history with reason for each snapshot. Auto-generated, manually editable. API: <code>GET/PUT /api/projects/[id]/story</code>.</p>
+
+      <h4>Login <code>/login</code></h4>
+      <p>Better Auth integration with SSO. Session management via auth tables.</p>
+
+      <h4>Spotlight</h4>
+      <p>Weekly digest. Admin-curated, delivered via Slack or email. Not yet implemented.</p>
+    </section>
+
+    <!-- 8. BUILD PLAN -->
+    <section id="build">
+      <h2>Build plan</h2>
+
+      <div class="tier">
+        <div class="tier-title">Phase 1 &mdash; Foundation + Gallery MVP <span class="tier-week">Days 1&ndash;60</span></div>
+        <strong>Goal.</strong> Hosting selection (standalone + embedded), realistic data profile + refresh, minimum simulation triggers, share links. Gallery basics: list/search/filter/open.
+        <p style="margin: 8px 0 0; font-size: 12px; color: var(--ink-60);">
+          Done when a prototype can be embedded with real data, triggered simulations, and a shareable link a stakeholder can open without a walkthrough. Gallery is searchable within 1 minute of project creation.
+        </p>
+      </div>
+
+      <div class="tier">
+        <div class="tier-title">Phase 2 &mdash; Accelerator + Context Bar <span class="tier-week">Days 30&ndash;90</span></div>
+        <strong>Goal.</strong> Complete creation-to-consumption loop: Accelerator Home with fork flow, Context Bar with persona/scenario/time/version/device controls, and Origin Story auto-generation.
+        <p style="margin: 8px 0 0; font-size: 12px; color: var(--ink-60);">
+          Done when switching persona/time/device updates runtime context without full project reset, and Story preview opens from Context Bar in &le;2 interactions.
+        </p>
+      </div>
+
+      <div class="tier">
+        <div class="tier-title">Phase 3 &mdash; Polish + Validate <span class="tier-week">Days 60&ndash;120</span></div>
+        <strong>Goal.</strong> Richer Origin Story generation, validation evidence model (human + AI), Spotlight publishing workflow.
+        <p style="margin: 8px 0 0; font-size: 12px; color: var(--ink-60);">
+          Done when a project can be marked validated only when evidence exists, and Spotlight publishes weekly with zero manual overhead.
+        </p>
+      </div>
+
+      <div class="tier">
+        <div class="tier-title">Phase 4 &mdash; Scale <span class="tier-week">Days 120+</span></div>
+        <strong>Goal.</strong> Advanced AI evaluation, additional shells and themes, broader rollout beyond pilot cohort.
+        <p style="margin: 8px 0 0; font-size: 12px; color: var(--ink-60);">
+          Done when AI agent personas can walk flows, count clicks, and identify friction automatically.
+        </p>
+      </div>
+    </section>
+
+    <!-- 9. WHAT THIS IS NOT -->
+    <section id="not">
+      <h2>What this is NOT</h2>
+      <ul class="not-list">
+        <li><span>A production deployment system &mdash; XF prototypes are explorations, not shippable code.</span></li>
+        <li><span>A replacement for Figma or FigJam &mdash; static design exploration has its own tools.</span></li>
+        <li><span>A general-purpose code editor &mdash; Claude Code, Cursor, and Windsurf handle that.</span></li>
+        <li><span>A project management tool &mdash; GUS and Linear track work; XF showcases work.</span></li>
+        <li><span>A design system &mdash; SLDS and brand guidelines are upstream inputs.</span></li>
+        <li><span>A complex permissions matrix &mdash; just creator/reviewer/admin basics.</span></li>
+        <li><span>A gated program &mdash; anyone who wants to participate should be able to.</span></li>
+        <li><span>Perfect AI evaluation in v1 &mdash; quality improves over time.</span></li>
+      </ul>
+    </section>
+
+    <!-- 10. DEFINITION OF DONE -->
+    <section id="done">
+      <h2>Definition of done</h2>
+      <ol>
+        <li>All three user-role acceptance tests pass (Creator, Reviewer, Admin).</li>
+        <li>Gallery loads under 2 seconds with 200+ projects.</li>
+        <li>New project is searchable within one minute of creation.</li>
+        <li>Multi-filter combinations return correct subset.</li>
+        <li>Reviewer can fork from gallery card or detail page.</li>
+        <li>WCAG 2.2 AA across all surfaces; <code>prefers-reduced-motion</code> honored on every animation.</li>
+        <li>Dark and light themes fully functional (OKLCH tokens).</li>
+        <li>Keyboard parity for every mouse interaction.</li>
+        <li>Story exists for every project even with no manual edits.</li>
+        <li>Prototype state changes are visible after scenario event trigger.</li>
+      </ol>
+    </section>
+
+  </div>
+
+  <script>
+    window.addEventListener('message', e => {
+      if (e.data && e.data.type === 'dh-theme')
+        document.documentElement.setAttribute('data-theme', e.data.theme);
+    });
+  </script>
+</body>
+</html>

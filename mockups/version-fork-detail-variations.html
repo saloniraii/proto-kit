@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versions vs Forks — Detail Page Variations</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --bg-soft: #f1f3f6;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.08);
+    --accent: #1B96FF;
+    --accent-tint: #f3f9ff;
+    --pink: #e4488a;
+    --green: #16a34a;
+    --green-tint: #ecfdf5;
+    --amber: #d97706;
+    --amber-tint: #fffbeb;
+    --purple: #7c3aed;
+    --purple-tint: #f5f3ff;
+    --rose: #be123c;
+    --rose-tint: #fff1f2;
+    --teal: #0891b2;
+    --slate: #475569;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-serif: 'Libre Baskerville', Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: var(--font-ui);
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  /* ── intro ── */
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 32px 36px; margin-bottom: 56px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 30px; letter-spacing: -.015em; margin-bottom: 10px;
+  }
+  .intro h1 em { color: var(--accent); font-style: italic; }
+  .intro .lead {
+    font-size: 14.5px; color: var(--text-muted); max-width: 760px; line-height: 1.65;
+  }
+  .intro .lead strong { color: var(--text); }
+  .intro .meta-row {
+    display: flex; gap: 20px; margin-top: 18px; padding-top: 16px;
+    border-top: 1px solid var(--border-soft); font-size: 12px; color: var(--text-soft);
+  }
+
+  /* ── section ── */
+  .section {
+    margin-bottom: 56px;
+  }
+  .section-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .14em; color: var(--accent);
+    padding: 3px 10px; border-radius: 4px;
+    background: var(--accent-tint); margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 22px; letter-spacing: -.01em; margin-bottom: 6px;
+  }
+  .section-blurb {
+    font-size: 13.5px; color: var(--text-muted); max-width: 720px;
+    margin-bottom: 24px; line-height: 1.6;
+  }
+
+  /* ── variation block ── */
+  .variation {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .variation-head {
+    padding: 22px 28px; border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(135deg, #fafbfd 0%, #ffffff 100%);
+  }
+  .variation-head .row1 {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 6px;
+  }
+  .variation-letter {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--accent); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; letter-spacing: -.01em;
+    font-family: var(--font-serif);
+  }
+  .variation-letter.b { background: var(--purple); }
+  .variation-letter.c { background: var(--green); }
+  .variation-letter.d { background: var(--amber); }
+  .variation-name {
+    font-family: var(--font-serif); font-size: 19px; font-weight: 700; letter-spacing: -.005em;
+  }
+  .variation-blurb {
+    font-size: 13px; color: var(--text-muted); margin-left: 40px; max-width: 720px;
+  }
+  .variation-pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  }
+  .pane {
+    padding: 24px 28px 28px;
+  }
+  .pane:first-child { border-right: 1px solid var(--border-soft); }
+  .pane-label {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 14px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-soft);
+  }
+  .pane-label .dot-marker {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .pane-label .dot-marker.source { background: var(--accent); }
+  .pane-label .dot-marker.fork { background: var(--purple); }
+  .pane-label .role {
+    color: var(--text); font-weight: 700;
+  }
+
+  /* ── mini detail page chrome ── */
+  .detail-mini {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .dm-hero {
+    padding: 16px 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 80%);
+    color: white; position: relative;
+  }
+  .dm-hero.fork-hero {
+    background: linear-gradient(135deg, var(--purple) 0%, var(--rose) 100%);
+  }
+  .dm-hero .breadcrumb {
+    font-size: 10px; opacity: .8; margin-bottom: 4px;
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .dm-hero h2 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 18px; letter-spacing: -.01em; margin-bottom: 4px;
+  }
+  .dm-hero .author {
+    font-size: 11px; opacity: .85;
+  }
+  .dm-body {
+    padding: 16px 18px;
+  }
+  .dm-section {
+    margin-bottom: 14px;
+  }
+  .dm-section:last-child { margin-bottom: 0; }
+  .dm-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft); margin-bottom: 7px;
+  }
+
+  /* ── version timeline ── */
+  .vtl {
+    display: flex; align-items: center; gap: 0;
+    padding: 4px 2px;
+  }
+  .vtl .vstep {
+    display: flex; align-items: center; gap: 0;
+  }
+  .vtl .vdot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--text-soft); flex-shrink: 0;
+    border: 2px solid white; box-shadow: 0 0 0 1px var(--border-soft);
+    position: relative;
+  }
+  .vtl .vdot.active {
+    background: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint), 0 0 0 3px var(--accent);
+  }
+  .vtl .vdot.fork-marker {
+    background: var(--green); width: 10px; height: 10px;
+    margin-top: -16px; box-shadow: none;
+  }
+  .vtl .vline {
+    height: 2px; flex: 1; background: var(--border);
+  }
+  .vtl .vline.active { background: var(--accent); }
+  .vtl .vlabel {
+    font-size: 10px; font-weight: 600; color: var(--text-soft);
+    margin-left: 4px;
+  }
+  .vtl .vlabel.active { color: var(--accent); }
+
+  /* ── fork strip (Variation A) ── */
+  .fork-strip {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .fork-card {
+    background: var(--bg-soft); border: 1px solid var(--border-soft);
+    border-radius: 7px; padding: 10px 12px;
+    border-left: 3px solid var(--green);
+    transition: border-color .12s, transform .12s;
+    cursor: pointer;
+  }
+  .fork-card.purple { border-left-color: var(--purple); }
+  .fork-card:hover { transform: translateX(1px); border-color: var(--accent); }
+  .fork-card .fc-title {
+    font-family: var(--font-serif); font-weight: 700; font-size: 12.5px;
+    letter-spacing: -.005em; margin-bottom: 2px;
+  }
+  .fork-card .fc-meta {
+    font-size: 10px; color: var(--text-soft);
+  }
+  .fork-card .fc-author {
+    color: var(--text-muted); font-weight: 600;
+  }
+
+  /* ── lineage banner (Variation A — fork side) ── */
+  .lineage-banner {
+    background: var(--purple-tint); border: 1px solid #e0d4ff;
+    border-radius: 7px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11.5px;
+  }
+  .lineage-banner .lb-icon {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--purple); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .lineage-banner .lb-text { color: var(--text-muted); }
+  .lineage-banner .lb-text strong { color: var(--text); font-weight: 600; }
+  .lineage-banner .lb-link {
+    color: var(--purple); font-weight: 600; text-decoration: none;
+    margin-left: auto;
+  }
+
+  /* ── timeline with branch markers (Variation B) ── */
+  .vtl-with-branches {
+    position: relative; padding-top: 22px;
+  }
+  .branch-marker {
+    position: absolute; top: 0;
+    display: flex; flex-direction: column; align-items: center;
+    width: 24px; transform: translateX(-50%);
+  }
+  .branch-marker .bm-icon {
+    width: 16px; height: 16px; border-radius: 4px;
+    background: var(--green); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .branch-marker .bm-icon.purple { background: var(--purple); }
+  .branch-marker .bm-line {
+    width: 2px; height: 6px; background: var(--text-soft);
+    opacity: .4;
+  }
+
+  /* ── inline parent timeline (Variation B — fork side) ── */
+  .parent-tl-inline {
+    background: var(--purple-tint); border-radius: 7px;
+    padding: 10px 12px; margin-bottom: 10px;
+    border: 1px solid #e0d4ff;
+  }
+  .parent-tl-inline .pi-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--purple); margin-bottom: 6px;
+  }
+  .parent-tl-inline .pi-link {
+    color: var(--purple); text-decoration: none; font-weight: 600;
+  }
+
+  /* ── lineage tree (Variation C) ── */
+  .lineage-tree {
+    background: var(--bg-soft); border-radius: 7px;
+    padding: 14px; border: 1px solid var(--border-soft);
+    position: relative; height: 130px;
+  }
+  .lineage-tree svg {
+    width: 100%; height: 100%; display: block;
+  }
+
+  /* ── minimal pills (Variation D) ── */
+  .pill-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .pill-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 13px;
+    background: var(--green-tint); color: var(--green);
+    font-size: 11px; font-weight: 600;
+    border: 1px solid #d1fae5;
+    text-decoration: none; cursor: pointer;
+  }
+  .pill-link.purple { background: var(--purple-tint); color: var(--purple); border-color: #e0d4ff; }
+  .pill-link .pl-arrow { font-size: 10px; opacity: .7; }
+  .pill-link.muted { background: var(--bg-soft); color: var(--text-muted); border-color: var(--border-soft); }
+
+  /* ── meta callouts ── */
+  .var-tradeoffs {
+    padding: 16px 28px 22px;
+    background: var(--bg-tint); border-top: 1px solid var(--border-soft);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    font-size: 12px; line-height: 1.6;
+  }
+  .var-tradeoffs h4 {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; margin-bottom: 6px;
+    color: var(--text-soft);
+  }
+  .var-tradeoffs h4.pro { color: var(--green); }
+  .var-tradeoffs h4.con { color: var(--rose); }
+  .var-tradeoffs ul {
+    list-style: none; padding: 0;
+  }
+  .var-tradeoffs li {
+    color: var(--text-muted); padding-left: 14px; position: relative;
+    margin-bottom: 4px;
+  }
+  .var-tradeoffs li::before {
+    content: '–'; position: absolute; left: 0;
+    color: var(--text-soft);
+  }
+
+  /* ── recommendation block ── */
+  .recommendation {
+    background: linear-gradient(135deg, var(--accent-tint) 0%, #fff 100%);
+    border: 1px solid #d4ebff;
+    border-radius: var(--radius-lg); padding: 22px 28px;
+    margin-top: 8px;
+  }
+  .recommendation h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; margin-bottom: 8px; color: #003a66;
+  }
+  .recommendation p {
+    font-size: 13px; color: #0e4d80; line-height: 1.65;
+    max-width: 720px;
+  }
+  .recommendation strong { color: #003a66; }
+
+  /* ── comparison matrix ── */
+  .matrix {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .matrix table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .matrix th, .matrix td {
+    padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: top;
+  }
+  .matrix th {
+    background: var(--bg-tint); font-weight: 700; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--text-muted);
+  }
+  .matrix td.crit {
+    font-weight: 600; color: var(--text);
+    width: 26%;
+  }
+  .matrix td.q { color: var(--text-muted); }
+  .matrix td .check { color: var(--green); font-weight: 700; }
+  .matrix td .x { color: var(--rose); font-weight: 700; }
+  .matrix td .partial { color: var(--amber); font-weight: 700; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Versions vs <em>Forks</em> — detail page variations</h1>
+    <p class="lead">
+      The prior <a href="version-fork-treatment.html" style="color:var(--accent)">fork-treatment mockup</a> argued that <strong>forks are not versions</strong> — they're separate projects with a lineage link. This file pressure-tests that idea by showing four distinct ways to render that relationship on the detail page, side by side, on both the source page and the fork page.
+    </p>
+    <div class="meta-row">
+      <span>4 variations</span><span>·</span>
+      <span>Source view + Fork view per variation</span><span>·</span>
+      <span>Tradeoffs called out per approach</span>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- VARIATION A — Strip + Banner             -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">Variation A</span>
+    <h2 class="section-title">Strip &amp; banner</h2>
+    <p class="section-blurb">Forks live in a dedicated, well-labeled section. Source page gets a "Forks of this work" strip below its own version timeline. Fork page gets a "Forked from" banner at the top, then renders its own clean timeline. This is the recommendation from the prior mockup.</p>
+
+    <div class="variation">
+      <div class="variation-head">
+        <div class="row1">
+          <div class="variation-letter">A</div>
+          <div class="variation-name">Dedicated strip + lineage banner</div>
+        </div>
+        <p class="variation-blurb">Two surfaces, two stories. The version timeline only ever shows versions. Forks are kept entirely separate — visible, but not commingled.</p>
+      </div>
+      <div class="variation-pair">
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker source"></span> <span class="role">Source</span> · Pipeline Dashboard Refresh</div>
+          <div class="detail-mini">
+            <div class="dm-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Dashboard Refresh</h2>
+              <div class="author">@arapp · v4 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Versions</div>
+                <div class="vtl">
+                  <div class="vdot"></div>
+                  <div class="vline"></div>
+                  <div class="vdot"></div>
+                  <div class="vline"></div>
+                  <div class="vdot"></div>
+                  <div class="vline active"></div>
+                  <div class="vdot active"></div>
+                  <span class="vlabel active">v4</span>
+                </div>
+              </div>
+              <div class="dm-section">
+                <div class="dm-label">Forks of this work · 2</div>
+                <div class="fork-strip">
+                  <div class="fork-card">
+                    <div class="fc-title">Pipeline Insights</div>
+                    <div class="fc-meta"><span class="fc-author">@jvollmer</span> · forked from v3</div>
+                  </div>
+                  <div class="fork-card purple">
+                    <div class="fc-title">Forecast Companion</div>
+                    <div class="fc-meta"><span class="fc-author">@kmuramoto</span> · forked from v2</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker fork"></span> <span class="role">Fork</span> · Pipeline Insights</div>
+          <div class="detail-mini">
+            <div class="dm-hero fork-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Insights</h2>
+              <div class="author">@jvollmer · v2 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="lineage-banner">
+                  <div class="lb-icon">↰</div>
+                  <div class="lb-text">Forked from <strong>Pipeline Dashboard Refresh</strong> · v3 · by @arapp</div>
+                  <a href="#" class="lb-link">View →</a>
+                </div>
+              </div>
+              <div class="dm-section">
+                <div class="dm-label">Versions</div>
+                <div class="vtl">
+                  <div class="vdot"></div>
+                  <div class="vline active"></div>
+                  <div class="vdot active"></div>
+                  <span class="vlabel active">v2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="var-tradeoffs">
+        <div>
+          <h4 class="pro">Strengths</h4>
+          <ul>
+            <li>Each timeline tells one clean story — no visual noise.</li>
+            <li>Fork's own version history stays uncluttered.</li>
+            <li>Discoverability: forks have their own labeled section, not buried.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="con">Tradeoffs</h4>
+          <ul>
+            <li>Source page becomes longer with another section.</li>
+            <li>Relationship between fork and source's specific version (e.g. "v3") requires reading text, not visible spatially.</li>
+            <li>If a project has many forks, the strip needs its own overflow handling.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- VARIATION B — Branch markers on timeline -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">Variation B</span>
+    <h2 class="section-title">Branch markers on the timeline</h2>
+    <p class="section-blurb">Forks appear as small branch markers attached to the version they were forked from, directly on the source's timeline. The relationship is spatial: you can see "this fork came off v3" at a glance. On the fork page, the parent's timeline is rendered above the fork's own.</p>
+
+    <div class="variation">
+      <div class="variation-head">
+        <div class="row1">
+          <div class="variation-letter b">B</div>
+          <div class="variation-name">Inline branch markers</div>
+        </div>
+        <p class="variation-blurb">Maximally visual: lineage is drawn, not described. Small icons branch off the timeline at the fork point.</p>
+      </div>
+      <div class="variation-pair">
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker source"></span> <span class="role">Source</span> · Pipeline Dashboard Refresh</div>
+          <div class="detail-mini">
+            <div class="dm-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Dashboard Refresh</h2>
+              <div class="author">@arapp · v4 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Versions <span style="color:var(--text-soft);font-weight:500;text-transform:none;letter-spacing:0">· branches show forks</span></div>
+                <div class="vtl-with-branches">
+                  <!-- branches positioned above the timeline at fork points -->
+                  <div class="branch-marker" style="left: 33.5%;">
+                    <div class="bm-icon">↰</div>
+                    <div class="bm-line"></div>
+                  </div>
+                  <div class="branch-marker" style="left: 60%;">
+                    <div class="bm-icon purple">↰</div>
+                    <div class="bm-line"></div>
+                  </div>
+                  <div class="vtl">
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot"></div>
+                    <div class="vline active"></div>
+                    <div class="vdot active"></div>
+                    <span class="vlabel active">v4</span>
+                  </div>
+                </div>
+                <div style="margin-top: 14px; font-size: 11px; color: var(--text-soft);">
+                  Hover any <span style="background:var(--green);color:white;padding:1px 5px;border-radius:3px;font-weight:600">↰</span> to see the fork name &amp; author. Click to navigate.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker fork"></span> <span class="role">Fork</span> · Pipeline Insights</div>
+          <div class="detail-mini">
+            <div class="dm-hero fork-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Insights</h2>
+              <div class="author">@jvollmer · v2 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="parent-tl-inline">
+                  <div class="pi-label">Forked from <a href="#" class="pi-link">Pipeline Dashboard Refresh</a></div>
+                  <div class="vtl">
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot" style="background:var(--purple);box-shadow:0 0 0 2px var(--purple-tint),0 0 0 3px var(--purple)"></div>
+                    <span class="vlabel" style="color:var(--purple)">v3 (fork point)</span>
+                  </div>
+                </div>
+                <div class="dm-label">Versions of this fork</div>
+                <div class="vtl">
+                  <div class="vdot"></div>
+                  <div class="vline active"></div>
+                  <div class="vdot active"></div>
+                  <span class="vlabel active">v2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="var-tradeoffs">
+        <div>
+          <h4 class="pro">Strengths</h4>
+          <ul>
+            <li>Lineage is visually obvious — you see <em>where</em> the fork branched.</li>
+            <li>Compact: no second strip on the source page.</li>
+            <li>Strong signal of "this work has spawned related work."</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="con">Tradeoffs</h4>
+          <ul>
+            <li>Becomes cluttered fast with 5+ forks on a single timeline.</li>
+            <li>Forks feel "attached" to a specific version — implies a closer relationship than is real.</li>
+            <li>Hover-only details mean less surface info on first scan.</li>
+            <li>Fork page repeats parent's full timeline — can feel redundant.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- VARIATION C — Lineage tree                -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">Variation C</span>
+    <h2 class="section-title">Lineage tree</h2>
+    <p class="section-blurb">Both the source and the fork render a small lineage tree visualization (think: a compact git graph) showing the entire family — original versions, all forks, and where each branched from. The current project is highlighted within it.</p>
+
+    <div class="variation">
+      <div class="variation-head">
+        <div class="row1">
+          <div class="variation-letter c">C</div>
+          <div class="variation-name">Compact lineage tree</div>
+        </div>
+        <p class="variation-blurb">One artifact tells the whole story. Both source and fork show the same tree, just with a different "you are here" marker.</p>
+      </div>
+      <div class="variation-pair">
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker source"></span> <span class="role">Source</span> · Pipeline Dashboard Refresh</div>
+          <div class="detail-mini">
+            <div class="dm-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Dashboard Refresh</h2>
+              <div class="author">@arapp · v4 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Lineage</div>
+                <div class="lineage-tree">
+                  <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+                    <!-- main spine -->
+                    <line x1="20" y1="30" x2="280" y2="30" stroke="#1B96FF" stroke-width="2"/>
+                    <!-- main version dots -->
+                    <circle cx="40" cy="30" r="6" fill="#fff" stroke="#1B96FF" stroke-width="2"/>
+                    <circle cx="100" cy="30" r="6" fill="#fff" stroke="#1B96FF" stroke-width="2"/>
+                    <circle cx="180" cy="30" r="6" fill="#fff" stroke="#1B96FF" stroke-width="2"/>
+                    <circle cx="260" cy="30" r="9" fill="#1B96FF" stroke="#fff" stroke-width="3"/>
+                    <text x="40" y="18" text-anchor="middle" font-size="9" fill="#5b5b65" font-weight="600">v1</text>
+                    <text x="100" y="18" text-anchor="middle" font-size="9" fill="#5b5b65" font-weight="600">v2</text>
+                    <text x="180" y="18" text-anchor="middle" font-size="9" fill="#5b5b65" font-weight="600">v3</text>
+                    <text x="260" y="18" text-anchor="middle" font-size="9" fill="#1B96FF" font-weight="700">v4 ← here</text>
+                    <!-- fork branches -->
+                    <path d="M 180 30 Q 180 60, 220 70" stroke="#16a34a" stroke-width="2" fill="none"/>
+                    <circle cx="220" cy="70" r="6" fill="#16a34a" stroke="#fff" stroke-width="2"/>
+                    <text x="232" y="74" font-size="9.5" fill="#16a34a" font-weight="600">Pipeline Insights · @jvollmer</text>
+                    <path d="M 100 30 Q 100 80, 130 95" stroke="#7c3aed" stroke-width="2" fill="none"/>
+                    <circle cx="130" cy="95" r="6" fill="#7c3aed" stroke="#fff" stroke-width="2"/>
+                    <text x="142" y="99" font-size="9.5" fill="#7c3aed" font-weight="600">Forecast Companion · @kmuramoto</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker fork"></span> <span class="role">Fork</span> · Pipeline Insights</div>
+          <div class="detail-mini">
+            <div class="dm-hero fork-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Insights</h2>
+              <div class="author">@jvollmer · v2 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Lineage</div>
+                <div class="lineage-tree">
+                  <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+                    <!-- main spine (de-emphasized for fork view) -->
+                    <line x1="20" y1="30" x2="280" y2="30" stroke="#cbd5e1" stroke-width="2"/>
+                    <circle cx="40" cy="30" r="5" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+                    <circle cx="100" cy="30" r="5" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+                    <circle cx="180" cy="30" r="6" fill="#cbd5e1" stroke="#fff" stroke-width="2"/>
+                    <circle cx="260" cy="30" r="5" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+                    <text x="40" y="18" text-anchor="middle" font-size="9" fill="#9b9ba3">v1</text>
+                    <text x="100" y="18" text-anchor="middle" font-size="9" fill="#9b9ba3">v2</text>
+                    <text x="180" y="18" text-anchor="middle" font-size="9" fill="#5b5b65" font-weight="600">v3 (fork point)</text>
+                    <text x="260" y="18" text-anchor="middle" font-size="9" fill="#9b9ba3">v4</text>
+                    <text x="20" y="48" font-size="8" fill="#9b9ba3" font-weight="600">Pipeline Dashboard Refresh · @arapp</text>
+                    <!-- fork branch (emphasized) -->
+                    <path d="M 180 30 Q 180 60, 220 70" stroke="#7c3aed" stroke-width="2.5" fill="none"/>
+                    <line x1="220" y1="70" x2="270" y2="70" stroke="#7c3aed" stroke-width="2.5"/>
+                    <circle cx="220" cy="70" r="5" fill="#fff" stroke="#7c3aed" stroke-width="2"/>
+                    <circle cx="270" cy="70" r="9" fill="#7c3aed" stroke="#fff" stroke-width="3"/>
+                    <text x="220" y="58" text-anchor="middle" font-size="9" fill="#7c3aed" font-weight="600">v1</text>
+                    <text x="270" y="58" text-anchor="middle" font-size="9" fill="#7c3aed" font-weight="700">v2 ← here</text>
+                    <!-- sibling fork (muted) -->
+                    <path d="M 100 30 Q 100 80, 130 95" stroke="#cbd5e1" stroke-width="1.5" fill="none"/>
+                    <circle cx="130" cy="95" r="4" fill="#cbd5e1" stroke="#fff" stroke-width="2"/>
+                    <text x="142" y="99" font-size="8.5" fill="#9b9ba3">Forecast Companion · @kmuramoto</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="var-tradeoffs">
+        <div>
+          <h4 class="pro">Strengths</h4>
+          <ul>
+            <li>Single, complete artifact — no separate sections to reconcile.</li>
+            <li>Consistent across source and fork pages.</li>
+            <li>Naturally accommodates re-forks (forks of forks) if that ever becomes a thing.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="con">Tradeoffs</h4>
+          <ul>
+            <li>Heaviest visual element on the page. Steals attention from the actual content.</li>
+            <li>Doesn't gracefully degrade — at 6+ forks, the tree gets crowded and needs its own viewer.</li>
+            <li>Asks every reader to interpret a graph just to understand "this is the version selector."</li>
+            <li>Risks conflating the two timelines — a designer looking for v3 might pick the wrong dot.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- VARIATION D — Minimal pills              -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">Variation D</span>
+    <h2 class="section-title">Minimal pills</h2>
+    <p class="section-blurb">Forks are present but quiet. On the source, a small "2 forks" pill near the version selector — click to expand a panel listing them. On the fork, a small "Forked from X" pill near the title. Useful when the relationship is real but rarely the thing the reader cares about.</p>
+
+    <div class="variation">
+      <div class="variation-head">
+        <div class="row1">
+          <div class="variation-letter d">D</div>
+          <div class="variation-name">Minimal lineage pills</div>
+        </div>
+        <p class="variation-blurb">Lineage is acknowledged but doesn't take up real estate. Click-to-expand for those who want details.</p>
+      </div>
+      <div class="variation-pair">
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker source"></span> <span class="role">Source</span> · Pipeline Dashboard Refresh</div>
+          <div class="detail-mini">
+            <div class="dm-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Dashboard Refresh</h2>
+              <div class="author">@arapp · v4 (active)</div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Versions</div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                  <div class="vtl" style="flex: 1">
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot"></div>
+                    <div class="vline"></div>
+                    <div class="vdot"></div>
+                    <div class="vline active"></div>
+                    <div class="vdot active"></div>
+                    <span class="vlabel active">v4</span>
+                  </div>
+                  <a href="#" class="pill-link">
+                    <span>↰</span> 2 forks <span class="pl-arrow">›</span>
+                  </a>
+                </div>
+              </div>
+              <div class="dm-section" style="margin-top: 18px;">
+                <div style="font-size: 11px; color: var(--text-soft); font-style: italic;">
+                  Click "2 forks" to open a panel listing them.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label"><span class="dot-marker fork"></span> <span class="role">Fork</span> · Pipeline Insights</div>
+          <div class="detail-mini">
+            <div class="dm-hero fork-hero">
+              <div class="breadcrumb">Sales · Pipeline</div>
+              <h2>Pipeline Insights</h2>
+              <div class="author">@jvollmer · v2 (active)</div>
+              <div style="margin-top: 8px;">
+                <a href="#" class="pill-link purple" style="background:rgba(255,255,255,0.15);color:white;border-color:rgba(255,255,255,0.3);">
+                  <span>↰</span> Forked from Pipeline Dashboard Refresh <span class="pl-arrow">›</span>
+                </a>
+              </div>
+            </div>
+            <div class="dm-body">
+              <div class="dm-section">
+                <div class="dm-label">Versions</div>
+                <div class="vtl">
+                  <div class="vdot"></div>
+                  <div class="vline active"></div>
+                  <div class="vdot active"></div>
+                  <span class="vlabel active">v2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="var-tradeoffs">
+        <div>
+          <h4 class="pro">Strengths</h4>
+          <ul>
+            <li>Lightest visual footprint — no extra sections, no extra graphics.</li>
+            <li>Scales effortlessly. "2 forks" becomes "47 forks" without changing the layout.</li>
+            <li>Respects that most readers don't care about lineage — only those who do click in.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="con">Tradeoffs</h4>
+          <ul>
+            <li>Discoverability is weakest — easy to miss "2 forks" entirely on a busy page.</li>
+            <li>Loses the editorial framing of "this work spawned X" — feels more like metadata.</li>
+            <li>Click required to see what the fork is or who made it — adds friction.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- COMPARISON MATRIX                        -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">Side-by-side</span>
+    <h2 class="section-title">Quick comparison</h2>
+    <p class="section-blurb">Same questions, four answers.</p>
+    <div class="matrix">
+      <table>
+        <thead>
+          <tr>
+            <th>Criterion</th>
+            <th>A — Strip &amp; banner</th>
+            <th>B — Branch markers</th>
+            <th>C — Lineage tree</th>
+            <th>D — Minimal pills</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="crit">Visual prominence of forks</td>
+            <td class="q">Medium · own section</td>
+            <td class="q">Medium-high · on timeline</td>
+            <td class="q">High · dedicated graph</td>
+            <td class="q">Low · click to reveal</td>
+          </tr>
+          <tr>
+            <td class="crit">Shows fork's branch point spatially</td>
+            <td class="q"><span class="x">No</span> · text only ("from v3")</td>
+            <td class="q"><span class="check">Yes</span> · marker on timeline</td>
+            <td class="q"><span class="check">Yes</span> · graph edge</td>
+            <td class="q"><span class="x">No</span> · revealed in panel</td>
+          </tr>
+          <tr>
+            <td class="crit">Scales to many forks (10+)</td>
+            <td class="q"><span class="partial">Needs overflow</span></td>
+            <td class="q"><span class="x">Crowds badly</span></td>
+            <td class="q"><span class="x">Tree gets dense</span></td>
+            <td class="q"><span class="check">Effortless</span></td>
+          </tr>
+          <tr>
+            <td class="crit">Risk of confusing versions and forks</td>
+            <td class="q"><span class="check">Low</span> · separated</td>
+            <td class="q"><span class="partial">Some</span> · adjacent</td>
+            <td class="q"><span class="partial">Some</span> · same graph</td>
+            <td class="q"><span class="check">Low</span> · hidden</td>
+          </tr>
+          <tr>
+            <td class="crit">Editorial weight ("this work matters")</td>
+            <td class="q"><span class="check">Strong</span></td>
+            <td class="q"><span class="check">Strong</span></td>
+            <td class="q"><span class="check">Strong</span></td>
+            <td class="q"><span class="x">Weak</span></td>
+          </tr>
+          <tr>
+            <td class="crit">Implementation complexity</td>
+            <td class="q"><span class="check">Low</span></td>
+            <td class="q"><span class="partial">Medium</span> · positioning</td>
+            <td class="q"><span class="x">High</span> · graph layout</td>
+            <td class="q"><span class="check">Low</span></td>
+          </tr>
+          <tr>
+            <td class="crit">Same component on both pages?</td>
+            <td class="q"><span class="x">No</span> · two different sections</td>
+            <td class="q"><span class="partial">Mostly</span> · with variants</td>
+            <td class="q"><span class="check">Yes</span> · one shared graph</td>
+            <td class="q"><span class="partial">Two pills</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- RECOMMENDATION                           -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="section">
+    <span class="section-tag">My take</span>
+    <h2 class="section-title">Recommendation</h2>
+    <div class="recommendation">
+      <h3>Start with Variation A. Add Variation D when fork count gets noisy.</h3>
+      <p>
+        <strong>A (Strip &amp; banner)</strong> is the right default — separated stories, easy to scan, low implementation cost. It also matches the conceptual model we set in the prior mockup: <em>forks are not versions</em>. Visual separation reinforces that.
+      </p>
+      <p style="margin-top: 10px;">
+        <strong>D (Minimal pills)</strong> is the right fallback if a project ever gets more than ~6 forks — the strip becomes a wall, and a pill that opens a panel handles the long tail without bloating the page.
+      </p>
+      <p style="margin-top: 10px;">
+        <strong>B (Branch markers)</strong> is tempting but conflates timelines. Skip.
+      </p>
+      <p style="margin-top: 10px;">
+        <strong>C (Lineage tree)</strong> is over-engineered for the actual frequency of forking we expect. Reach for it only if forks-of-forks become a regular pattern.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

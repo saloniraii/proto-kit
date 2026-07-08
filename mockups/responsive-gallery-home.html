@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Responsive Gallery Home — Mockup</title>
+<style>
+  :root {
+    --bg-page: #0d1b2e;
+    --bg-light: #f5f5f7;
+    --bg-card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --accent: #1B96FF;
+    --hero-from: #4338ca;
+    --hero-mid: #6d28d9;
+    --hero-to: #1e1b4b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-light);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+
+  .intro {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 16px; padding: 28px 32px; margin-bottom: 40px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 8px; }
+  .intro .lead { font-size: 14px; color: var(--text-muted); max-width: 780px; line-height: 1.55; }
+  .intro .lead strong { color: var(--text); }
+  .intro .lead code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .intro .breakdown {
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; font-size: 12px;
+  }
+  .breakdown div { color: var(--text-muted); }
+  .breakdown strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+
+  h2.section {
+    font-size: 18px; letter-spacing: -.01em; margin: 48px 0 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h2.section .meta { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 8px; }
+
+  /* Viewport row: side-by-side device-width simulators */
+  .viewports {
+    display: flex; gap: 24px; align-items: flex-start;
+    overflow-x: auto; padding-bottom: 16px;
+  }
+  .viewport {
+    flex: 0 0 auto;
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .viewport-label {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: #fafafb;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 12px; color: var(--text-muted);
+  }
+  .viewport-label strong { color: var(--text); }
+  .viewport-frame { background: var(--bg-light); height: 760px; overflow: auto; }
+
+  .vp-375 { width: 375px; }
+  .vp-480 { width: 480px; }
+  .vp-768 { width: 768px; }
+  .vp-1024 { width: 1024px; }
+
+  /* The actual app simulation inside each viewport */
+  .app { background: var(--bg-light); min-height: 100%; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: white; border-bottom: 1px solid var(--border-soft);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .topbar .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #1B96FF, #4338ca); }
+  .topbar .actions { display: flex; align-items: center; gap: 10px; }
+  .topbar .new-btn {
+    font-size: 12px; padding: 6px 12px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none;
+  }
+  .topbar .new-btn-icon {
+    /* on phone: icon-only "+" instead of full label */
+    font-size: 18px; padding: 6px 10px; border-radius: 8px;
+    background: #1a1a1a; color: white; border: none; line-height: 1;
+  }
+  .topbar .avatar { width: 28px; height: 28px; border-radius: 50%; background: #c4a484; }
+
+  /* Hero block */
+  .hero {
+    background: radial-gradient(95% 130% at 50% 0%, var(--hero-from) 0%, var(--hero-mid) 45%, var(--hero-to) 100%);
+    color: white; position: relative; overflow: hidden;
+  }
+  .hero-inner { padding: 48px 16px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
+  .hero-eyebrow {
+    font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.32em;
+    color: rgba(255,255,255,0.7);
+  }
+  .hero-title { font-size: 36px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; }
+  .hero-desc { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.75); max-width: 520px; }
+
+  /* Mobile vs desktop hero title scaling */
+  .hero-title.lg { font-size: 56px; }
+
+  /* HeroDiscover sentence */
+  .discover-sentence {
+    font-size: 18px; font-weight: 700; line-height: 2.2; color: rgba(255,255,255,0.7);
+  }
+  .discover-sentence.stack {
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+    font-size: 16px; line-height: 1.4;
+  }
+  .discover-sentence.lg { font-size: 26px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 14px; background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 100px;
+    color: white; font-weight: 600; cursor: pointer;
+  }
+  .pill::after { content: "▾"; font-size: 9px; opacity: 0.7; margin-left: 2px; }
+  .connector { color: rgba(255,255,255,0.5); }
+
+  .discover-cta {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .discover-cta button {
+    padding: 12px 24px; border-radius: 100px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600;
+  }
+  .discover-cta .primary { background: white; color: #181b20; }
+  .discover-cta .secondary { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.15); }
+
+  /* Cloud tile grid */
+  .cloud-tiles {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; max-width: 320px;
+  }
+  .cloud-tiles.md { grid-template-columns: repeat(5, 1fr); max-width: 720px; }
+  .cloud-tiles.lg { grid-template-columns: repeat(10, 1fr); max-width: 100%; }
+  .cloud-tile {
+    aspect-ratio: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; font-size: 9px; color: white; padding: 6px;
+  }
+  .cloud-tile .ic { width: 28px; height: 28px; border-radius: 6px; background: rgba(255,255,255,0.2); }
+
+  /* Persona / JTBD list */
+  .persona-list {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%;
+  }
+  .persona-list.lg { grid-template-columns: repeat(4, 1fr); }
+  .persona-item {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; padding: 8px 10px; font-size: 11px; color: white; text-align: left;
+  }
+
+  /* Browse strip — desktop is row of pills, mobile is hamburger */
+  .browse-strip-row {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 16px; background: var(--bg-page); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .browse-strip-row .bp {
+    padding: 6px 14px; border-radius: 100px; font-size: 11px;
+    border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.5);
+  }
+  .browse-strip-row .bp.active {
+    background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: white; font-weight: 600;
+  }
+
+  .browse-dropdown {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 16px; background: var(--bg-page); border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .browse-dropdown .browse-trigger {
+    padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: white;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .browse-dropdown .browse-trigger::before {
+    content: "≡"; font-size: 16px; line-height: 1; opacity: 0.8;
+  }
+  .browse-dropdown .browse-trigger::after {
+    content: "▾"; font-size: 10px; opacity: 0.7;
+  }
+  .browse-dropdown .browse-label-prefix { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+  /* Search/filter row */
+  .search-row {
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .search-row.row { flex-direction: row; align-items: center; }
+  .search-input {
+    flex: 1; min-width: 0; padding: 9px 12px;
+    background: white; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; color: var(--text-muted);
+  }
+  .search-actions { display: flex; gap: 8px; }
+  .search-row.col .search-actions button { flex: 1; }
+  .search-row.row .search-actions { flex: 0 0 auto; }
+  .filter-btn, .sort-btn {
+    padding: 9px 14px; background: white; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+  }
+
+  /* Project cards */
+  .cards { padding: 0 16px 24px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .cards.cols2 { grid-template-columns: 1fr 1fr; }
+  .cards.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .pcard {
+    background: white; border: 1px solid var(--border-soft); border-radius: 12px;
+    overflow: hidden;
+  }
+  .pcard .thumb {
+    aspect-ratio: 16/10; background: linear-gradient(140deg, #1B96FF20, #1B96FF08 55%, transparent);
+  }
+  .pcard .body { padding: 12px; }
+  .pcard .ttl { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .pcard .meta { font-size: 11px; color: var(--text-muted); }
+
+  .results-count {
+    padding: 0 16px 12px; font-size: 11px; color: var(--text-muted);
+  }
+
+  /* Annotation panels */
+  .ann {
+    background: white; border-left: 4px solid var(--accent);
+    padding: 16px 20px; border-radius: 0 12px 12px 0;
+    margin: 16px 0 32px; max-width: 900px;
+  }
+  .ann h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .ann p { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+  .ann ul { font-size: 13px; color: var(--text-muted); padding-left: 18px; line-height: 1.7; margin-top: 4px; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); backdrop-filter: blur(8px);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Responsive Gallery Home</h1>
+    <p class="lead">
+      Mobile-first refit of the gallery home page, designed for four target widths. The current build only has responsive prefixes inside <code>gallery-page.tsx</code> — the five hero variants and the browse strip don't respond to viewport at all. This mockup proposes how each surface should adapt.
+      <br><br>
+      <strong>Two key behavior shifts on phones:</strong> the <em>HeroDiscover</em> sentence stacks vertically with the connector words preserved, and the <em>browse strip</em> collapses from a row of 5 pills into a hamburger dropdown that shows the active mode as its label.
+    </p>
+    <div class="breakdown">
+      <div><strong>Phone</strong>≤480px — single column, stacked sentence, hamburger nav</div>
+      <div><strong>Large phone</strong>481–768px — single column, sentence still stacks</div>
+      <div><strong>Tablet</strong>769–1024px — 2-column cards, sentence on one line, full pill strip returns</div>
+      <div><strong>Small desktop</strong>1025–1280px — 3-column cards, full hero scale</div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <h2 class="section">Discover hero <span class="meta">— the "Show me how X capture data on Y" landing state</span></h2>
+
+  <div class="ann">
+    <h3>What changes on mobile</h3>
+    <ul>
+      <li>The single-line sentence becomes a vertical stack, with the connector words ("Show me how", "on") on their own lines and the three pills below.</li>
+      <li>Title scales down from 56px → 36px.</li>
+      <li>"New Gallery Item" button collapses to a "+" icon.</li>
+      <li>The browse strip becomes a hamburger dropdown.</li>
+    </ul>
+  </div>
+
+  <div class="viewports">
+
+    <!-- 375 -->
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>Phone</strong><span>375 × 760</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+              <div class="discover-cta">
+                <button class="primary">Show 0 Results</button>
+                <button class="secondary">Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-dropdown">
+            <span class="browse-label-prefix">Browse by</span>
+            <button class="browse-trigger">Discover</button>
+          </div>
+          <div class="search-row col">
+            <input class="search-input" placeholder="Search designs, job performers…" />
+            <div class="search-actions">
+              <button class="filter-btn">Filters</button>
+              <button class="sort-btn">Sort</button>
+            </div>
+          </div>
+          <div class="results-count">0 prototypes</div>
+          <div class="cards">
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Empty state card</div><div class="meta">Single column · phone</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 480 -->
+    <div class="viewport vp-480">
+      <div class="viewport-label"><strong>Large phone</strong><span>480 × 760</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack" style="font-size:18px">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+              <div class="discover-cta">
+                <button class="primary">Show 0 Results</button>
+                <button class="secondary">Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-dropdown">
+            <span class="browse-label-prefix">Browse by</span>
+            <button class="browse-trigger">Discover</button>
+          </div>
+          <div class="search-row col">
+            <input class="search-input" placeholder="Search designs, job performers, jobs…" />
+            <div class="search-actions">
+              <button class="filter-btn">Filters</button>
+              <button class="sort-btn">Sort</button>
+            </div>
+          </div>
+          <div class="results-count">0 prototypes</div>
+          <div class="cards">
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Single column still</div><div class="meta">More breathing room than 375</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 768 -->
+    <div class="viewport vp-768">
+      <div class="viewport-label"><strong>Tablet</strong><span>768 × 760</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn">New Gallery Item</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title lg">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+              <div class="discover-cta">
+                <button class="primary">Show 0 Results</button>
+                <button class="secondary">Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-strip-row">
+            <span class="bp active">Discover</span>
+            <span class="bp">Teams</span>
+            <span class="bp">Job Performer</span>
+            <span class="bp">Job to be done</span>
+            <span class="bp">Surface</span>
+          </div>
+          <div class="search-row row">
+            <input class="search-input" placeholder="Search designs, job performers, jobs to be done…" />
+            <div class="search-actions">
+              <button class="filter-btn">Filters</button>
+              <button class="sort-btn">Sort ▾</button>
+            </div>
+          </div>
+          <div class="results-count">0 prototypes</div>
+          <div class="cards cols2">
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Two-column grid</div><div class="meta">Tablet width</div></div></div>
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Card 2</div><div class="meta">Tablet width</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1024 -->
+    <div class="viewport vp-1024">
+      <div class="viewport-label"><strong>Small desktop</strong><span>1024 × 760</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn">New Gallery Item</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title lg">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence lg">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+              <div class="discover-cta">
+                <button class="primary">Show 0 Results</button>
+                <button class="secondary">Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-strip-row">
+            <span class="bp active">Discover</span>
+            <span class="bp">Teams</span>
+            <span class="bp">Job Performer</span>
+            <span class="bp">Job to be done</span>
+            <span class="bp">Surface</span>
+          </div>
+          <div class="search-row row">
+            <input class="search-input" placeholder="Search designs, job performers, jobs to be done…" />
+            <div class="search-actions">
+              <button class="filter-btn">Filters</button>
+              <button class="sort-btn">Sort ▾</button>
+            </div>
+          </div>
+          <div class="results-count">0 prototypes</div>
+          <div class="cards cols3">
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Three columns</div><div class="meta">Desktop layout</div></div></div>
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Card 2</div><div class="meta">Desktop</div></div></div>
+            <div class="pcard"><div class="thumb"></div><div class="body"><div class="ttl">Card 3</div><div class="meta">Desktop</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================== -->
+  <h2 class="section">Sentence builder — tapping a pill on mobile <span class="meta">— bottom sheet picker</span></h2>
+
+  <div class="ann">
+    <h3>What changes on mobile</h3>
+    <ul>
+      <li><strong>Desktop:</strong> tapping a pill opens a 260px popover anchored under it with a search input and a scrollable list.</li>
+      <li><strong>Mobile:</strong> popover becomes a <strong>bottom sheet</strong>. Tapped pill highlights, sheet slides up from the bottom of the viewport with a drag-handle, the facet name as a header, the search input pinned at top, and the option list filling the rest. Backdrop dims the page behind it.</li>
+      <li><strong>Why a sheet, not the popover:</strong> the popover would be cramped at 260px under a stacked-sentence pill, and the on-screen keyboard would cover most of the list when the search input focuses.</li>
+      <li><strong>Tap targets:</strong> each option is a min-44pt row (8px vertical padding inside a 44px row) — exceeds Apple HIG.</li>
+      <li><strong>Dismiss:</strong> tap backdrop, swipe-down on the handle, or hit the X. Selecting an option also dismisses.</li>
+    </ul>
+  </div>
+
+  <div class="viewports">
+
+    <!-- Frame 1: resting -->
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>1. Resting</strong><span>Stacked sentence</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+              <div class="discover-cta">
+                <button class="primary">Show 0 Results</button>
+                <button class="secondary">Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-dropdown">
+            <span class="browse-label-prefix">Browse by</span>
+            <button class="browse-trigger">Discover</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame 2: tapped, sheet animating up -->
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>2. Tapped</strong><span>Sheet sliding up</span></div>
+      <div class="viewport-frame" style="position:relative">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack">
+                <span class="connector">Show me how</span>
+                <span class="pill" style="background:rgba(255,255,255,0.22);border-color:rgba(255,255,255,0.4);box-shadow:0 0 0 4px rgba(255,255,255,0.1)">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+                <span class="connector">on</span>
+                <span class="pill">Mobile</span>
+              </div>
+            </div>
+          </div>
+          <!-- Backdrop -->
+          <div style="position:absolute;inset:0;background:rgba(0,0,0,0.5);pointer-events:none"></div>
+          <!-- Sheet, partially up -->
+          <div style="position:absolute;left:0;right:0;bottom:0;background:white;border-radius:16px 16px 0 0;padding:8px 16px 0;box-shadow:0 -8px 32px rgba(0,0,0,0.2);height:55%">
+            <div style="width:36px;height:4px;background:#d4d4d8;border-radius:2px;margin:6px auto 14px"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div>
+                <div style="font-size:10px;color:var(--text-soft);text-transform:uppercase;letter-spacing:.1em;font-weight:600">Job Performer</div>
+                <div style="font-size:16px;font-weight:600;margin-top:2px">Show me how…</div>
+              </div>
+              <button style="width:30px;height:30px;border-radius:50%;background:#f3f4f6;border:none;font-size:14px;color:#6b6b73">✕</button>
+            </div>
+            <input style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px" placeholder="Search job performers…" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame 3: fully open -->
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>3. Open</strong><span>Sheet fully up</span></div>
+      <div class="viewport-frame" style="position:relative">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack">
+                <span class="connector">Show me how</span>
+                <span class="pill" style="background:rgba(255,255,255,0.22);border-color:rgba(255,255,255,0.4);box-shadow:0 0 0 4px rgba(255,255,255,0.1)">Analysts</span>
+                <span class="pill">Capture &amp; Record Data</span>
+              </div>
+            </div>
+          </div>
+          <!-- Backdrop -->
+          <div style="position:absolute;inset:0;background:rgba(0,0,0,0.5);pointer-events:none"></div>
+          <!-- Sheet, full -->
+          <div style="position:absolute;left:0;right:0;bottom:0;background:white;border-radius:16px 16px 0 0;padding:8px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,0.2);height:78%;display:flex;flex-direction:column">
+            <div style="width:36px;height:4px;background:#d4d4d8;border-radius:2px;margin:6px auto 14px;flex:0 0 auto"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 16px 12px;flex:0 0 auto">
+              <div>
+                <div style="font-size:10px;color:var(--text-soft);text-transform:uppercase;letter-spacing:.1em;font-weight:600">Job Performer</div>
+                <div style="font-size:16px;font-weight:600;margin-top:2px">Show me how…</div>
+              </div>
+              <button style="width:30px;height:30px;border-radius:50%;background:#f3f4f6;border:none;font-size:14px;color:#6b6b73">✕</button>
+            </div>
+            <div style="padding:0 16px 12px;flex:0 0 auto">
+              <input style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px" placeholder="Search job performers…" value="" />
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:0 8px 12px">
+              <button style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 12px;border:none;background:#f5f3ff;border-radius:8px;font-size:14px;font-weight:600;text-align:left;color:var(--text);margin-bottom:2px">
+                <span>Analysts</span>
+                <span style="color:#7c3aed">✓</span>
+              </button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Account Manager</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Sales Rep</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Service Agent</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Field Technician</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Marketer</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Admin</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Care Coordinator</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Marketing Operations</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text)">Customer Success Manager</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame 4: searched + selecting -->
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>4. Searching</strong><span>Filtered list</span></div>
+      <div class="viewport-frame" style="position:relative">
+        <div class="app">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="actions">
+              <button class="new-btn-icon">＋</button>
+              <div class="avatar"></div>
+            </div>
+          </div>
+          <div class="hero" style="filter:brightness(0.55)">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Salesforce Experience Gallery</h1>
+              <div class="discover-sentence stack">
+                <span class="connector">Show me how</span>
+                <span class="pill">Analysts</span>
+              </div>
+            </div>
+          </div>
+          <!-- Backdrop -->
+          <div style="position:absolute;inset:0;background:rgba(0,0,0,0.5);pointer-events:none"></div>
+          <!-- Sheet, full -->
+          <div style="position:absolute;left:0;right:0;bottom:0;background:white;border-radius:16px 16px 0 0;padding:8px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,0.2);height:78%;display:flex;flex-direction:column">
+            <div style="width:36px;height:4px;background:#d4d4d8;border-radius:2px;margin:6px auto 14px;flex:0 0 auto"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 16px 12px;flex:0 0 auto">
+              <div>
+                <div style="font-size:10px;color:var(--text-soft);text-transform:uppercase;letter-spacing:.1em;font-weight:600">Job Performer</div>
+                <div style="font-size:16px;font-weight:600;margin-top:2px">Show me how…</div>
+              </div>
+              <button style="width:30px;height:30px;border-radius:50%;background:#f3f4f6;border:none;font-size:14px;color:#6b6b73">✕</button>
+            </div>
+            <div style="padding:0 16px 12px;flex:0 0 auto">
+              <input style="width:100%;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;box-shadow:0 0 0 3px rgba(27,150,255,0.15)" placeholder="Search job performers…" value="ana" />
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:0 8px 12px">
+              <button style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 12px;border:none;background:#f5f3ff;border-radius:8px;font-size:14px;font-weight:600;text-align:left;color:var(--text);margin-bottom:2px">
+                <span><strong style="background:#fde68a;padding:0 2px;border-radius:2px">Ana</strong>lysts</span>
+                <span style="color:#7c3aed">✓</span>
+              </button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">M<strong style="background:#fde68a;padding:0 2px;border-radius:2px">ana</strong>ger of <strong style="background:#fde68a;padding:0 2px;border-radius:2px">Ana</strong>lysts</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Data <strong style="background:#fde68a;padding:0 2px;border-radius:2px">Ana</strong>lyst</button>
+              <button style="width:100%;padding:12px;border:none;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text);margin-bottom:2px">Business <strong style="background:#fde68a;padding:0 2px;border-radius:2px">Ana</strong>lyst</button>
+            </div>
+            <!-- iOS keyboard hint -->
+            <div style="background:#d1d5dc;padding:8px 12px;flex:0 0 auto;border-top:1px solid rgba(0,0,0,.06);text-align:center;font-size:9px;color:#6b6b73;font-style:italic">[ on-screen keyboard would appear here ]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================== -->
+  <h2 class="section">Teams hero <span class="meta">— the cloud tile grid</span></h2>
+
+  <div class="ann">
+    <h3>What changes on mobile</h3>
+    <ul>
+      <li>Cloud tiles step from 10-col → 5-col → 2-col across breakpoints (gallery-page.tsx already does this — keeping it).</li>
+      <li>"See Cross Cloud work" CTA wraps text on phone but stays a single button.</li>
+    </ul>
+  </div>
+
+  <div class="viewports">
+
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>Phone</strong><span>375</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Browse by team</h1>
+              <div class="cloud-tiles">
+                <div class="cloud-tile"><div class="ic"></div>Sales</div>
+                <div class="cloud-tile"><div class="ic"></div>Service</div>
+                <div class="cloud-tile"><div class="ic"></div>Marketing</div>
+                <div class="cloud-tile"><div class="ic"></div>Commerce</div>
+                <div class="cloud-tile"><div class="ic"></div>Field Svc</div>
+                <div class="cloud-tile"><div class="ic"></div>Industries</div>
+                <div class="cloud-tile"><div class="ic"></div>Platform</div>
+                <div class="cloud-tile"><div class="ic"></div>Slack</div>
+                <div class="cloud-tile"><div class="ic"></div>Tableau</div>
+                <div class="cloud-tile"><div class="ic"></div>Data</div>
+              </div>
+              <button class="primary" style="padding:10px 18px;border-radius:100px;border:none;font-size:12px;font-weight:700">✦ See Cross Cloud work →</button>
+            </div>
+          </div>
+          <div class="browse-dropdown">
+            <span class="browse-label-prefix">Browse by</span>
+            <button class="browse-trigger">Teams</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewport vp-768">
+      <div class="viewport-label"><strong>Tablet</strong><span>768</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title lg">Browse by team</h1>
+              <div class="cloud-tiles md">
+                <div class="cloud-tile"><div class="ic"></div>Sales</div>
+                <div class="cloud-tile"><div class="ic"></div>Service</div>
+                <div class="cloud-tile"><div class="ic"></div>Marketing</div>
+                <div class="cloud-tile"><div class="ic"></div>Commerce</div>
+                <div class="cloud-tile"><div class="ic"></div>Field Service</div>
+                <div class="cloud-tile"><div class="ic"></div>Industries</div>
+                <div class="cloud-tile"><div class="ic"></div>Platform</div>
+                <div class="cloud-tile"><div class="ic"></div>Slack</div>
+                <div class="cloud-tile"><div class="ic"></div>Tableau</div>
+                <div class="cloud-tile"><div class="ic"></div>Data</div>
+              </div>
+              <button class="primary" style="padding:12px 24px;border-radius:100px;border:none;font-size:13px;font-weight:700">✦ See Cross Cloud work →</button>
+            </div>
+          </div>
+          <div class="browse-strip-row">
+            <span class="bp">Discover</span>
+            <span class="bp active">Teams</span>
+            <span class="bp">Job Performer</span>
+            <span class="bp">Job to be done</span>
+            <span class="bp">Surface</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewport vp-1024">
+      <div class="viewport-label"><strong>Small desktop</strong><span>1024</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title lg">Browse by team</h1>
+              <div class="cloud-tiles lg">
+                <div class="cloud-tile"><div class="ic"></div>Sales</div>
+                <div class="cloud-tile"><div class="ic"></div>Service</div>
+                <div class="cloud-tile"><div class="ic"></div>Marketing</div>
+                <div class="cloud-tile"><div class="ic"></div>Commerce</div>
+                <div class="cloud-tile"><div class="ic"></div>Field Svc</div>
+                <div class="cloud-tile"><div class="ic"></div>Industries</div>
+                <div class="cloud-tile"><div class="ic"></div>Platform</div>
+                <div class="cloud-tile"><div class="ic"></div>Slack</div>
+                <div class="cloud-tile"><div class="ic"></div>Tableau</div>
+                <div class="cloud-tile"><div class="ic"></div>Data</div>
+              </div>
+              <button class="primary" style="padding:12px 24px;border-radius:100px;border:none;font-size:13px;font-weight:700">✦ See Cross Cloud work →</button>
+            </div>
+          </div>
+          <div class="browse-strip-row">
+            <span class="bp">Discover</span>
+            <span class="bp active">Teams</span>
+            <span class="bp">Job Performer</span>
+            <span class="bp">Job to be done</span>
+            <span class="bp">Surface</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================== -->
+  <h2 class="section">Job Performer / JTBD heros <span class="meta">— list selection</span></h2>
+
+  <div class="ann">
+    <h3>What changes on mobile</h3>
+    <ul>
+      <li>The current Persona/Task heroes have <em>no responsive prefixes</em>. On phone they need to step down to a 2-column compact list (or 1-column at very narrow widths).</li>
+      <li>Tap target size: minimum 44×44pt (Apple HIG) for each list item — current implementation is unknown, will verify in code.</li>
+    </ul>
+  </div>
+
+  <div class="viewports">
+
+    <div class="viewport vp-375">
+      <div class="viewport-label"><strong>Phone</strong><span>375</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title">Pick a Job Performer</h1>
+              <div class="persona-list">
+                <div class="persona-item">Account Manager</div>
+                <div class="persona-item">Analyst</div>
+                <div class="persona-item">Sales Rep</div>
+                <div class="persona-item">Service Agent</div>
+                <div class="persona-item">Field Tech</div>
+                <div class="persona-item">Marketer</div>
+                <div class="persona-item">Admin</div>
+                <div class="persona-item">Care Coordinator</div>
+              </div>
+            </div>
+          </div>
+          <div class="browse-dropdown">
+            <span class="browse-label-prefix">Browse by</span>
+            <button class="browse-trigger">Job Performer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewport vp-768">
+      <div class="viewport-label"><strong>Tablet</strong><span>768</span></div>
+      <div class="viewport-frame">
+        <div class="app">
+          <div class="hero">
+            <div class="hero-inner">
+              <p class="hero-eyebrow">Experience Foundry</p>
+              <h1 class="hero-title lg">Pick a Job Performer</h1>
+              <div class="persona-list lg">
+                <div class="persona-item">Account Manager</div>
+                <div class="persona-item">Analyst</div>
+                <div class="persona-item">Sales Rep</div>
+                <div class="persona-item">Service Agent</div>
+                <div class="persona-item">Field Technician</div>
+                <div class="persona-item">Marketer</div>
+                <div class="persona-item">Admin</div>
+                <div class="persona-item">Care Coordinator</div>
+              </div>
+            </div>
+          </div>
+          <div class="browse-strip-row">
+            <span class="bp">Discover</span>
+            <span class="bp">Teams</span>
+            <span class="bp active">Job Performer</span>
+            <span class="bp">Job to be done</span>
+            <span class="bp">Surface</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================== -->
+  <h2 class="section">Filters popover <span class="meta">— what happens when "Filters" is tapped on phone</span></h2>
+
+  <div class="ann">
+    <h3>What changes on mobile</h3>
+    <ul>
+      <li>The current popover is <code>w-[760px]</code> with <code>max-w-[min(760px,calc(100vw-2rem))]</code>, so it already fits the viewport — but at 375px it's still 343px wide, and the internal grid is 1-column. Vertical scroll within the panel is OK.</li>
+      <li>Proposal: at &lt;640px, render as a <em>full-screen sheet</em> with a sticky "Apply" footer button instead of the floating popover. This feels native on phones and gives the form room to breathe.</li>
+    </ul>
+  </div>
+
+  <p style="font-size:13px;color:var(--text-muted);font-style:italic;margin-top:-8px;">
+    Sketch placeholder — full filter sheet behavior to be detailed if reviewer agrees with the direction. Otherwise, sticking with the existing popover capped to viewport width works at 375.
+  </p>
+
+  <!-- ============================== -->
+  <h2 class="section">Implementation notes <span class="meta">— for the engineer (me) once approved</span></h2>
+
+  <div class="ann">
+    <h3>Files that will change</h3>
+    <ul>
+      <li><code>src/components/gallery/gallery-page.tsx</code> — fewer changes than expected; mostly minor tweaks to padding/eyebrow/title scaling. Already mostly responsive.</li>
+      <li><code>src/components/gallery/gallery-browse-strip.tsx</code> — biggest single change: introduce a hamburger dropdown variant rendered at <code>&lt;sm</code>.</li>
+      <li><code>src/components/gallery/hero-discover.tsx</code> — stack the sentence on <code>&lt;md</code>; reduce title size; let pills sit on their own lines with the connectors.</li>
+      <li><code>src/components/gallery/hero-persona.tsx</code>, <code>hero-task.tsx</code>, <code>hero-surface.tsx</code> — add responsive grid/list classes (currently zero).</li>
+      <li><code>src/components/shell/foundry-topbar.tsx</code> — collapse "New Gallery Item" label to "+" icon at <code>&lt;sm</code>.</li>
+    </ul>
+    <h3 style="margin-top:14px;">Breakpoints</h3>
+    <p>Sticking with Tailwind defaults (<code>sm:640 md:768 lg:1024 xl:1280</code>). The user asked about a 480px split — that lands inside the default→sm band. We don't need a custom breakpoint there because the sentence-stacking behavior renders the same at 375 and 480.</p>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private badge · actionable popover variants</title>
+  <style>
+    :root {
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --bg-soft: #f5f5f7;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+      --violet-bg: #ede9fe;
+      --violet-text: #6d28d9;
+      --violet-border: #c4b5fd;
+      --warn: #c2410c;
+      --ok: #15803d;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    h2 { font-size: 20px; letter-spacing: -0.01em; margin: 56px 0 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+    h3 { font-size: 14px; font-weight: 700; letter-spacing: -0.005em; margin: 24px 0 8px; }
+    p { margin: 0 0 12px; color: var(--text-soft); }
+    p strong { color: var(--text); }
+
+    .lead { font-size: 15px; max-width: 760px; }
+    .lead strong { color: var(--text); }
+    .meta-row {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin: 14px 0 0;
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .meta-row strong { color: var(--text); font-weight: 600; }
+
+    /* Mocked detail-page hero */
+    .hero-wrap {
+      position: relative;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .hero {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7f8085 0%, #5f6166 100%);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .hero-content {
+      position: absolute;
+      inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.7);
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+
+    /* Private badge — mock of the live treatment */
+    .private-badge {
+      position: absolute;
+      bottom: 16px; right: 16px;
+      z-index: 3;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px;
+      background: rgba(109,40,217,0.95);
+      color: white;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: transform .15s ease, background-color .15s ease;
+    }
+    .private-badge:hover {
+      background: rgba(91, 33, 182, 1);
+      transform: translateY(-1px);
+    }
+    .private-badge svg { width: 14px; height: 14px; }
+
+    /* Variant card layout */
+    .variant {
+      margin-bottom: 64px;
+    }
+    .variant-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--violet-text);
+      background: var(--violet-bg);
+      border: 1px solid var(--violet-border);
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .variant-tag.recommended { background: #f0fdf4; color: var(--ok); border-color: #bbf7d0; }
+    .variant h2 { margin-top: 14px; padding-top: 0; border-top: none; font-size: 22px; }
+    .variant > p { max-width: 780px; }
+
+    /* Popover primitive */
+    .popover {
+      position: absolute;
+      z-index: 5;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .popover-arrow {
+      position: absolute;
+      width: 12px; height: 12px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      transform: rotate(45deg);
+    }
+    .popover-head {
+      padding: 14px 16px 6px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .popover-head svg {
+      width: 16px; height: 16px;
+      color: var(--violet-text);
+    }
+    .popover-head h4 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.005em;
+    }
+    .popover-body {
+      padding: 0 16px 14px;
+    }
+    .popover-body p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+    .popover-body strong { color: var(--text); }
+    .popover-foot {
+      display: flex; justify-content: flex-end; gap: 6px;
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-soft);
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      font-size: 12.5px; font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-violet {
+      background: var(--violet-text);
+      color: white;
+      border-color: var(--violet-text);
+    }
+    .btn-ghost { background: transparent; }
+
+    /* Checklist styles for variant 2 */
+    .checklist {
+      margin: 6px 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+    .checklist li {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--text);
+      border-radius: 6px;
+    }
+    .checklist li.done {
+      background: #f0fdf4;
+      color: var(--ok);
+      text-decoration: line-through;
+      text-decoration-color: rgba(21, 128, 61, 0.4);
+    }
+    .checklist li.todo {
+      background: var(--bg-soft);
+    }
+    .checklist .check-icon {
+      width: 18px; height: 18px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700;
+    }
+    .checklist .check-icon.done {
+      background: var(--ok);
+      color: white;
+    }
+    .checklist .check-icon.todo {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1.5px dashed var(--text-muted);
+    }
+    .checklist .label {
+      flex: 1;
+    }
+    .checklist .meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Toast/banner style for variant 3 */
+    .toast {
+      max-width: 720px;
+      margin: 12px auto 0;
+      padding: 12px 16px;
+      background: var(--violet-bg);
+      border: 1px solid var(--violet-border);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .toast svg { width: 18px; height: 18px; color: var(--violet-text); flex-shrink: 0; }
+    .toast .text {
+      flex: 1;
+      font-size: 13px;
+      color: var(--violet-text);
+    }
+    .toast .text strong { color: #4c1d95; }
+    .toast .actions {
+      display: flex; gap: 6px;
+    }
+
+    /* Inline section above hero for variant 4 */
+    .private-banner {
+      max-width: 720px;
+      margin: 0 auto 14px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, var(--violet-text) 0%, #5b21b6 100%);
+      color: white;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 4px 14px rgba(109, 40, 217, 0.22);
+    }
+    .private-banner svg {
+      width: 22px; height: 22px;
+      flex-shrink: 0;
+    }
+    .private-banner .copy {
+      flex: 1;
+    }
+    .private-banner .copy h4 {
+      margin: 0 0 2px; font-size: 14px; font-weight: 700;
+    }
+    .private-banner .copy p {
+      margin: 0;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .private-banner .actions { display: flex; gap: 8px; }
+    .private-banner .btn-on-violet {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: white;
+    }
+    .private-banner .btn-on-violet.solid {
+      background: white;
+      color: var(--violet-text);
+      border-color: white;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-top: 16px;
+    }
+    .compare-table th, .compare-table td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    .compare-table th {
+      background: var(--bg-soft);
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table .pill {
+      display: inline-block;
+      padding: 1px 7px;
+      font-size: 11px; font-weight: 600;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      color: var(--text-soft);
+    }
+    .compare-table .pill.ok { background: #f0fdf4; color: var(--ok); }
+    .compare-table .pill.warn { background: #fff7ed; color: var(--warn); }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <h1>Private badge · detail-page pointer + modal teaching</h1>
+    <p class="lead">
+      Two moments need different things. <strong>Detail page</strong> →
+      pointer toward where the control actually lives (the edit modal). The
+      detail page is signage, not the cockpit. <strong>Edit modal</strong> →
+      the real teaching moment: inline help under the Visibility toggle
+      (always visible) plus a clear error when manual Publish is rejected
+      because the media threshold isn't met.
+    </p>
+    <div class="meta-row">
+      <span>2026-06-17</span>
+      <span>Surfaces: <strong>Detail page + Edit modal</strong></span>
+      <span>Visible to: <strong>Creator + admins</strong></span>
+    </div>
+
+    <!-- ============================================================== -->
+    <h2 style="border-top: none; padding-top: 0; margin-top: 32px;">
+      Detail page · click the Private badge → directive popover
+    </h2>
+    <span class="variant-tag recommended">Picked</span>
+    <div class="variant">
+      <p>
+        Minimal. Doesn't repeat the visibility rule (that's the modal's job).
+        Just tells the user where to go and gives a single primary action
+        that takes them there. The "Edit project" button opens the modal
+        scrolled to the Media + Visibility section.
+      </p>
+
+      <div class="hero-wrap" style="margin-top: 20px;">
+        <div class="hero">
+          <div class="hero-content">[ Hero · grayed for video-only ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+
+        <div class="popover" style="bottom: 60px; right: 16px; width: 300px;">
+          <div class="popover-arrow" style="bottom: -7px; right: 24px;"></div>
+          <div class="popover-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <h4>Only you can see this</h4>
+          </div>
+          <div class="popover-body">
+            <p>
+              Open the edit modal to change visibility or add the media that
+              auto-publishes this project.
+            </p>
+          </div>
+          <div class="popover-foot">
+            <button class="btn btn-ghost">Dismiss</button>
+            <button class="btn btn-violet">Edit project</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 24px; font-size: 12.5px;">
+        <strong>Why this shape:</strong> the detail page can't actually
+        change visibility — only the edit modal can. So the popover's job is
+        navigation, not education. Keeping it short respects users who
+        already know the rule.
+      </p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h2>Edit modal · the real teaching moment</h2>
+    <p>
+      Two layers of guidance live in the modal. <strong>(A) Inline help text
+      under the Visibility toggle</strong>, always visible — sets expectations
+      before the user attempts the toggle. <strong>(B) On rejected manual
+      Publish</strong>, surface a clear error explaining what's missing and
+      what to do.
+    </p>
+    <p>The two error-placement options below show the same flow with a
+    different escalation level for the rejection.</p>
+
+    <h3 style="margin-top: 28px;">Always-visible · inline help under the toggle</h3>
+    <div class="modal-mock" style="max-width: 560px; margin: 0 auto 36px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 8px 28px rgba(0,0,0,0.10); overflow: hidden;">
+      <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-soft); font-size: 14px; font-weight: 700;">Edit gallery item</div>
+      <div style="padding: 18px 22px;">
+        <p style="margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;">… media + other fields above …</p>
+        <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--border-soft);">
+        <p style="margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;">Visibility</p>
+        <div style="display: inline-flex; gap: 4px; padding: 3px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 6px;">
+          <button style="padding: 5px 14px; font-size: 13px; font-weight: 600; border: 0; background: var(--bg-card); border-radius: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer;">Public</button>
+          <button style="padding: 5px 14px; font-size: 13px; font-weight: 500; border: 0; background: transparent; color: var(--text-soft); border-radius: 5px; cursor: pointer;">Private</button>
+        </div>
+        <p style="margin: 4px 0 0; font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; color: var(--text-muted);">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          Public projects need at least one image, video, or prototype link.
+        </p>
+      </div>
+    </div>
+
+    <h3>Option 1 · Inline error near Visibility + toast</h3>
+    <span class="variant-tag recommended">Recommended</span>
+    <div class="variant">
+      <p>
+        On a rejected save (toggle is Public, threshold isn't met): inline
+        error renders below the Visibility toggle, form scrolls to it, brief
+        toast confirms the rejection. Save button stays enabled so the user
+        can correct and try again.
+      </p>
+
+      <div class="modal-mock" style="position: relative; max-width: 560px; margin: 14px auto 36px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 8px 28px rgba(0,0,0,0.10); overflow: hidden;">
+        <!-- Toast at top of modal -->
+        <div style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; background: #1a1a1a; color: white; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,0.18); display: flex; align-items: center; gap: 8px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          Couldn't publish — see Visibility below
+        </div>
+
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-soft); font-size: 14px; font-weight: 700;">Edit gallery item</div>
+        <div style="padding: 18px 22px;">
+          <p style="margin: 0; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;">… media + other fields above …</p>
+          <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--border-soft);">
+          <p style="margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--warn); letter-spacing: 0.04em; text-transform: uppercase;">Visibility</p>
+          <div style="display: inline-flex; gap: 4px; padding: 3px; background: var(--bg-soft); border-radius: 8px; margin-bottom: 6px; border: 1px solid #fecaca;">
+            <button style="padding: 5px 14px; font-size: 13px; font-weight: 600; border: 0; background: var(--bg-card); border-radius: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer; color: var(--warn);">Public</button>
+            <button style="padding: 5px 14px; font-size: 13px; font-weight: 500; border: 0; background: transparent; color: var(--text-soft); border-radius: 5px; cursor: pointer;">Private</button>
+          </div>
+          <div style="margin: 6px 0 0; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; display: flex; gap: 10px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px; color: #b91c1c; flex-shrink: 0; margin-top: 1px;">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>
+              <p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #7f1d1d;">Can't publish without media</p>
+              <p style="margin: 0; font-size: 12.5px; color: #991b1b;">
+                This project doesn't have any images, videos, or prototype
+                links yet. Add one above to publish, or save as Private.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-soft); background: var(--bg-soft);">
+          <button class="btn btn-ghost">Cancel</button>
+          <button class="btn btn-primary">Save changes</button>
+        </div>
+      </div>
+
+      <p style="margin-top: 16px; font-size: 12.5px;"><strong>Pros:</strong> error stays attached to its field. User can read the message AND the toggle in the same glance. Save button doesn't disappear, so they can correct and immediately retry. Toast briefly confirms what happened so users who already scrolled past Visibility get a hint.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> two surfaces to maintain (toast + inline error). Slightly more code than a single-source error. Mitigation: the toast is just for "your save was rejected, scroll to see why" — minimal styling, auto-dismiss.</p>
+    </div>
+
+    <h3>Option 2 · Modal popup blocks the save</h3>
+    <span class="variant-tag">High-stakes</span>
+    <div class="variant">
+      <p>
+        Hard-block dialog interrupts the save. User has to choose: stay
+        Private (cancel the publish attempt) or commit to adding media. No
+        way around it — the form save can't complete until they decide.
+      </p>
+
+      <!-- Backdrop with original modal dimmed, blocker on top -->
+      <div style="position: relative; max-width: 560px; margin: 14px auto 36px;">
+        <!-- Original modal, dimmed -->
+        <div class="modal-mock" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 8px 28px rgba(0,0,0,0.10); overflow: hidden; opacity: 0.4;">
+          <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-soft); font-size: 14px; font-weight: 700;">Edit gallery item</div>
+          <div style="padding: 18px 22px;">
+            <p style="margin: 0; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;">… media + other fields above …</p>
+            <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--border-soft);">
+            <p style="margin: 0 0 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;">Visibility</p>
+            <div style="display: inline-flex; gap: 4px; padding: 3px; background: var(--bg-soft); border-radius: 8px;">
+              <button style="padding: 5px 14px; font-size: 13px; font-weight: 600; border: 0; background: var(--bg-card); border-radius: 5px;">Public</button>
+              <button style="padding: 5px 14px; font-size: 13px; font-weight: 500; border: 0; background: transparent; color: var(--text-soft); border-radius: 5px;">Private</button>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border-soft); background: var(--bg-soft);">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+
+        <!-- Blocker dialog -->
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 380px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 12px 48px rgba(0,0,0,0.18);">
+          <div style="padding: 18px 22px 6px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+              <span style="width: 32px; height: 32px; border-radius: 50%; background: #fef2f2; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </span>
+              <h4 style="margin: 0; font-size: 15px; font-weight: 700;">Can't publish without media</h4>
+            </div>
+            <p style="margin: 6px 0 0; font-size: 13px; color: var(--text-soft); line-height: 1.5;">
+              Public projects need at least one image, video, or prototype
+              link. This project has none yet.
+            </p>
+          </div>
+          <div style="padding: 14px 22px 18px; display: flex; justify-content: flex-end; gap: 8px;">
+            <button class="btn">Stay Private</button>
+            <button class="btn btn-violet">I'll add media</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 16px; font-size: 12.5px;"><strong>Pros:</strong> impossible to ignore. Forces the user to make an explicit choice. Shape matches Mac/iOS confirm-dialogs everyone recognizes.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> blocking dialog stops the user mid-flow when their intent is presumably already clear (they hit Save). Reads as more punitive than option 1. The "I'll add media" CTA closes the dialog but the user is still in the modal — what happens next? It either has to scroll back up to the media section (extra animation), or just dismiss (which lands the user no closer to fixing the issue than option 1's inline error).</p>
+    </div>
+
+    <h2>Picks</h2>
+    <ol style="font-size: 13.5px;">
+      <li><strong>Detail page:</strong> minimal click popover — "Open the edit modal to change visibility or add media." Single primary action ("Edit project") opens the form scrolled to Media + Visibility.</li>
+      <li><strong>Edit modal · always-visible:</strong> inline help text under the Visibility toggle so users know the rule before attempting Public.</li>
+      <li><strong>Edit modal · rejected save:</strong> Option 1 (inline error near Visibility + toast). Option 2 (blocker dialog) feels heavier than the situation deserves; the user just hit Save with the wrong toggle position — that's a minor correction, not a confirm-action moment.</li>
+    </ol>
+    <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 8px;">
+      Together: detail page = pointer, modal = teaching + correction. No
+      surface repeats the rule unless it has the control to fix it.
+    </p>
+
+    <!-- ============================================================== -->
+    <h2 style="margin-top: 64px;">Earlier exploration · five variants for an actionable detail-page badge (superseded)</h2>
+    <p>
+      The variants below were the original brainstorm. Kept here for the
+      record so the rationale for the simpler picked shape above is visible.
+    </p>
+
+    <!-- ============================================================== -->
+    <h3 style="margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--border);">Variant 1 · Click-to-popover with status + CTA</h3>
+    <span class="variant-tag recommended">Recommended</span>
+    <div class="variant">
+      <p>
+        Click the badge → popover anchors to it, explains the rule in plain
+        English, and gives a single primary action: open the edit modal with
+        the media tile pre-focused. Most-direct path from "I see the badge"
+        to "I'm fixing the thing."
+      </p>
+
+      <div class="hero-wrap" style="margin-top: 20px;">
+        <div class="hero">
+          <div class="hero-content">[ Hero · video / image · grayed for video-only ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+
+        <div class="popover" style="bottom: 60px; right: 16px; width: 320px;">
+          <div class="popover-arrow" style="bottom: -7px; right: 24px;"></div>
+          <div class="popover-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <h4>Only you can see this</h4>
+          </div>
+          <div class="popover-body">
+            <p>
+              Projects need at least one <strong>image</strong>,
+              <strong>video</strong>, or <strong>prototype link</strong> to
+              appear in the gallery.
+            </p>
+            <p style="font-size: 12px; color: var(--text-muted);">
+              Add any of those and this project will publish automatically.
+            </p>
+          </div>
+          <div class="popover-foot">
+            <button class="btn btn-ghost">Dismiss</button>
+            <button class="btn btn-violet">Add media</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 28px; font-size: 12.5px;"><strong>Pros:</strong> tightly scoped, low-clutter, click is opt-in. Anchored to the badge so context is obvious.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> requires the user to discover the badge is clickable (mitigated by hover state and pointer cursor).</p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h3>Variant 2 · Popover with media checklist</h3>
+    <span class="variant-tag">Educational</span>
+    <div class="variant">
+      <p>
+        Same trigger, slightly more substance: shows the three eligible media
+        types as a tiny checklist. The user immediately sees which one would
+        unblock publication. Image = ✓ if there's already one (e.g. the
+        project has a Figma link but no image yet); the user can see exactly
+        what's missing.
+      </p>
+
+      <div class="hero-wrap" style="margin-top: 20px;">
+        <div class="hero">
+          <div class="hero-content">[ Hero · grayed for video-only ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+
+        <div class="popover" style="bottom: 60px; right: 16px; width: 360px;">
+          <div class="popover-arrow" style="bottom: -7px; right: 24px;"></div>
+          <div class="popover-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <h4>Only you can see this</h4>
+          </div>
+          <div class="popover-body">
+            <p>Add any one of these to publish:</p>
+            <ul class="checklist">
+              <li class="todo">
+                <span class="check-icon todo"></span>
+                <span class="label">Upload an image</span>
+                <span class="meta">PNG, JPG…</span>
+              </li>
+              <li class="todo">
+                <span class="check-icon todo"></span>
+                <span class="label">Upload a video</span>
+                <span class="meta">MP4</span>
+              </li>
+              <li class="todo">
+                <span class="check-icon todo"></span>
+                <span class="label">Add a prototype link</span>
+                <span class="meta">URL</span>
+              </li>
+            </ul>
+          </div>
+          <div class="popover-foot">
+            <button class="btn btn-ghost">Dismiss</button>
+            <button class="btn btn-violet">Edit project</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 28px; font-size: 12.5px;"><strong>Pros:</strong> users with a partial setup see exactly which thing is missing. Doubles as an explainer for new users.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> bigger surface area, more design upkeep. Could read as nagging if the user already knows the rule.</p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h3>Variant 3 · Subtle banner above the hero</h3>
+    <span class="variant-tag">Always-visible</span>
+    <div class="variant">
+      <p>
+        Skip the click-to-reveal entirely. Render a slim violet info banner
+        directly above the hero so the explanation is the first thing the
+        creator reads when they land on the page. The badge stays as a
+        passive indicator.
+      </p>
+
+      <div class="toast" style="margin-bottom: 14px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <div class="text">
+          <strong>Only you can see this project.</strong>
+          Add an image, video, or prototype link to publish.
+        </div>
+        <div class="actions">
+          <button class="btn btn-violet">Add media</button>
+        </div>
+      </div>
+
+      <div class="hero-wrap">
+        <div class="hero">
+          <div class="hero-content">[ Hero · grayed for video-only ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+      </div>
+
+      <p style="margin-top: 28px; font-size: 12.5px;"><strong>Pros:</strong> zero-discovery — every creator who lands here sees the rule immediately. Action is one click away, full-width readable.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> permanent vertical real estate on every private project; can feel naggy on repeat visits. The banner also competes with the hero, the most important visual on the page.</p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h3>Variant 4 · Bold violet banner replaces the hero state</h3>
+    <span class="variant-tag">High-impact</span>
+    <div class="variant">
+      <p>
+        For private projects, replace the slim banner with a much louder
+        violet block ABOVE the hero — designed to feel like the page's primary
+        action while the project is unpublished. Once published, the block
+        disappears entirely.
+      </p>
+
+      <div class="private-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <div class="copy">
+          <h4>This project is private</h4>
+          <p>Add an image, video, or prototype link to publish to the gallery.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-on-violet">Dismiss</button>
+          <button class="btn btn-on-violet solid">Add media</button>
+        </div>
+      </div>
+
+      <div class="hero-wrap">
+        <div class="hero">
+          <div class="hero-content">[ Hero ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+      </div>
+
+      <p style="margin-top: 28px; font-size: 12.5px;"><strong>Pros:</strong> impossible to miss. Communicates "incomplete" status to the creator without making the public-facing visible state any louder.</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> the loudest of the lot — risks feeling like an error state when the project is genuinely a WIP. Also dominates the page above the hero.</p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h3>Variant 5 · Hover-only popover (ambient)</h3>
+    <span class="variant-tag">Most-subtle</span>
+    <div class="variant">
+      <p>
+        Popover surfaces on hover (not click), like a rich tooltip. Less
+        committed: the user gets the explanation passively when they
+        investigate the badge, but doesn't have to acknowledge it. CTA still
+        present but lower-stakes.
+      </p>
+
+      <div class="hero-wrap" style="margin-top: 20px;">
+        <div class="hero">
+          <div class="hero-content">[ Hero · grayed for video-only ]</div>
+        </div>
+        <span class="private-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          Private
+        </span>
+
+        <div class="popover" style="bottom: 60px; right: 16px; width: 280px;">
+          <div class="popover-arrow" style="bottom: -7px; right: 24px;"></div>
+          <div class="popover-body" style="padding-top: 14px;">
+            <p>
+              <strong>Only you can see this.</strong> Add an image, video, or
+              prototype link to publish.
+            </p>
+            <button class="btn btn-violet" style="margin-top: 4px; width: 100%; justify-content: center;">Add media</button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 28px; font-size: 12.5px;"><strong>Pros:</strong> least intrusive of the click-to-reveal options. No state to manage (no "dismiss" needed).</p>
+      <p style="font-size: 12.5px;"><strong>Cons:</strong> hover doesn't work on touch devices — would need to fall back to click-tap. The popover is also semi-transient, which can frustrate users trying to read it.</p>
+    </div>
+
+    <!-- ============================================================== -->
+    <h3>How they compare</h3>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Approach</th>
+          <th>Discovery</th>
+          <th>Touch friendly</th>
+          <th>Vertical space</th>
+          <th>Effort</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1</strong></td>
+          <td>Click popover · status + CTA</td>
+          <td><span class="pill ok">Medium</span></td>
+          <td><span class="pill ok">Yes</span></td>
+          <td><span class="pill ok">None added</span></td>
+          <td>~1 hour</td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td>Click popover · media checklist</td>
+          <td><span class="pill ok">Medium</span></td>
+          <td><span class="pill ok">Yes</span></td>
+          <td><span class="pill ok">None added</span></td>
+          <td>~2 hours</td>
+        </tr>
+        <tr>
+          <td><strong>3</strong></td>
+          <td>Subtle violet banner above hero</td>
+          <td><span class="pill ok">High</span></td>
+          <td><span class="pill ok">Yes</span></td>
+          <td><span class="pill warn">~50px always</span></td>
+          <td>~1 hour</td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td>Bold banner replaces hero focus</td>
+          <td><span class="pill ok">Highest</span></td>
+          <td><span class="pill ok">Yes</span></td>
+          <td><span class="pill warn">~80px always</span></td>
+          <td>~1 hour</td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td>Hover popover</td>
+          <td><span class="pill warn">Low</span></td>
+          <td><span class="pill warn">No (needs tap fallback)</span></td>
+          <td><span class="pill ok">None added</span></td>
+          <td>~1 hour</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top: 28px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-muted);">
+      <strong>Recommendation:</strong> <strong style="color: var(--text);">Variant 1</strong>.
+      Click-to-reveal popover with a single CTA. It's the cleanest balance of
+      discoverability (badge has hover affordance + pointer cursor), no extra
+      vertical real estate, works on touch, and can be implemented in about
+      an hour without changing any layout above the hero. If usage shows
+      creators aren't finding the badge clickable, easy upgrade path to
+      variant 3 (slim banner) later — none of the structural decisions are
+      mutually exclusive.
+    </p>
+
+  </div>
+</body>
+</html>

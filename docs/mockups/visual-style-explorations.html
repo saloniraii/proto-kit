@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual style explorations — 10 directions</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    background: #0a0c10;
+    color: #1a1a1a;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+
+  .intro {
+    background: white; border-radius: 16px; padding: 28px 32px; max-width: 940px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 10px; color: #1a1a1a; }
+  .intro p { font-size: 14px; color: #6b6b73; line-height: 1.65; margin-bottom: 8px; }
+  .intro p strong { color: #1a1a1a; }
+  .intro .source-list {
+    margin-top: 14px; padding: 14px 16px; background: #f8f9fb; border-radius: 8px;
+    font-size: 12px; color: #6b6b73; line-height: 1.7;
+  }
+  .intro .source-list strong { color: #1a1a1a; }
+
+  /* TOC */
+  .toc {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 940px; width: 100%;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.15);
+  }
+  .toc h2 { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #6b6b73; margin-bottom: 12px; }
+  .toc ol { list-style: none; counter-reset: item; }
+  .toc ol li {
+    counter-increment: item; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.05);
+    font-size: 13px; display: flex; gap: 14px; align-items: baseline;
+  }
+  .toc ol li:last-child { border-bottom: none; }
+  .toc ol li::before {
+    content: counter(item, decimal-leading-zero);
+    color: #9b9ba3; font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+    flex-shrink: 0; width: 24px;
+  }
+  .toc ol li strong { color: #1a1a1a; flex-shrink: 0; min-width: 200px; }
+  .toc ol li span { color: #6b6b73; }
+
+  /* Section frames */
+  .style-block {
+    width: 100%; max-width: 1200px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .style-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 24px;
+    background: white; border-radius: 12px; padding: 20px 24px;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.12);
+  }
+  .style-header .left { flex: 1; min-width: 0; }
+  .style-header .num {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #9b9ba3; letter-spacing: .1em;
+  }
+  .style-header h2 { font-size: 22px; letter-spacing: -.02em; color: #1a1a1a; margin-top: 4px; }
+  .style-header .summary { font-size: 13px; color: #6b6b73; line-height: 1.6; margin-top: 6px; max-width: 720px; }
+  .style-header .right {
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; min-width: 200px;
+    font-size: 11px; line-height: 1.55;
+  }
+  .style-header .right .label { color: #9b9ba3; font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+  .style-header .right .val { color: #1a1a1a; font-weight: 500; }
+
+  .canvas-row {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: stretch;
+  }
+  .canvas {
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    min-height: 520px;
+    position: relative;
+  }
+  .canvas-label {
+    position: absolute; top: 10px; left: 12px; z-index: 30;
+    font-family: ui-monospace, Menlo, monospace; font-size: 10px;
+    background: rgba(0,0,0,0.55); color: white; padding: 3px 8px; border-radius: 100px;
+    letter-spacing: .04em;
+  }
+
+  /* Reset for canvases — they bring their own type */
+  .canvas, .canvas * { box-sizing: border-box; }
+
+  /* ============================================================ */
+  /* 01 — LIQUID GLASS                                             */
+  /* ============================================================ */
+  .style-01-gallery {
+    background:
+      radial-gradient(120% 80% at 20% 0%, #4338ca33 0%, transparent 60%),
+      radial-gradient(110% 90% at 100% 100%, #ec489933 0%, transparent 60%),
+      linear-gradient(180deg, #0d1431 0%, #0a0c1f 100%);
+    color: white; padding: 28px;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .style-01-gallery .topbar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px;
+  }
+  .style-01-gallery .logo { width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(135deg, #818cf8, #f472b6); }
+  .style-01-gallery .glass-pill {
+    backdrop-filter: blur(12px) saturate(140%);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 100px; padding: 7px 16px; font-size: 12px; color: white;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+  .style-01-gallery h1 { font-size: 64px; font-weight: 200; letter-spacing: -.04em; margin-bottom: 24px; }
+  .style-01-gallery .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  .style-01-gallery .pill-row .glass-pill { font-size: 13px; padding: 8px 16px; }
+  .style-01-gallery .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .style-01-gallery .card {
+    aspect-ratio: 4/5;
+    backdrop-filter: blur(20px) saturate(160%);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px; padding: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 24px rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+    overflow: hidden; position: relative;
+  }
+  .style-01-gallery .card::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(80% 60% at 50% 0%, var(--accent, #818cf8) 0%, transparent 70%);
+    opacity: .35;
+  }
+  .style-01-gallery .card .ttl { position: relative; font-size: 13px; font-weight: 500; }
+  .style-01-gallery .card .meta { position: relative; font-size: 10px; color: rgba(255,255,255,0.6); font-family: ui-monospace, Menlo, monospace; }
+
+  .style-01-detail {
+    background: linear-gradient(180deg, #1a1f3a 0%, #0a0c1f 100%);
+    color: white; padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .style-01-detail .hero-img {
+    width: 100%; aspect-ratio: 16/10; border-radius: 18px; margin-bottom: 18px;
+    background:
+      linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  .style-01-detail .hero-img::after {
+    content: "DISPATCH"; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.18); font-size: 14px; letter-spacing: .3em; font-weight: 600;
+  }
+  .style-01-detail .glass-card {
+    backdrop-filter: blur(16px) saturate(140%);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+  }
+  .style-01-detail .glass-card .label {
+    font-size: 10px; letter-spacing: .14em; color: rgba(255,255,255,0.5); text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .style-01-detail .glass-card h3 { font-size: 24px; font-weight: 300; letter-spacing: -.02em; }
+  .style-01-detail .glass-card p { font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.6; }
+  .style-01-detail .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .style-01-detail .glass-btn {
+    backdrop-filter: blur(12px) saturate(140%);
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 100px; padding: 9px 18px; font-size: 12px; color: white; font-weight: 500;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .style-01-detail .glass-btn.primary { background: rgba(129,140,248,0.4); border-color: rgba(129,140,248,0.6); }
+
+  /* ============================================================ */
+  /* 02 — EDITORIAL CALM                                           */
+  /* ============================================================ */
+  .style-02-gallery {
+    background: #f5f1eb;
+    color: #1c1814; padding: 36px;
+    font-family: Georgia, "Iowan Old Style", serif;
+  }
+  .style-02-gallery .topline {
+    font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+    color: #8a7a66; font-family: -apple-system, sans-serif; margin-bottom: 24px;
+  }
+  .style-02-gallery h1 { font-size: 56px; font-weight: 400; letter-spacing: -.02em; line-height: 1.05; margin-bottom: 14px; }
+  .style-02-gallery .lede { font-size: 16px; color: #5a4f44; line-height: 1.7; max-width: 540px; margin-bottom: 32px;
+    font-family: Georgia, serif; }
+  .style-02-gallery .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; }
+  .style-02-gallery .article { display: flex; flex-direction: column; gap: 8px; }
+  .style-02-gallery .article .img {
+    aspect-ratio: 16/10; background: linear-gradient(135deg, #d4c5b3 0%, #b8a591 100%);
+    border-radius: 4px;
+  }
+  .style-02-gallery .article .kicker {
+    font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #b14e1f;
+    font-family: -apple-system, sans-serif; margin-top: 6px;
+  }
+  .style-02-gallery .article .ttl { font-size: 22px; font-weight: 400; line-height: 1.2; letter-spacing: -.01em; }
+  .style-02-gallery .article .blurb { font-size: 13px; color: #6b5e51; line-height: 1.55;
+    font-family: Georgia, serif; }
+  .style-02-gallery .article .byline {
+    font-size: 11px; color: #8a7a66; letter-spacing: .04em;
+    font-family: -apple-system, sans-serif;
+  }
+
+  .style-02-detail {
+    background: #f5f1eb; color: #1c1814; padding: 32px 28px;
+    font-family: Georgia, serif;
+  }
+  .style-02-detail .topline {
+    font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+    color: #8a7a66; font-family: -apple-system, sans-serif; margin-bottom: 16px;
+  }
+  .style-02-detail h1 { font-size: 40px; font-weight: 400; letter-spacing: -.02em; line-height: 1.08; margin-bottom: 14px; }
+  .style-02-detail .byline {
+    display: flex; gap: 12px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid #d4c5b3; margin-bottom: 22px;
+    font-size: 11px; color: #6b5e51; font-family: -apple-system, sans-serif;
+  }
+  .style-02-detail .hero-img {
+    width: 100%; aspect-ratio: 16/9; background: linear-gradient(135deg, #d4c5b3 0%, #b8a591 100%);
+    margin-bottom: 18px;
+  }
+  .style-02-detail .lede {
+    font-family: Georgia, serif; font-size: 22px; line-height: 1.55; color: #2a221a; font-weight: 400;
+    margin-bottom: 18px;
+  }
+  .style-02-detail .body p { font-size: 15px; line-height: 1.75; margin-bottom: 14px; color: #2a221a; }
+  .style-02-detail .body p::first-letter {
+    font-size: 56px; float: left; line-height: 0.85; padding: 4px 8px 0 0; font-weight: 500;
+  }
+
+  /* ============================================================ */
+  /* 03 — BENTO MOSAIC                                             */
+  /* ============================================================ */
+  .style-03-gallery {
+    background: #f4f4f6; padding: 24px; color: #0a0a0a;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-03-gallery h1 { font-size: 36px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 18px; }
+  .style-03-gallery .bento {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    grid-auto-rows: 100px;
+  }
+  .style-03-gallery .tile {
+    border-radius: 18px; padding: 16px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .style-03-gallery .tile.featured { grid-column: span 2; grid-row: span 2; }
+  .style-03-gallery .tile.wide { grid-column: span 2; }
+  .style-03-gallery .tile.tall { grid-row: span 2; }
+  .style-03-gallery .tile h3 { font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .style-03-gallery .tile .meta { font-size: 10px; opacity: .65; font-family: ui-monospace, Menlo, monospace; }
+  .style-03-gallery .tile.t-rose { background: linear-gradient(135deg, #fda4af, #fb7185); color: white; }
+  .style-03-gallery .tile.t-violet { background: linear-gradient(135deg, #c4b5fd, #8b5cf6); color: white; }
+  .style-03-gallery .tile.t-amber { background: linear-gradient(135deg, #fde68a, #f59e0b); color: #422006; }
+  .style-03-gallery .tile.t-emerald { background: linear-gradient(135deg, #6ee7b7, #10b981); color: white; }
+  .style-03-gallery .tile.t-sky { background: linear-gradient(135deg, #93c5fd, #3b82f6); color: white; }
+  .style-03-gallery .tile.t-stone { background: white; color: #1a1a1a; border: 1px solid rgba(0,0,0,.06); }
+  .style-03-gallery .tile.featured h3 { font-size: 22px; }
+
+  .style-03-detail {
+    background: #f4f4f6; padding: 24px; color: #0a0a0a;
+  }
+  .style-03-detail h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 16px; }
+  .style-03-detail .bento-d {
+    display: grid; grid-template-columns: 2fr 1fr; gap: 12px;
+  }
+  .style-03-detail .b-tile {
+    background: white; border-radius: 16px; padding: 16px; border: 1px solid rgba(0,0,0,.05);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .style-03-detail .b-tile.hero {
+    grid-row: span 2;
+    background: linear-gradient(135deg, #c4b5fd, #8b5cf6); color: white; padding: 0;
+    overflow: hidden; position: relative;
+  }
+  .style-03-detail .b-tile.hero .img { aspect-ratio: 1/1; background: linear-gradient(135deg, rgba(255,255,255,.1) 0%, transparent 50%); }
+  .style-03-detail .b-tile.hero .label { position: absolute; bottom: 14px; left: 14px; font-weight: 700; font-size: 18px; }
+  .style-03-detail .b-tile.action { background: #1a1a1a; color: white; gap: 4px; }
+  .style-03-detail .b-tile.action .ico { font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
+  .style-03-detail .b-tile.action h4 { font-size: 13px; font-weight: 600; }
+  .style-03-detail .b-tile.action p { font-size: 11px; opacity: .65; }
+  .style-03-detail .b-tile h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #6b6b73; font-weight: 600; }
+  .style-03-detail .b-tile p { font-size: 12px; color: #2a2a2a; line-height: 1.5; }
+
+  /* ============================================================ */
+  /* 04 — BRUTALIST SWISS                                          */
+  /* ============================================================ */
+  .style-04-gallery {
+    background: #ffffff; color: #000; padding: 24px;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  .style-04-gallery .header {
+    display: flex; justify-content: space-between; padding-bottom: 12px;
+    border-bottom: 3px solid #000; margin-bottom: 16px;
+    font-size: 11px; letter-spacing: .04em;
+  }
+  .style-04-gallery h1 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 900;
+    font-size: 72px; letter-spacing: -.04em; line-height: 0.9; margin-bottom: 8px;
+  }
+  .style-04-gallery .subtitle {
+    font-size: 12px; line-height: 1.5; max-width: 480px; margin-bottom: 22px;
+  }
+  .style-04-gallery .table {
+    border-top: 2px solid #000; border-bottom: 2px solid #000;
+  }
+  .style-04-gallery .table .row {
+    display: grid; grid-template-columns: 60px 2fr 1fr 1fr 80px;
+    padding: 10px 0; border-bottom: 1px solid #000;
+    font-size: 11px; letter-spacing: .02em; align-items: center;
+  }
+  .style-04-gallery .table .row:last-child { border-bottom: none; }
+  .style-04-gallery .table .row.head { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; padding: 6px 0; }
+  .style-04-gallery .table .ttl {
+    font-family: "Helvetica Neue", sans-serif; font-weight: 700; font-size: 13px;
+  }
+  .style-04-gallery .accent { background: #ff5722; color: white; padding: 1px 5px; }
+
+  .style-04-detail {
+    background: white; color: #000; padding: 22px;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  .style-04-detail .meta-line { font-size: 10px; letter-spacing: .12em; padding-bottom: 10px; border-bottom: 2px solid #000; }
+  .style-04-detail h1 {
+    font-family: "Helvetica Neue", sans-serif; font-weight: 900;
+    font-size: 44px; letter-spacing: -.03em; line-height: 0.95; margin: 12px 0 16px;
+  }
+  .style-04-detail .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 14px 0; border-bottom: 1px solid #000; margin-bottom: 16px; }
+  .style-04-detail .meta-grid .key { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
+  .style-04-detail .meta-grid .val { font-size: 13px; font-weight: 700; font-family: "Helvetica Neue", sans-serif; }
+  .style-04-detail .body { font-size: 12px; line-height: 1.7; }
+  .style-04-detail .body p { margin-bottom: 10px; }
+  .style-04-detail .cta { margin-top: 16px; }
+  .style-04-detail .cta a { display: inline-block; background: #000; color: #ff5722; padding: 12px 18px;
+    text-decoration: none; font-size: 11px; letter-spacing: .12em; font-weight: 700; }
+
+  /* ============================================================ */
+  /* 05 — DARK + VIVID                                             */
+  /* ============================================================ */
+  .style-05-gallery {
+    background: #0b0d12; color: #d6dbe5; padding: 24px;
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+  .style-05-gallery .header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px;
+    padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .style-05-gallery .header .id { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #5d6478; }
+  .style-05-gallery h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; color: white; margin-bottom: 6px; }
+  .style-05-gallery .lede { font-size: 13px; color: #8a92a6; margin-bottom: 22px; }
+  .style-05-gallery .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.06); border-radius: 8px; overflow: hidden; }
+  .style-05-gallery .row {
+    background: #0b0d12; padding: 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .style-05-gallery .row .id { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: #5d6478; letter-spacing: .04em; }
+  .style-05-gallery .row .ttl { font-size: 14px; font-weight: 500; color: white; }
+  .style-05-gallery .row .meta { display: flex; gap: 6px; align-items: center; }
+  .style-05-gallery .row .pill {
+    padding: 1px 6px; border-radius: 3px; font-size: 9px; font-weight: 600; letter-spacing: .04em;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .style-05-gallery .row .pill.lime { background: rgba(132,204,22,.15); color: #84cc16; }
+  .style-05-gallery .row .pill.fuchsia { background: rgba(217,70,239,.15); color: #d946ef; }
+  .style-05-gallery .row .pill.amber { background: rgba(245,158,11,.15); color: #f59e0b; }
+  .style-05-gallery .row .pill.cyan { background: rgba(34,211,238,.15); color: #22d3ee; }
+
+  .style-05-detail {
+    background: #0b0d12; color: #d6dbe5; padding: 22px;
+    font-family: "Inter", sans-serif;
+  }
+  .style-05-detail .breadcrumb { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: #5d6478; margin-bottom: 12px; }
+  .style-05-detail .breadcrumb .accent { color: #84cc16; }
+  .style-05-detail h1 { font-size: 26px; font-weight: 600; color: white; letter-spacing: -.01em; margin-bottom: 6px; }
+  .style-05-detail .id { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #5d6478; margin-bottom: 18px; }
+  .style-05-detail .pills { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; }
+  .style-05-detail .pills .pill { padding: 2px 8px; border-radius: 3px; font-size: 10px;
+    background: rgba(132,204,22,.12); color: #84cc16; font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+  .style-05-detail .hero-img {
+    aspect-ratio: 16/10; border-radius: 6px;
+    background: linear-gradient(135deg, #1a1f2e, #0f131c); margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .style-05-detail .section { padding: 14px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .style-05-detail .section h3 { font-size: 10px; letter-spacing: .14em; color: #5d6478; text-transform: uppercase; margin-bottom: 8px; font-family: ui-monospace, Menlo, monospace; }
+  .style-05-detail .section p { font-size: 13px; line-height: 1.6; color: #d6dbe5; }
+  .style-05-detail .actions { display: flex; gap: 8px; }
+  .style-05-detail .btn { padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+  .style-05-detail .btn.primary { background: #84cc16; color: #0b0d12; }
+  .style-05-detail .btn.ghost { background: rgba(255,255,255,.05); color: white; border: 1px solid rgba(255,255,255,.1); }
+
+  /* ============================================================ */
+  /* 06 — MAGAZINE PRINT                                           */
+  /* ============================================================ */
+  .style-06-gallery {
+    background: #fdfcf9; color: #14110d; padding: 28px 22px;
+    font-family: "Times New Roman", "Iowan Old Style", serif;
+  }
+  .style-06-gallery .masthead {
+    text-align: center; padding-bottom: 14px; border-bottom: 4px double #14110d; margin-bottom: 22px;
+  }
+  .style-06-gallery .masthead h1 {
+    font-family: "Didot", "Bodoni Moda", serif; font-size: 56px; font-weight: 700;
+    letter-spacing: .04em; line-height: 1; margin-bottom: 4px;
+  }
+  .style-06-gallery .masthead .subhead {
+    font-size: 10px; letter-spacing: .3em; text-transform: uppercase;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-06-gallery .columns { columns: 3; column-gap: 20px; column-rule: 1px solid #d5d0c7; }
+  .style-06-gallery .columns .item { break-inside: avoid; margin-bottom: 18px; }
+  .style-06-gallery .columns .item .kicker { font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: #8b1a1a; font-family: -apple-system, sans-serif; margin-bottom: 4px; }
+  .style-06-gallery .columns .item h3 { font-family: "Didot", serif; font-size: 18px; line-height: 1.15; font-weight: 700; margin-bottom: 6px; }
+  .style-06-gallery .columns .item .img { aspect-ratio: 4/3; background: linear-gradient(135deg, #d5cab8, #a99c83); margin-bottom: 6px; }
+  .style-06-gallery .columns .item p { font-size: 11px; line-height: 1.6; color: #4a3f33; }
+  .style-06-gallery .columns .item p::first-letter { font-size: 22px; float: left; line-height: 0.9; padding-right: 3px; font-weight: 700; }
+
+  .style-06-detail {
+    background: #fdfcf9; color: #14110d; padding: 24px;
+    font-family: "Times New Roman", serif;
+  }
+  .style-06-detail .kicker { font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: #8b1a1a; font-family: -apple-system, sans-serif; margin-bottom: 8px; }
+  .style-06-detail h1 { font-family: "Didot", serif; font-size: 38px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; margin-bottom: 8px; }
+  .style-06-detail .deck { font-size: 16px; line-height: 1.55; color: #4a3f33; margin-bottom: 14px; font-style: italic; }
+  .style-06-detail .byline { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding-bottom: 12px; border-bottom: 1px solid #14110d; margin-bottom: 14px; font-family: -apple-system, sans-serif; }
+  .style-06-detail .body { columns: 2; column-gap: 18px; column-rule: 1px solid #d5d0c7; }
+  .style-06-detail .body p { font-size: 12px; line-height: 1.65; margin-bottom: 8px; }
+  .style-06-detail .body p:first-child::first-letter { font-size: 44px; float: left; line-height: 0.9; padding: 2px 6px 0 0; font-weight: 700; color: #8b1a1a; font-family: "Didot", serif; }
+
+  /* ============================================================ */
+  /* 07 — COLOR-BLOCK EXPRESSIVE                                   */
+  /* ============================================================ */
+  .style-07-gallery {
+    background: #0a0a0a; color: white; padding: 0;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-07-gallery .h-strip {
+    background: #ff5e3a; padding: 22px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .style-07-gallery .h-strip h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .style-07-gallery .grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0;
+  }
+  .style-07-gallery .block {
+    aspect-ratio: 1/1; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    color: white; font-weight: 700; position: relative; overflow: hidden;
+  }
+  .style-07-gallery .block.b-rose { background: #ec4899; }
+  .style-07-gallery .block.b-violet { background: #8b5cf6; }
+  .style-07-gallery .block.b-amber { background: #f59e0b; }
+  .style-07-gallery .block.b-emerald { background: #10b981; }
+  .style-07-gallery .block.b-blue { background: #3b82f6; }
+  .style-07-gallery .block.b-rose2 { background: #fb7185; }
+  .style-07-gallery .block.b-purple { background: #a855f7; }
+  .style-07-gallery .block.b-orange { background: #ea580c; }
+  .style-07-gallery .block.b-teal { background: #14b8a6; }
+  .style-07-gallery .block .id { font-family: ui-monospace, Menlo, monospace; font-size: 10px; opacity: .8; font-weight: 500; letter-spacing: .04em; }
+  .style-07-gallery .block .ttl { font-size: 22px; line-height: 1.1; letter-spacing: -.02em; }
+  .style-07-gallery .block .arrow { font-size: 24px; align-self: flex-end; }
+
+  .style-07-detail {
+    background: #ec4899; color: white; padding: 0; min-height: 520px;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-07-detail .top { padding: 22px 24px 64px; }
+  .style-07-detail .top .meta { font-family: ui-monospace, Menlo, monospace; font-size: 11px; opacity: .8; }
+  .style-07-detail .top h1 { font-size: 48px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-top: 14px; max-width: 360px; }
+  .style-07-detail .panel {
+    background: white; color: #0a0a0a; margin: -40px 14px 0; padding: 22px;
+    border-radius: 18px 18px 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,0.15);
+  }
+  .style-07-detail .panel .label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6b6b73; font-weight: 700; margin-bottom: 6px; }
+  .style-07-detail .panel p { font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+  .style-07-detail .panel .actions { display: flex; gap: 8px; }
+  .style-07-detail .panel .btn { padding: 10px 16px; border-radius: 100px; font-weight: 700; font-size: 12px; }
+  .style-07-detail .panel .btn.primary { background: #ec4899; color: white; }
+  .style-07-detail .panel .btn.ghost { background: transparent; color: #0a0a0a; border: 1px solid rgba(0,0,0,.15); }
+
+  /* ============================================================ */
+  /* 08 — SPATIAL DEPTH                                            */
+  /* ============================================================ */
+  .style-08-gallery {
+    background: radial-gradient(80% 60% at 50% 20%, #1e293b 0%, #0a0c14 100%);
+    color: white; padding: 28px;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-08-gallery h1 { font-size: 32px; font-weight: 300; letter-spacing: -.02em; margin-bottom: 24px; text-align: center; }
+  .style-08-gallery .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; perspective: 1500px;
+  }
+  .style-08-gallery .card {
+    aspect-ratio: 4/5; border-radius: 18px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    box-shadow:
+      0 8px 32px rgba(0,0,0,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.16),
+      0 0 60px -20px var(--glow, #818cf8);
+    padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+    transform-style: preserve-3d; transition: transform 0.3s;
+    position: relative;
+  }
+  .style-08-gallery .card:nth-child(1) { transform: rotateY(8deg) rotateX(-2deg) translateZ(-10px); --glow: #ec4899; }
+  .style-08-gallery .card:nth-child(2) { transform: rotateY(0deg) translateZ(20px); --glow: #818cf8; }
+  .style-08-gallery .card:nth-child(3) { transform: rotateY(-8deg) rotateX(-2deg) translateZ(-10px); --glow: #10b981; }
+  .style-08-gallery .card:nth-child(4) { transform: rotateY(8deg) rotateX(2deg) translateZ(-10px); --glow: #f59e0b; }
+  .style-08-gallery .card:nth-child(5) { transform: rotateY(0deg) translateZ(20px); --glow: #06b6d4; }
+  .style-08-gallery .card:nth-child(6) { transform: rotateY(-8deg) rotateX(2deg) translateZ(-10px); --glow: #a855f7; }
+  .style-08-gallery .card .icon-circle {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--glow, #818cf8);
+    box-shadow: 0 0 30px var(--glow, #818cf8);
+    margin-bottom: auto; align-self: flex-start;
+  }
+  .style-08-gallery .card .ttl { font-size: 13px; font-weight: 500; }
+  .style-08-gallery .card .id { font-size: 10px; opacity: 0.5; font-family: ui-monospace, Menlo, monospace; }
+
+  .style-08-detail {
+    background: radial-gradient(80% 60% at 50% 0%, #1e293b 0%, #0a0c14 100%);
+    color: white; padding: 24px; perspective: 1500px;
+    font-family: -apple-system, sans-serif;
+  }
+  .style-08-detail .float-stack { display: flex; flex-direction: column; gap: 14px; transform-style: preserve-3d; }
+  .style-08-detail .float-card {
+    border-radius: 18px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.16);
+    padding: 18px;
+  }
+  .style-08-detail .float-card.l1 { transform: translateZ(20px); }
+  .style-08-detail .float-card.l2 { transform: translateZ(0); }
+  .style-08-detail .float-card.l3 { transform: translateZ(-10px); opacity: 0.9; }
+  .style-08-detail .float-card .label { font-size: 10px; letter-spacing: .14em; opacity: .55; text-transform: uppercase; margin-bottom: 6px; }
+  .style-08-detail .float-card h3 { font-size: 22px; font-weight: 300; letter-spacing: -.02em; margin-bottom: 8px; }
+  .style-08-detail .float-card p { font-size: 12px; opacity: .75; line-height: 1.55; }
+  .style-08-detail .glow {
+    position: absolute; width: 200px; height: 200px; border-radius: 50%;
+    filter: blur(60px); pointer-events: none;
+  }
+  .style-08-detail .glow.g1 { top: 40px; left: -40px; background: rgba(129,140,248,0.4); }
+  .style-08-detail .glow.g2 { bottom: 40px; right: -40px; background: rgba(236,72,153,0.3); }
+
+  /* ============================================================ */
+  /* 09 — TERMINAL DENSITY                                         */
+  /* ============================================================ */
+  .style-09-gallery {
+    background: #0d0f12; color: #c9d1d9; padding: 18px;
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px;
+  }
+  .style-09-gallery .header {
+    border-bottom: 1px solid #21262d; padding-bottom: 8px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; font-size: 10px; color: #8b949e;
+  }
+  .style-09-gallery h1 { font-size: 14px; color: white; font-weight: 600; letter-spacing: 0; margin-bottom: 8px; }
+  .style-09-gallery .stats { display: flex; gap: 16px; padding: 8px 0; border-bottom: 1px solid #21262d; margin-bottom: 8px; font-size: 10px; }
+  .style-09-gallery .stats span strong { color: white; }
+  .style-09-gallery .stats span { color: #8b949e; }
+  .style-09-gallery .table-head {
+    display: grid; grid-template-columns: 80px 50px 2fr 90px 90px 60px;
+    padding: 4px 0; color: #8b949e; font-size: 9px; letter-spacing: .08em;
+    text-transform: uppercase; border-bottom: 1px solid #21262d;
+  }
+  .style-09-gallery .table-row {
+    display: grid; grid-template-columns: 80px 50px 2fr 90px 90px 60px;
+    padding: 6px 0; align-items: center;
+    border-bottom: 1px solid #161b22; font-size: 11px;
+  }
+  .style-09-gallery .table-row .id { color: #6e7681; }
+  .style-09-gallery .table-row .status.ok { color: #3fb950; }
+  .style-09-gallery .table-row .status.pending { color: #d29922; }
+  .style-09-gallery .table-row .status.draft { color: #8b949e; }
+  .style-09-gallery .table-row .ttl { color: white; }
+  .style-09-gallery .table-row .release { color: #58a6ff; }
+  .style-09-gallery .table-row .num { color: #8b949e; text-align: right; }
+
+  .style-09-detail {
+    background: #0d0f12; color: #c9d1d9; padding: 16px;
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px;
+  }
+  .style-09-detail .breadcrumb { font-size: 10px; color: #6e7681; margin-bottom: 12px; }
+  .style-09-detail .breadcrumb .sep { color: #21262d; margin: 0 6px; }
+  .style-09-detail .breadcrumb .cur { color: white; }
+  .style-09-detail h1 { color: white; font-size: 16px; margin-bottom: 6px; font-weight: 600; }
+  .style-09-detail .header-meta { display: flex; gap: 12px; padding: 6px 0 12px; border-bottom: 1px solid #21262d; margin-bottom: 12px; font-size: 10px; color: #8b949e; }
+  .style-09-detail .kv { padding: 6px 0; border-bottom: 1px solid #161b22; display: grid; grid-template-columns: 110px 1fr; font-size: 11px; }
+  .style-09-detail .kv .k { color: #8b949e; }
+  .style-09-detail .kv .v { color: white; }
+  .style-09-detail .kv .v.tag { color: #3fb950; }
+  .style-09-detail .body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #21262d; }
+  .style-09-detail .body .label { font-size: 10px; color: #8b949e; margin-bottom: 6px; }
+  .style-09-detail .body p { font-size: 11px; line-height: 1.7; color: #c9d1d9; }
+  .style-09-detail .actions { margin-top: 12px; }
+  .style-09-detail .actions a { color: #58a6ff; text-decoration: none; font-size: 11px; }
+
+  /* ============================================================ */
+  /* 10 — MUSEUM GALLERY                                           */
+  /* ============================================================ */
+  .style-10-gallery {
+    background: #faf8f5; color: #1a1814; padding: 32px;
+    font-family: "Cooper Hewitt", "Avenir Next", -apple-system, sans-serif;
+  }
+  .style-10-gallery .gallery-header { text-align: center; padding-bottom: 22px; border-bottom: 1px solid #1a1814; margin-bottom: 32px; }
+  .style-10-gallery .gallery-header h1 {
+    font-family: "Times New Roman", "Iowan Old Style", serif; font-weight: 400;
+    font-size: 32px; letter-spacing: -.01em; margin-bottom: 4px;
+  }
+  .style-10-gallery .gallery-header .subhead { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #6b6b73; }
+  .style-10-gallery .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; }
+  .style-10-gallery .piece { display: flex; flex-direction: column; align-items: center; }
+  .style-10-gallery .piece .frame {
+    width: 100%; aspect-ratio: 4/5; padding: 14px; background: white;
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .style-10-gallery .piece .frame .work {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #c5b8a3 0%, #998871 100%);
+  }
+  .style-10-gallery .piece .plate {
+    margin-top: 12px; text-align: center; max-width: 80%;
+  }
+  .style-10-gallery .piece .plate .ttl {
+    font-family: "Times New Roman", serif; font-style: italic; font-size: 14px; color: #1a1814;
+  }
+  .style-10-gallery .piece .plate .meta { font-size: 10px; color: #6b6b73; letter-spacing: .04em; margin-top: 4px; }
+
+  .style-10-detail {
+    background: #faf8f5; color: #1a1814; padding: 28px;
+    font-family: "Cooper Hewitt", -apple-system, sans-serif;
+  }
+  .style-10-detail .gallery-id { font-size: 10px; letter-spacing: .24em; color: #6b6b73; text-transform: uppercase; margin-bottom: 16px; }
+  .style-10-detail h1 { font-family: "Times New Roman", serif; font-style: italic; font-weight: 400; font-size: 30px; line-height: 1.2; margin-bottom: 6px; }
+  .style-10-detail .author { font-size: 12px; color: #6b6b73; margin-bottom: 22px; }
+  .style-10-detail .frame { padding: 18px; background: white; border: 1px solid rgba(0,0,0,.08); margin-bottom: 22px; }
+  .style-10-detail .frame .work { aspect-ratio: 16/10; background: linear-gradient(135deg, #c5b8a3, #998871); }
+  .style-10-detail .plate {
+    border-top: 1px solid #d8d2c4; padding-top: 18px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px 36px;
+  }
+  .style-10-detail .plate .row { font-size: 11px; line-height: 1.6; }
+  .style-10-detail .plate .row .label { color: #6b6b73; letter-spacing: .12em; text-transform: uppercase; font-size: 9px; margin-bottom: 2px; }
+  .style-10-detail .plate .row .val { color: #1a1814; }
+  .style-10-detail .description { margin-top: 18px; font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.75; color: #2a2620; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Visual style explorations — 10 directions</h1>
+  <p>Ten distinct visual treatments for the gallery home and the project detail page, each pulling from a current visual trend in top consumer and enterprise apps. Same content shown across all ten so the differences come from style, not information density.</p>
+  <p>This is exploration, not a recommendation. The current Foundry visual is a hybrid that already pulls from <strong>Editorial calm</strong> (warm neutrals on the page) and <strong>Spatial depth</strong> (the hero aurora). Most of these are not "better" — they're <em>different</em>. The point is to feel the room before deciding where to invest.</p>
+  <div class="source-list">
+    <strong>Trends sourced from these references (mid-2026):</strong><br>
+    Apple Liquid Glass system (iOS 26, macOS 26, Vision Pro) · Linear · Arc Browser · Cursor · Notion 2.0 · Stripe · Spotify Wrapped · Apple Newsroom · NYT digital · GitHub Next · Vercel · Cooper Hewitt · MoMA · Anthropic Claude.ai · Bloomberg Terminal · Replit
+  </div>
+</div>
+
+<div class="toc">
+  <h2>Treatments</h2>
+  <ol>
+    <li><strong>Liquid Glass</strong><span>Refractive translucent surfaces, spatial blur, light-aware materials. (Apple, Vision Pro)</span></li>
+    <li><strong>Editorial Calm</strong><span>Warm neutrals, serif headlines, generous whitespace, restrained motion. (Anthropic, Stripe, Airbnb)</span></li>
+    <li><strong>Bento Mosaic</strong><span>Mixed-size cards in saturated solid colors, content-aware sizing. (Apple keynote, Notion 2.0)</span></li>
+    <li><strong>Brutalist Swiss</strong><span>Sharp corners, thick borders, Helvetica giants, monospace metadata, single accent. (Vercel, GitHub Next)</span></li>
+    <li><strong>Dark + Vivid</strong><span>Near-black surfaces, monospace IDs, single saturated accent, high signal/noise. (Linear, Arc, Cursor)</span></li>
+    <li><strong>Magazine Print</strong><span>Multi-column layouts, serif drop caps, asymmetric grids, masthead identity. (Stripe blog, NYT, Apple Newsroom)</span></li>
+    <li><strong>Color-block Expressive</strong><span>Each entity gets a saturated solid color treatment, like an album cover. (Spotify, Apple Music)</span></li>
+    <li><strong>Spatial Depth</strong><span>Floating panels at varied z-depths, glow halos, parallax. (Vision Pro, Apple Intelligence)</span></li>
+    <li><strong>Terminal Density</strong><span>Monospace everything, color-coded rows, dashboard feel, info-rich. (Bloomberg, Replit, Linear logs)</span></li>
+    <li><strong>Museum Gallery</strong><span>Mat-bordered framing, plate-card metadata, refined serifs, italic titles. (Cooper Hewitt, MoMA, Tate)</span></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">01</div>
+      <h2>Liquid Glass</h2>
+      <div class="summary">Translucent, refractive surfaces sitting over depth-rich gradients. Backdrop blur with saturation boost gives every panel a sense of looking through layered material. Light-aware glass that picks up tinting from what's behind it.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">iOS 26 / macOS 26</span></div>
+      <div><span class="val">Vision Pro</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Premium, modern, Apple-native</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-01-gallery">
+        <div class="topbar">
+          <div class="logo"></div>
+          <div class="glass-pill">＋ New Item</div>
+        </div>
+        <h1>Gallery</h1>
+        <div class="pill-row">
+          <span class="glass-pill">Discover</span>
+          <span class="glass-pill">Teams</span>
+          <span class="glass-pill">Job Performer</span>
+          <span class="glass-pill">JTBD</span>
+          <span class="glass-pill">Surface</span>
+        </div>
+        <div class="grid">
+          <div class="card" style="--accent: #ec4899"><div class="ttl">New Dispatch Experience</div><div class="meta">FIELD SERVICE · GA</div></div>
+          <div class="card" style="--accent: #818cf8"><div class="ttl">Unified Operations Console</div><div class="meta">FIELD SERVICE · BETA</div></div>
+          <div class="card" style="--accent: #10b981"><div class="ttl">Salesforce GO</div><div class="meta">SALES · GA</div></div>
+          <div class="card" style="--accent: #f59e0b"><div class="ttl">Visit Schedule</div><div class="meta">FIELD SERVICE · DRAFT</div></div>
+          <div class="card" style="--accent: #06b6d4"><div class="ttl">Resource Mapping</div><div class="meta">FIELD SERVICE · BETA</div></div>
+          <div class="card" style="--accent: #a855f7"><div class="ttl">Voice Agent</div><div class="meta">SERVICE · CONCEPT</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-01-detail">
+        <div class="hero-img"></div>
+        <div class="glass-card">
+          <div class="label">Field Service · Release GA</div>
+          <h3>New Dispatch Experience</h3>
+        </div>
+        <div class="glass-card">
+          <div class="label">Overview</div>
+          <p>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities. Includes map with multiple routes, Gantt &amp; List, optimization actions, and setup &amp; onboarding.</p>
+        </div>
+        <div class="actions">
+          <button class="glass-btn primary">＜＞ Prototype</button>
+          <button class="glass-btn">Share Feedback</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">02</div>
+      <h2>Editorial Calm</h2>
+      <div class="summary">Warm cream backgrounds, refined serif headlines, generous whitespace. Reads like a thoughtful long-form publication rather than a SaaS product. Restrained motion, light editorial accents (one rust-red kicker color).</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Anthropic Claude.ai</span></div>
+      <div><span class="val">Stripe marketing</span></div>
+      <div><span class="val">Airbnb</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Considered, calm, designerly</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-02-gallery">
+        <div class="topline">Salesforce · Experience Foundry</div>
+        <h1>The Gallery</h1>
+        <p class="lede">Forkable, runnable design work from across the org. A growing reference library of where the platform is going — picked through, considered, peer-reviewed.</p>
+        <div class="grid">
+          <div class="article">
+            <div class="img"></div>
+            <div class="kicker">Field Service</div>
+            <div class="ttl">A new dispatch console rethinks the day-of</div>
+            <div class="blurb">Real-world performance and stability. Weekly deep-dives surfaced lapses on dense routes; the new optimization engine now handles peak.</div>
+            <div class="byline">By Adrian Rapp · Release GA</div>
+          </div>
+          <div class="article">
+            <div class="img"></div>
+            <div class="kicker">Field Service</div>
+            <div class="ttl">Unified operations through a single pane</div>
+            <div class="blurb">Stitches schedule, dispatch, and visit management together. First clean read of "what's happening today" without three tabs.</div>
+            <div class="byline">By Andre Hogue · Beta</div>
+          </div>
+          <div class="article">
+            <div class="img"></div>
+            <div class="kicker">Sales</div>
+            <div class="ttl">Salesforce GO comes to mobile</div>
+            <div class="blurb">Reps in the wild. Action-oriented home and a recipe for what to do when offline.</div>
+            <div class="byline">By Kavya Manupati · GA</div>
+          </div>
+          <div class="article">
+            <div class="img"></div>
+            <div class="kicker">Service</div>
+            <div class="ttl">Voice as a first-class service surface</div>
+            <div class="blurb">What does it look like when the agent doesn't open the app? A working prototype.</div>
+            <div class="byline">By A. Rapp · Concept</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-02-detail">
+        <div class="topline">Field Service · Release GA · 12 min</div>
+        <h1>A new dispatch console rethinks the day-of</h1>
+        <div class="byline">
+          <span>Adrian Rapp · Mar 31, 2026</span>
+        </div>
+        <div class="hero-img"></div>
+        <p class="lede">Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities.</p>
+        <div class="body">
+          <p>Includes map with multiple routes, Gantt &amp; List, optimization actions, and setup &amp; onboarding. The first version of this design shipped to a small set of partner clients in February, with the full release scheduled for the 262 cycle.</p>
+          <p>Color contrast and patterns: Are routes distinguishable for colorblind users? Performance: Testing map interactions for fluidity. Route selection from the map will initially be available only through the Gantt view.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">03</div>
+      <h2>Bento Mosaic</h2>
+      <div class="summary">Mixed-size tiles in a single layout with bold gradient color treatments per entity. Content-aware sizing — featured items get bigger tiles, dense items get small ones. Reads like a curated grid; rewards skimming.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Apple keynote pages</span></div>
+      <div><span class="val">Spotify Wrapped</span></div>
+      <div><span class="val">Notion 2.0 templates</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Curated, energetic, modern</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-03-gallery">
+        <h1>Gallery</h1>
+        <div class="bento">
+          <div class="tile featured t-rose">
+            <div class="meta">FIELD SERVICE / 03·31·26</div>
+            <h3>New Dispatch Experience</h3>
+          </div>
+          <div class="tile wide t-violet">
+            <div class="meta">FIELD SERVICE</div>
+            <h3>Unified Ops Console</h3>
+          </div>
+          <div class="tile t-amber">
+            <div class="meta">SALES</div>
+            <h3>Salesforce GO</h3>
+          </div>
+          <div class="tile t-emerald">
+            <div class="meta">SERVICE</div>
+            <h3>Voice Agent</h3>
+          </div>
+          <div class="tile tall t-sky">
+            <div class="meta">FIELD SERVICE</div>
+            <h3>Visit Schedule</h3>
+          </div>
+          <div class="tile t-stone">
+            <div class="meta">+8 MORE</div>
+            <h3>See all</h3>
+          </div>
+          <div class="tile wide t-rose" style="background: linear-gradient(135deg, #fcd34d, #f97316); color: #422006">
+            <div class="meta">PILOT FEATURED</div>
+            <h3>Cross-Cloud Dashboard</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-03-detail">
+        <h1>New Dispatch Experience</h1>
+        <div class="bento-d">
+          <div class="b-tile hero">
+            <div class="img"></div>
+            <div class="label">Dispatch Console · Release GA</div>
+          </div>
+          <div class="b-tile">
+            <h4>Cloud</h4>
+            <p>Field Service</p>
+          </div>
+          <div class="b-tile">
+            <h4>Status</h4>
+            <p>Refined · 4/5</p>
+          </div>
+          <div class="b-tile" style="grid-column: 1 / -1;">
+            <h4>Overview</h4>
+            <p>Modern, high-performance dispatch interface enabling AI-driven capabilities. Map with multiple routes, Gantt &amp; List, optimization, setup.</p>
+          </div>
+          <div class="b-tile action" style="grid-column: 1 / -1;">
+            <div class="ico">＜＞</div>
+            <h4>Open Prototype</h4>
+            <p>figma.com/proto/dispatch-console-262</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">04</div>
+      <h2>Brutalist Swiss</h2>
+      <div class="summary">Heavy black borders, oversized Helvetica display, monospace metadata, a single accent color. No rounded corners. Information dense without feeling cluttered. Confident, almost defiant.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Vercel</span></div>
+      <div><span class="val">GitHub Next</span></div>
+      <div><span class="val">Linear docs</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Confident, technical, current</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-04-gallery">
+        <div class="header">
+          <span>SF.EXP-FOUNDRY/GALLERY</span>
+          <span>14 PROTOTYPES — Q1 26</span>
+        </div>
+        <h1>The<br>Gallery.</h1>
+        <p class="subtitle">Forkable, runnable design work. Pick a cloud, scrub a scenario, watch a prototype change with the time of day. <span class="accent">14 LIVE</span></p>
+        <div class="table">
+          <div class="row head">
+            <div>ID</div>
+            <div>TITLE</div>
+            <div>CLOUD</div>
+            <div>STATUS</div>
+            <div>RELEASE</div>
+          </div>
+          <div class="row">
+            <div>001</div>
+            <div class="ttl">New Dispatch Experience</div>
+            <div>Field Service</div>
+            <div>Refined</div>
+            <div>262 GA</div>
+          </div>
+          <div class="row">
+            <div>002</div>
+            <div class="ttl">Unified Operations Console</div>
+            <div>Field Service</div>
+            <div>Refined</div>
+            <div>262 BETA</div>
+          </div>
+          <div class="row">
+            <div>003</div>
+            <div class="ttl">Unified Scheduling for In-Field</div>
+            <div>Field Service</div>
+            <div>Defined</div>
+            <div>262 BETA</div>
+          </div>
+          <div class="row">
+            <div>004</div>
+            <div class="ttl">Salesforce GO</div>
+            <div>Sales</div>
+            <div>Final</div>
+            <div>262 GA</div>
+          </div>
+          <div class="row">
+            <div>005</div>
+            <div class="ttl">Voice Agent</div>
+            <div>Service</div>
+            <div>Concept</div>
+            <div>262 EXPLORE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-04-detail">
+        <div class="meta-line">SF.EXP-FOUNDRY/GALLERY/001 · FIELD-SERVICE</div>
+        <h1>New<br>Dispatch.</h1>
+        <div class="meta-grid">
+          <div><div class="key">CLOUD</div><div class="val">Field Service</div></div>
+          <div><div class="key">RELEASE</div><div class="val">262 GA</div></div>
+          <div><div class="key">SIZE</div><div class="val">XXL</div></div>
+          <div><div class="key">STAGE</div><div class="val">Refined 4/5</div></div>
+          <div><div class="key">UPDATED</div><div class="val">03·31·26</div></div>
+          <div><div class="key">CREATOR</div><div class="val">A. Rapp</div></div>
+        </div>
+        <div class="body">
+          <p>Modern, high-performance dispatch interface enabling AI-driven capabilities. Includes map with multiple routes, Gantt &amp; List, optimization actions, setup &amp; onboarding.</p>
+          <p>Color contrast and patterns: Are routes distinguishable for colorblind users? Performance: Testing map interactions for fluidity.</p>
+        </div>
+        <div class="cta">
+          <a href="#">＜＞ OPEN PROTOTYPE →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">05</div>
+      <h2>Dark + Vivid</h2>
+      <div class="summary">Near-black surfaces, monospace identifiers everywhere, a single saturated accent color (lime here). Information-rich but not cluttered. Purposeful absence of decoration. Reads as engineered.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Linear</span></div>
+      <div><span class="val">Arc Browser</span></div>
+      <div><span class="val">Cursor</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Engineered, sharp, modern</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-05-gallery">
+        <div class="header">
+          <span>The Gallery</span>
+          <span class="id">XF-25 · 14 active</span>
+        </div>
+        <h1>Discover work in motion</h1>
+        <p class="lede">Forkable, runnable design work from across the org.</p>
+        <div class="grid">
+          <div class="row">
+            <div class="id">XF-001 · 03·31·26</div>
+            <div class="ttl">New Dispatch Experience</div>
+            <div class="meta"><span class="pill lime">Field Service</span><span class="pill cyan">Refined</span><span class="pill amber">GA</span></div>
+          </div>
+          <div class="row">
+            <div class="id">XF-002 · 03·31·26</div>
+            <div class="ttl">Unified Operations Console</div>
+            <div class="meta"><span class="pill lime">Field Service</span><span class="pill cyan">Refined</span><span class="pill fuchsia">Beta</span></div>
+          </div>
+          <div class="row">
+            <div class="id">XF-003 · 03·30·26</div>
+            <div class="ttl">Unified Scheduling for In-Field</div>
+            <div class="meta"><span class="pill lime">Field Service</span><span class="pill amber">Defined</span></div>
+          </div>
+          <div class="row">
+            <div class="id">XF-004 · 03·28·26</div>
+            <div class="ttl">Salesforce GO</div>
+            <div class="meta"><span class="pill cyan">Sales</span><span class="pill amber">GA</span></div>
+          </div>
+          <div class="row">
+            <div class="id">XF-005 · 03·22·26</div>
+            <div class="ttl">Voice Agent</div>
+            <div class="meta"><span class="pill fuchsia">Service</span><span class="pill amber">Concept</span></div>
+          </div>
+          <div class="row">
+            <div class="id">XF-006 · 03·19·26</div>
+            <div class="ttl">Visit Schedule</div>
+            <div class="meta"><span class="pill lime">Field Service</span><span class="pill cyan">Beta</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-05-detail">
+        <div class="breadcrumb">Gallery <span class="accent">›</span> XF-001</div>
+        <h1>New Dispatch Experience</h1>
+        <div class="id">XF-001 · Created 02·14·26 · Updated 03·31·26</div>
+        <div class="pills">
+          <span class="pill">Field Service</span>
+          <span class="pill">Refined</span>
+          <span class="pill">Release GA</span>
+          <span class="pill">XXL</span>
+        </div>
+        <div class="hero-img"></div>
+        <div class="section">
+          <h3>Overview</h3>
+          <p>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities. Includes map with multiple routes, Gantt &amp; List, optimization actions, and setup.</p>
+        </div>
+        <div class="section">
+          <div class="actions">
+            <button class="btn primary">＜＞ Prototype</button>
+            <button class="btn ghost">Share feedback</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">06</div>
+      <h2>Magazine Print</h2>
+      <div class="summary">Multi-column layouts, drop caps, kicker labels, masthead identity. Reads like the New Yorker had a design publication. Dense and confident; rewards reading. The grid breaks where the content needs it to.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Stripe blog (Press)</span></div>
+      <div><span class="val">NYT digital redesign</span></div>
+      <div><span class="val">Apple Newsroom</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Editorial, dense, considered</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-06-gallery">
+        <div class="masthead">
+          <h1>The Gallery</h1>
+          <div class="subhead">Salesforce Experience Foundry · Vol. 26 · No. 14</div>
+        </div>
+        <div class="columns">
+          <div class="item">
+            <div class="img"></div>
+            <div class="kicker">Field Service · Cover</div>
+            <h3>The dispatch console, rebuilt for the day-of</h3>
+            <p>What if dispatchers didn't have to leave one tool to track three hundred technicians? A new console reads as a single pane of glass.</p>
+          </div>
+          <div class="item">
+            <div class="kicker">Sales</div>
+            <h3>Salesforce GO learns to wait</h3>
+            <p>Field reps go offline. The new home screen now treats that as a first-class state.</p>
+          </div>
+          <div class="item">
+            <div class="img"></div>
+            <div class="kicker">Service</div>
+            <h3>Voice as a first-class service surface</h3>
+            <p>Working prototype: what does an agent that doesn't open the app look like?</p>
+          </div>
+          <div class="item">
+            <div class="kicker">Field Service</div>
+            <h3>Unified operations stitching</h3>
+            <p>Three tabs become one workflow.</p>
+          </div>
+          <div class="item">
+            <div class="img"></div>
+            <div class="kicker">Field Service · Beta</div>
+            <h3>Visit Schedule — Q1 read</h3>
+            <p>Six weeks in: dispatchers report 24% less time in the planning view.</p>
+          </div>
+          <div class="item">
+            <div class="kicker">Industry</div>
+            <h3>Cross-Cloud Dashboard</h3>
+            <p>One pane, two clouds, four flows.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-06-detail">
+        <div class="kicker">Field Service · Release GA</div>
+        <h1>The dispatch console, rebuilt for the day-of</h1>
+        <div class="deck">A new console reads as a single pane of glass for dispatchers tracking hundreds of technicians.</div>
+        <div class="byline">Adrian Rapp · Mar 31, 2026 · 12 min read</div>
+        <div class="body">
+          <p>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities. The first version shipped to a small set of partner clients in February, with the full release scheduled for the 262 cycle.</p>
+          <p>Includes map with multiple routes, Gantt &amp; List, optimization actions, and setup &amp; onboarding. Color contrast and patterns: routes distinguishable for colorblind users.</p>
+          <p>Performance: testing map interactions (pan, zoom, hover) for fluidity. Route selection from the map will initially be available only through the Gantt.</p>
+          <p>The team continues to gather partner feedback through structured weekly deep-dives. The next iteration is scheduled for Release 264.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">07</div>
+      <h2>Color-block Expressive</h2>
+      <div class="summary">Each entity gets a saturated solid color treatment, like an album cover. The grid becomes a wall of color blocks, almost no chrome. Detail page treats the cloud color as the dominant surface, not an accent.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Spotify (artist pages)</span></div>
+      <div><span class="val">Apple Music album art</span></div>
+      <div><span class="val">Linear brand pages</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Brand-forward, expressive, alive</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-07-gallery">
+        <div class="h-strip">
+          <h1>GALLERY</h1>
+          <div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px;">14 ITEMS</div>
+        </div>
+        <div class="grid">
+          <div class="block b-rose">
+            <div class="id">XF-001</div>
+            <div class="ttl">New Dispatch Experience</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-violet">
+            <div class="id">XF-002</div>
+            <div class="ttl">Unified Operations Console</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-amber">
+            <div class="id">XF-003</div>
+            <div class="ttl">Salesforce GO</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-emerald">
+            <div class="id">XF-004</div>
+            <div class="ttl">Voice Agent</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-blue">
+            <div class="id">XF-005</div>
+            <div class="ttl">Visit Schedule</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-rose2">
+            <div class="id">XF-006</div>
+            <div class="ttl">Resource Mapping</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-purple">
+            <div class="id">XF-007</div>
+            <div class="ttl">Cross-Cloud Dashboard</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-orange">
+            <div class="id">XF-008</div>
+            <div class="ttl">In-Field Forecasting</div>
+            <div class="arrow">→</div>
+          </div>
+          <div class="block b-teal">
+            <div class="id">XF-009</div>
+            <div class="ttl">Voice Inbox</div>
+            <div class="arrow">→</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-07-detail">
+        <div class="top">
+          <div class="meta">XF-001 · FIELD SERVICE · 03·31·26</div>
+          <h1>New Dispatch Experience</h1>
+        </div>
+        <div class="panel">
+          <div class="label">Overview</div>
+          <p>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities. Includes map with multiple routes, Gantt &amp; List, optimization actions, and setup &amp; onboarding.</p>
+          <div class="actions">
+            <button class="btn primary">＜＞ Prototype</button>
+            <button class="btn ghost">Share feedback</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">08</div>
+      <h2>Spatial Depth</h2>
+      <div class="summary">Floating glass panels at varied z-depths with light glows behind them. Cards tilt slightly toward the user. Detail page presents content as a stack of floating cards. Reads as if you're looking through a 3D space, not a flat page.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Vision Pro home view</span></div>
+      <div><span class="val">Apple Intelligence</span></div>
+      <div><span class="val">macOS 26 widgets</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Spatial, premium, futurist</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-08-gallery">
+        <h1>Gallery</h1>
+        <div class="grid">
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">New Dispatch Experience</div><div class="id">XF-001 · FS</div></div></div>
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">Unified Operations</div><div class="id">XF-002 · FS</div></div></div>
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">Salesforce GO</div><div class="id">XF-003 · Sales</div></div></div>
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">Voice Agent</div><div class="id">XF-004 · Service</div></div></div>
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">Visit Schedule</div><div class="id">XF-005 · FS</div></div></div>
+          <div class="card"><div class="icon-circle"></div><div><div class="ttl">Cross-Cloud</div><div class="id">XF-006 · Multi</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-08-detail">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="float-stack">
+          <div class="float-card l1">
+            <div class="label">Field Service · Release GA</div>
+            <h3>New Dispatch Experience</h3>
+            <p>Modern, high-performance dispatch interface enabling AI-driven capabilities.</p>
+          </div>
+          <div class="float-card l2">
+            <div class="label">Overview</div>
+            <p>Map with multiple routes, Gantt &amp; List, optimization actions, setup &amp; onboarding. Performance and color contrast in active testing.</p>
+          </div>
+          <div class="float-card l3">
+            <div class="label">Open</div>
+            <p style="font-size: 14px; color: white; margin-top: 4px;">＜＞ Prototype  ·  Share feedback</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">09</div>
+      <h2>Terminal Density</h2>
+      <div class="summary">Monospace everywhere. Tabular grids, color-coded statuses, IDs as first-class. Maximum information density without feeling overwhelming. Reads as a serious internal tool — like a Bloomberg terminal for design.</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Bloomberg Terminal</span></div>
+      <div><span class="val">Replit IDE</span></div>
+      <div><span class="val">Linear logs / GitHub Insights</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Power user, dense, technical</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-09-gallery">
+        <div class="header">
+          <span>~/foundry/gallery$ ls --release=262</span>
+          <span>14 items · last sync 3m ago</span>
+        </div>
+        <h1>The Gallery</h1>
+        <div class="stats">
+          <span><strong>14</strong> total</span>
+          <span><strong>9</strong> GA</span>
+          <span><strong>4</strong> beta</span>
+          <span><strong>1</strong> concept</span>
+        </div>
+        <div class="table-head">
+          <div>ID</div>
+          <div>STATE</div>
+          <div>TITLE</div>
+          <div>CLOUD</div>
+          <div>RELEASE</div>
+          <div>SIZE</div>
+        </div>
+        <div class="table-row"><div class="id">XF-001</div><div class="status ok">● ready</div><div class="ttl">New Dispatch Experience</div><div class="release">field_service</div><div class="num">262.GA</div><div class="num">XXL</div></div>
+        <div class="table-row"><div class="id">XF-002</div><div class="status ok">● ready</div><div class="ttl">Unified Operations Console</div><div class="release">field_service</div><div class="num">262.beta</div><div class="num">L</div></div>
+        <div class="table-row"><div class="id">XF-003</div><div class="status pending">○ defined</div><div class="ttl">Unified Scheduling for In-Field</div><div class="release">field_service</div><div class="num">262.beta</div><div class="num">M</div></div>
+        <div class="table-row"><div class="id">XF-004</div><div class="status ok">● ready</div><div class="ttl">Salesforce GO</div><div class="release">sales</div><div class="num">262.GA</div><div class="num">L</div></div>
+        <div class="table-row"><div class="id">XF-005</div><div class="status draft">◌ concept</div><div class="ttl">Voice Agent</div><div class="release">service</div><div class="num">262.expl</div><div class="num">S</div></div>
+        <div class="table-row"><div class="id">XF-006</div><div class="status pending">○ defined</div><div class="ttl">Visit Schedule</div><div class="release">field_service</div><div class="num">262.beta</div><div class="num">M</div></div>
+        <div class="table-row"><div class="id">XF-007</div><div class="status pending">○ defined</div><div class="ttl">Resource Mapping</div><div class="release">field_service</div><div class="num">262.beta</div><div class="num">M</div></div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-09-detail">
+        <div class="breadcrumb">~/foundry/gallery<span class="sep">/</span><span class="cur">XF-001</span></div>
+        <h1>New Dispatch Experience</h1>
+        <div class="header-meta">
+          <span>created 02·14·26</span>
+          <span>updated 03·31·26</span>
+          <span>v.4 (refined)</span>
+        </div>
+        <div class="kv"><div class="k">cloud</div><div class="v tag">field_service</div></div>
+        <div class="kv"><div class="k">release</div><div class="v">262.GA</div></div>
+        <div class="kv"><div class="k">size</div><div class="v">XXL</div></div>
+        <div class="kv"><div class="k">stage</div><div class="v">refined.4/5</div></div>
+        <div class="kv"><div class="k">creator</div><div class="v">a.rapp</div></div>
+        <div class="kv"><div class="k">contributors</div><div class="v">3 design / 2 pm / 4 eng</div></div>
+        <div class="body">
+          <div class="label"># overview</div>
+          <p>Modern, high-performance dispatch interface enabling AI-driven capabilities. Includes map with multiple routes, Gantt &amp; List, optimization actions, setup &amp; onboarding.</p>
+        </div>
+        <div class="actions">
+          <a href="#">→ open prototype</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+
+<div class="style-block">
+  <div class="style-header">
+    <div class="left">
+      <div class="num">10</div>
+      <h2>Museum Gallery</h2>
+      <div class="summary">Mat-bordered framing on every piece. Italic serif titles like museum plates. Generous physical-feeling space. Each prototype treated as a curated artifact in a permanent collection. Plate-card metadata ("oil on canvas, 1882").</div>
+    </div>
+    <div class="right">
+      <div><span class="label">REFERENCE</span></div>
+      <div><span class="val">Cooper Hewitt collection</span></div>
+      <div><span class="val">MoMA online catalog</span></div>
+      <div><span class="val">Tate Modern</span></div>
+      <div style="margin-top: 4px;"><span class="label">FEELS LIKE</span></div>
+      <div><span class="val">Curated, precious, archival</span></div>
+    </div>
+  </div>
+  <div class="canvas-row">
+    <div class="canvas">
+      <div class="canvas-label">GALLERY HOME</div>
+      <div class="style-10-gallery">
+        <div class="gallery-header">
+          <h1>The Salesforce Experience Foundry</h1>
+          <div class="subhead">Spring Collection · 2026 · 14 Works</div>
+        </div>
+        <div class="grid">
+          <div class="piece">
+            <div class="frame"><div class="work"></div></div>
+            <div class="plate">
+              <div class="ttl">New Dispatch Experience</div>
+              <div class="meta">A. Rapp · Field Service · 2026 · prototype</div>
+            </div>
+          </div>
+          <div class="piece">
+            <div class="frame"><div class="work" style="background: linear-gradient(135deg, #b8a591, #998871)"></div></div>
+            <div class="plate">
+              <div class="ttl">Unified Operations Console</div>
+              <div class="meta">A. Hogue · Field Service · 2026 · interactive prototype</div>
+            </div>
+          </div>
+          <div class="piece">
+            <div class="frame"><div class="work" style="background: linear-gradient(135deg, #d4c5b3, #a99c83)"></div></div>
+            <div class="plate">
+              <div class="ttl">Salesforce GO</div>
+              <div class="meta">K. Manupati · Sales · 2026 · prototype, mobile</div>
+            </div>
+          </div>
+          <div class="piece">
+            <div class="frame"><div class="work" style="background: linear-gradient(135deg, #c5b8a3, #8a7a66)"></div></div>
+            <div class="plate">
+              <div class="ttl">Voice Agent</div>
+              <div class="meta">A. Rapp · Service · 2026 · concept</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="canvas-label">DETAIL</div>
+      <div class="style-10-detail">
+        <div class="gallery-id">Coll. 2026.001 · Field Service</div>
+        <h1>New Dispatch Experience</h1>
+        <div class="author">Adrian Rapp · Salesforce Experience Foundry, 2026</div>
+        <div class="frame"><div class="work"></div></div>
+        <div class="plate">
+          <div class="row"><div class="label">Medium</div><div class="val">Interactive prototype, Figma</div></div>
+          <div class="row"><div class="label">Cloud</div><div class="val">Field Service</div></div>
+          <div class="row"><div class="label">Release</div><div class="val">262 · General Availability</div></div>
+          <div class="row"><div class="label">Stage</div><div class="val">Refined</div></div>
+          <div class="row"><div class="label">Acquired</div><div class="val">Mar 31, 2026</div></div>
+          <div class="row"><div class="label">Status</div><div class="val">On view</div></div>
+        </div>
+        <div class="description">
+          Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities. The work investigates a single-pane-of-glass approach to dispatcher tooling — bringing together routes, Gantt views, lists, and optimization actions into a cohesive whole. Color contrast and patterns are under active study.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

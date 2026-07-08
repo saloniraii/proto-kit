@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visibility treatments · incognito background + header toggle</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --border: rgba(0,0,0,0.10);
+    --border-soft: rgba(0,0,0,0.06);
+    --text: #1a1a1a;
+    --text-soft: #4b5563;
+    --text-muted: #6b7280;
+    --accent: #1b96ff;
+    --accent-tint: #f3f9ff;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+
+    /* incognito palettes */
+    --incog-deep-bg: #1f1f23;
+    --incog-deep-surface: #2a2a30;
+    --incog-deep-border: rgba(255,255,255,0.08);
+    --incog-deep-text: #e6e6ea;
+    --incog-deep-text-soft: #a4a4ad;
+    --incog-deep-accent: #818cf8;
+
+    --incog-soft-bg: #efeae0;     /* warm cream */
+    --incog-soft-surface: #ffffff;
+    --incog-soft-border: #d9d2c2;
+    --incog-soft-text: #2c2418;
+    --incog-soft-text-soft: #6b5e44;
+    --incog-soft-accent: #92400e;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg-page); margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    font-size: 14px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .back-link {
+    position: fixed; top: 16px; left: 16px; z-index: 100;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px; font-weight: 500;
+    color: var(--text-soft);
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .back-link:hover { color: var(--text); border-color: rgba(0,0,0,0.18); }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 80px 32px 120px; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 10px; }
+  h2 { font-size: 20px; letter-spacing: -0.01em; margin: 56px 0 4px; }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 15px; color: var(--text-soft); max-width: 760px; line-height: 1.6; }
+  .section-intro { color: var(--text-soft); max-width: 760px; margin: 0 0 24px; }
+
+  .pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    margin-top: 16px;
+  }
+  .label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .label .chip {
+    background: var(--text); color: white;
+    border-radius: 4px; padding: 1px 7px;
+    font-weight: 700; font-size: 10px;
+  }
+  .annot {
+    font-size: 12.5px; color: var(--text-soft);
+    margin-top: 10px; line-height: 1.55;
+    padding-left: 14px; border-left: 2px solid var(--border);
+  }
+  .annot strong { color: var(--text); font-weight: 600; }
+
+  /* ===== Mock browser chrome ===== */
+  .mock {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+  }
+  .mock-chrome {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px;
+    background: #f0f0f4; border-bottom: 1px solid var(--border-soft);
+  }
+  .mock-chrome .dot { width: 10px; height: 10px; border-radius: 50%; background: #cdcdd2; }
+  .mock-chrome .dot.r { background: #ff5f57; }
+  .mock-chrome .dot.y { background: #febc2e; }
+  .mock-chrome .dot.g { background: #28c840; }
+  .mock-chrome .url {
+    flex: 1; margin-left: 8px;
+    background: white; border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px; color: var(--text-muted);
+    border: 1px solid rgba(0,0,0,0.05);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ===== Project detail mock — public (baseline) ===== */
+  .detail-public { background: #f5f5f7; padding: 0; min-height: 380px; }
+  .detail-public .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    background: white; border-bottom: 1px solid var(--border-soft);
+  }
+  .detail-public .logo {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  }
+  .detail-public .avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: #d1d5db;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .detail-public .hero {
+    height: 110px;
+    background: linear-gradient(135deg, #0a1f3d 0%, #1e3a5f 60%, #0a1f3d 100%);
+    position: relative;
+  }
+  .detail-public .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(99,102,241,0.45), transparent 60%);
+  }
+  .detail-public .body {
+    padding: 18px 22px;
+  }
+  .detail-public .title-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .detail-public .title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .detail-public .meta { font-size: 11px; color: var(--text-muted); }
+  .detail-public .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .detail-public .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: #eef2ff; color: #3730a3; font-weight: 600;
+  }
+  .detail-public .skel {
+    margin-top: 14px; height: 8px; background: #e5e7eb; border-radius: 4px;
+  }
+  .detail-public .skel.s { width: 60%; }
+
+  /* ===== Treatment A: Deep incognito ===== */
+  .detail-incog-deep {
+    background:
+      radial-gradient(circle at 18% 22%, rgba(129,140,248,0.06) 0%, transparent 35%),
+      radial-gradient(circle at 82% 78%, rgba(129,140,248,0.04) 0%, transparent 40%),
+      var(--incog-deep-bg);
+    color: var(--incog-deep-text);
+    min-height: 380px;
+  }
+  .detail-incog-deep .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    background: var(--incog-deep-surface);
+    border-bottom: 1px solid var(--incog-deep-border);
+  }
+  .detail-incog-deep .logo {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--incog-deep-accent), #6d28d9);
+  }
+  .detail-incog-deep .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #3f3f48; border: 1px solid var(--incog-deep-border);
+  }
+  .detail-incog-deep .banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 18px;
+    background: rgba(129,140,248,0.08);
+    border-bottom: 1px solid var(--incog-deep-border);
+    font-size: 12px; color: var(--incog-deep-text-soft);
+  }
+  .detail-incog-deep .banner svg { color: var(--incog-deep-accent); flex-shrink: 0; }
+  .detail-incog-deep .banner strong { color: var(--incog-deep-text); font-weight: 600; }
+  .detail-incog-deep .hero {
+    height: 110px;
+    background: linear-gradient(135deg, #1a1a24 0%, #2a2a3a 60%, #1a1a24 100%);
+    position: relative;
+    border-bottom: 1px solid var(--incog-deep-border);
+  }
+  .detail-incog-deep .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(129,140,248,0.25), transparent 65%);
+  }
+  .detail-incog-deep .private-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.55); color: var(--incog-deep-accent);
+    border: 1px solid rgba(129,140,248,0.3);
+    border-radius: 999px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    display: inline-flex; align-items: center; gap: 5px;
+    backdrop-filter: blur(8px);
+  }
+  .detail-incog-deep .body { padding: 18px 22px; }
+  .detail-incog-deep .title-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .detail-incog-deep .title { font-size: 16px; font-weight: 700; color: var(--incog-deep-text); }
+  .detail-incog-deep .meta { font-size: 11px; color: var(--incog-deep-text-soft); }
+  .detail-incog-deep .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .detail-incog-deep .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(129,140,248,0.15); color: var(--incog-deep-accent); font-weight: 600;
+  }
+  .detail-incog-deep .skel {
+    margin-top: 14px; height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px;
+  }
+  .detail-incog-deep .skel.s { width: 60%; }
+
+  /* ===== Treatment B: Soft cream ===== */
+  .detail-incog-soft {
+    background: var(--incog-soft-bg);
+    color: var(--incog-soft-text);
+    min-height: 380px;
+    position: relative;
+  }
+  /* faint diagonal stripe overlay to signal "private space" */
+  .detail-incog-soft::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(135deg,
+      transparent 0, transparent 12px,
+      rgba(146,64,14,0.025) 12px, rgba(146,64,14,0.025) 13px);
+  }
+  .detail-incog-soft .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    background: var(--incog-soft-surface);
+    border-bottom: 1px solid var(--incog-soft-border);
+    position: relative; z-index: 2;
+  }
+  .detail-incog-soft .logo {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  }
+  .detail-incog-soft .avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: #d6cdb8;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .detail-incog-soft .ribbon {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 18px;
+    background: rgba(146,64,14,0.08);
+    border-bottom: 1px solid rgba(146,64,14,0.12);
+    font-size: 11.5px; color: var(--incog-soft-accent); font-weight: 600;
+    position: relative; z-index: 2;
+  }
+  .detail-incog-soft .ribbon svg { flex-shrink: 0; }
+  .detail-incog-soft .hero {
+    height: 110px; margin: 16px 18px 0; border-radius: 12px;
+    background: linear-gradient(135deg, #0a1f3d 0%, #1e3a5f 60%, #0a1f3d 100%);
+    position: relative;
+    border: 1px solid var(--incog-soft-border);
+  }
+  .detail-incog-soft .hero::after {
+    content: ''; position: absolute; inset: 0; border-radius: 12px;
+    background: radial-gradient(ellipse at 30% 50%, rgba(99,102,241,0.42), transparent 60%);
+  }
+  .detail-incog-soft .private-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.55); color: white;
+    border-radius: 999px;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    display: inline-flex; align-items: center; gap: 5px;
+    backdrop-filter: blur(8px);
+    z-index: 2;
+  }
+  .detail-incog-soft .body { padding: 16px 22px; position: relative; z-index: 2; }
+  .detail-incog-soft .title-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .detail-incog-soft .title { font-size: 16px; font-weight: 700; color: var(--incog-soft-text); letter-spacing: -0.01em; }
+  .detail-incog-soft .meta { font-size: 11px; color: var(--incog-soft-text-soft); }
+  .detail-incog-soft .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .detail-incog-soft .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(146,64,14,0.10); color: var(--incog-soft-accent); font-weight: 600;
+  }
+  .detail-incog-soft .skel {
+    margin-top: 14px; height: 8px; background: rgba(0,0,0,0.06); border-radius: 4px;
+  }
+  .detail-incog-soft .skel.s { width: 60%; }
+
+  /* ===== Modal mocks (toggle placement) ===== */
+  .modal-shell {
+    background:
+      radial-gradient(circle at 30% 30%, rgba(0,0,0,0.08), transparent 60%),
+      #efeff3;
+    border-radius: 12px;
+    padding: 28px;
+    min-height: 480px;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  .modal {
+    background: white;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.16), 0 4px 14px rgba(0,0,0,0.08);
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-soft);
+    background: #fcfcfd;
+  }
+  .modal-header .title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .modal-header .right { display: flex; align-items: center; gap: 12px; }
+  .modal-header .close {
+    width: 26px; height: 26px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-muted); cursor: pointer;
+  }
+  .modal-header .close:hover { background: #f2f2f5; color: var(--text); }
+
+  /* segmented toggle inside header */
+  .vis-toggle {
+    display: inline-flex; align-items: center;
+    background: #f2f2f5; border-radius: 8px;
+    padding: 2px;
+    border: 1px solid var(--border-soft);
+  }
+  .vis-toggle .opt {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px;
+    font-size: 12px; font-weight: 600;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .vis-toggle .opt.active.public {
+    background: #2563eb; color: white;
+    box-shadow: 0 1px 2px rgba(37,99,235,0.3);
+  }
+  .vis-toggle .opt.active.private {
+    background: white; color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .vis-toggle .opt.disabled {
+    color: rgba(107,114,128,0.55); cursor: not-allowed;
+  }
+  /* tooltip from disabled Public chip */
+  .toggle-wrap { position: relative; display: inline-flex; }
+  .vis-tip {
+    position: absolute; top: calc(100% + 8px); right: 0;
+    background: #1f2937; color: #f9fafb;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 11.5px; line-height: 1.45;
+    width: 240px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    display: flex; align-items: flex-start; gap: 7px;
+    z-index: 5;
+  }
+  .vis-tip::before {
+    content: ''; position: absolute; top: -5px; right: 22px;
+    width: 10px; height: 10px; transform: rotate(45deg);
+    background: #1f2937;
+  }
+  .vis-tip svg { color: #fbbf24; flex-shrink: 0; margin-top: 1px; }
+  .vis-tip strong { display: block; color: white; margin-bottom: 2px; font-weight: 600; }
+
+  .modal-body { padding: 18px; }
+  .field { margin-bottom: 14px; }
+  .field-label {
+    display: block; font-size: 11.5px; font-weight: 600;
+    color: var(--text-soft); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .field-input {
+    width: 100%; height: 34px;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 0 10px; background: white; font-size: 13px;
+  }
+  .field-input.lg { height: 40px; font-size: 14px; }
+  .field-textarea {
+    width: 100%; height: 56px;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; background: white;
+    font-family: inherit; font-size: 13px;
+    resize: none;
+  }
+  .field-mock { /* placeholder line skeleton */
+    height: 34px; background: #f6f6f9;
+    border-radius: 8px; border: 1px solid var(--border-soft);
+  }
+  .field-mock.lg { height: 56px; }
+  .body-fields-mock { display: flex; flex-direction: column; gap: 10px; }
+  .vis-old {
+    border: 1.5px dashed #f87171; background: #fff5f5;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .vis-old .label-tag {
+    font-size: 10px; font-weight: 700;
+    background: #b91c1c; color: white;
+    padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .vis-old .copy { font-size: 12px; color: #7f1d1d; flex: 1; }
+  .modal-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-soft);
+    background: #fcfcfd;
+  }
+  .btn { border-radius: 999px; font-weight: 600; font-size: 13px; padding: 7px 16px; cursor: pointer; }
+  .btn-ghost { background: transparent; color: var(--text-soft); border: none; }
+  .btn-primary { background: var(--text); color: white; border: none; }
+
+  /* state grid for the 4 feedback states */
+  .state-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    margin-top: 16px;
+  }
+  .state-cell { display: flex; flex-direction: column; gap: 10px; }
+  .state-cell .label { margin-bottom: 0; }
+  .state-cell .annot { margin-top: 0; }
+  .modal-shell.compact {
+    padding: 22px;
+    min-height: 340px;
+    position: relative;
+  }
+  .modal.compact { max-width: 460px; }
+  .modal.compact .modal-body { padding: 14px 18px 16px; }
+  .modal.compact .body-fields-mock .field-mock { height: 28px; }
+  .modal.compact .body-fields-mock .field-mock.lg { height: 44px; }
+  .vis-error {
+    margin: 10px 14px 0;
+    padding: 9px 12px;
+    background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
+    display: flex; gap: 9px; align-items: flex-start;
+    font-size: 12px; line-height: 1.45;
+  }
+  .vis-error svg { color: #b91c1c; flex-shrink: 0; margin-top: 1px; }
+  .vis-error strong { display: block; color: #7f1d1d; font-weight: 700; margin-bottom: 2px; }
+  .vis-error span { color: #991b1b; }
+  /* toast */
+  .toast {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: white;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 9px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    z-index: 10;
+  }
+  .toast svg { color: #fca5a5; flex-shrink: 0; }
+  /* highlight shimmer ring around the toggle when the user lands here from a save-attempt */
+  .vis-toggle.ring {
+    box-shadow: 0 0 0 3px rgba(239,68,68,0.18);
+    border-color: rgba(239,68,68,0.4);
+  }
+
+  /* tradeoffs grid */
+  .tradeoffs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-top: 18px;
+  }
+  .trade-card {
+    background: white; border: 1px solid var(--border-soft); border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .trade-card h4 {
+    font-size: 13px; margin: 0 0 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .trade-card h4 .badge {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .trade-card h4 .badge.pro { background: #dcfce7; color: #14532d; }
+  .trade-card h4 .badge.con { background: #fee2e2; color: #7f1d1d; }
+  .trade-card ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-soft); line-height: 1.6; }
+  .trade-card li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<a class="back-link" href="index.html">← All mockups</a>
+
+<div class="page">
+
+  <h1>Visibility treatments</h1>
+  <p class="lead">
+    Two parallel explorations on top of the <strong>private/public visibility</strong> work.
+    <strong>(1)</strong> A page-background treatment for private projects, inspired by browser incognito mode —
+    shown two ways: a deep dark chrome, and a soft warm-cream alternative.
+    <strong>(2)</strong> Moving the visibility toggle out of the entry-modal body and into the modal header,
+    where it stays visible while editing other fields.
+  </p>
+
+  <!-- ============================================================ -->
+  <!-- TREATMENT 1: PRIVATE PAGE BACKGROUND                         -->
+  <!-- ============================================================ -->
+
+  <h2>1 · Private-project page background</h2>
+  <p class="section-intro">
+    Today a private project looks identical to a public one — only the small "Private" badge in
+    the hero corner signals state. Borrowing from incognito mode, we can let the whole page
+    surface communicate "this is a different mode" so creators don't accidentally treat private
+    work as broadcast-ready.
+  </p>
+
+  <h3>Baseline — public project (today)</h3>
+  <div class="mock">
+    <div class="mock-chrome">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="url">localhost:3000/project/fsi-mobile-insights</span>
+    </div>
+    <div class="detail-public">
+      <div class="topbar">
+        <div class="logo"></div>
+        <div class="avatar"></div>
+      </div>
+      <div class="hero"></div>
+      <div class="body">
+        <div class="title-row">
+          <div class="title">FSI: Mobile Insights</div>
+        </div>
+        <div class="meta">Field Service · Release 262 · Updated Mar 31</div>
+        <div class="tags">
+          <span class="tag">Monitor Operations</span>
+          <span class="tag">Mobile</span>
+          <span class="tag">Analytics</span>
+        </div>
+        <div class="skel"></div>
+        <div class="skel s"></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:40px;">Two private treatments</h3>
+  <div class="pair">
+
+    <!-- Treatment A: Deep incognito -->
+    <div>
+      <div class="label">
+        <span class="chip">A</span> Deep incognito — dark chrome
+      </div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">localhost:3000/project/wip-pilot-flow</span>
+        </div>
+        <div class="detail-incog-deep">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="avatar"></div>
+          </div>
+          <div class="banner">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor" fill-opacity="0.18"/>
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <span><strong>You're in a private project.</strong> Only you and admins can see this.</span>
+          </div>
+          <div class="hero">
+            <span class="private-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              Private
+            </span>
+          </div>
+          <div class="body">
+            <div class="title-row">
+              <div class="title">WIP — Pilot prospecting flow</div>
+            </div>
+            <div class="meta">Sales · Draft · Updated 2 hrs ago</div>
+            <div class="tags">
+              <span class="tag">Prospect</span>
+              <span class="tag">Mobile</span>
+            </div>
+            <div class="skel"></div>
+            <div class="skel s"></div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        <strong>Why it works:</strong> a high-contrast dark surface is the strongest possible signal —
+        nobody confuses this for a public page. The banner under the topbar names the mode explicitly
+        and reassures who can see it.<br>
+        <strong>Tradeoff:</strong> aggressive. Some creators may feel like they're being warned at,
+        and dark surfaces make image/video covers pop differently than they will in public.
+      </p>
+    </div>
+
+    <!-- Treatment B: Soft cream -->
+    <div>
+      <div class="label">
+        <span class="chip">B</span> Soft signal — warm cream + ribbon
+      </div>
+      <div class="mock">
+        <div class="mock-chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">localhost:3000/project/wip-pilot-flow</span>
+        </div>
+        <div class="detail-incog-soft">
+          <div class="topbar">
+            <div class="logo"></div>
+            <div class="avatar"></div>
+          </div>
+          <div class="ribbon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            Private — only you can see this
+          </div>
+          <div class="hero">
+            <span class="private-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              Private
+            </span>
+          </div>
+          <div class="body">
+            <div class="title-row">
+              <div class="title">WIP — Pilot prospecting flow</div>
+            </div>
+            <div class="meta">Sales · Draft · Updated 2 hrs ago</div>
+            <div class="tags">
+              <span class="tag">Prospect</span>
+              <span class="tag">Mobile</span>
+            </div>
+            <div class="skel"></div>
+            <div class="skel s"></div>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        <strong>Why it works:</strong> warm cream tone + faint diagonal stripe + a thin ribbon say
+        "different mode" without inverting the whole palette. The hero/cover still renders normally
+        so the creator sees what the public view will look like.<br>
+        <strong>Tradeoff:</strong> subtler — if the goal is "you can never confuse this for a public
+        page" it may not push hard enough. Could combine with a stronger pattern (dotted bg, larger
+        ribbon) if testing shows it's missed.
+      </p>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="trade-card">
+      <h4>Things to validate <span class="badge pro">Both</span></h4>
+      <ul>
+        <li>Does the cover image preview still match what public viewers will see?</li>
+        <li>Does the "Private" hero badge still earn its keep when the whole page also signals private? (probably yes — removed it from one corner, the page can't survive)</li>
+        <li>Mobile: does the banner/ribbon stack OK above the hero on narrow viewports?</li>
+        <li>Sharing a private URL with a non-creator hits a 404 — should the page background even apply there, or only for the creator?</li>
+      </ul>
+    </div>
+    <div class="trade-card">
+      <h4>Risks <span class="badge con">Watch</span></h4>
+      <ul>
+        <li><strong>A (dark):</strong> creators may design against the dark surface and be surprised when public flips back to white</li>
+        <li><strong>B (cream):</strong> the stripe + tone may read as "broken" or "loading" until users learn it</li>
+        <li>Both add a code path that depends on session+project visibility — easy to forget on detail page variants (forks, version compare)</li>
+        <li>Print / screenshot use case: dark backgrounds eat ink and look weird in handoffs</li>
+      </ul>
+    </div>
+  </div>
+
+
+  <!-- ============================================================ -->
+  <!-- TREATMENT 2: VISIBILITY TOGGLE IN HEADER                     -->
+  <!-- ============================================================ -->
+
+  <h2>2 · Visibility toggle in the modal header</h2>
+  <p class="section-intro">
+    Today the Public/Private toggle is one field among many in the modal body, scrolled past by
+    the time someone reaches Save. Moving it to the header keeps it visible during the entire
+    edit session, and pairs it with the page title so the creator always knows the mode they're
+    working in.
+  </p>
+
+  <div class="pair">
+
+    <!-- Today: in body -->
+    <div>
+      <div class="label">
+        <span class="chip">Today</span> Toggle lives in modal body
+      </div>
+      <div class="modal-shell">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <span class="field-label">Title</span>
+              <input class="field-input lg" value="FSI: Mobile Insights" />
+            </div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+              <div class="field-mock"></div>
+            </div>
+            <div class="vis-old" style="margin-top: 14px;">
+              <span class="label-tag">Visibility</span>
+              <span class="copy">
+                Buried mid-form. The user has scrolled past Title, Description, Personas,
+                Links… by the time it lands.
+              </span>
+            </div>
+            <div class="body-fields-mock" style="margin-top:10px;">
+              <div class="field-mock"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Visibility is one row in a vertical stack of ~15 fields. Easy to forget; easy to confuse
+        with the "Public" status pill on the gallery card.
+      </p>
+    </div>
+
+    <!-- Proposed: in header -->
+    <div>
+      <div class="label">
+        <span class="chip">Proposed</span> Toggle in modal header
+      </div>
+      <div class="modal-shell">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <div class="vis-toggle" role="radiogroup" aria-label="Visibility">
+                <span class="opt private active" role="radio" aria-checked="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor" fill-opacity="0.2"/>
+                    <rect x="4" y="11" width="16" height="10" rx="2"/>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                  </svg>
+                  Private
+                </span>
+                <span class="opt public" role="radio" aria-checked="false">Public</span>
+              </div>
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field">
+              <span class="field-label">Title</span>
+              <input class="field-input lg" value="FSI: Mobile Insights" />
+            </div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Persistent and paired with the title. The currently-selected state is also a status
+        indicator at the top of every editing session.
+      </p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:40px;">Feedback states when publishing without content</h3>
+  <p class="section-intro">
+    A project can only go Public if it has at least one image, video, or prototype link. With the
+    toggle in the header, the existing four feedback states relocate as follows.
+  </p>
+
+  <div class="state-grid">
+
+    <!-- State 1: Quiet — Private + no media yet -->
+    <div class="state-cell">
+      <div class="label">
+        <span class="chip">1</span> Quiet — Private, no media yet
+      </div>
+      <div class="modal-shell compact">
+        <div class="modal compact">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <div class="vis-toggle" role="radiogroup" aria-label="Visibility">
+                <span class="opt private active" role="radio" aria-checked="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor" fill-opacity="0.2"/>
+                    <rect x="4" y="11" width="16" height="10" rx="2"/>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                  </svg>
+                  Private
+                </span>
+                <span class="opt public disabled" role="radio" aria-checked="false" aria-disabled="true">Public</span>
+              </div>
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field"><span class="field-label">Title</span><input class="field-input lg" value="WIP — Pilot prospecting flow"/></div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+              <div class="field-mock"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Project is private and has no media. Private is selected; Public is greyed but still
+        visible — it's the goal, not hidden. No helper text. The disabled state is the only signal
+        until the user does something.
+      </p>
+    </div>
+
+    <!-- State 2: Click disabled Public → tooltip -->
+    <div class="state-cell">
+      <div class="label">
+        <span class="chip">2</span> Tap disabled Public → why-not tooltip
+      </div>
+      <div class="modal-shell compact">
+        <div class="modal compact">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <div class="toggle-wrap">
+                <div class="vis-toggle" role="radiogroup" aria-label="Visibility">
+                  <span class="opt private active" role="radio" aria-checked="true">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor" fill-opacity="0.2"/>
+                      <rect x="4" y="11" width="16" height="10" rx="2"/>
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                    Private
+                  </span>
+                  <span class="opt public disabled" role="radio" aria-checked="false" aria-disabled="true">Public</span>
+                </div>
+                <div class="vis-tip" role="tooltip">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                  </svg>
+                  <div>
+                    <strong>Add media to publish</strong>
+                    Public projects need at least one image, video, or prototype link.
+                  </div>
+                </div>
+              </div>
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field"><span class="field-label">Title</span><input class="field-input lg" value="WIP — Pilot prospecting flow"/></div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        User clicks the greyed Public chip. We surface a dark tooltip pointed at the chip
+        explaining the rule. Tooltip clears on the next click outside, or auto-dismisses once
+        media is added. Replaces today's inline-helper-text-below-toggle.
+      </p>
+    </div>
+
+    <!-- State 3: Threshold met → Public enabled, no fuss -->
+    <div class="state-cell">
+      <div class="label">
+        <span class="chip">3</span> Threshold met — Public selectable
+      </div>
+      <div class="modal-shell compact">
+        <div class="modal compact">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <div class="vis-toggle" role="radiogroup" aria-label="Visibility">
+                <span class="opt private" role="radio" aria-checked="false">Private</span>
+                <span class="opt public active" role="radio" aria-checked="true">Public</span>
+              </div>
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field"><span class="field-label">Title</span><input class="field-input lg" value="FSI: Mobile Insights"/></div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+              <div class="field-mock"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        After uploading an image or pasting a prototype link, Public becomes selectable. The
+        toggle now reflects committed-public state. No nagging, no helper, no error chrome —
+        the field gets out of the way once the constraint is met.
+      </p>
+    </div>
+
+    <!-- State 4: Server rejected (race / bypassed) → error + toast + auto-flip -->
+    <div class="state-cell">
+      <div class="label">
+        <span class="chip">4</span> Save rejected — inline error + toast
+      </div>
+      <div class="modal-shell compact">
+        <div class="modal compact">
+          <div class="modal-header">
+            <div class="title">Edit Gallery Item</div>
+            <div class="right">
+              <div class="vis-toggle ring" role="radiogroup" aria-label="Visibility">
+                <span class="opt private" role="radio" aria-checked="false">Private</span>
+                <span class="opt public active" role="radio" aria-checked="true">Public</span>
+              </div>
+              <span class="close">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="vis-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>
+              <strong>Can't publish without media</strong>
+              <span>This project doesn't have any images, videos, or prototype links yet. Add one above to publish, or keep it Private.</span>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div class="field"><span class="field-label">Title</span><input class="field-input lg" value="WIP — Pilot prospecting flow"/></div>
+            <div class="body-fields-mock">
+              <div class="field-mock"></div>
+              <div class="field-mock"></div>
+              <div class="field-mock lg"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary">Save changes</button>
+          </div>
+          <div class="toast">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>Couldn't publish — see Visibility</span>
+          </div>
+        </div>
+      </div>
+      <p class="annot">
+        Server-side guardrail caught a Public save that bypassed the client check (race condition,
+        or media removed mid-edit). The toggle gets a red ring + an error tile slips in just below
+        the header where the rule lives. Toast confirms in the corner. No scroll required —
+        everything is co-located.
+      </p>
+    </div>
+
+  </div>
+
+  <div class="tradeoffs">
+    <div class="trade-card">
+      <h4>Wins <span class="badge pro">Pros</span></h4>
+      <ul>
+        <li>Always visible — visibility is a decision, not a buried field</li>
+        <li>Doubles as a status indicator: "this project is currently Private"</li>
+        <li>Pairs naturally with future header treatments (e.g., private-mode banner could mirror the toggle state)</li>
+        <li>Frees one full body row, tightening the form</li>
+      </ul>
+    </div>
+    <div class="trade-card">
+      <h4>Things to figure out <span class="badge con">Cons</span></h4>
+      <ul>
+        <li>Where does the "needs media to publish" helper render? — likely inline under the toggle or as a popover tied to the disabled Public button</li>
+        <li>Where does the server-side rejection error render now that the toggle isn't near the bottom? — inline tooltip + toast, plus auto-flip toggle back</li>
+        <li>Header gets crowded on narrow viewports — toggle may need to collapse to a single status pill that opens a popover</li>
+        <li>"Create new version" mode also uses this header — does visibility apply to versions, or only to projects? (today: project-level)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:40px;">Combined: what these two look like together</h3>
+  <p class="section-intro">
+    If both ship together, the modal header toggle is the place to <em>flip</em> visibility, and the
+    page-background treatment is the place where you <em>experience</em> being in that mode. Toggle
+    in the header (paired with title) → save → return to the project, and the whole page now
+    reflects the new state.
+  </p>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taxonomy lockdown · personas &amp; JTBDs</title>
+  <style>
+    :root {
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --bg-soft: #f5f5f7;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+      --danger: #b91c1c;
+      --warn: #c2410c;
+      --ok: #15803d;
+      --code-bg: #f6f8fa;
+      --code-border: #e1e4e8;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    h1.divider { padding-top: 32px; border-top: 1px solid var(--border); margin-top: 56px; }
+    h2 {
+      font-size: 21px; letter-spacing: -0.01em;
+      margin: 56px 0 16px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    h3 { font-size: 16px; letter-spacing: -0.005em; margin: 28px 0 10px; }
+    h4 { font-size: 13px; font-weight: 700; margin: 18px 0 6px; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 16px; padding-left: 24px; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+    }
+    .lead {
+      font-size: 15px; color: var(--text-soft);
+      max-width: 760px; line-height: 1.6;
+    }
+    .lead strong { color: var(--text); }
+    .meta-row {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin: 16px 0 0;
+      font-size: 11px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .meta-row span { display: inline-flex; align-items: center; gap: 6px; }
+    .meta-row strong { color: var(--text); font-weight: 600; }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      margin: 16px 0;
+      font-size: 13.5px; line-height: 1.55;
+      border-left: 4px solid;
+    }
+    .callout strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .callout-info { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
+    .callout-info strong { color: #1e3a8a; }
+    .callout-warn { background: #fff7ed; border-color: var(--warn); color: #7c2d12; }
+    .callout-warn strong { color: var(--warn); }
+
+    /* TL;DR cards */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .summary-card h4 {
+      margin: 0 0 6px; font-size: 13px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .summary-card .tag {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .summary-card .tag.problem { background: #fef2f2; color: var(--danger); }
+    .summary-card .tag.fix { background: #f0fdf4; color: var(--ok); }
+    .summary-card .tag.pick { background: #eff6ff; color: #1d4ed8; }
+    .summary-card p { margin: 0; font-size: 13px; color: var(--text-soft); }
+
+    /* Step cards */
+    .step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin-bottom: 12px;
+    }
+    .step h4 { margin-top: 0; }
+    .step-num {
+      display: inline-block;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-right: 8px;
+      background: #eff6ff; color: #1d4ed8;
+    }
+
+    /* Compare grid for 3 options */
+    .compare {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .opt {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .opt-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-soft);
+    }
+    .opt-tag {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .opt-title {
+      font-size: 16px; font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.005em;
+    }
+    .opt-rec {
+      display: inline-block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 2px 6px;
+      background: #f0fdf4; color: var(--ok);
+      border-radius: 3px;
+      margin-left: 8px;
+    }
+    .opt-body { padding: 16px; }
+    .opt-body p { font-size: 13px; color: var(--text-soft); margin-bottom: 10px; }
+    .opt-meta {
+      display: grid; grid-template-columns: auto 1fr; gap: 6px 12px;
+      font-size: 11.5px; padding: 10px 14px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-soft);
+    }
+    .opt-meta dt {
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      font-size: 10.5px; font-weight: 600;
+    }
+    .opt-meta dd { color: var(--text); margin: 0; font-size: 12px; }
+
+    /* Mock UI primitives */
+    .mock {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+    .mock-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px; font-weight: 600;
+      color: var(--text-muted);
+    }
+    .mock-bar .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #ddd;
+    }
+    .mock-bar .dot:nth-child(1) { background: #ff5f57; }
+    .mock-bar .dot:nth-child(2) { background: #febc2e; }
+    .mock-bar .dot:nth-child(3) { background: #28c840; }
+    .mock-bar .url {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+    .mock-body { padding: 18px 20px; }
+
+    /* Form-mock primitives */
+    .field {
+      margin-bottom: 14px;
+    }
+    .field-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    .req-tag {
+      font-size: 9px; font-weight: 700;
+      padding: 1px 6px;
+      background: #fff7ed; color: var(--warn);
+      border-radius: 3px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .picker {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      min-height: 38px;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px;
+      background: #eff6ff; color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+    }
+    .chip .x {
+      color: #1d4ed8; opacity: 0.6;
+      cursor: pointer;
+    }
+    .picker-input {
+      flex: 1; min-width: 80px;
+      border: none; outline: none;
+      font-size: 13px;
+      color: var(--text-soft);
+      background: transparent;
+    }
+    .picker-help {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .picker-help a { color: var(--accent); }
+
+    /* Dropdown */
+    .dropdown {
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      overflow: hidden;
+      max-width: 460px;
+    }
+    .dd-section {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .dd-section:last-child { border-bottom: none; }
+    .dd-section-label {
+      padding: 4px 14px 4px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .dd-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .dd-row:hover { background: var(--bg-soft); }
+    .dd-row .name { color: var(--text); }
+    .dd-row .count {
+      font-size: 11px; color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .dd-row.selected .name::before {
+      content: "✓ "; color: var(--accent); font-weight: 700;
+    }
+    .dd-empty {
+      padding: 14px 14px 4px;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+    .dd-empty strong { color: var(--text); }
+    .dd-cta {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: #eff6ff;
+      border-top: 1px solid #bfdbfe;
+      cursor: pointer;
+    }
+    .dd-cta-icon {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .dd-cta-text {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .dd-cta-text strong { color: #1d4ed8; }
+    .dd-cta-text span { color: var(--text-muted); font-size: 12px; }
+
+    /* Modal mock */
+    .modal {
+      max-width: 460px;
+      margin: 12px 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.10);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 14px; font-weight: 700;
+    }
+    .modal-body { padding: 16px 18px; }
+    .modal-body p { font-size: 13px; color: var(--text-soft); margin-bottom: 10px; }
+    .modal-body label {
+      display: block;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .modal-body input,
+    .modal-body textarea,
+    .modal-body select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      background: var(--bg-card);
+    }
+    .modal-body textarea { resize: vertical; min-height: 70px; }
+    .modal-foot {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-soft);
+    }
+    .btn {
+      padding: 6px 14px;
+      font-size: 13px; font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #1377cc; }
+
+    /* Slack/GH/Inbox visuals */
+    .slack-msg {
+      max-width: 480px;
+      margin: 12px 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex; gap: 10px;
+    }
+    .slack-avatar {
+      flex-shrink: 0;
+      width: 36px; height: 36px;
+      border-radius: 6px;
+      background: #4A154B;
+      color: white;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px;
+    }
+    .slack-name {
+      font-weight: 700; font-size: 13px;
+      margin-bottom: 2px;
+    }
+    .slack-meta {
+      font-size: 11px; color: var(--text-muted);
+      margin-left: 6px;
+    }
+    .slack-text {
+      font-size: 13px; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .slack-text code {
+      background: #f3f4f6;
+      border: none;
+    }
+
+    .gh-issue {
+      max-width: 540px;
+      margin: 12px 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .gh-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .gh-num {
+      font-size: 11px; color: var(--text-muted);
+      font-family: ui-monospace, monospace;
+    }
+    .gh-status {
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px;
+      background: #f0fdf4; color: var(--ok);
+      border-radius: 999px;
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .gh-title { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .gh-body { padding: 14px 16px; font-size: 13px; color: var(--text-soft); }
+    .gh-labels { display: flex; gap: 4px; margin-top: 8px; }
+    .gh-label {
+      font-size: 10px; padding: 2px 7px;
+      background: #fef2f2; color: var(--danger);
+      border-radius: 999px;
+    }
+
+    .inbox {
+      max-width: 720px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    .inbox-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .inbox-title {
+      font-size: 14px; font-weight: 700;
+    }
+    .inbox-count {
+      font-size: 11px;
+      padding: 2px 9px;
+      background: var(--accent); color: white;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .inbox-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto auto;
+      align-items: center; gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .inbox-row:last-child { border-bottom: none; }
+    .inbox-type {
+      font-size: 10px; font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .inbox-type.persona { background: #eef2ff; color: #3730a3; }
+    .inbox-type.jtbd { background: #fef3c7; color: #78350f; }
+    .inbox-name { font-size: 13.5px; font-weight: 600; }
+    .inbox-rationale {
+      font-size: 12px; color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .inbox-by {
+      font-size: 11px; color: var(--text-muted);
+      text-align: right;
+    }
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 11.5px; font-weight: 600;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .btn-sm.approve {
+      background: var(--ok); color: white;
+      border-color: var(--ok);
+    }
+    .btn-sm.reject {
+      color: var(--danger);
+    }
+
+    .toc {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin: 24px 0 40px;
+      font-size: 13px;
+    }
+    .toc h4 {
+      margin: 0 0 8px;
+      font-size: 11px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .toc ul { margin: 0; padding-left: 20px; }
+    .toc a { color: var(--text-soft); text-decoration: none; }
+    .toc a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <h1>Taxonomy lockdown · personas &amp; JTBDs</h1>
+    <p class="lead">
+      Today, designers can free-text any persona name (or job-to-be-done) into the new-project
+      form. Result: <strong>"Sales Rep" / "sales rep" / "Sr Sales Rep" / "Senior Sales Rep"</strong>
+      all become separate facets in the gallery, the admin page can't manage them, and persona
+      filters split on every typo. This proposal locks taxonomy creation behind a request flow
+      so admins are the single source of truth — without forcing designers to find a Slack
+      channel every time they need something niche.
+    </p>
+    <div class="meta-row">
+      <span>2026-06-16</span>
+      <span>Owner of fixes: <strong>Engineering</strong></span>
+      <span>Approval rights: <strong>Research leaders</strong></span>
+      <span>Investigation: Adrian (designer)</span>
+    </div>
+
+    <h3 style="margin-top: 32px;">What's wrong (in plain English)</h3>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <h4><span class="tag problem">Bug 1</span>Free-text input creates dupes</h4>
+        <p>
+          The form has plain text inputs for personas and JTBDs. Two designers tagging the same
+          role with slightly different casing or wording produce two facets that look the same
+          to humans but split filters and counts.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag problem">Bug 2</span>Hero shows ghosts that admin can't manage</h4>
+        <p>
+          The gallery hero merges three sources: hardcoded <code>CLOUDS</code> personas, the
+          admin-managed taxonomy table, and free-text on existing projects. Admins can only
+          edit source #2, so #1 and #3 appear as ghosts in the browse modes.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag fix">Fix 1</span>Backfill canonical taxonomy</h4>
+        <p>
+          One-time seed script inserts every <code>CLOUDS[*].personas</code> entry and every
+          free-text persona currently on a project into the taxonomy table. Admin becomes the
+          single source of truth.
+        </p>
+      </div>
+      <div class="summary-card">
+        <h4><span class="tag fix">Fix 2</span>Lock down + add a request flow</h4>
+        <p>
+          Replace free-text fields with picker-only inputs. When the user can't find what they
+          need, a "Request a new persona/JTBD" button submits the request to a destination of
+          our choosing — Slack channel, GitHub issue, or in-app admin inbox. <strong>The
+          decision below is which destination.</strong>
+        </p>
+      </div>
+    </div>
+
+    <div class="toc">
+      <h4>Contents</h4>
+      <ul>
+        <li><a href="#picker">1 · The new picker UI (same in all options)</a></li>
+        <li><a href="#options">2 · Three options for "request a new one"</a></li>
+        <li><a href="#scope">3 · Scope &amp; effort by step</a></li>
+        <li><a href="#decisions">4 · Decisions to make before building</a></li>
+      </ul>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 1. The picker UI -->
+    <!-- ============================================================== -->
+    <h2 id="picker">1 · The new picker UI · same in all options</h2>
+    <p>
+      The Job Performers and JTBDs form fields stop accepting free text. They become
+      multi-select pickers populated from the admin-managed taxonomy. The "request a new one"
+      affordance lives at the bottom of the dropdown — visible always, but only meaningful when
+      the user couldn't find what they wanted.
+    </p>
+
+    <h3>Resting state · designer picking from the canonical list</h3>
+    <div class="mock" style="max-width: 580px;">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="url">/project/new</span>
+      </div>
+      <div class="mock-body">
+        <div class="field">
+          <div class="field-label">
+            Job Performers <span class="req-tag">Required</span>
+            <span style="font-weight: 400; color: var(--text-muted); font-size: 11.5px; margin-left: 4px;">
+              who this work is for
+            </span>
+          </div>
+          <div class="picker">
+            <span class="chip">Sales Rep <span class="x">×</span></span>
+            <span class="chip">Sales Manager <span class="x">×</span></span>
+            <input class="picker-input" placeholder="Add another…">
+          </div>
+          <div class="picker-help">
+            Pick from the canonical list. Can't find what you need? <a>Request a new one</a>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Open dropdown · typing narrows the canonical list</h3>
+    <div class="mock" style="max-width: 580px;">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="url">/project/new</span>
+      </div>
+      <div class="mock-body">
+        <div class="field">
+          <div class="field-label">
+            Job Performers <span class="req-tag">Required</span>
+          </div>
+          <div class="picker">
+            <span class="chip">Sales Rep <span class="x">×</span></span>
+            <input class="picker-input" placeholder="Add another…" value="rev">
+          </div>
+
+          <div class="dropdown">
+            <div class="dd-section">
+              <div class="dd-section-label">Matches · 2</div>
+              <div class="dd-row">
+                <span class="name">Revenue Leader</span>
+                <span class="count">12 projects</span>
+              </div>
+              <div class="dd-row">
+                <span class="name">RevOps Manager</span>
+                <span class="count">3 projects</span>
+              </div>
+            </div>
+            <div class="dd-cta">
+              <span class="dd-cta-icon">+</span>
+              <div class="dd-cta-text">
+                <strong>Request a new persona</strong><br>
+                <span>Don't see what you need? Submit it for review.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Empty state · no matches</h3>
+    <div class="mock" style="max-width: 580px;">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="url">/project/new</span>
+      </div>
+      <div class="mock-body">
+        <div class="field">
+          <div class="field-label">
+            Job Performers <span class="req-tag">Required</span>
+          </div>
+          <div class="picker">
+            <input class="picker-input" placeholder="Add another…" value="Frontline Worker">
+          </div>
+
+          <div class="dropdown">
+            <div class="dd-empty">
+              <strong>No match in the canonical list.</strong>
+              All personas are managed by admin to keep filtering and analytics clean.
+            </div>
+            <div class="dd-cta">
+              <span class="dd-cta-icon">+</span>
+              <div class="dd-cta-text">
+                <strong>Request "Frontline Worker"</strong><br>
+                <span>Pre-filled from your search. Adds it pending admin approval.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Request modal · same in all destination options</h3>
+    <p>
+      Clicking "Request" opens a small modal pre-filled with the user's search text. The
+      destination of the submission is the only thing that varies between the three options
+      below.
+    </p>
+    <div class="modal">
+      <div class="modal-head">Request a new persona</div>
+      <div class="modal-body">
+        <p>
+          A research leader will review and add it to the canonical list. You'll be notified
+          when it's approved (usually within a day).
+        </p>
+        <label>Name</label>
+        <input value="Frontline Worker">
+        <label>Why this isn't covered by an existing persona</label>
+        <textarea>Working on field-service prototypes for shift workers without
+admin access. "Field Technician" is too narrow; this covers
+warehouse, retail, and shift-based roles.</textarea>
+        <label>For what cloud (optional)</label>
+        <select>
+          <option>Field Service</option>
+          <option>Slack</option>
+          <option>Service Cloud</option>
+          <option>—</option>
+        </select>
+      </div>
+      <div class="modal-foot">
+        <button class="btn">Cancel</button>
+        <button class="btn btn-primary">Submit request</button>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 2. Options for the destination -->
+    <!-- ============================================================== -->
+    <h2 id="options">2 · Three options for the request destination</h2>
+    <p>
+      The picker UI above is identical in all three. What differs is where the request goes
+      after the user clicks Submit, and how an admin approves it.
+    </p>
+
+    <div class="compare">
+      <div class="opt">
+        <div class="opt-head">
+          <span class="opt-tag">Option A · Slack</span>
+          <div class="opt-title">Webhook to a Slack channel</div>
+        </div>
+        <div class="opt-body">
+          <p>
+            Submit posts a message to a designated channel like <code>#xf-foundry-taxonomy</code>.
+            Admins watching the channel can claim the request, add the persona via the existing
+            admin page, and reply in-thread when it's done.
+          </p>
+        </div>
+        <dl class="opt-meta">
+          <dt>Build</dt><dd>~1 hour</dd>
+          <dt>Friction</dt><dd>Lowest for user</dd>
+          <dt>Loop closes</dt><dd>Manual (admin DMs back)</dd>
+          <dt>Trail</dt><dd>Slack history</dd>
+        </dl>
+      </div>
+
+      <div class="opt">
+        <div class="opt-head">
+          <span class="opt-tag">Option B · GitHub</span>
+          <div class="opt-title">Auto-opens a GitHub issue</div>
+        </div>
+        <div class="opt-body">
+          <p>
+            Submit calls the GitHub API to file an issue against the experience-foundry repo with
+            a structured template (name, rationale, cloud, requestor). Admins triage the issue
+            queue and resolve via PR or admin-page change.
+          </p>
+        </div>
+        <dl class="opt-meta">
+          <dt>Build</dt><dd>~2 hours</dd>
+          <dt>Friction</dt><dd>Medium</dd>
+          <dt>Loop closes</dt><dd>Manual (issue close)</dd>
+          <dt>Trail</dt><dd>Permanent in GH</dd>
+        </dl>
+      </div>
+
+      <div class="opt">
+        <div class="opt-head">
+          <span class="opt-tag">Option C · In-app inbox</span>
+          <div class="opt-title">
+            Pending requests on the admin page
+            <span class="opt-rec">Recommended</span>
+          </div>
+        </div>
+        <div class="opt-body">
+          <p>
+            Submit creates a <code>taxonomy_requests</code> row. The admin page gains a "Pending
+            requests" section above the canonical list. Admin clicks Approve → the request
+            becomes a real persona row, the requestor's project picker now shows it.
+          </p>
+        </div>
+        <dl class="opt-meta">
+          <dt>Build</dt><dd>~4 hours</dd>
+          <dt>Friction</dt><dd>Medium</dd>
+          <dt>Loop closes</dt><dd>Automatic</dd>
+          <dt>Trail</dt><dd>DB row</dd>
+        </dl>
+      </div>
+    </div>
+
+    <h3>Option A · Slack channel · what the admin sees</h3>
+    <div class="slack-msg">
+      <div class="slack-avatar">XF</div>
+      <div>
+        <div>
+          <span class="slack-name">Foundry Bot</span>
+          <span class="slack-meta">APP · 3:14 PM</span>
+        </div>
+        <div class="slack-text">
+          <strong>Adrian Rapp</strong> requested a new <strong>persona</strong>:
+          <code>Frontline Worker</code>
+        </div>
+        <div class="slack-text" style="color: var(--text-soft); border-left: 2px solid var(--border); padding-left: 10px;">
+          Working on field-service prototypes for shift workers without admin access.
+          "Field Technician" is too narrow; this covers warehouse, retail, and shift-based roles.
+        </div>
+        <div class="slack-text" style="font-size: 12px; color: var(--text-muted);">
+          Cloud: Field Service · Project: <a>experience-foundry/project/<wbr>shift-scheduling-vision</a>
+        </div>
+        <div style="margin-top: 8px; display: flex; gap: 6px;">
+          <button class="btn btn-sm">Open admin page</button>
+          <button class="btn btn-sm">View context</button>
+        </div>
+      </div>
+    </div>
+
+    <h3>Option B · GitHub issue · what the admin sees</h3>
+    <div class="gh-issue">
+      <div class="gh-head">
+        <span class="gh-status">Open</span>
+        <div>
+          <div class="gh-title">[taxonomy] New persona: Frontline Worker</div>
+          <div class="gh-num">#142 · arapp opened 3 hours ago</div>
+        </div>
+      </div>
+      <div class="gh-body">
+        <p>
+          <strong>Type:</strong> persona<br>
+          <strong>Requested name:</strong> Frontline Worker<br>
+          <strong>For cloud:</strong> Field Service<br>
+          <strong>Submitted by:</strong> Adrian Rapp<br>
+          <strong>Source project:</strong> shift-scheduling-vision
+        </p>
+        <p style="margin-top: 12px;">
+          <strong>Why this isn't covered by an existing persona</strong><br>
+          Working on field-service prototypes for shift workers without admin access.
+          "Field Technician" is too narrow; this covers warehouse, retail, and shift-based roles.
+        </p>
+        <div class="gh-labels">
+          <span class="gh-label">taxonomy-request</span>
+          <span class="gh-label">needs-review</span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Option C · In-app inbox · what the admin sees</h3>
+    <p>
+      A new section appears at the top of the existing admin Personas/JTBDs page. Pending
+      requests sit above the canonical list with one-click Approve/Reject. Approve creates the
+      taxonomy row and notifies the requestor; Reject closes the request with a short reason.
+    </p>
+    <div class="inbox">
+      <div class="inbox-head">
+        <div class="inbox-title">Pending requests <span class="inbox-count">3</span></div>
+        <div style="font-size: 12px; color: var(--text-muted);">Sorted by oldest first</div>
+      </div>
+      <div class="inbox-row">
+        <span class="inbox-type persona">Persona</span>
+        <div>
+          <div class="inbox-name">Frontline Worker</div>
+          <div class="inbox-rationale">"Field Technician" is too narrow; covers warehouse, retail, shift-based roles.</div>
+        </div>
+        <div class="inbox-by">Adrian Rapp · 3h ago<br>Field Service</div>
+        <button class="btn-sm reject">Reject</button>
+        <button class="btn-sm approve">Approve</button>
+      </div>
+      <div class="inbox-row">
+        <span class="inbox-type jtbd">JTBD</span>
+        <div>
+          <div class="inbox-name">Resolve a service escalation</div>
+          <div class="inbox-rationale">Closing the escalation loop is distinct from "Resolve a case" — needs supervisor flow.</div>
+        </div>
+        <div class="inbox-by">Nima Motamedi · 1d ago<br>Service Cloud</div>
+        <button class="btn-sm reject">Reject</button>
+        <button class="btn-sm approve">Approve</button>
+      </div>
+      <div class="inbox-row">
+        <span class="inbox-type persona">Persona</span>
+        <div>
+          <div class="inbox-name">Sales Engineer</div>
+          <div class="inbox-rationale">Distinct from Sales Rep; technical pre-sales role.</div>
+        </div>
+        <div class="inbox-by">Priya Shah · 2d ago<br>Sales Cloud</div>
+        <button class="btn-sm reject">Reject</button>
+        <button class="btn-sm approve">Approve</button>
+      </div>
+    </div>
+
+    <div class="callout callout-info" style="margin-top: 24px;">
+      <strong>Decision · Option C (in-app inbox).</strong>
+      Of the three, only Option C closes the loop without any human stitching. Slack and GH
+      both require an approver to remember to also add the entry to the taxonomy page. C
+      collapses "approve" and "create" into one click, and the requestor sees their persona
+      appear in the picker the next time they open the form. The ~2-hour delta over Slack is
+      worth it for a once-and-done feature with this much daily-use surface area.
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 3. Scope -->
+    <!-- ============================================================== -->
+    <h2 id="scope">3 · Scope &amp; effort by step</h2>
+    <p>
+      Numbered in shipping order — earlier steps unblock later ones. Steps 1-2 were the
+      original "make admin the source of truth" plan; steps 3-6 are the lockdown additions.
+    </p>
+
+    <div class="step">
+      <h4><span class="step-num">Step 1</span>Backfill canonical personas + JTBDs</h4>
+      <p>
+        One-time idempotent script (<code>scripts/seed-canonical-taxonomy.ts</code>, modeled
+        after the existing <code>seed-jtbd-defaults.ts</code> and <code>seed-persona-images.ts</code>).
+        Inserts every <code>CLOUDS[*].personas</code> name and every free-text persona currently
+        on projects into the <code>personas</code> table with <code>onConflictDoNothing</code>.
+        Same shape for JTBDs.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~30 min · <strong>Risk:</strong> very low (read-and-insert,
+        unique-name constraint already prevents dupes)
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 2</span>Drop the merge in gallery hero</h4>
+      <p>
+        In <code>src/components/gallery/gallery-page.tsx:644-663</code>, replace the
+        three-source merge with a direct read from <code>taxonomyQuery.data?.jobPerformers</code>.
+        Same change for JTBDs. Admin becomes the single source of truth.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~5 min · <strong>Risk:</strong> low (step 1 ensures the
+        canonical list has everything users currently see)
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 3</span>Replace form inputs with pickers</h4>
+      <p>
+        In <code>src/components/accelerator/new-project-page.tsx</code>, swap the persona/JTBD
+        text inputs for the picker UI shown above (Section 1). Pickers fetch from the same
+        <code>useTaxonomy()</code> hook the gallery already uses. No free-text path remains.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~1-2 hours · <strong>Risk:</strong> low (purely UI, no API change)
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 4</span>Server-side validation on submit</h4>
+      <p>
+        In <code>src/app/api/projects/route.ts</code> (<code>POST</code>) and
+        <code>src/app/api/projects/[slug]/route.ts</code> (<code>PUT</code>), reject any
+        persona or JTBD name not present in the taxonomy table. Without this, a stale form or
+        direct API call could bypass the picker. <strong>This is the one that actually
+        enforces the lockdown.</strong>
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~30 min · <strong>Risk:</strong> low
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 5</span>Build the request flow (the option you pick)</h4>
+      <p>
+        Slack / GitHub / In-app inbox — see Section 2. Recommendation: <strong>Option C
+        (in-app inbox)</strong>. Adds a <code>taxonomy_requests</code> table with columns
+        <code>(id, type, name, rationale, cloud, requestor_id, status, created_at)</code>.
+        New section in the admin page rendering pending requests with one-click Approve/Reject.
+        Approve creates the canonical row and marks the request resolved.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~1 (Slack) / ~2 (GH) / ~4 (inbox) hours · <strong>Risk:</strong>
+        low — additive only, no migration of existing data
+      </p>
+    </div>
+
+    <div class="step">
+      <h4><span class="step-num">Step 6</span>Force-migrate non-canonical names on existing projects</h4>
+      <p>
+        Audit script that scans all <code>project_personas</code> / <code>project_jtbds</code>
+        rows for names not in the taxonomy table. For each, an admin chooses: (a) add it to
+        the canonical set, or (b) map it to an existing canonical name. Without this, projects
+        with old free-text values keep showing them (grandfathered) but lose editability.
+      </p>
+      <p style="font-size: 12px; color: var(--text-muted);">
+        <strong>Effort:</strong> ~30 min thought + ~5 min code (the audit query is one SELECT)
+        · <strong>Risk:</strong> medium — needs admin attention before lockdown ships
+      </p>
+    </div>
+
+    <div class="callout callout-warn" style="margin-top: 20px;">
+      <strong>Total effort estimate</strong>
+      4-7 hours of focused work, depending on which request-flow option you pick. Single PR.
+      Steps 1-2 alone (the original "single source of truth" plan) are 35 min and could ship
+      first if you wanted to validate the approach before committing to the lockdown.
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 4. Decisions -->
+    <!-- ============================================================== -->
+    <h2 id="decisions">4 · Settled decisions &amp; remaining open questions</h2>
+
+    <h3>Settled</h3>
+    <ol style="margin-bottom: 28px;">
+      <li>
+        <strong>Request destination · in-app inbox.</strong> See Section 2. Builds the
+        request flow into the existing admin page so approval and creation collapse into one
+        click. Shapes step 5.
+      </li>
+      <li>
+        <strong>Approval rights · research leaders.</strong> Today the admin route is open to
+        anyone with admin access. For taxonomy approvals specifically, gate to a research-leader
+        role so naming hygiene stays under one team's governance. Adds a permissions check to
+        step 5; non-leader admins can still see the inbox (read-only) but only leaders can
+        click Approve / Reject. <strong>Open sub-question:</strong> how is the research-leader
+        role identified — a hardcoded list of user IDs, a DB flag on the user table, or an
+        SSO group? The cheapest start is a flag column; the cleanest is the SSO group.
+      </li>
+      <li>
+        <strong>Hardcoded <code>CLOUDS[*].personas</code> stays.</strong> Leave it in
+        <code>legacy-gallery-data.ts</code> as documented seed data — no other code path reads
+        it after step 2. The file is named "legacy" for a reason.
+      </li>
+    </ol>
+
+    <h3>Still open</h3>
+    <ol style="margin-bottom: 28px;">
+      <li>
+        <strong>Migration of existing free-text names.</strong> Force-migrate (step 6) is the
+        right answer at the gallery's current size — small enough that a person can review the
+        list. Confirm before shipping.
+      </li>
+      <li>
+        <strong>Casing &amp; near-duplicate cleanup before lockdown.</strong> After step 1
+        runs, query
+        <code>SELECT lower(name), count(*) FROM personas GROUP BY 1 HAVING count(*) > 1</code>
+        to find case-variant dupes. Manual review and merge before step 4 ships, otherwise
+        users get locked into a list with sibling entries that mean the same thing.
+      </li>
+      <li>
+        <strong>What gets shown to a designer whose project still has a non-canonical name
+        post-lockdown?</strong> Three options:
+        (a) silently grandfather it (the chip renders, it just can't be added back if removed),
+        (b) show a warning chip with a "Replace with…" prompt the next time they edit the
+        project, or
+        (c) auto-route those projects through step 6's force-migration before lockdown ships
+        (cleanest, most invasive).
+      </li>
+    </ol>
+
+    <p style="margin-top: 32px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-muted);">
+      <strong>Bottom line.</strong>
+      4-6 hours of focused work in a single PR. Step 1-2 alone (the original "single source of
+      truth" plan) is 35 min and could ship first to validate the approach. The destination
+      and approval-rights decisions are settled (in-app inbox, research-leader gated); what's
+      left is migration mechanics and how to identify a research leader programmatically.
+    </p>
+
+  </div>
+</body>
+</html>
