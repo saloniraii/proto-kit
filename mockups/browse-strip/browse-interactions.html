@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Strip — Interaction Options</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; }
+
+.label {
+    position: absolute; top: 20px; left: 32px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: rgba(255,255,255,.4);
+    background: rgba(255,255,255,.06); padding: 6px 12px; border-radius: 6px;
+}
+.note {
+    position: absolute; top: 20px; right: 32px;
+    font-size: 11px; font-weight: 500;
+    color: rgba(255,255,255,.35); max-width: 320px; text-align: right;
+    line-height: 1.5;
+}
+
+section {
+    position: relative;
+    min-height: 420px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 48px 60px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+}
+
+/* ===== Shared strip base ===== */
+.strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0d1b2e;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    border-radius: 0;
+    width: 100%;
+    max-width: 800px;
+}
+.strip-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.5);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+}
+.strip-chip:hover {
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    background: rgba(255,255,255,.08);
+}
+.strip-chip.active {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+
+/* ===== Option A: Popover from chip ===== */
+.option-a { background: linear-gradient(180deg, #0B1B3A 0%, #111 100%); }
+.popover-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 220px;
+    max-height: 280px;
+    background: #1a1f2e;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 16px 48px rgba(0,0,0,.5);
+    z-index: 100;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.popover-search {
+    display: block;
+    width: auto;
+    margin: 4px 4px 8px;
+    padding: 9px 12px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    background: rgba(255,255,255,.05);
+    color: #fff;
+    font-size: 0.8rem;
+    font-family: inherit;
+    outline: none;
+}
+.popover-search::placeholder { color: rgba(255,255,255,.3); }
+.popover-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.popover-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255,255,255,.8);
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+.popover-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+.popover-item .count {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,.3);
+    font-weight: 400;
+}
+
+/* ===== Option B: Inline expand ===== */
+.option-b { background: linear-gradient(180deg, #0B1B3A 0%, #111 100%); }
+.strip-expanded {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 32px;
+    background: #0d1b2e;
+    width: 100%;
+    max-width: 900px;
+    flex-wrap: wrap;
+}
+.strip-expanded .strip-chip.category {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+.strip-expanded .strip-chip.value {
+    background: transparent;
+    border-color: rgba(255,255,255,.06);
+    color: rgba(255,255,255,.6);
+    font-size: 0.72rem;
+    padding: 5px 11px;
+}
+.strip-expanded .strip-chip.value:hover {
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    border-color: rgba(255,255,255,.15);
+}
+.strip-divider {
+    width: 1px;
+    height: 16px;
+    background: rgba(255,255,255,.1);
+    margin: 0 4px;
+}
+
+/* ===== Option C: Recommendation (trimmed + popover) ===== */
+.option-c { background: linear-gradient(180deg, #0B1B3A 0%, #111 100%); }
+.strip-rec {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0d1b2e;
+    border: 1px solid rgba(255,255,255,.04);
+    border-radius: 100px;
+    width: auto;
+}
+.strip-rec .strip-chip.view {
+    font-weight: 600;
+}
+
+.gallery-placeholder {
+    margin-top: 24px;
+    padding: 32px;
+    background: rgba(255,255,255,.02);
+    border: 1px dashed rgba(255,255,255,.08);
+    border-radius: 12px;
+    color: rgba(255,255,255,.25);
+    font-size: 0.8rem;
+    text-align: center;
+    width: 100%;
+    max-width: 700px;
+}
+
+.divider { height: 1px; background: rgba(255,255,255,.06); }
+</style>
+</head>
+<body>
+
+<!-- OPTION A: Popover from chip -->
+<section class="option-a">
+    <span class="label">A — Popover List</span>
+    <span class="note">Click a chip → popover shows values with counts. Quick, familiar pattern. Works well for longer lists (Persona, Task).</span>
+
+    <div class="strip">
+        <span class="strip-chip active">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="popover-wrap">
+            <span class="strip-chip active">Task ▾</span>
+            <div class="popover">
+                <input class="popover-search" placeholder="Search tasks..." />
+                <div class="popover-list">
+                    <button class="popover-item">Schedule & Dispatch <span class="count">3</span></button>
+                    <button class="popover-item">Complete Work in the Field <span class="count">4</span></button>
+                    <button class="popover-item">Configure & Set Up <span class="count">2</span></button>
+                    <button class="popover-item">Resolve Cases <span class="count">1</span></button>
+                    <button class="popover-item">Forecast Revenue <span class="count">1</span></button>
+                    <button class="popover-item">Analyze & Report <span class="count">1</span></button>
+                </div>
+            </div>
+        </span>
+        <span class="strip-chip">Surface</span>
+    </div>
+
+    <div class="gallery-placeholder">↓ Gallery filters immediately on selection</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION B: Inline expand -->
+<section class="option-b">
+    <span class="label">B — Inline Expand</span>
+    <span class="note">Click a chip → it expands in place to show values as scrollable chips. Stays in context, no overlay. Better for short lists (Surface).</span>
+
+    <div class="strip-expanded">
+        <span class="strip-chip active">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-divider"></span>
+        <span class="strip-chip category">Persona ×</span>
+        <span class="strip-chip value">Dispatcher</span>
+        <span class="strip-chip value">Field Technician</span>
+        <span class="strip-chip value">Admin</span>
+        <span class="strip-chip value">Service Agent</span>
+        <span class="strip-chip value">Sales Rep</span>
+        <span class="strip-chip value">Contact Center Agent</span>
+    </div>
+
+    <div class="gallery-placeholder">↓ Gallery filters immediately on selection</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION C: Recommendation (trimmed to 3 facets) -->
+<section class="option-c">
+    <span class="label">C — Recommended: Trimmed + Hybrid</span>
+    <span class="note">Drop Pattern & Technology (redundant with card tags). Keep 3 facets that mirror the sentence builder. Surface uses inline expand (only 4 values), Persona & Task use popovers (longer lists).</span>
+
+    <div class="strip-rec">
+        <span class="strip-chip view active">Discover</span>
+        <span class="strip-chip view">Teams</span>
+        <span class="strip-divider"></span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface ▾</span>
+    </div>
+
+    <!-- Inline expand for Surface (short list) -->
+    <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+        <span class="strip-chip" style="font-size:0.72rem; padding:5px 12px; border-color:rgba(255,255,255,.12); color:rgba(255,255,255,.7);">Desktop</span>
+        <span class="strip-chip" style="font-size:0.72rem; padding:5px 12px; border-color:rgba(255,255,255,.12); color:rgba(255,255,255,.7);">Mobile</span>
+        <span class="strip-chip" style="font-size:0.72rem; padding:5px 12px; border-color:rgba(255,255,255,.12); color:rgba(255,255,255,.7);">Tablet</span>
+        <span class="strip-chip" style="font-size:0.72rem; padding:5px 12px; border-color:rgba(255,255,255,.12); color:rgba(255,255,255,.7);">Slack</span>
+    </div>
+
+    <div class="gallery-placeholder" style="margin-top:20px;">
+        Trimmed strip: 5 items total (2 views + 3 facets)<br><br>
+        • Persona & Task → popover with search (long lists)<br>
+        • Surface → inline expand (only 4 values, no popover needed)<br>
+        • Pattern & Technology → removed (covered by card tags)
+    </div>
+</section>
+
+</body>
+</html>

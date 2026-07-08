@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Experience Foundry — Research</title>
+  <link rel="stylesheet" href="design-hub.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink-100);
+           font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.55; }
+    .header { position: sticky; top: 0; z-index: 100;
+              background: var(--paper); border-bottom: 1px solid var(--rule); }
+    .header-inner { max-width: 1280px; margin: 0 auto;
+                    display: flex; align-items: center; justify-content: space-between;
+                    padding: 12px 24px; flex-wrap: wrap; gap: 8px; }
+    .h-title { font-size: 16px; font-weight: 700; color: var(--ink-100); }
+    .h-sub { font-size: 10px; color: var(--ink-60); margin-top: 1px; }
+    .content { max-width: 1280px; margin: 0 auto; padding: 28px 24px 96px; }
+    .section-pane { display: none; }
+    .section-pane.active { display: block; }
+    .section-tabs { display: flex; gap: 4px; }
+    .section-tab { font-size: 12px; font-weight: 500; color: var(--ink-60);
+                   padding: 5px 12px; border-radius: 6px;
+                   border: 1px solid transparent; background: transparent;
+                   cursor: pointer; font-family: inherit; }
+    .section-tab.active { color: var(--ink-100); background: var(--paper-alt);
+                          border-color: var(--rule); }
+    .section-tab .count { font-size: 9px; font-weight: 700; padding: 1px 5px;
+                          border-radius: 8px; background: var(--paper-alt);
+                          color: var(--ink-60); margin-left: 4px; }
+
+    .intro { font-family: 'Libre Baskerville', Georgia, serif;
+             font-style: italic; font-size: 14px; color: var(--ink-80);
+             margin-bottom: 28px; line-height: 1.6; max-width: 720px; }
+
+    /* Source cards */
+    .source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                   gap: 12px; margin-bottom: 36px; }
+    .source-card { border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px;
+                   background: var(--paper); border-left: 3px solid var(--j1); }
+    .source-card.j2 { border-left-color: var(--j2); }
+    .source-card.j3 { border-left-color: var(--j3); }
+    .source-card.j4 { border-left-color: var(--j4); }
+    .source-card.j5 { border-left-color: var(--j5); }
+    .source-card.j6 { border-left-color: var(--j6); }
+    .source-card.j7 { border-left-color: var(--j7); }
+    .source-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+                   font-size: 10px; color: var(--ink-60); }
+    .source-tag { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 8px;
+                  text-transform: uppercase; letter-spacing: 0.4px; }
+    .source-card .source-tag { background: var(--j1a); color: var(--j1); }
+    .source-card.j2 .source-tag { background: var(--j2a); color: var(--j2); }
+    .source-card.j3 .source-tag { background: var(--j3a); color: var(--j3); }
+    .source-card.j4 .source-tag { background: var(--j4a); color: var(--j4); }
+    .source-card.j5 .source-tag { background: var(--j5a); color: var(--j5); }
+    .source-card.j6 .source-tag { background: var(--j6a); color: var(--j6); }
+    .source-card.j7 .source-tag { background: var(--j7a); color: var(--j7); }
+    .source-title { font-size: 14px; font-weight: 600; color: var(--ink-100); margin-bottom: 4px; }
+    .source-desc { font-size: 12px; color: var(--ink-60); margin-bottom: 6px; line-height: 1.5; }
+    .source-takeaway { font-size: 11px; color: var(--ink-80); padding: 6px 10px;
+                       background: var(--paper-alt); border-radius: 5px; margin-bottom: 6px;
+                       border-left: 2px solid var(--rule-strong); line-height: 1.45; }
+    .source-link { font-size: 10px; color: var(--dh-accent); text-decoration: none; }
+    .source-link:hover { text-decoration: underline; }
+
+    .repo-tag { font-size: 8px; font-weight: 700; padding: 1px 4px; border-radius: 6px;
+                text-transform: uppercase; letter-spacing: 0.3px; margin-left: 4px;
+                border: 1px solid; display: inline-block; vertical-align: middle; }
+    .repo-tag.ghe { background: rgba(88,166,255,0.1); color: #58a6ff; border-color: rgba(88,166,255,0.25); }
+    .repo-tag.gh  { background: rgba(168,85,247,0.1); color: #a855f7; border-color: rgba(168,85,247,0.25); }
+
+    /* Findings */
+    .finding-list { margin-bottom: 36px; }
+    .finding-item { display: flex; gap: 16px; padding: 16px 0;
+                    border-bottom: 1px solid var(--rule); }
+    .finding-num { font-family: 'Libre Baskerville', Georgia, serif;
+                   font-size: 28px; font-weight: 700; color: var(--ink-20);
+                   min-width: 36px; text-align: right; line-height: 1; padding-top: 2px; }
+    .finding-title { font-size: 14px; font-weight: 600; color: var(--ink-100); margin-bottom: 4px; }
+    .finding-desc { font-size: 12px; color: var(--ink-60); margin-bottom: 6px; line-height: 1.5; }
+    .finding-impl { font-size: 11px; color: var(--ink-80); padding: 6px 10px;
+                    background: var(--paper-alt); border-radius: 5px;
+                    border-left: 2px solid var(--j4); line-height: 1.45; }
+
+    /* Quotes */
+    .quote-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase;
+                           letter-spacing: 1px; color: var(--ink-60); margin-bottom: 12px; }
+    .quote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                  gap: 10px; margin-bottom: 28px; }
+    .quote-block { border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px;
+                   border-left: 3px solid var(--j6); }
+    .quote-block.j4 { border-left-color: var(--j4); }
+    .quote-block.j2 { border-left-color: var(--j2); }
+    .quote-block.j3 { border-left-color: var(--j3); }
+    .quote-text { font-family: 'Libre Baskerville', Georgia, serif;
+                  font-style: italic; font-size: 13px; color: var(--ink-100);
+                  margin-bottom: 8px; line-height: 1.5; }
+    .quote-attrib { font-size: 10px; color: var(--ink-60); }
+
+    /* User Insights section */
+    .empty-state { text-align: center; padding: 48px 20px; }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-title { font-size: 18px; font-weight: 700; color: var(--ink-100); margin-bottom: 6px; }
+    .empty-deck { font-size: 13px; color: var(--ink-60); max-width: 420px; margin: 0 auto 28px;
+                  line-height: 1.55; }
+
+    .persona-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px;
+                     justify-content: center; }
+    .persona-chip { display: flex; align-items: center; gap: 6px; padding: 5px 12px;
+                    border-radius: 20px; border: 1px solid var(--rule);
+                    background: var(--paper); font-size: 12px; }
+    .persona-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .persona-chip .persona-name { font-weight: 600; color: var(--ink-100); }
+    .persona-chip .persona-role { color: var(--ink-60); }
+
+    .plan-stack { max-width: 640px; margin: 0 auto 28px; }
+    .plan-card { display: flex; gap: 14px; padding: 14px 0;
+                 border-bottom: 1px solid var(--rule); }
+    .plan-num { font-family: 'Libre Baskerville', Georgia, serif;
+                font-size: 22px; font-weight: 700; color: var(--ink-20);
+                min-width: 28px; text-align: right; }
+    .plan-title { font-size: 13px; font-weight: 600; color: var(--ink-100); margin-bottom: 3px; }
+    .plan-desc { font-size: 12px; color: var(--ink-60); margin-bottom: 4px; line-height: 1.5; }
+    .plan-status { font-size: 10px; font-weight: 600; color: var(--ink-40);
+                   text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .protocols-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                      gap: 10px; max-width: 720px; margin: 0 auto 28px; }
+    .protocol-card { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; }
+    .protocol-tag { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 8px;
+                    text-transform: uppercase; letter-spacing: 0.4px; display: inline-block;
+                    margin-bottom: 6px; }
+    .protocol-tag.qual { background: var(--j4a); color: var(--j4); }
+    .protocol-tag.quant { background: var(--j5a); color: var(--j5); }
+    .protocol-tag.test { background: var(--j2a); color: var(--j2); }
+    .protocol-title { font-size: 13px; font-weight: 600; color: var(--ink-100); margin-bottom: 3px; }
+    .protocol-desc { font-size: 11px; color: var(--ink-60); line-height: 1.45; }
+
+    .future-list { max-width: 640px; margin: 0 auto; font-size: 12px; color: var(--ink-60);
+                   line-height: 1.6; }
+    .future-list li { margin-bottom: 4px; }
+
+    h2 { font-family: 'Libre Baskerville', Georgia, serif; font-size: 18px; font-weight: 700;
+         color: var(--ink-100); margin-bottom: 14px; margin-top: 28px; }
+    h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+         color: var(--ink-60); margin-bottom: 10px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <div class="h-title">Research</div>
+      <div class="h-sub">Market context &middot; user insights &middot; 2 repos &middot; synced May 2026</div>
+    </div>
+    <div class="section-tabs">
+      <button class="section-tab active" onclick="showSection('market', this)">
+        Market Research <span class="count">10</span>
+      </button>
+      <button class="section-tab" onclick="showSection('user', this)">
+        User Insights <span class="count">0</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ═══ MARKET RESEARCH ═══ -->
+  <div class="section-pane active" id="pane-market">
+
+    <p class="intro">
+      Experience Foundry's research base spans two active repositories, the one-pager vision document, a full design system spec (DESIGN.md), product definition (PRODUCT.md), internal adoption signals (250+ organic vibe coders), competitive landscape analysis, and direct observation of the "prototype soup" problem across Salesforce UX teams. Each finding below maps to a concrete design decision in the build plan.
+    </p>
+
+    <h2>Source Artifacts</h2>
+    <div class="source-grid">
+
+      <div class="source-card">
+        <div class="source-meta">
+          <span class="source-tag">Primary</span>
+          <span>Vision Document</span>
+        </div>
+        <div class="source-title">Experience Foundry One-Pager</div>
+        <div class="source-desc">Comprehensive vision document covering problem, solution, pieces (Foundational Elements, Accelerator Home, Context Bar, Gallery, Story, Spotlight), timeline, and success criteria.</div>
+        <div class="source-takeaway">The YouTube analogy crystallizes the system: Create, Discover, Interact, Engage. Six distinct pieces, each mapped to a YouTube equivalent.</div>
+        <a class="source-link" href="../docs/one-pager.md">docs/one-pager.md</a>
+      </div>
+
+      <div class="source-card j2">
+        <div class="source-meta">
+          <span class="source-tag">Product</span>
+          <span>PRODUCT.md <span class="repo-tag gh">GitHub</span></span>
+        </div>
+        <div class="source-title">Product Definition &amp; Brand Personality</div>
+        <div class="source-desc">Brand voice ("Playful makers' hub &mdash; crafted, generous, alive"), 5 design principles, accessibility targets (WCAG 2.1 AA), anti-references list, user description for all three roles.</div>
+        <div class="source-takeaway">Anti-references are as important as references: no Lightning admin chrome, no SaaS marketing pages, no glassmorphism, no AI-generated illustrations, no design-tool aesthetics.</div>
+      </div>
+
+      <div class="source-card j6">
+        <div class="source-meta">
+          <span class="source-tag">Design System</span>
+          <span>DESIGN.md <span class="repo-tag gh">GitHub</span></span>
+        </div>
+        <div class="source-title">Full Design System Specification</div>
+        <div class="source-desc">OKLCH color system (no raw hex except brand colors), neutrals table, 3 font families, editorial type scale, radius tokens (sm&rarr;4xl), motion tokens (fast/base/slow), elevation rules, component inventory, anti-patterns.</div>
+        <div class="source-takeaway">The OKLCH-only color system ensures perceptually uniform palettes across light/dark themes. Every token has a semantic name &mdash; no magic numbers.</div>
+      </div>
+
+      <div class="source-card j5">
+        <div class="source-meta">
+          <span class="source-tag">Spec</span>
+          <span>app-features-spec.md <span class="repo-tag gh">GitHub</span></span>
+        </div>
+        <div class="source-title">App Features Specification</div>
+        <div class="source-desc">7 core features with acceptance criteria, domain model (12 tables), MVP scope definition, build checklist. Defines CreateProjectInput, RuntimeContext, Story, and PrototypeVersion interfaces.</div>
+        <div class="source-takeaway">The acceptance criteria are unusually specific: "Gallery shows projects as cloud-colored tiles, each card shows status stepper and fork count." This level of detail prevents scope drift.</div>
+      </div>
+
+      <div class="source-card j7">
+        <div class="source-meta">
+          <span class="source-tag">Signal</span>
+          <span>Adoption Data</span>
+        </div>
+        <div class="source-title">Organic Vibe Coding Adoption</div>
+        <div class="source-desc">250+ people across Salesforce already experimenting with interactive prototypes independently, without shared infrastructure.</div>
+        <div class="source-takeaway">Adoption is happening regardless of infrastructure. The risk is fragmentation, not adoption.</div>
+      </div>
+
+      <div class="source-card j6">
+        <div class="source-meta">
+          <span class="source-tag">Problem</span>
+          <span>Internal Observation</span>
+        </div>
+        <div class="source-title">"Prototype Soup" Pattern</div>
+        <div class="source-desc">Design work scattered across Figma files, Slack threads, personal repos, and local machines. Engineering can't trust what's handed off; good thinking gets lost.</div>
+        <div class="source-takeaway">The cost of no infrastructure isn't "slightly worse prototypes" &mdash; it's total loss of institutional knowledge and eroded trust with engineering partners.</div>
+      </div>
+
+      <div class="source-card j2">
+        <div class="source-meta">
+          <span class="source-tag">Competitive</span>
+          <span>External Reference</span>
+        </div>
+        <div class="source-title">Shopify Gallery &amp; Launchpad</div>
+        <div class="source-desc">Shopify's internal design gallery and project launchpad as the primary external inspiration for the Gallery and Accelerator Home surfaces.</div>
+        <div class="source-takeaway">Shopify proved that a browseable, tagged gallery of design work changes how an org discovers and builds on prior thinking.</div>
+      </div>
+
+      <div class="source-card j4">
+        <div class="source-meta">
+          <span class="source-tag">Strategy</span>
+          <span>Presentation Deck</span>
+        </div>
+        <div class="source-title">XF Presentation Deck Outline</div>
+        <div class="source-desc">23-slide deck outline covering problem, opportunity, YouTube analogy, all six pieces, validation strategy, timeline, and team structure.</div>
+        <div class="source-takeaway">The strongest framing: "When models can make any idea come to life, the differentiator becomes the quality and depth of the thinking behind the idea."</div>
+        <a class="source-link" href="../docs/deck-outline.md">docs/deck-outline.md</a>
+      </div>
+
+      <div class="source-card j3">
+        <div class="source-meta">
+          <span class="source-tag">Prototype</span>
+          <span>Working Build <span class="repo-tag ghe">GHE</span></span>
+        </div>
+        <div class="source-title">Gallery MVP (GHE Prototype)</div>
+        <div class="source-desc">Working front-end prototype: card grid, 5 browse modes, 10 cloud banners, detail view, filter popover, upload form, responsive mobile, dark/light theme. 13 real design JPGs, 5 persona PNGs, 16 wireframe PNGs.</div>
+        <div class="source-takeaway">The Gallery is the most tangible piece of XF. It proves the concept and validates the browse + discover interaction model.</div>
+        <a class="source-link" href="../index.html">index.html</a>
+      </div>
+
+      <div class="source-card j7">
+        <div class="source-meta">
+          <span class="source-tag">Rebuild</span>
+          <span>Next.js App <span class="repo-tag gh">GitHub</span></span>
+        </div>
+        <div class="source-title">Next.js 16 Production Rebuild</div>
+        <div class="source-desc">Full-stack rebuild: Next.js 16, React 19, TypeScript, Tailwind v4, shadcn/ui, Drizzle ORM, PostgreSQL, Better Auth, React Query, Zustand, Zod. 12 DB tables, 5 API route groups, gallery + accelerator + detail + context bar implemented.</div>
+        <div class="source-takeaway">The rebuild validates the architecture: 12 normalized tables, type-safe domain model, and client-component-first pattern prove the system scales beyond the prototype.</div>
+      </div>
+
+    </div>
+
+    <h2>Headline Findings</h2>
+    <div class="finding-list">
+
+      <div class="finding-item">
+        <div class="finding-num">1</div>
+        <div>
+          <div class="finding-title">Adoption is organic and accelerating</div>
+          <div class="finding-desc">250+ designers are already vibe coding without any formal program. The wave is here; the infrastructure isn't.</div>
+          <div class="finding-impl">Implication: XF doesn't need to convince anyone to prototype. It needs to make existing prototyping sustainable, discoverable, and trustworthy.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">2</div>
+        <div>
+          <div class="finding-title">Institutional knowledge is being lost</div>
+          <div class="finding-desc">Design explorations live in personal repos, local machines, and Slack threads. When a designer moves teams, their prototypes vanish.</div>
+          <div class="finding-impl">Implication: The Gallery must be the canonical home for all design work &mdash; not an optional showcase, but the default destination.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">3</div>
+        <div>
+          <div class="finding-title">Engineering trust requires realistic data</div>
+          <div class="finding-desc">Prototypes built on fake data erode trust. Engineers have been burned by designs that looked great with lorem ipsum but broke with real data volumes and edge cases.</div>
+          <div class="finding-impl">Implication: Realistic data is a P1 foundational element, not a nice-to-have. The Data Profile model (industry, company size, record volume, org maturity) is already in the DB schema.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">4</div>
+        <div>
+          <div class="finding-title">Multiple mental models for discovery</div>
+          <div class="finding-desc">Users want to find work by team (cloud), by user type (persona), by task, by surface, or by free exploration. No single browse mode satisfies everyone.</div>
+          <div class="finding-impl">Implication: The five browse modes (Discover, Teams, Persona, Task, Surface) aren't optional &mdash; they're essential for serving different entry points.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">5</div>
+        <div>
+          <div class="finding-title">Stakeholders want to feel, not just see</div>
+          <div class="finding-desc">Static mockups consistently fail to convey interaction quality, data-dependent behavior, and edge case handling. "Stop debating what a design might feel like."</div>
+          <div class="finding-impl">Implication: The Context Bar (now shipped in Next.js) with persona switching, scenario triggers, and timeline scrubber is the core differentiator.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">6</div>
+        <div>
+          <div class="finding-title">Design context evaporates at handoff</div>
+          <div class="finding-desc">Engineering teams receive the final design but not the reasoning: what was explored, what was discarded, why specific decisions were made.</div>
+          <div class="finding-impl">Implication: The Story API (shipped) captures snapshots with reasons. Auto-generation from the design process itself is the next step.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">7</div>
+        <div>
+          <div class="finding-title">Validation happens too late or not at all</div>
+          <div class="finding-desc">Most prototypes go from "looks done" to engineering backlog without structured user testing or heuristic evaluation.</div>
+          <div class="finding-impl">Implication: The "Definition of Ready" concept &mdash; validated prototype before production code &mdash; is the cultural shift XF enables, not just a feature.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">8</div>
+        <div>
+          <div class="finding-title">The rebuild validates the architecture</div>
+          <div class="finding-desc">The Next.js rebuild independently arrived at 12 normalized PostgreSQL tables, a type-safe domain model, and client-component-first pattern &mdash; confirming the original vision's technical feasibility.</div>
+          <div class="finding-impl">Implication: The domain model (Project, RuntimeContext, Story, DataProfile, Persona, SuccessCriteria) is stable enough to build on. No more schema churn expected for MVP.</div>
+        </div>
+      </div>
+
+      <div class="finding-item">
+        <div class="finding-num">9</div>
+        <div>
+          <div class="finding-title">Brand personality matters for internal tools</div>
+          <div class="finding-desc">PRODUCT.md defines "playful makers' hub &mdash; crafted, generous, alive" with explicit anti-references (no Lightning admin chrome, no SaaS marketing). Internal tools that feel like products get higher voluntary adoption.</div>
+          <div class="finding-impl">Implication: The aurora background, animated sparks, and cloud-colored accents aren't decoration &mdash; they're adoption strategy. The anti-reference list prevents drift toward generic enterprise UI.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <h2>Community Voices</h2>
+    <div class="quote-section-title">The Prototype Soup Problem</div>
+    <div class="quote-grid">
+
+      <div class="quote-block">
+        <div class="quote-text">"Each effort reinvents the wheel independently: its own data, its own hosting, its own way of sharing."</div>
+        <div class="quote-attrib">XF One-Pager &middot; Internal document</div>
+      </div>
+
+      <div class="quote-block">
+        <div class="quote-text">"The result is 'prototype soup' &mdash; built on fake data, siloed, hard to share, and impossible to maintain."</div>
+        <div class="quote-attrib">XF One-Pager &middot; Problem statement</div>
+      </div>
+
+      <div class="quote-block">
+        <div class="quote-text">"Engineering can't trust what's handed off, and good thinking gets lost."</div>
+        <div class="quote-attrib">XF One-Pager &middot; Problem statement</div>
+      </div>
+
+    </div>
+
+    <div class="quote-section-title">The Opportunity</div>
+    <div class="quote-grid">
+
+      <div class="quote-block j4">
+        <div class="quote-text">"We've gone from 'designers can't code' to 'designers can build anything.' Now we need the infrastructure to make that sustainable."</div>
+        <div class="quote-attrib">XF Deck Outline &middot; Slide 3</div>
+      </div>
+
+      <div class="quote-block j4">
+        <div class="quote-text">"When models can make any idea come to life, the differentiator becomes the quality and depth of the thinking behind the idea."</div>
+        <div class="quote-attrib">XF One-Pager &middot; New Ways of Working</div>
+      </div>
+
+      <div class="quote-block j4">
+        <div class="quote-text">"The question isn't whether people will vibe code &mdash; it's whether they'll do it well."</div>
+        <div class="quote-attrib">XF One-Pager &middot; Why Now</div>
+      </div>
+
+    </div>
+
+    <div class="quote-section-title">Brand &amp; Design Philosophy</div>
+    <div class="quote-grid">
+
+      <div class="quote-block j2">
+        <div class="quote-text">"Playful makers' hub &mdash; crafted, generous, alive. Not a dashboard. Not a tool. A place that makes people want to share their best work."</div>
+        <div class="quote-attrib">PRODUCT.md &middot; Brand personality</div>
+      </div>
+
+      <div class="quote-block j3">
+        <div class="quote-text">"Show one thing well. Every screen earns attention by doing one job completely."</div>
+        <div class="quote-attrib">PRODUCT.md &middot; Design principle #1</div>
+      </div>
+
+      <div class="quote-block j3">
+        <div class="quote-text">"Real data or no data. Never lorem ipsum, never placeholder charts, never &lsquo;Acme Corp.&rsquo;"</div>
+        <div class="quote-attrib">PRODUCT.md &middot; Design principle #3</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ═══ USER INSIGHTS ═══ -->
+  <div class="section-pane" id="pane-user">
+
+    <div class="empty-state">
+      <div class="empty-icon">&#128203;</div>
+      <div class="empty-title">No user testing yet</div>
+      <div class="empty-deck">
+        We're in the Gallery MVP + Next.js rebuild phase. The first round of user testing is planned to begin once the Gallery is deployed with real data &mdash; targeting end of Phase 2 (Day 90).
+      </div>
+    </div>
+
+    <h3>Who we plan to test with</h3>
+    <div class="persona-strip">
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j2)"></div>
+        <span class="persona-name">Creator</span>
+        <span class="persona-role">&middot; Designer building prototypes</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j1)"></div>
+        <span class="persona-name">Reviewer</span>
+        <span class="persona-role">&middot; Stakeholder / PM / Engineer</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j5)"></div>
+        <span class="persona-name">Admin</span>
+        <span class="persona-role">&middot; Pilot Lead / Program Admin</span>
+      </div>
+    </div>
+
+    <h3>Seed Personas (from options.ts)</h3>
+    <div class="persona-strip">
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Sales Rep</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Service Agent</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Marketing Manager</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Commerce Merchandiser</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Platform Admin</span>
+      </div>
+      <div class="persona-chip">
+        <div class="persona-dot" style="background:var(--j3)"></div>
+        <span class="persona-name">Data Analyst</span>
+      </div>
+    </div>
+
+    <h3>Research Plan</h3>
+    <div class="plan-stack">
+
+      <div class="plan-card">
+        <div class="plan-num">1</div>
+        <div>
+          <div class="plan-title">Round 1 &mdash; Gallery Discovery (Day 90)</div>
+          <div class="plan-desc">Can a Reviewer find relevant work through the browse modes? Which entry point (Discover, Teams, Persona, Task, Surface) do users gravitate toward? What's missing from the card metadata?</div>
+          <span class="plan-status">Planned &middot; End of Phase 2</span>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-num">2</div>
+        <div>
+          <div class="plan-title">Round 2 &mdash; Create Loop (Day 120)</div>
+          <div class="plan-desc">Can a Creator start a new prototype via the Accelerator and have it appear in the Gallery within 15 minutes? Where does the creation flow break down?</div>
+          <span class="plan-status">Planned &middot; End of Phase 3</span>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-num">3</div>
+        <div>
+          <div class="plan-title">Round 3 &mdash; Handoff Confidence (Day 150)</div>
+          <div class="plan-desc">Can a Reviewer read an Origin Story and confidently scope engineering effort? Is the auto-generated context sufficient, or does it need manual editing?</div>
+          <span class="plan-status">Planned &middot; Mid Phase 4</span>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-num">4</div>
+        <div>
+          <div class="plan-title">Round 4 &mdash; Validation Loop (Day 180)</div>
+          <div class="plan-desc">Does the "Definition of Ready" workflow (user testing + AI evaluation) change team behavior? Are validated prototypes leading to better engineering outcomes?</div>
+          <span class="plan-status">Planned &middot; End of Phase 4</span>
+        </div>
+      </div>
+
+    </div>
+
+    <h3>Methods we'll use</h3>
+    <div class="protocols-grid">
+
+      <div class="protocol-card">
+        <span class="protocol-tag qual">Qualitative</span>
+        <div class="protocol-title">Moderated Task Sessions</div>
+        <div class="protocol-desc">30-minute sessions where participants complete specific tasks (find a prototype, start a new project, review an Origin Story) while thinking aloud.</div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-tag qual">Qualitative</span>
+        <div class="protocol-title">5-Second Tests</div>
+        <div class="protocol-desc">Flash the Gallery home for 5 seconds. Can participants describe what it is, who it's for, and what they'd do first?</div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-tag test">Validation</span>
+        <div class="protocol-title">Persona Acceptance Tests</div>
+        <div class="protocol-desc">Run the three role acceptance tests (Creator, Reviewer, Admin) as structured task scripts and measure pass/fail with friction notes.</div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-tag quant">Quantitative</span>
+        <div class="protocol-title">Time-on-Task</div>
+        <div class="protocol-desc">Measure how long it takes to complete core flows: find relevant work, upload a prototype, understand an Origin Story.</div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-tag quant">Quantitative</span>
+        <div class="protocol-title">SUS / NPS Scoring</div>
+        <div class="protocol-desc">System Usability Scale and Net Promoter Score after each testing round to track satisfaction over time.</div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-tag qual">Qualitative</span>
+        <div class="protocol-title">Voice Capture</div>
+        <div class="protocol-desc">Record verbatim quotes from testing sessions for the "lines for the wall" in the spec and this research tab.</div>
+      </div>
+
+    </div>
+
+    <h3>What will live here</h3>
+    <ul class="future-list">
+      <li>Round summaries with pass/fail on persona acceptance tests</li>
+      <li>Persona quote walls (verbatim voices from testing sessions)</li>
+      <li>Friction logs: where users got stuck, confused, or abandoned</li>
+      <li>Time-on-task metrics for core flows, tracked across rounds</li>
+      <li>SUS/NPS scores with trend lines</li>
+      <li>Recording links for key session moments</li>
+      <li>AI evaluation results once the automated heuristic pipeline is live</li>
+    </ul>
+
+  </div>
+
+</div>
+
+<script>
+function showSection(name, btn) {
+  document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-' + name).classList.add('active');
+}
+window.addEventListener('message', e => {
+  if (e.data && e.data.type === 'dh-theme')
+    document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

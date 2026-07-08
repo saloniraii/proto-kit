@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contributors — actionable variants (DM + filter-by-contributor)</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+      --slack: #4a154b;
+      --slack-bg: #f3e9f5;
+
+      --color-design-bg: #dbeafe;
+      --color-design-text: #1d4ed8;
+      --color-design-ring: #60a5fa;
+
+      --color-pm-bg: #fef3c7;
+      --color-pm-text: #b45309;
+      --color-pm-ring: #f59e0b;
+
+      --color-eng-bg: #e2e8f0;
+      --color-eng-text: #334155;
+      --color-eng-ring: #94a3b8;
+
+      --color-content-bg: #ede9fe;
+      --color-content-text: #6d28d9;
+      --color-content-ring: #a78bfa;
+
+      --color-research-bg: #ffedd5;
+      --color-research-text: #c2410c;
+      --color-research-ring: #fb923c;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    .intro {
+      margin-bottom: 48px;
+    }
+    .intro h1 {
+      font-size: 30px; letter-spacing: -0.02em;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+    .intro .lead {
+      font-size: 15px; color: var(--text-soft); max-width: 720px;
+      line-height: 1.6;
+    }
+    .intro .lead strong { color: var(--text); }
+    .intro .meta {
+      margin-top: 16px;
+      font-size: 12px; color: var(--text-muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .intro .links {
+      margin-top: 6px; font-size: 12px; color: var(--text-muted);
+    }
+    .intro .links a { color: var(--accent); text-decoration: none; }
+    .intro .links a:hover { text-decoration: underline; }
+
+    .requirements {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+      margin: 28px 0 0;
+      max-width: 760px;
+    }
+    .requirements .req {
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .requirements .req-label {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.10em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .requirements .req strong {
+      font-size: 14px; font-weight: 600;
+      display: block; margin-bottom: 4px;
+    }
+    .requirements .req p {
+      font-size: 12px; color: var(--text-soft);
+      margin: 0; line-height: 1.5;
+    }
+
+    .treatment {
+      margin-bottom: 80px;
+    }
+    .treatment-header {
+      display: flex; align-items: baseline; gap: 12px;
+      margin-bottom: 6px;
+    }
+    .treatment-num {
+      font-size: 12px; font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+    .treatment-title {
+      font-size: 19px; font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .treatment-tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .treatment-idea {
+      font-size: 14px; color: var(--text-soft);
+      margin-bottom: 16px; max-width: 720px;
+    }
+    .treatment-stage {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .treatment-rationale {
+      margin-top: 14px;
+      padding: 14px 18px;
+      border-left: 2px solid var(--border);
+      font-size: 13px; color: var(--text-muted);
+      max-width: 760px; line-height: 1.6;
+    }
+    .treatment-rationale strong { color: var(--text-soft); }
+
+    .stage-hint {
+      font-size: 11px; color: var(--text-muted);
+      margin-bottom: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    .section-h {
+      font-size: 22px; font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0 0 16px;
+    }
+
+    /* ============ AVATAR PRIMITIVES ============ */
+    .av {
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      color: rgba(255,255,255,0.95);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      flex: none;
+      box-shadow: inset 0 -8px 14px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.06);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.20);
+      overflow: hidden;
+    }
+    .av-mara    { background: radial-gradient(115% 115% at 30% 25%, #ff8aae 0%, #d63a73 60%, #92114a 100%); }
+    .av-sasha   { background: radial-gradient(115% 115% at 30% 25%, #6bdfd8 0%, #2399b5 55%, #0a4f6c 100%); }
+    .av-dev     { background: radial-gradient(115% 115% at 30% 25%, #ffc06a 0%, #ed7220 55%, #9c2c0a 100%); }
+    .av-casey   { background: radial-gradient(115% 115% at 30% 25%, #b9a8ff 0%, #6f5af0 55%, #2c1e8c 100%); }
+    .av-jordan  { background: radial-gradient(115% 115% at 30% 25%, #80e6b1 0%, #1faf6f 55%, #08542f 100%); }
+    .av-theo    { background: radial-gradient(115% 115% at 30% 25%, #95b5ff 0%, #4d61c7 55%, #1e2456 100%); }
+    .av-priya   { background: radial-gradient(115% 115% at 30% 25%, #ffb98a 0%, #e0567a 55%, #791534 100%); }
+    .av-imani   { background: radial-gradient(115% 115% at 30% 25%, #d8a0ff 0%, #9035d6 55%, #4b0a83 100%); }
+
+    /* ============ ROLE PILL PRIMITIVES ============ */
+    .pill {
+      display: inline-flex; align-items: center;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      flex: none;
+    }
+    .pill-design   { background: var(--color-design-bg);   color: var(--color-design-text); }
+    .pill-pm       { background: var(--color-pm-bg);       color: var(--color-pm-text); }
+    .pill-eng      { background: var(--color-eng-bg);      color: var(--color-eng-text); }
+    .pill-content  { background: var(--color-content-bg);  color: var(--color-content-text); }
+    .pill-research { background: var(--color-research-bg); color: var(--color-research-text); }
+
+    .name-link {
+      color: inherit; text-decoration: none;
+      border-bottom: 1px dotted rgba(0,0,0,0.25);
+    }
+    .name-link:hover { border-bottom-style: solid; color: var(--text); }
+
+    /* shared icon button language */
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s, transform 0.12s;
+    }
+    .icon-btn:hover {
+      background: var(--bg);
+      color: var(--text);
+      border-color: #d1d5db;
+      transform: translateY(-1px);
+    }
+    .icon-btn svg { width: 14px; height: 14px; }
+    .icon-btn-slack:hover {
+      background: var(--slack-bg);
+      color: var(--slack);
+      border-color: rgba(74,21,75,0.2);
+    }
+
+    .text-action {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.12s;
+    }
+    .text-action:hover { color: var(--text); }
+    .text-action svg { width: 12px; height: 12px; }
+    .text-action.slack:hover { color: var(--slack); }
+    .text-action.filter:hover { color: var(--accent); }
+
+    /* ============ 09 — BIG & QUIET + REVEAL ON HOVER ============ */
+    .v09 {
+      display: grid; gap: 32px 24px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v09 .person {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+      position: relative;
+    }
+    .v09 .av-wrap { position: relative; }
+    .v09 .av { width: 64px; height: 64px; font-size: 22px; }
+    .v09 .pill {
+      position: absolute; bottom: -4px; right: -4px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+      border-radius: 999px; padding: 2px 8px; font-size: 9px;
+      transition: opacity 0.12s;
+    }
+    .v09 .pill-design   { color: var(--color-design-text); }
+    .v09 .pill-pm       { color: var(--color-pm-text); }
+    .v09 .pill-eng      { color: var(--color-eng-text); }
+    .v09 .pill-content  { color: var(--color-content-text); }
+    .v09 .pill-research { color: var(--color-research-text); }
+    .v09 .name { font-size: 14px; font-weight: 500; }
+    .v09 .actions {
+      position: absolute;
+      top: -4px; right: -4px;
+      display: flex; gap: 4px;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .v09 .person:hover .actions {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .v09 .person:hover .pill {
+      opacity: 0.4;
+    }
+    .v09 .icon-btn {
+      width: 28px; height: 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    /* ============ 10 — BIG & QUIET + PERSISTENT ACTION LINKS ============ */
+    .v10 {
+      display: grid; gap: 28px 24px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v10 .person {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+    }
+    .v10 .av-wrap { position: relative; }
+    .v10 .av { width: 64px; height: 64px; font-size: 22px; }
+    .v10 .pill {
+      position: absolute; bottom: -4px; right: -4px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+      border-radius: 999px; padding: 2px 8px; font-size: 9px;
+    }
+    .v10 .pill-design   { color: var(--color-design-text); }
+    .v10 .pill-pm       { color: var(--color-pm-text); }
+    .v10 .pill-eng      { color: var(--color-eng-text); }
+    .v10 .pill-content  { color: var(--color-content-text); }
+    .v10 .pill-research { color: var(--color-research-text); }
+    .v10 .name { font-size: 14px; font-weight: 500; }
+    .v10 .actions-row {
+      display: flex; gap: 12px;
+      margin-top: 2px;
+    }
+
+    /* ============ 11 — BIG & QUIET + TAP-TO-POPOVER ============ */
+    .v11 {
+      display: grid; gap: 28px 24px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v11 .person {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+      position: relative;
+      cursor: pointer;
+    }
+    .v11 .av-wrap { position: relative; }
+    .v11 .av {
+      width: 64px; height: 64px; font-size: 22px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .v11 .person:hover .av {
+      transform: translateY(-2px);
+      box-shadow: inset 0 -8px 14px rgba(0,0,0,0.10), 0 6px 14px rgba(0,0,0,0.12);
+    }
+    .v11 .pill {
+      position: absolute; bottom: -4px; right: -4px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+      border-radius: 999px; padding: 2px 8px; font-size: 9px;
+    }
+    .v11 .pill-design   { color: var(--color-design-text); }
+    .v11 .pill-pm       { color: var(--color-pm-text); }
+    .v11 .pill-eng      { color: var(--color-eng-text); }
+    .v11 .pill-content  { color: var(--color-content-text); }
+    .v11 .pill-research { color: var(--color-research-text); }
+    .v11 .name { font-size: 14px; font-weight: 500; }
+
+    .v11 .popover {
+      position: absolute;
+      top: 76px; left: 0;
+      width: 240px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 5;
+    }
+    .v11 .person:hover .popover,
+    .v11 .person:focus-within .popover {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .v11 .popover-name {
+      font-size: 14px; font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .v11 .popover-meta {
+      font-size: 11px; color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .v11 .popover-meta .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text-muted);
+      opacity: 0.4;
+    }
+    .v11 .popover-cta {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .v11 .cta-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12px; font-weight: 500;
+      text-decoration: none;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    .v11 .cta-btn:hover {
+      background: var(--bg);
+      border-color: #d1d5db;
+    }
+    .v11 .cta-btn .lhs {
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .v11 .cta-btn .lhs svg { width: 14px; height: 14px; }
+    .v11 .cta-btn.primary {
+      background: var(--text); color: white; border-color: var(--text);
+    }
+    .v11 .cta-btn.primary:hover { background: #000; }
+    .v11 .cta-btn .arrow {
+      font-size: 14px; opacity: 0.5;
+    }
+    .v11 .cta-btn.primary .arrow { opacity: 0.7; }
+
+    /* ============ 12 — TRADING CARD + ACTION FOOTER ============ */
+    .v12 .deck {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v12 .card {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      isolation: isolate;
+      transition: transform 0.18s ease;
+      display: flex; flex-direction: column;
+    }
+    .v12 .card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+    }
+    .v12 .card-design::before    { background: linear-gradient(160deg, #dbeafe 0%, #93c5fd 100%); }
+    .v12 .card-pm::before        { background: linear-gradient(160deg, #fef3c7 0%, #fcd34d 100%); }
+    .v12 .card-eng::before       { background: linear-gradient(160deg, #f1f5f9 0%, #cbd5e1 100%); }
+    .v12 .card-content::before   { background: linear-gradient(160deg, #ede9fe 0%, #c4b5fd 100%); }
+    .v12 .card-research::before  { background: linear-gradient(160deg, #ffedd5 0%, #fdba74 100%); }
+    .v12 .card:hover { transform: translateY(-2px); }
+
+    .v12 .face {
+      padding: 18px 14px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .v12 .av {
+      width: 64px; height: 64px; font-size: 22px;
+      border: 3px solid white;
+      box-shadow: inset 0 -10px 16px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.10);
+    }
+    .v12 .name {
+      font-size: 13px; font-weight: 700;
+      text-align: center; line-height: 1.2;
+    }
+    .v12 .role {
+      font-size: 9px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.10em;
+      padding: 2px 8px;
+      background: rgba(255,255,255,0.55);
+      border-radius: 999px;
+    }
+    .v12 .role-design    { color: var(--color-design-text); }
+    .v12 .role-pm        { color: var(--color-pm-text); }
+    .v12 .role-eng       { color: var(--color-eng-text); }
+    .v12 .role-content   { color: var(--color-content-text); }
+    .v12 .role-research  { color: var(--color-research-text); }
+
+    .v12 .actions {
+      display: flex;
+      border-top: 1px solid rgba(255,255,255,0.45);
+      backdrop-filter: blur(6px);
+      background: rgba(255,255,255,0.35);
+    }
+    .v12 .act {
+      flex: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 9px 6px;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-soft);
+      text-decoration: none;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .v12 .act + .act {
+      border-left: 1px solid rgba(255,255,255,0.55);
+    }
+    .v12 .act:hover {
+      background: rgba(255,255,255,0.55);
+      color: var(--text);
+    }
+    .v12 .act svg { width: 12px; height: 12px; }
+    .v12 .act-count {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ============ 13 — TRADING CARD + FLIP ============ */
+    .v13 .deck {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v13 .card {
+      position: relative;
+      perspective: 800px;
+      height: 180px;
+    }
+    .v13 .inner {
+      position: relative;
+      width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.5s ease;
+    }
+    .v13 .card:hover .inner {
+      transform: rotateY(180deg);
+    }
+    .v13 .face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      isolation: isolate;
+      padding: 18px 14px 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    }
+    .v13 .face::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+    }
+    .v13 .face-design::before    { background: linear-gradient(160deg, #dbeafe 0%, #93c5fd 100%); }
+    .v13 .face-pm::before        { background: linear-gradient(160deg, #fef3c7 0%, #fcd34d 100%); }
+    .v13 .face-eng::before       { background: linear-gradient(160deg, #f1f5f9 0%, #cbd5e1 100%); }
+    .v13 .face-content::before   { background: linear-gradient(160deg, #ede9fe 0%, #c4b5fd 100%); }
+    .v13 .face-research::before  { background: linear-gradient(160deg, #ffedd5 0%, #fdba74 100%); }
+    .v13 .av {
+      width: 56px; height: 56px; font-size: 20px;
+      border: 3px solid white;
+      box-shadow: inset 0 -10px 16px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.10);
+    }
+    .v13 .name { font-size: 13px; font-weight: 700; text-align: center; }
+    .v13 .role {
+      font-size: 9px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.10em;
+      padding: 2px 8px;
+      background: rgba(255,255,255,0.55);
+      border-radius: 999px;
+    }
+    .v13 .role-design    { color: var(--color-design-text); }
+    .v13 .role-pm        { color: var(--color-pm-text); }
+    .v13 .role-eng       { color: var(--color-eng-text); }
+    .v13 .role-content   { color: var(--color-content-text); }
+    .v13 .role-research  { color: var(--color-research-text); }
+
+    .v13 .back {
+      transform: rotateY(180deg);
+      background: #1a1a1a;
+      color: white;
+      padding: 16px;
+      gap: 6px;
+    }
+    .v13 .back::before { display: none; }
+    .v13 .back-name { font-size: 13px; font-weight: 700; }
+    .v13 .stat { font-size: 10px; color: rgba(255,255,255,0.6); margin-bottom: 8px; }
+    .v13 .back-actions {
+      display: flex; flex-direction: column; gap: 6px; width: 100%;
+    }
+    .v13 .back-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 11px; font-weight: 600;
+      background: rgba(255,255,255,0.10);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.16);
+      text-decoration: none;
+    }
+    .v13 .back-btn:hover { background: rgba(255,255,255,0.20); }
+    .v13 .back-btn svg { width: 12px; height: 12px; }
+
+    .v13 .flip-hint {
+      position: absolute;
+      top: 8px; right: 8px;
+      font-size: 9px;
+      color: rgba(0,0,0,0.4);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    /* ============ 14 — TRADING CARD + COUNT BADGE + HOVER ACTIONS ============ */
+    .v14 .deck {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .v14 .card {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      isolation: isolate;
+      transition: transform 0.18s ease;
+      padding: 22px 14px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .v14 .card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+    }
+    .v14 .card-design::before    { background: linear-gradient(160deg, #dbeafe 0%, #93c5fd 100%); }
+    .v14 .card-pm::before        { background: linear-gradient(160deg, #fef3c7 0%, #fcd34d 100%); }
+    .v14 .card-eng::before       { background: linear-gradient(160deg, #f1f5f9 0%, #cbd5e1 100%); }
+    .v14 .card-content::before   { background: linear-gradient(160deg, #ede9fe 0%, #c4b5fd 100%); }
+    .v14 .card-research::before  { background: linear-gradient(160deg, #ffedd5 0%, #fdba74 100%); }
+    .v14 .card:hover { transform: translateY(-2px) rotate(-0.6deg); }
+
+    .v14 .av-wrap { position: relative; }
+    .v14 .av {
+      width: 64px; height: 64px; font-size: 22px;
+      border: 3px solid white;
+      box-shadow: inset 0 -10px 16px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.10);
+    }
+    .v14 .count-badge {
+      position: absolute;
+      top: -6px; right: -8px;
+      min-width: 26px; height: 22px;
+      border-radius: 999px;
+      background: var(--text);
+      color: white;
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 7px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      border: 2px solid white;
+    }
+    .v14 .name {
+      font-size: 13px; font-weight: 700;
+      text-align: center; line-height: 1.2;
+    }
+    .v14 .role {
+      font-size: 9px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.10em;
+      padding: 2px 8px;
+      background: rgba(255,255,255,0.55);
+      border-radius: 999px;
+    }
+    .v14 .role-design    { color: var(--color-design-text); }
+    .v14 .role-pm        { color: var(--color-pm-text); }
+    .v14 .role-eng       { color: var(--color-eng-text); }
+    .v14 .role-content   { color: var(--color-content-text); }
+    .v14 .role-research  { color: var(--color-research-text); }
+
+    .v14 .hover-cta {
+      display: flex; gap: 6px;
+      margin-top: 4px;
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity 0.16s, transform 0.16s;
+    }
+    .v14 .card:hover .hover-cta {
+      opacity: 1; transform: translateY(0); pointer-events: auto;
+    }
+    .v14 .hover-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.7);
+      color: var(--text);
+      font-size: 10px; font-weight: 600;
+      text-decoration: none;
+      backdrop-filter: blur(4px);
+      transition: background-color 0.12s;
+    }
+    .v14 .hover-btn:hover { background: white; }
+    .v14 .hover-btn svg { width: 10px; height: 10px; }
+
+    /* ============ JUMP NAV ============ */
+    .jumpnav {
+      position: sticky; top: 16px;
+      z-index: 50;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 4px 10px;
+      margin-bottom: 32px;
+      font-size: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .jumpnav a {
+      color: var(--text-soft);
+      text-decoration: none;
+      padding: 3px 7px;
+      border-radius: 4px;
+    }
+    .jumpnav a:hover { background: var(--bg); color: var(--text); }
+
+    .closing-table {
+      margin-top: 60px; padding: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .closing-table h3 { font-size: 17px; margin: 0 0 14px; }
+    .closing-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .closing-table th, .closing-table td {
+      text-align: left;
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+    .closing-table th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .closing-table td {
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text-soft);
+    }
+    .closing-table td strong { color: var(--text); }
+    .closing-table tr:last-child td { border-bottom: none; }
+    .closing-table .yes { color: #15803d; font-weight: 600; }
+    .closing-table .no  { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <div class="intro">
+      <h1>Contributors — actionable variants</h1>
+      <p class="lead">
+        Picking up from the <a href="contributors-treatments.html" style="color:var(--accent)">first round</a>
+        with two clear winners — <strong>Big &amp; Quiet</strong> and <strong>Trading Card</strong> —
+        plus two new requirements: each contributor needs a way to <strong>DM in Slack</strong> and a way
+        to <strong>filter the gallery to that person's work</strong>. The second is new functionality
+        that doesn't exist yet but unlocks Contributors as a real discovery surface ("show me everything
+        Mara has shipped").
+      </p>
+      <div class="meta">2026-06-15 · 6 variants (#09–14) · same 8 contributors as round 1</div>
+      <div class="links">
+        <a href="contributors-treatments.html">↰ See round 1 (treatments 00–08)</a>
+      </div>
+
+      <div class="requirements">
+        <div class="req">
+          <div class="req-label">Requirement A</div>
+          <strong>Slack DM</strong>
+          <p>One-tap path to Slack DM — eliminates the "what's their handle?" friction. Already feasible: the app has Slack lookup wired in.</p>
+        </div>
+        <div class="req">
+          <div class="req-label">Requirement B</div>
+          <strong>Filter by contributor</strong>
+          <p>"Browse N projects by Mara" — links to a gallery view scoped to one person. New product surface; backend would need a <code>?contributor=&lt;id&gt;</code> filter.</p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="jumpnav" aria-label="Jump to treatment">
+      <a href="#v09">09 Quiet + Hover Reveal</a>
+      <a href="#v10">10 Quiet + Persistent Links</a>
+      <a href="#v11">11 Quiet + Tap Popover</a>
+      <a href="#v12">12 Card + Action Footer</a>
+      <a href="#v13">13 Card + Flip on Hover</a>
+      <a href="#v14">14 Card + Count Badge</a>
+    </nav>
+
+    <!-- ============================================ -->
+    <!-- 09 — BIG & QUIET + REVEAL ON HOVER -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v09">
+      <div class="treatment-header">
+        <div class="treatment-num">09 — REVEAL</div>
+        <div class="treatment-title">Big &amp; Quiet + Hover Reveal</div>
+        <span class="treatment-tag">Big &amp; Quiet base</span>
+      </div>
+      <p class="treatment-idea">Default state is the clean restrained grid. On hover, the role pill fades back and two icon buttons rise from the avatar: 💬 Slack and 🗂 filter gallery. Actions stay completely out of the way until invited.</p>
+      <div class="treatment-stage">
+        <div class="stage-hint">Hover any avatar to reveal actions →</div>
+        <h2 class="section-h">Contributors</h2>
+        <div class="v09">
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-mara">MC</div>
+              <span class="pill pill-design">Design</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack" aria-label="DM Mara in Slack" title="DM Mara in Slack">
+                  <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5zM6.4 3a1.5 1.5 0 0 1 0-3 1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 0 1-.5.5H6.4zm6.6 4.6a1.5 1.5 0 0 1 0 3 1.5 1.5 0 0 1-1.5-1.5v-.5a.5.5 0 0 1 .5-.5h1z"/></svg>
+                </button>
+                <button class="icon-btn" aria-label="Browse 7 projects by Mara" title="Browse 7 projects by Mara">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+                </button>
+              </div>
+            </div>
+            <span class="name name-link">Mara Chen</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-sasha">SK</div>
+              <span class="pill pill-design">Design</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Sasha Kowalski</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-dev">DK</div>
+              <span class="pill pill-pm">PM</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Dev Krishnan</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-casey">CR</div>
+              <span class="pill pill-pm">PM</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Casey Rivera</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-jordan">JR</div>
+              <span class="pill pill-eng">Eng</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Jordan Reyes</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-theo">TV</div>
+              <span class="pill pill-eng">Eng</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Theo Vance</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-priya">PP</div>
+              <span class="pill pill-content">Content</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Priya Patel</span>
+          </div>
+          <div class="person">
+            <div class="av-wrap">
+              <div class="av av-imani">IB</div>
+              <span class="pill pill-research">Research</span>
+              <div class="actions">
+                <button class="icon-btn icon-btn-slack"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5zM6.4 6.6a1.5 1.5 0 1 1 0-3h.5a.5.5 0 0 1 .5.5v2a1.5 1.5 0 0 1-1 .5z"/></svg></button>
+                <button class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button>
+              </div>
+            </div>
+            <span class="name name-link">Imani Brooks</span>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Cleanest at-rest state. Cost: hover-only on touch is broken — needs an alternative path on mobile (long-press menu, or fall back to <em>treatment 10</em>'s persistent links at small breakpoints). No project counts visible.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- 10 — BIG & QUIET + PERSISTENT ACTION LINKS -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v10">
+      <div class="treatment-header">
+        <div class="treatment-num">10 — PERSISTENT</div>
+        <div class="treatment-title">Big &amp; Quiet + Persistent Action Links</div>
+        <span class="treatment-tag">Big &amp; Quiet base</span>
+      </div>
+      <p class="treatment-idea">Both actions live as small text links beneath the name, always visible. Counts ("7 projects") double as compelling labels. No hover or tap state to discover.</p>
+      <div class="treatment-stage">
+        <h2 class="section-h">Contributors</h2>
+        <div class="v10">
+          <div class="person">
+            <div class="av-wrap"><div class="av av-mara">MC</div><span class="pill pill-design">Design</span></div>
+            <span class="name name-link">Mara Chen</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3zm5-3a1.5 1.5 0 1 1 0 3h-.5a.5.5 0 0 1-.5-.5V6.6a1.5 1.5 0 0 1 1-.5z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>7 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-sasha">SK</div><span class="pill pill-design">Design</span></div>
+            <span class="name name-link">Sasha Kowalski</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/></svg>3 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-dev">DK</div><span class="pill pill-pm">PM</span></div>
+            <span class="name name-link">Dev Krishnan</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/></svg>9 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-casey">CR</div><span class="pill pill-pm">PM</span></div>
+            <span class="name name-link">Casey Rivera</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>4 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-jordan">JR</div><span class="pill pill-eng">Eng</span></div>
+            <span class="name name-link">Jordan Reyes</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>11 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-theo">TV</div><span class="pill pill-eng">Eng</span></div>
+            <span class="name name-link">Theo Vance</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>7 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-priya">PP</div><span class="pill pill-content">Content</span></div>
+            <span class="name name-link">Priya Patel</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>5 projects</a>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-imani">IB</div><span class="pill pill-research">Research</span></div>
+            <span class="name name-link">Imani Brooks</span>
+            <div class="actions-row">
+              <a class="text-action slack" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+              <a class="text-action filter" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>4 projects</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Discoverability is built in. Counts give the filter affordance teeth ("11 projects" is more compelling than a vague "filter"). Cost: visually busier, more text per cell, slightly less restrained than 09.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- 11 — BIG & QUIET + TAP-TO-POPOVER -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v11">
+      <div class="treatment-header">
+        <div class="treatment-num">11 — POPOVER</div>
+        <div class="treatment-title">Big &amp; Quiet + Tap Popover</div>
+        <span class="treatment-tag">Big &amp; Quiet base</span>
+      </div>
+      <p class="treatment-idea">Default state stays clean. Hover/tap a person → mini-profile popover with name, role, project count, plus DM and Browse buttons. Treats each person as a thing you can "open."</p>
+      <div class="treatment-stage" style="overflow:visible;padding-bottom:120px">
+        <div class="stage-hint">Hover any avatar to open the profile popover →</div>
+        <h2 class="section-h">Contributors</h2>
+        <div class="v11">
+          <div class="person">
+            <div class="av-wrap"><div class="av av-mara">MC</div><span class="pill pill-design">Design</span></div>
+            <span class="name name-link">Mara Chen</span>
+            <div class="popover" role="dialog" aria-label="Mara Chen profile">
+              <div class="popover-name">Mara Chen</div>
+              <div class="popover-meta"><span>Design</span><span class="dot"></span><span>7 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1zM7 9.6a1.5 1.5 0 1 1 3 0v3a1.5 1.5 0 0 1-3 0v-3z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Browse 7 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-sasha">SK</div><span class="pill pill-design">Design</span></div>
+            <span class="name name-link">Sasha Kowalski</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Sasha Kowalski</div>
+              <div class="popover-meta"><span>Design</span><span class="dot"></span><span>3 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>Browse 3 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-dev">DK</div><span class="pill pill-pm">PM</span></div>
+            <span class="name name-link">Dev Krishnan</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Dev Krishnan</div>
+              <div class="popover-meta"><span>PM</span><span class="dot"></span><span>9 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>Browse 9 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-casey">CR</div><span class="pill pill-pm">PM</span></div>
+            <span class="name name-link">Casey Rivera</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Casey Rivera</div>
+              <div class="popover-meta"><span>PM</span><span class="dot"></span><span>4 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 4 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-jordan">JR</div><span class="pill pill-eng">Eng</span></div>
+            <span class="name name-link">Jordan Reyes</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Jordan Reyes</div>
+              <div class="popover-meta"><span>Engineering</span><span class="dot"></span><span>11 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 11 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-theo">TV</div><span class="pill pill-eng">Eng</span></div>
+            <span class="name name-link">Theo Vance</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Theo Vance</div>
+              <div class="popover-meta"><span>Engineering</span><span class="dot"></span><span>7 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 7 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-priya">PP</div><span class="pill pill-content">Content</span></div>
+            <span class="name name-link">Priya Patel</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Priya Patel</div>
+              <div class="popover-meta"><span>Content</span><span class="dot"></span><span>5 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 5 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="av-wrap"><div class="av av-imani">IB</div><span class="pill pill-research">Research</span></div>
+            <span class="name name-link">Imani Brooks</span>
+            <div class="popover" role="dialog">
+              <div class="popover-name">Imani Brooks</div>
+              <div class="popover-meta"><span>Research</span><span class="dot"></span><span>4 projects</span></div>
+              <div class="popover-cta">
+                <a class="cta-btn" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</span><span class="arrow">↗</span></a>
+                <a class="cta-btn primary" href="#"><span class="lhs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 4 projects</span><span class="arrow">→</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Same clean grid as 09 but with more content + bigger CTAs in the popover. Reads like "open person." Most polished feel; popover gives room to add more later (last-active timestamp, recent project thumbnail). Cost: extra interaction step before action; popover positioning is fragile near grid edges.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- 12 — TRADING CARD + ACTION FOOTER -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v12">
+      <div class="treatment-header">
+        <div class="treatment-num">12 — FOOTER</div>
+        <div class="treatment-title">Trading Card + Action Footer</div>
+        <span class="treatment-tag">Trading Card base</span>
+      </div>
+      <p class="treatment-idea">Trading-card tile gets a glassy footer with two side-by-side actions. Slack icon on the left, "7 projects →" on the right. Both visible at rest. The card becomes a self-contained mini-profile.</p>
+      <div class="treatment-stage">
+        <h2 class="section-h">Contributors</h2>
+        <div class="v12">
+          <div class="deck">
+            <div class="card card-design">
+              <div class="face"><div class="av av-mara">MC</div><div class="name">Mara Chen</div><div class="role role-design">Design</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">7</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-design">
+              <div class="face"><div class="av av-sasha">SK</div><div class="name">Sasha Kowalski</div><div class="role role-design">Design</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">3</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-pm">
+              <div class="face"><div class="av av-dev">DK</div><div class="name">Dev Krishnan</div><div class="role role-pm">PM</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">9</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-pm">
+              <div class="face"><div class="av av-casey">CR</div><div class="name">Casey Rivera</div><div class="role role-pm">PM</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">4</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-eng">
+              <div class="face"><div class="av av-jordan">JR</div><div class="name">Jordan Reyes</div><div class="role role-eng">Engineering</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">11</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-eng">
+              <div class="face"><div class="av av-theo">TV</div><div class="name">Theo Vance</div><div class="role role-eng">Engineering</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">7</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-content">
+              <div class="face"><div class="av av-priya">PP</div><div class="name">Priya Patel</div><div class="role role-content">Content</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">5</span> projects →</a>
+              </div>
+            </div>
+            <div class="card card-research">
+              <div class="face"><div class="av av-imani">IB</div><div class="name">Imani Brooks</div><div class="role role-research">Research</div></div>
+              <div class="actions">
+                <a class="act" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="act" href="#"><span class="act-count">4</span> projects →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Most discoverable Trading Card variant. Counts give the filter teeth. Glassy footer keeps the gradient identity intact while housing real CTAs. Cost: tonally still on the louder side; the footer adds ~36px to each card height.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- 13 — TRADING CARD + FLIP -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v13">
+      <div class="treatment-header">
+        <div class="treatment-num">13 — FLIP</div>
+        <div class="treatment-title">Trading Card + Flip on Hover</div>
+        <span class="treatment-tag">Trading Card base</span>
+      </div>
+      <p class="treatment-idea">Hover the tile and it flips like a baseball card to reveal a back side: project count + last-active stat + DM and Browse buttons on a dark background. Most expressive interaction; most playful overall.</p>
+      <div class="treatment-stage">
+        <div class="stage-hint">Hover any card to flip it →</div>
+        <h2 class="section-h">Contributors</h2>
+        <div class="v13">
+          <div class="deck">
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-design"><div class="av av-mara">MC</div><div class="name">Mara Chen</div><div class="role role-design">Design</div></div>
+                <div class="face back">
+                  <div class="back-name">Mara Chen</div>
+                  <div class="stat">7 projects · active 2h ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>Browse 7 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-design"><div class="av av-sasha">SK</div><div class="name">Sasha Kowalski</div><div class="role role-design">Design</div></div>
+                <div class="face back">
+                  <div class="back-name">Sasha Kowalski</div>
+                  <div class="stat">3 projects · active 5h ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 3 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-pm"><div class="av av-dev">DK</div><div class="name">Dev Krishnan</div><div class="role role-pm">PM</div></div>
+                <div class="face back">
+                  <div class="back-name">Dev Krishnan</div>
+                  <div class="stat">9 projects · active now</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 9 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-pm"><div class="av av-casey">CR</div><div class="name">Casey Rivera</div><div class="role role-pm">PM</div></div>
+                <div class="face back">
+                  <div class="back-name">Casey Rivera</div>
+                  <div class="stat">4 projects · active 2d ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 4 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-eng"><div class="av av-jordan">JR</div><div class="name">Jordan Reyes</div><div class="role role-eng">Engineering</div></div>
+                <div class="face back">
+                  <div class="back-name">Jordan Reyes</div>
+                  <div class="stat">11 projects · active 18m ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 11 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-eng"><div class="av av-theo">TV</div><div class="name">Theo Vance</div><div class="role role-eng">Engineering</div></div>
+                <div class="face back">
+                  <div class="back-name">Theo Vance</div>
+                  <div class="stat">7 projects · active now</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 7 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-content"><div class="av av-priya">PP</div><div class="name">Priya Patel</div><div class="role role-content">Content</div></div>
+                <div class="face back">
+                  <div class="back-name">Priya Patel</div>
+                  <div class="stat">5 projects · active 1w ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 5 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <span class="flip-hint">↻ flip</span>
+              <div class="inner">
+                <div class="face face-research"><div class="av av-imani">IB</div><div class="name">Imani Brooks</div><div class="role role-research">Research</div></div>
+                <div class="face back">
+                  <div class="back-name">Imani Brooks</div>
+                  <div class="stat">4 projects · active 4h ago</div>
+                  <div class="back-actions">
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>DM in Slack</a>
+                    <a class="back-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse 4 →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Most fun. The flip itself sells the section as alive. Cost: hover-only on touch is fully broken (would need tap-to-flip with explicit "back" button). Heaviest interaction. Risk of feeling gimmicky if the rest of the page is restrained.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- 14 — TRADING CARD + COUNT BADGE + HOVER ACTIONS -->
+    <!-- ============================================ -->
+    <section class="treatment" id="v14">
+      <div class="treatment-header">
+        <div class="treatment-num">14 — HYBRID</div>
+        <div class="treatment-title">Trading Card + Count Badge + Hover Actions</div>
+        <span class="treatment-tag">Trading Card base</span>
+      </div>
+      <p class="treatment-idea">A pill badge on the avatar shows project count at rest — like a notification dot, but for "amount of work." Hover reveals two compact action chips beneath the role pill. The count is always visible (sells the filter); the actions stay polite.</p>
+      <div class="treatment-stage">
+        <div class="stage-hint">Hover any card to reveal Slack &amp; Browse chips →</div>
+        <h2 class="section-h">Contributors</h2>
+        <div class="v14">
+          <div class="deck">
+            <div class="card card-design">
+              <div class="av-wrap"><div class="av av-mara">MC</div><span class="count-badge">7</span></div>
+              <div class="name">Mara Chen</div>
+              <div class="role role-design">Design</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-design">
+              <div class="av-wrap"><div class="av av-sasha">SK</div><span class="count-badge">3</span></div>
+              <div class="name">Sasha Kowalski</div>
+              <div class="role role-design">Design</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-pm">
+              <div class="av-wrap"><div class="av av-dev">DK</div><span class="count-badge">9</span></div>
+              <div class="name">Dev Krishnan</div>
+              <div class="role role-pm">PM</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-pm">
+              <div class="av-wrap"><div class="av av-casey">CR</div><span class="count-badge">4</span></div>
+              <div class="name">Casey Rivera</div>
+              <div class="role role-pm">PM</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-eng">
+              <div class="av-wrap"><div class="av av-jordan">JR</div><span class="count-badge">11</span></div>
+              <div class="name">Jordan Reyes</div>
+              <div class="role role-eng">Engineering</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-eng">
+              <div class="av-wrap"><div class="av av-theo">TV</div><span class="count-badge">7</span></div>
+              <div class="name">Theo Vance</div>
+              <div class="role role-eng">Engineering</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-content">
+              <div class="av-wrap"><div class="av av-priya">PP</div><span class="count-badge">5</span></div>
+              <div class="name">Priya Patel</div>
+              <div class="role role-content">Content</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+            <div class="card card-research">
+              <div class="av-wrap"><div class="av av-imani">IB</div><span class="count-badge">4</span></div>
+              <div class="name">Imani Brooks</div>
+              <div class="role role-research">Research</div>
+              <div class="hover-cta">
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.4 9.6a1.5 1.5 0 1 1 3 0v.5a.5.5 0 0 1-.5.5H3.9a1.5 1.5 0 0 1-.5-1z"/></svg>Slack</a>
+                <a class="hover-btn" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/></svg>Browse</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale"><strong>Trade:</strong> Best balance of personality + clean rest state. The count badge alone signals "this person has a body of work" without adding any visible CTAs. Cost: hover-only actions still need a touch fallback; the count badge competes a bit with the role pill for attention if both stay always-visible.</p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- COMPARISON -->
+    <!-- ============================================ -->
+    <div class="closing-table">
+      <h3>How they compare</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Treatment</th>
+            <th>Actions visible at rest</th>
+            <th>Count visible at rest</th>
+            <th>Touch-friendly</th>
+            <th>Tonal weight</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>09</strong></td>
+            <td>Quiet + Hover Reveal</td>
+            <td class="no">No</td>
+            <td class="no">No</td>
+            <td class="no">Needs fallback</td>
+            <td>Quiet</td>
+          </tr>
+          <tr>
+            <td><strong>10</strong></td>
+            <td>Quiet + Persistent Links</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td>Quiet-medium</td>
+          </tr>
+          <tr>
+            <td><strong>11</strong></td>
+            <td>Quiet + Tap Popover</td>
+            <td class="no">In popover</td>
+            <td class="no">In popover</td>
+            <td class="yes">Yes (tap)</td>
+            <td>Quiet</td>
+          </tr>
+          <tr>
+            <td><strong>12</strong></td>
+            <td>Card + Action Footer</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td>Loud</td>
+          </tr>
+          <tr>
+            <td><strong>13</strong></td>
+            <td>Card + Flip on Hover</td>
+            <td class="no">On flip</td>
+            <td class="no">On flip</td>
+            <td class="no">Needs fallback</td>
+            <td>Loudest</td>
+          </tr>
+          <tr>
+            <td><strong>14</strong></td>
+            <td>Card + Count Badge + Hover Actions</td>
+            <td class="no">Hover</td>
+            <td class="yes">Yes (badge)</td>
+            <td class="no">Needs fallback</td>
+            <td>Medium</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size: 13px; color: var(--text-soft); line-height: 1.6; margin: 18px 0 0;">
+        <strong>If you want quietest with full functionality:</strong> 10 — both actions are persistent text
+        links; counts make the filter feel like a real promise.<br>
+        <strong>If you want trading-card energy + everything visible:</strong> 12 — glassy footer with
+        Slack icon and count link.<br>
+        <strong>If you want one beautiful interaction that sells the section:</strong> 13 (flip) — but only
+        if you're OK adding a touch-tap fallback and accept some gimmick risk.<br>
+        <strong>Sleeper pick:</strong> 14 — the count-as-notification-badge is a quiet, durable signal
+        that the person has a body of work, even before anyone hovers.
+      </p>
+    </div>
+
+  </div>
+
+</body>
+</html>

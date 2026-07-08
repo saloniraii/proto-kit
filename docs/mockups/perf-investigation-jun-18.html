@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance investigation — why the live site is brutally slow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --surface-tint: #fafafb;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+  --border-strong: #ddd;
+  --accent: #1B96FF;
+  --accent-tint: #eaf6ff;
+  --accent-border: #cae5ff;
+  --green: #16a34a;
+  --green-tint: #dcfce7;
+  --green-border: #bbf7d0;
+  --rose: #be123c;
+  --rose-tint: #fee2e2;
+  --rose-border: #fecaca;
+  --rose-deep: #991b1b;
+  --amber: #d97706;
+  --amber-tint: #fef3c7;
+  --amber-border: #fde68a;
+  --purple: #7c3aed;
+  --purple-tint: #ede9fe;
+  --purple-border: #ddd6fe;
+  --slate: #475569;
+  --slate-tint: #f1f5f9;
+  --slate-border: #cbd5e1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding: 56px 24px 120px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 12px;
+  background: #f0f0f0;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+}
+
+/* ─── intro / hero ─── */
+.intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 36px;
+  margin-bottom: 32px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.intro .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--rose);
+  margin-bottom: 10px;
+}
+.intro h1 { font-size: 30px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; }
+.intro h1 em { color: var(--rose); font-style: italic; font-weight: 800; }
+.intro p.lead { color: var(--muted); font-size: 14.5px; margin-bottom: 0; max-width: 880px; line-height: 1.65; }
+.intro p.lead strong { color: var(--text); }
+
+.stat-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 22px;
+  padding-top: 22px; border-top: 1px solid var(--border);
+}
+.stat { }
+.stat .v { display:block; font-size: 22px; color: var(--text); font-weight: 700; letter-spacing:-.01em; margin-bottom: 2px; }
+.stat .v.bad { color: var(--rose); }
+.stat .v.warn { color: var(--amber); }
+.stat .v.ok { color: var(--green); }
+.stat .l { font-size: 11.5px; color: var(--muted); }
+
+/* ─── verdict ─── */
+.verdict {
+  background: var(--rose-tint);
+  border: 1px solid var(--rose-border);
+  border-radius: 14px;
+  padding: 22px 26px;
+  margin-bottom: 36px;
+}
+.verdict .label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--rose-deep); margin-bottom: 8px;
+}
+.verdict .body { font-size: 15px; color: var(--text); line-height: 1.6; }
+.verdict .body strong { color: var(--rose-deep); }
+
+/* ─── section header ─── */
+.section-head {
+  margin: 56px 0 18px;
+  display: flex; align-items: baseline; gap: 14px;
+}
+.section-head .num {
+  font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--accent); padding: 4px 10px; background: var(--accent-tint);
+  border: 1px solid var(--accent-border); border-radius: 999px;
+}
+.section-head h2 { font-size: 22px; letter-spacing: -.015em; font-weight: 700; }
+.section-head .sub { color: var(--muted); font-size: 13.5px; margin-left: auto; }
+
+/* ─── finding card ─── */
+.finding {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 26px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+.finding-head {
+  display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+}
+.severity {
+  flex-shrink: 0;
+  font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 4px; line-height: 1; align-self: center;
+}
+.severity.high { background: var(--rose-tint); color: var(--rose-deep); border: 1px solid var(--rose-border); }
+.severity.medium { background: var(--amber-tint); color: var(--amber); border: 1px solid var(--amber-border); }
+.severity.low { background: var(--slate-tint); color: var(--slate); border: 1px solid var(--slate-border); }
+.finding-head h3 {
+  font-size: 16.5px; font-weight: 700; letter-spacing: -.005em;
+  line-height: 1.35; flex: 1; padding-top: 1px;
+}
+.finding-head .source {
+  font-size: 10.5px; font-weight: 600; color: var(--soft);
+  text-transform: uppercase; letter-spacing: .1em;
+  align-self: center; flex-shrink: 0;
+}
+
+.finding-body {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  font-size: 13px; line-height: 1.6;
+}
+.finding-body .col h4 {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--slate); margin-bottom: 6px;
+}
+.finding-body .col h4.fix { color: var(--green); }
+.finding-body .col p { color: var(--muted); margin-bottom: 10px; }
+.finding-body .col p strong { color: var(--text); }
+.finding-body .col p:last-child { margin-bottom: 0; }
+.finding-body .full { grid-column: 1 / -1; }
+
+.evidence {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: ui-monospace, 'SF Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text);
+  line-height: 1.55;
+  margin-top: 4px;
+  white-space: pre-wrap; word-break: break-word;
+}
+
+.fix-block {
+  background: #f6fbf5;
+  border: 1px solid var(--green-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+}
+.fix-block strong { color: var(--green); }
+
+/* ─── timing chart ─── */
+.timing {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 26px;
+  margin-bottom: 16px;
+}
+.timing h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 14px; }
+.bar-row {
+  display: grid; grid-template-columns: 200px 1fr 70px;
+  gap: 12px; align-items: center; margin-bottom: 8px;
+  font-size: 12.5px;
+}
+.bar-row .label { color: var(--muted); font-family: ui-monospace, 'SF Mono', monospace; font-size: 11.5px; }
+.bar-row .bar { background: #eee; height: 14px; border-radius: 4px; overflow: hidden; position: relative; }
+.bar-row .bar .fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--rose) 0%, var(--rose-deep) 100%);
+}
+.bar-row .bar.ok .fill { background: linear-gradient(90deg, var(--green) 0%, #15803d 100%); }
+.bar-row .bar.warn .fill { background: linear-gradient(90deg, var(--amber) 0%, #b45309 100%); }
+.bar-row .ms { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--text); font-weight: 600; text-align: right; }
+.bar-row .ms.bad { color: var(--rose); }
+
+/* ─── action plan ─── */
+.action-plan {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-bottom: 16px;
+}
+.action-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 26px;
+}
+.action-col.quick { border-color: var(--green-border); background: #f9fdf9; }
+.action-col.deep { border-color: var(--purple-border); background: #fbfaff; }
+.action-col h3 {
+  font-size: 14px; font-weight: 700; margin-bottom: 4px;
+}
+.action-col h3 .pill {
+  display: inline-block; vertical-align: middle; margin-left: 6px;
+  font-size: 10px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; padding: 3px 8px; border-radius: 4px;
+}
+.action-col.quick h3 .pill { background: var(--green-tint); color: var(--green); border: 1px solid var(--green-border); }
+.action-col.deep h3 .pill { background: var(--purple-tint); color: var(--purple); border: 1px solid var(--purple-border); }
+.action-col p.timing-hint { font-size: 12px; color: var(--muted); margin-bottom: 14px; font-style: italic; }
+.action-col ol { padding-left: 20px; }
+.action-col ol li { font-size: 13.5px; margin-bottom: 12px; line-height: 1.55; color: var(--text); }
+.action-col ol li strong { font-weight: 700; }
+.action-col ol li code { font-size: 11.5px; }
+.action-col ol li .why { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+/* ─── ruled-out ─── */
+.ruled-out {
+  background: var(--green-tint);
+  border: 1px solid var(--green-border);
+  border-radius: 14px;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+}
+.ruled-out .label {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: #166534; margin-bottom: 8px;
+}
+.ruled-out p { font-size: 13.5px; color: var(--text); line-height: 1.6; }
+.ruled-out p strong { color: #166534; }
+
+.method {
+  font-size: 12px; color: var(--muted); margin-top: 28px;
+  padding-top: 16px; border-top: 1px solid var(--border);
+  line-height: 1.7;
+}
+.method strong { color: var(--text); }
+
+@media (max-width: 760px) {
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .finding-body { grid-template-columns: 1fr; }
+  .action-plan { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 130px 1fr 60px; }
+  .bar-row .label { font-size: 10.5px; }
+}
+</style>
+</head>
+<body>
+
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← All mockups</a>
+
+<div class="wrap">
+
+  <!-- ─── intro ─── -->
+  <div class="intro">
+    <div class="eyebrow">Performance investigation · Jun 18, 2026</div>
+    <h1>Why the live site feels <em>brutally slow</em></h1>
+    <p class="lead">
+      The site is slow because <strong>every page load triggers an 18-query fan-out</strong> against a database that caps at <strong>20 concurrent connections</strong>, returns <strong>113 KB of uncompressed JSON</strong>, and then makes <strong>one extra HTTP round-trip per gallery card</strong> to sign a 2-minute S3 URL it doesn't need. Cold hits land at <strong>12.5 seconds</strong>. Warm hits at <strong>500ms–1.3s</strong>. Under load, the connection pool saturates and routine endpoints climb to the <strong>30-second router timeout</strong> (H12 errors). Four investigators ran in parallel — Heroku logs, prod DB diagnostics, app-code review, and a live curl probe — and they converged on the same picture.
+    </p>
+    <div class="stat-row">
+      <div class="stat"><span class="v bad">12.5s</span><span class="l">Cold TTFB on /api/projects</span></div>
+      <div class="stat"><span class="v bad">7</span><span class="l">H12 timeouts in last 90 min</span></div>
+      <div class="stat"><span class="v warn">14%</span><span class="l">Requests &gt;10s</span></div>
+      <div class="stat"><span class="v">18</span><span class="l">DB queries per gallery hit</span></div>
+    </div>
+  </div>
+
+  <!-- ─── verdict ─── -->
+  <div class="verdict">
+    <div class="label">Verdict</div>
+    <div class="body">
+      It's not the dyno (7% memory, no crashes), not third-parties (Slack/S3/AI/GitHub aren't on the homepage path), and not Heroku's router (<code>/login</code> is consistently &lt;600ms). It's a stack of <strong>five overlapping issues in our own code and DB plan</strong> — none individually catastrophic, all compounding. Three of the five are quick wins.
+    </div>
+  </div>
+
+  <!-- ─── section: high-severity findings ─── -->
+  <div class="section-head">
+    <div class="num">High severity</div>
+    <h2>Where the time actually goes</h2>
+    <div class="sub">5 findings · all compounding</div>
+  </div>
+
+  <!-- finding 1: gallery fan-out -->
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity high">High</span>
+      <h3>Gallery list endpoint runs 18 queries to render any number of cards — and ignores <code>?limit=</code></h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>src/app/api/projects/route.ts:44–49</code> calls <code>listProjects(filters)</code>. <code>src/lib/db/queries/projects.ts:640–660</code> selects every project id with no <code>LIMIT</code> / <code>OFFSET</code>. Then <code>loadProjectsByIds</code> (lines 254–361) fans out <strong>16 parallel SELECTs</strong> to fetch metadata, runtimeContexts, all versions, all stories, all snapshots, all criteria, all personas, all tags, all links, all contributors, all clouds, root media, all media items, plus a fork-count aggregate. Two more follow-ups for parent titles and creator names. Filters like persona/JTBD/topic/release are then applied <strong>client-side</strong> in <code>gallery-page.tsx:868–924</code>.</p>
+        <p>The <code>?limit=50</code> param is silently dropped — <code>parseFilters()</code> never reads it. Confirmed: <code>/api/projects</code> and <code>/api/projects?limit=50</code> return identical 113,617-byte payloads.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Split <code>loadProjectsByIds</code> into <strong>loadProjectCards</strong> (slim — id, slug, title, updatedAt, cover URL, cloud[], tags[]) for the gallery list, and <strong>loadProjectFull</strong> for the detail page. Push persona/JTBD/topic/release filters into the <code>WHERE</code> clause. Add real keyset pagination on <code>(updatedAt, id)</code> so the gallery only loads what cards actually display.</p>
+        <p>The current loader also <strong>over-fetches across versions</strong> — it pulls every story snapshot and every version's criteria, then discards 50–90% in JS. Push the <code>activeVersionId</code> filter into SQL.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- finding 2: connection cap -->
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity high">High</span>
+      <h3>Postgres connection pool exhaustion — Essential-0 caps at 20</h3>
+      <span class="source">heroku-logs</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p>App log shows repeated <code>too many connections for role "u49iipmptdqa2m"</code> errors at 17:03 and 17:15 UTC, all <em>after</em> the v100 deploy. <code>heroku pg:info</code> confirms <strong>plan: essential-0, max connections: 20</strong>.</p>
+        <p>Three hot endpoints were dragged into the timeout zone by the saturation:</p>
+        <div class="evidence">/api/taxonomy                 25 calls · 12 over 5s · avg 7,901ms · max 27,237ms
+/api/projects?sortBy=updated  30 calls · 12 over 5s · avg 6,786ms · max 30,000ms (H12)
+/api/auth/get-session         34 calls · 12 over 5s · avg 5,656ms · max 27,152ms</div>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p><strong>Two prongs:</strong></p>
+        <p>(1) Cap drizzle's pg pool at <code>max: 10</code> so a single dyno can't exceed the plan ceiling. Verify the pool is module-scoped, not per-request.</p>
+        <p>(2) Enable <strong>Heroku PgBouncer connection pooling</strong> (one CLI command, supported on Essential-0) — multiplexes the 20 cap into hundreds of effective slots. Or upgrade to Standard-0 (~$50/mo, 120 connections plus dedicated CPU).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- finding 3: signed URL N+1 -->
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity high">High</span>
+      <h3>Every gallery card makes an extra HTTP round-trip for a 2-minute S3 URL it doesn't need</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>src/lib/db/queries/projects.ts:160–179</code> writes <code>url: "/api/media?assetId=" + id</code> for every cover and gallery item. <code>src/app/api/media/route.ts:21–77</code>: GET handler instantiates a fresh <code>S3Client</code>, runs a single-row SELECT, generates a presigned URL with <code>expiresIn: 120</code>, and 302-redirects.</p>
+        <p>A 60-card gallery render = <strong>60 extra HTTP requests</strong>, each with: SDK init, DB select, AWS signing, redirect, S3 fetch. The 120-second expiry also defeats browser caching past two minutes.</p>
+        <p>Meanwhile, the upload route stores under <code>public/...</code>, which Bucketeer already serves directly without auth.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Either:</p>
+        <p>(a) <strong>Skip signing entirely</strong> — emit the public Bucketeer URL directly in the card payload since these objects already live under <code>public/</code>. Net: zero extra requests, browser-cacheable, no signing math.</p>
+        <p>(b) If signing is still required for non-public assets, sign once during <code>loadProjectCards</code> with a longer <code>expiresIn</code> (e.g. 1 hour) and embed the URL plus a <code>Cache-Control</code> header.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- finding 4: missing indexes -->
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity high">High</span>
+      <h3>New columns from <code>db-refine-assets</code> aren't indexed; search uses <code>ilike '%foo%'</code> with no trigram index</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>src/db/schema.ts</code> has indexes on <code>projects(status, updated_at, slug, forked_from_project_id, created_by, title)</code> but <strong>not</strong> on <code>rootMediaAssetId</code>, <code>forkedFromVersionId</code>, or <code>runtime_contexts.activeVersionId</code> — and <code>activeVersionId</code> is on the <em>hot path</em> of the <code>listProjects</code> base query.</p>
+        <p>Search hits <code>ilike(projects.title, '%q%')</code>, <code>ilike(stories.summary, '%q%')</code>, <code>ilike(tags.name, '%q%')</code>. Btree can't help <code>%foo%</code>. With no <code>pg_trgm</code> GIN index, every keystroke does a full seq-scan of three tables. The search input also has <strong>no debounce</strong>, so each character fires a fresh fetch.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <div class="evidence">CREATE INDEX runtime_ctx_active_ver_idx
+  ON runtime_contexts(active_version_id);
+CREATE INDEX projects_root_media_idx
+  ON projects(root_media_asset_id);
+CREATE INDEX projects_fork_ver_idx
+  ON projects(forked_from_version_id);
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX projects_title_trgm
+  ON projects USING gin (title gin_trgm_ops);</div>
+        <p>And <strong>debounce search</strong> client-side at ~300ms. Right now every keystroke fires a fresh 18-query fan-out.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- finding 5: no compression -->
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity high">High</span>
+      <h3>API responses are sent uncompressed — 113 KB instead of ~12 KB</h3>
+      <span class="source">live-probe</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <div class="evidence">$ curl --compressed -H 'Accept-Encoding: gzip,br' \
+       -sI https://&lt;app&gt;/api/projects
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+Vary: rsc, next-router-state-tree, ...
+(no Content-Encoding, no Content-Length)
+
+Body size: 113,617 bytes (uncompressed)</div>
+        <p>JSON of repeated keys (<code>projectId</code>, <code>versionId</code>, <code>storageKey</code>, <code>mediaItems</code>) typically compresses 8–12×.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Verify <code>compress: true</code> in <code>next.config.ts</code> (it's the default for Node runtimes — confirm it isn't disabled), and confirm <code>/api/projects</code> runs on the <strong>Node runtime</strong>, not <code>edge</code>. Then validate with the curl above — <code>Content-Encoding: gzip</code> should appear.</p>
+        <p>On a phone over LTE, this single fix saves 200–800 ms per gallery load with zero code changes.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── live timing chart ─── -->
+  <div class="timing">
+    <h3>Live probe — TTFB by endpoint (5 sequential warm hits)</h3>
+    <div class="bar-row"><span class="label">/login (prerendered)</span>
+      <div class="bar ok"><div class="fill" style="width:8%"></div></div>
+      <span class="ms">510ms</span></div>
+    <div class="bar-row"><span class="label">/api/projects (zero results)</span>
+      <div class="bar ok"><div class="fill" style="width:6%"></div></div>
+      <span class="ms">376ms</span></div>
+    <div class="bar-row"><span class="label">/api/taxonomy</span>
+      <div class="bar ok"><div class="fill" style="width:9%"></div></div>
+      <span class="ms">540ms</span></div>
+    <div class="bar-row"><span class="label">/api/projects (warm)</span>
+      <div class="bar warn"><div class="fill" style="width:18%"></div></div>
+      <span class="ms">980ms</span></div>
+    <div class="bar-row"><span class="label">/api/projects (warm, p95)</span>
+      <div class="bar warn"><div class="fill" style="width:24%"></div></div>
+      <span class="ms">1,304ms</span></div>
+    <div class="bar-row"><span class="label">/api/projects (cold)</span>
+      <div class="bar"><div class="fill" style="width:84%"></div></div>
+      <span class="ms bad">12,575ms</span></div>
+    <div class="bar-row"><span class="label">/api/projects (under saturation, max)</span>
+      <div class="bar"><div class="fill" style="width:100%"></div></div>
+      <span class="ms bad">30,000ms (H12)</span></div>
+    <p style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.55">
+      Filtering to a status with zero matches drops TTFB to 376ms — confirming the 18-query fan-out and JSON assembly is the dominant cost, not auth or routing.
+    </p>
+  </div>
+
+  <!-- ─── medium-severity ─── -->
+  <div class="section-head">
+    <div class="num">Medium severity</div>
+    <h2>Layer 4 — write-path cliffs &amp; over-fetch</h2>
+    <div class="sub">Becomes painful as projects grow</div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity medium">Medium</span>
+      <h3><code>/api/upload</code> proxies the entire file through the dyno</h3>
+      <span class="source">heroku-logs</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <div class="evidence">POST /api/upload?scenarioId=project.gallery_image
+  → 12,774ms (200)
+  → 30,210ms (503 H12 timeout)
+
+POST /api/projects                        → 15,958ms
+POST /api/projects/.../versions           → 15,273ms</div>
+        <p>Holds a connection slot for the entire upload duration plus post-processing.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Switch to <strong>presigned PUT URLs</strong> — issue a short-lived signed URL from a route handler in &lt;200ms, let the browser PUT directly to Bucketeer. Then a small finalize call to record the asset row.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity medium">Medium</span>
+      <h3>Project DELETE runs N reference checks serially in a <code>for</code> loop</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>src/app/api/projects/[slug]/route.ts:101–108</code> and <code>:178–180</code>: <code>for (const asset of assetRows) { await isAssetReferencedElsewhere(...) }</code>. Each call does <strong>2 SELECTs</strong>; <code>deleteAssetIfUnreferenced</code> calls it again. A 30-asset project = <strong>30 × 4 = 120 awaited DB round-trips</strong> in one HTTP request.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Replace the loops with a single set query:</p>
+        <div class="evidence">SELECT asset_id, COUNT(*) FILTER (
+         WHERE project_id != $1
+       ) AS other_use
+FROM project_media_items
+WHERE asset_id IN (...)
+GROUP BY asset_id;</div>
+        <p>Then bulk-delete unreferenced assets in one statement.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity medium">Medium</span>
+      <h3><code>createProject</code> loads <em>every</em> existing slug into JS to compute uniqueness</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>src/lib/db/queries/projects.ts:725–729</code>:</p>
+        <div class="evidence">const existingProjects =
+  await tx.select({ slug: projects.slug }).from(projects);
+const existingSlugs =
+  new Set(existingProjects.map(p => p.slug));
+const uniqueSlug = makeUniqueSlug(baseSlug, existingSlugs);</div>
+        <p>Inside the transaction. With no WHERE filter. On every create.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>The unique constraint is already declared in schema.ts:102. Use it:</p>
+        <div class="evidence">INSERT INTO projects (..., slug)
+VALUES (..., $base)
+ON CONFLICT (slug) DO NOTHING
+RETURNING id;</div>
+        <p>If 0 rows return, retry with a numeric suffix. Or filter the lookup: <code>WHERE slug = $1 OR slug LIKE $1 || '-%'</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity medium">Medium</span>
+      <h3>better-auth login writes 3 separate row inserts (account + user + session)</h3>
+      <span class="source">prod-db</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p>Top of <code>pg_stat_statements</code> by total exec time:</p>
+        <div class="evidence">INSERT INTO account  118 calls · 3.06s · 16.8% (sync_io 0.279s)
+INSERT INTO tags     246 calls · 2.69s · 14.8%
+INSERT INTO contribs 213 calls · 1.92s · 10.6%
+INSERT INTO user     118 calls · 0.96s · 5.3%
+INSERT INTO session  160 calls · 0.83s · 4.6%</div>
+        <p>3 separate WAL fsyncs per login. On Essential-0's slower storage, this is user-visible.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Wrap the 3 better-auth inserts in a single transaction (pass a transaction handle into the auth call) — one fsync instead of three.</p>
+        <p>For tags / project_contributors save flows: switch from row-by-row inserts to <code>drizzle.insert(table).values(arrayOfRows)</code> — drizzle batches into one statement.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity medium">Medium</span>
+      <h3>Gallery refetches <code>/api/taxonomy</code> on every render — even when the filter sheet is closed</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col">
+        <h4>Evidence</h4>
+        <p><code>gallery-page.tsx:644</code>: <code>const taxonomyQuery = useTaxonomy()</code> fires on every gallery render. The taxonomy hits two tables and changes very rarely.</p>
+      </div>
+      <div class="col">
+        <h4 class="fix">Suggested fix</h4>
+        <p>Either (a) lazy-load when the filter sheet opens, or (b) set <code>staleTime: Infinity</code> in <code>useTaxonomy</code> and prefetch once on app boot. Best: include the small canonical lists inline in the <code>/api/projects</code> response so it's free.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── low-severity ─── -->
+  <div class="section-head">
+    <div class="num">Low severity</div>
+    <h2>Smaller cleanups</h2>
+    <div class="sub">Worth fixing alongside the bigger work</div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity low">Low</span>
+      <h3><code>S3Client</code> is <code>new</code>'d on every request in 5 different routes</h3>
+      <span class="source">app-code</span>
+    </div>
+    <div class="finding-body">
+      <div class="col full">
+        <p style="font-size:13px;color:var(--muted)"><code>src/app/api/media/route.ts</code>, <code>src/app/api/upload/route.ts</code>, <code>src/app/api/projects/[slug]/route.ts</code>, <code>src/app/api/projects/[slug]/versions/[versionId]/route.ts</code>, and <code>src/lib/db/queries/projects.ts</code> all define a local <code>getS3Client()</code> that calls <code>new S3Client(...)</code> on every invocation. AWS SDK v3 client construction loads credential providers, config, and HTTP agents — non-trivial overhead per request. Hoist to module scope in a shared <code>lib/s3.ts</code> so the client and its keep-alive HTTPS agent are reused.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="severity low">Low</span>
+      <h3>Drizzle introspection queries (<code>information_schema</code>) consume ~12% of DB exec time</h3>
+      <span class="source">prod-db</span>
+    </div>
+    <div class="finding-body">
+      <div class="col full">
+        <p style="font-size:13px;color:var(--muted)">Two introspection queries — <code>SELECT column_name FROM information_schema.columns ...</code> and a foreign-key discovery join — together account for ~12% of total DB exec time across just 66 calls. <code>information_schema</code> views aren't lightweight: they scan <code>pg_class</code>, <code>pg_attribute</code>, etc. and apply security filters per row. Make sure <code>drizzle-kit</code> only runs at build/migrate time, never in runtime route handlers, and turn off any <code>logger: true</code> debug flags on the pg adapter in production.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ruled out ─── -->
+  <div class="ruled-out">
+    <div class="label">Ruled out</div>
+    <p><strong>Memory:</strong> dyno at 7%, no R14/R15 entries in 1500 log lines. <strong>Crashes:</strong> single restart for the v100 deploy, no crash loop, no H10. <strong>Third-party blockers:</strong> the homepage path doesn't call Slack/S3/AI/GitHub at all. <strong>Cold-start sleep:</strong> Private Spaces dynos don't sleep — and <code>/api/taxonomy</code> stays consistently fast, so the 12s cold spike is route-specific, not dyno-wide. <strong>The DB is healthy:</strong> <code>pg:diagnose</code> green on every check, 100% table cache hit, 99.25% index cache hit, 3/20 connections idle when slowness isn't actively happening.</p>
+  </div>
+
+  <!-- ─── action plan ─── -->
+  <div class="section-head">
+    <div class="num">Plan</div>
+    <h2>What to do, in what order</h2>
+  </div>
+
+  <div class="action-plan">
+    <div class="action-col quick">
+      <h3>Quick wins <span class="pill">~2 hr each</span></h3>
+      <p class="timing-hint">Could ship this week. Each is independently shippable.</p>
+      <ol>
+        <li><strong>Cap <code>pool.max</code> at 10 in drizzle pg config.</strong>
+          <span class="why">Prevents one dyno from exceeding the 20-connection ceiling. Saturation can't recur from a single web instance.</span></li>
+        <li><strong>Enable Heroku PgBouncer connection pooling.</strong> One CLI command.
+          <span class="why">Multiplexes 20 pg connections into hundreds of effective slots. Frees the cap as the practical bottleneck.</span></li>
+        <li><strong>Drop the <code>/api/media</code> redirect for public assets.</strong> Emit the public Bucketeer URL directly in card payloads.
+          <span class="why">Eliminates 60 HTTP round-trips per gallery render. Browser-cacheable.</span></li>
+        <li><strong>Verify response compression is on.</strong> Confirm <code>compress: true</code> in <code>next.config.ts</code> + Node runtime on <code>/api/projects</code>.
+          <span class="why">113 KB → ~12 KB. 200–800 ms saved per page on LTE/Wi-Fi.</span></li>
+        <li><strong>Add the 3 missing indexes</strong> on <code>runtime_contexts.active_version_id</code>, <code>projects.root_media_asset_id</code>, <code>projects.forked_from_version_id</code>.
+          <span class="why">Eliminates seq-scans on the hot listProjects join + cascading deletes.</span></li>
+        <li><strong>Hoist <code>S3Client</code> to module scope.</strong>
+          <span class="why">Reuses HTTP keep-alive agent. Free win.</span></li>
+      </ol>
+    </div>
+    <div class="action-col deep">
+      <h3>Deeper work <span class="pill">½–1 day each</span></h3>
+      <p class="timing-hint">Real engineering. Pay back compounding.</p>
+      <ol>
+        <li><strong>Slim <code>loadProjectsByIds</code> for the gallery.</strong> Split into <code>loadProjectCards</code> (slim) and <code>loadProjectFull</code> (detail).
+          <span class="why">Drops 18 queries to ~3. Drops payload from 113 KB to ~15 KB even before compression.</span></li>
+        <li><strong>Real server-side pagination on <code>/api/projects</code></strong> (keyset on <code>updatedAt, id</code>) plus <code>useInfiniteQuery</code> on the client.
+          <span class="why">Caps cold cost per page. Removes the linear-or-worse growth curve.</span></li>
+        <li><strong>Push filters into SQL.</strong> Persona, JTBD, topic, release, crossCloud — all filtered client-side today; move them into <code>WHERE</code>.
+          <span class="why">Each keystroke / filter change currently re-fetches the full graph.</span></li>
+        <li><strong>Cache <code>/api/taxonomy</code> aggressively.</strong> <code>staleTime: Infinity</code> + invalidate on writes; or inline in the projects response.
+          <span class="why">Removes a second blocking request from first paint.</span></li>
+        <li><strong>Install <code>pg_trgm</code> + GIN index for search.</strong> Plus debounce the search input ~300ms.
+          <span class="why">Search currently triggers a full 18-query fan-out on every keystroke against unindexable <code>%foo%</code> predicates.</span></li>
+        <li><strong>Presigned-PUT for <code>/api/upload</code>.</strong> Browser uploads directly to Bucketeer.
+          <span class="why">Sub-200ms API call instead of 12–30s dyno proxy. Frees connection slots during upload.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ─── method ─── -->
+  <div class="method">
+    <strong>Method.</strong> Four investigators ran in parallel: <strong>heroku-logs</strong> (router + app log analysis, 1500 lines), <strong>prod-db</strong> (<code>pg:diagnose</code>, <code>pg:outliers</code>, <code>pg:cache-hit</code>, <code>pg:vacuum-stats</code>; installed <code>pg_stat_statements</code>), <strong>app-code-review</strong> (full traversal of <code>src/app/api/**</code> and <code>src/lib/db/queries/**</code>), and <strong>live-probe</strong> (sequential and concurrent <code>curl</code> against the live URL with TTFB + Content-Encoding capture). Findings dedup'd; severity assigned by user impact, not by issue size.
+  </div>
+
+</div>
+</body>
+</html>

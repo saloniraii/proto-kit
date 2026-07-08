@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entry modal — contrast options A vs B</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: rgba(0,0,0,0.55);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 720px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; color: #1a1a1a; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+  .intro p strong { color: #1a1a1a; }
+  .intro p code {
+    background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+
+  h2.section {
+    font-size: 13px; color: rgba(255,255,255,0.7);
+    text-transform: uppercase; letter-spacing: .12em; font-weight: 600; margin: 24px 0 12px;
+  }
+
+  .row { display: flex; gap: 32px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+  .marker {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .marker.bad { background: #fef2f2; color: #991b1b; }
+  .marker.a { background: #dbeafe; color: #1e40af; }
+  .marker.b { background: #ecfccb; color: #3f6212; }
+
+  /* Modal shell */
+  .modal {
+    width: 720px; max-height: 80vh; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+  .modal-header h1 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .modal-close {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: transparent; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #6b6b73; font-size: 14px;
+  }
+  .modal-close:hover { background: rgba(0,0,0,0.06); }
+  .modal-body {
+    padding: 22px 24px; overflow-y: auto; flex: 1;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .modal-footer {
+    padding: 12px 24px; border-top: 1px solid rgba(0,0,0,0.08);
+    display: flex; justify-content: flex-end; gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Field block */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-size: 13px; font-weight: 600; color: #1a1a1a;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .field-label .req {
+    background: rgba(180,72,29,0.1); color: #b4481d;
+    font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .field-label .hint {
+    font-size: 12px; font-weight: 400; color: #6b6b73;
+  }
+  .field input, .field textarea {
+    width: 100%; padding: 9px 12px;
+    border-radius: 8px; font-size: 14px; font-family: inherit;
+    color: #1a1a1a; outline: none;
+    transition: border-color .12s, box-shadow .12s, background-color .12s;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: #1B96FF;
+    box-shadow: 0 0 0 3px rgba(27,150,255,0.12);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  /* Two-column row */
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Empty-state buttons (matching dropzone) */
+  .empty-state {
+    width: 100%; padding: 16px 24px; border-radius: 10px;
+    border: 1px dashed rgba(0,0,0,0.18);
+    text-align: center; font-size: 13px; color: #6b6b73;
+    cursor: pointer;
+    transition: transform .2s, background-color .15s, border-color .15s;
+  }
+  .empty-state:hover {
+    transform: translateY(-1px);
+    border-color: rgba(0,0,0,0.4);
+    color: #1a1a1a;
+  }
+
+  /* Action buttons */
+  .btn {
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    border: 1px solid transparent; cursor: pointer; font-family: inherit;
+  }
+  .btn-ghost {
+    background: transparent; color: #6b6b73; border-color: rgba(0,0,0,0.1);
+  }
+  .btn-ghost:hover { background: rgba(0,0,0,0.04); }
+  .btn-primary {
+    background: #1a1a1a; color: white;
+  }
+
+  /* Add buttons (small) */
+  .add-btn {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    background: white; border: 1px solid rgba(0,0,0,0.12); cursor: pointer;
+    color: #1a1a1a; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .add-btn:hover { background: rgba(0,0,0,0.04); }
+
+  .group-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+
+  /* ============================ */
+  /* CURRENT (everything white)   */
+  /* ============================ */
+  .modal.current { background: #ffffff; }
+  .modal.current .modal-header { background: #ffffff; }
+  .modal.current .modal-body { background: #ffffff; }
+  .modal.current .modal-footer { background: #ffffff; }
+  .modal.current .field input,
+  .modal.current .field textarea {
+    background: #ffffff;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+  .modal.current .empty-state { background: #ffffff; }
+  .modal.current .add-btn { background: #ffffff; }
+
+  /* ============================ */
+  /* OPTION A: tint the modal     */
+  /* ============================ */
+  .modal.optA { background: #f8f9fb; }
+  .modal.optA .modal-header { background: #f8f9fb; }
+  .modal.optA .modal-body { background: #f8f9fb; }
+  .modal.optA .modal-footer { background: #f8f9fb; }
+  .modal.optA .field input,
+  .modal.optA .field textarea {
+    background: #ffffff;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+  .modal.optA .empty-state { background: rgba(0,0,0,0.025); }
+  .modal.optA .add-btn { background: #ffffff; }
+
+  /* ============================ */
+  /* OPTION B: white modal, tinted fields */
+  /* ============================ */
+  .modal.optB { background: #ffffff; }
+  .modal.optB .modal-header { background: #ffffff; }
+  .modal.optB .modal-body { background: #ffffff; }
+  .modal.optB .modal-footer { background: #ffffff; }
+  .modal.optB .field input,
+  .modal.optB .field textarea {
+    background: #f5f6f8;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .modal.optB .field input:focus,
+  .modal.optB .field textarea:focus {
+    background: #ffffff;
+    border-color: #1B96FF;
+  }
+  .modal.optB .empty-state { background: #f5f6f8; border-color: rgba(0,0,0,0.10); }
+  .modal.optB .add-btn { background: #f5f6f8; }
+
+  /* Annotation */
+  .ann {
+    background: white; border-left: 4px solid #4338ca;
+    padding: 14px 18px; border-radius: 0 12px 12px 0;
+    max-width: 720px; margin: 16px 0 0; font-size: 13px; color: #6b6b73; line-height: 1.6;
+  }
+  .ann h3 { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 6px; }
+  .ann ul { padding-left: 18px; margin-top: 4px; }
+  .ann li { margin-bottom: 3px; }
+  .ann strong { color: #1a1a1a; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Entry modal contrast — A vs B</h1>
+  <p>Currently the modal background and the field backgrounds are both pure white, so fields blend into the surface and your eye has nothing to grip when scanning. <strong>Option A</strong> tints the modal background; fields stay white and pop forward. <strong>Option B</strong> keeps the modal white but tints the fields. Same content shown three times so the layout doesn't muddy the comparison.</p>
+</div>
+
+<h2 class="section">Current</h2>
+<div class="stage">
+  <div class="marker bad">White on white</div>
+  <div class="modal current">
+    <div class="modal-header">
+      <h1>Edit Gallery Item</h1>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label">Title <span class="req">Required</span></label>
+        <input value="New Dispatch Experience" />
+      </div>
+      <div class="field">
+        <label class="field-label">Description <span class="req">Required</span></label>
+        <textarea>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities…</textarea>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Links</label>
+          <button class="add-btn">+ Add Link</button>
+        </div>
+        <button class="empty-state">No links added yet. Tap to add a project resource.</button>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Contributors <span class="hint">comma-separated names</span></label>
+          <button class="add-btn">+ Add Role</button>
+        </div>
+        <button class="empty-state">No contributors added yet. Tap to add a team member.</button>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="field-label">Category</label>
+          <input value="Release" />
+        </div>
+        <div class="field">
+          <label class="field-label">Release</label>
+          <input value="262" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost">Cancel</button>
+      <button class="btn btn-primary">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<h2 class="section">Option A: tint the modal background</h2>
+<div class="stage">
+  <div class="marker a">Modal: light gray · Fields: white</div>
+  <div class="modal optA">
+    <div class="modal-header">
+      <h1>Edit Gallery Item</h1>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label">Title <span class="req">Required</span></label>
+        <input value="New Dispatch Experience" />
+      </div>
+      <div class="field">
+        <label class="field-label">Description <span class="req">Required</span></label>
+        <textarea>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities…</textarea>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Links</label>
+          <button class="add-btn">+ Add Link</button>
+        </div>
+        <button class="empty-state">No links added yet. Tap to add a project resource.</button>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Contributors <span class="hint">comma-separated names</span></label>
+          <button class="add-btn">+ Add Role</button>
+        </div>
+        <button class="empty-state">No contributors added yet. Tap to add a team member.</button>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="field-label">Category</label>
+          <input value="Release" />
+        </div>
+        <div class="field">
+          <label class="field-label">Release</label>
+          <input value="262" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost">Cancel</button>
+      <button class="btn btn-primary">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<h2 class="section">Option B: keep modal white, tint the fields</h2>
+<div class="stage">
+  <div class="marker b">Modal: white · Fields: light gray</div>
+  <div class="modal optB">
+    <div class="modal-header">
+      <h1>Edit Gallery Item</h1>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label">Title <span class="req">Required</span></label>
+        <input value="New Dispatch Experience" />
+      </div>
+      <div class="field">
+        <label class="field-label">Description <span class="req">Required</span></label>
+        <textarea>Modern, high-performance, and accessible dispatch interface enabling AI-driven capabilities…</textarea>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Links</label>
+          <button class="add-btn">+ Add Link</button>
+        </div>
+        <button class="empty-state">No links added yet. Tap to add a project resource.</button>
+      </div>
+      <div class="field">
+        <div class="group-header">
+          <label class="field-label">Contributors <span class="hint">comma-separated names</span></label>
+          <button class="add-btn">+ Add Role</button>
+        </div>
+        <button class="empty-state">No contributors added yet. Tap to add a team member.</button>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label class="field-label">Category</label>
+          <input value="Release" />
+        </div>
+        <div class="field">
+          <label class="field-label">Release</label>
+          <input value="262" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost">Cancel</button>
+      <button class="btn btn-primary">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="ann">
+  <h3>Trade-offs at a glance</h3>
+  <ul>
+    <li><strong>A — modal tint, white fields:</strong> Fields read as the "active surfaces" you click into. Common pattern (Notion settings, Figma file properties, GitHub edit screens). Slight risk of feeling slightly less "premium" because the surface is now subdued.</li>
+    <li><strong>B — white modal, tinted fields:</strong> Fields look like form inputs you fill in. Cleaner overall; the modal feels like a document. Slight risk of looking more "form-y" / less editorial.</li>
+    <li><strong>Both</strong> use the same focus state (white background + blue ring) — focus always pops forward, regardless of resting state.</li>
+  </ul>
+</div>
+
+</body>
+</html>

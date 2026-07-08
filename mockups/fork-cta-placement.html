@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fork CTA — placement options on detail page</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --amber: #b45309;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1.page-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.01em; margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 14px; color: var(--text-muted);
+    max-width: 720px; line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  .lead em { color: var(--text); font-style: normal; font-weight: 600; }
+
+  .variant {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 36px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .variant-head {
+    display: flex; align-items: baseline; gap: 12px;
+    margin-bottom: 4px;
+  }
+  .variant-tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+  }
+  .variant-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; letter-spacing: -.005em;
+  }
+  .variant-blurb {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.55; margin-bottom: 24px;
+    max-width: 720px;
+  }
+  .tradeoffs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    font-size: 12.5px; color: var(--text-muted);
+    margin-top: 18px; line-height: 1.55;
+  }
+  .tradeoffs > div {
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .tradeoffs strong {
+    display: block;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .tradeoffs .pros strong { color: #166534; }
+  .tradeoffs .cons strong { color: #991b1b; }
+
+  /* mock detail header — matches live page styles */
+  .mock-header {
+    text-align: center;
+    padding: 16px 0 0;
+  }
+  .eyebrow {
+    font-size: 12px; color: var(--text-soft);
+    margin-bottom: 14px; letter-spacing: .005em;
+  }
+  .eyebrow a { color: var(--text-soft); text-decoration: none; }
+  .title-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .title-row h1 {
+    font-size: 36px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1;
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+  .menu-dots {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid var(--border); background: white;
+    color: var(--text-muted); font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .tags-row {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 12px; flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 13px;
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 12px; color: var(--text-muted);
+    background: var(--bg-card);
+  }
+
+  /* hero placeholder */
+  .hero-placeholder {
+    margin-top: 24px;
+    height: 180px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 50%, #fbcfe8 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(0,0,0,0.35); font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .14em;
+    position: relative;
+  }
+
+  /* CTA primitives */
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green); color: white;
+    border: none; border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    font-family: var(--font-ui);
+  }
+  .btn-primary .glyph { font-size: 14px; }
+
+  .btn-outline {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: white; color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    font-family: var(--font-ui);
+  }
+  .btn-outline .glyph { font-size: 14px; color: var(--green); }
+  .btn-outline:hover { border-color: var(--green); }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; color: var(--text-muted);
+    border: none; padding: 6px 8px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    font-family: var(--font-ui);
+  }
+  .btn-ghost:hover { color: var(--text); }
+
+  /* dropdown menu mock */
+  .dropdown {
+    position: absolute; top: calc(100% + 4px); right: -8px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    min-width: 200px;
+    padding: 6px;
+    text-align: left;
+    z-index: 1;
+  }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px; border-radius: 5px;
+    font-size: 13px; color: var(--text);
+    cursor: pointer;
+  }
+  .dropdown-item:hover { background: var(--bg); }
+  .dropdown-item .glyph {
+    font-size: 13px; color: var(--text-muted);
+    width: 16px; text-align: center;
+  }
+  .dropdown-item.danger { color: #b91c1c; }
+  .dropdown-divider {
+    height: 1px; background: var(--border-soft);
+    margin: 4px 0;
+  }
+
+  /* details grid card */
+  .details-grid {
+    margin-top: 28px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+  }
+  .detail-card {
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    min-height: 110px;
+  }
+  .detail-card .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+  .detail-card .value {
+    font-size: 14px; color: var(--text); line-height: 1.5;
+  }
+  .detail-card.fork-cta {
+    background: var(--green-tint);
+    border-color: #bbf7d0;
+  }
+  .detail-card.fork-cta .label { color: #166534; }
+  .detail-card.fork-cta .value {
+    font-size: 13px; color: #166534; margin-bottom: 12px;
+  }
+
+  /* sidebar variant */
+  .with-sidebar {
+    display: grid; grid-template-columns: 1fr 220px;
+    gap: 20px; align-items: start;
+  }
+  .sidebar {
+    position: sticky; top: 20px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+    text-align: left;
+  }
+  .sidebar .label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft);
+    margin-bottom: 8px;
+  }
+
+  /* metadata pills row reference */
+  .pills-row {
+    margin-top: 24px;
+    display: flex; gap: 8px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: white; border: 1px solid var(--border);
+    border-radius: 18px; padding: 6px 12px;
+    font-size: 12px; color: var(--text-muted);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+  <h1 class="page-title">Fork CTA — placement on detail page</h1>
+  <p class="lead">
+    The "Fork this work" verb needs an entry point on every project's detail page (sources and forks alike — re-forking is allowed). Five placements below, ordered roughly by visibility. The right answer balances <em>discoverability</em> (will users find it without being told?) against <em>noise</em> (does it compete with the project itself?). Today's actions menu (the <code>⋯</code> dot) is the canonical home for project-level actions, so that's the baseline to beat.
+  </p>
+
+  <!-- A — in actions menu -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant A</span>
+      <span class="variant-title">In the actions menu (⋯ dropdown)</span>
+    </div>
+    <p class="variant-blurb">Lives in the existing actions menu next to the title, alongside Edit and Delete. Lowest visual weight; users have to know to look there. Familiar pattern from GitHub/Notion (Fork = "make a copy I own").</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Pipeline Dashboard Refresh</h1>
+        <button class="menu-dots" aria-label="More">
+          ⋯
+          <div class="dropdown">
+            <div class="dropdown-item"><span class="glyph">✎</span>Edit project</div>
+            <div class="dropdown-item"><span class="glyph">↰</span>Fork this work</div>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-item danger"><span class="glyph">⌫</span>Delete</div>
+          </div>
+        </button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+      </div>
+      <div class="hero-placeholder">Hero / cover image</div>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Zero added chrome. Conventional. Pairs naturally with Edit/Delete (all "act on this project" verbs).</div>
+      <div class="cons"><strong>Cons</strong>Low discoverability — users may not know forking is an option. Verb is hidden until they hunt for it.</div>
+    </div>
+  </div>
+
+  <!-- B — outline button next to actions -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant B</span>
+      <span class="variant-title">Outline button — adjacent to title row</span>
+    </div>
+    <p class="variant-blurb">First-class button next to the actions menu. Title still owns the visual hierarchy; fork verb sits as a peer to other actions but in plain sight. The "↰" glyph carries the same cue used on cards and the lineage banner.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Pipeline Dashboard Refresh</h1>
+        <button class="btn-outline"><span class="glyph">↰</span> Fork</button>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+      </div>
+      <div class="hero-placeholder">Hero / cover image</div>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Discoverable without being loud. Echoes the green ↰ used on the cards. Single click — no menu hunting.</div>
+      <div class="cons"><strong>Cons</strong>Adds another control to the title row. Could feel busy on long titles or mobile.</div>
+    </div>
+  </div>
+
+  <!-- C — primary green button -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant C</span>
+      <span class="variant-title">Primary green button — adjacent to title row</span>
+    </div>
+    <p class="variant-blurb">Same placement as B but with primary visual weight. Treats forking as a featured action. Good if forking is a behavior we actively want to encourage; risky if it's a niche operation.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Pipeline Dashboard Refresh</h1>
+        <button class="btn-primary"><span class="glyph">↰</span> Fork this work</button>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+      </div>
+      <div class="hero-placeholder">Hero / cover image</div>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Maximum visibility — feature-level CTA. Users will know the option exists. Strongest invitation to participate.</div>
+      <div class="cons"><strong>Cons</strong>Aggressive. Implies forking is a primary verb, which it probably isn't (most users will just view the project). Steals attention from the project itself.</div>
+    </div>
+  </div>
+
+  <!-- D — card in details grid -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant D</span>
+      <span class="variant-title">Card in the Details grid</span>
+    </div>
+    <p class="variant-blurb">A dedicated tile in the existing Details grid, alongside Open items / Design Feedback Loop / Personas. Lives below the hero, grouped with related contextual content. Lowest visibility but the verb is prominently labeled.</p>
+    <div class="mock-header">
+      <p class="eyebrow"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+      <div class="title-row">
+        <h1>Pipeline Dashboard Refresh</h1>
+        <button class="menu-dots" aria-label="More">⋯</button>
+      </div>
+      <div class="tags-row">
+        <span class="tag">Scheduling</span>
+        <span class="tag">Schedule &amp; Dispatch Work</span>
+      </div>
+      <div class="hero-placeholder">Hero / cover image</div>
+    </div>
+    <div class="details-grid">
+      <div class="detail-card">
+        <div class="label">Open items</div>
+        <div class="value">3 design questions, 1 ENG ticket</div>
+      </div>
+      <div class="detail-card">
+        <div class="label">Design feedback loop</div>
+        <div class="value">2 reviews · last 4 days ago</div>
+      </div>
+      <div class="detail-card fork-cta">
+        <div class="label">↰ Take this in a new direction</div>
+        <div class="value">Create a fork to explore your own version of this work — independent timeline, your contributors.</div>
+        <button class="btn-primary" style="background: var(--emerald);"><span class="glyph">↰</span> Fork this work</button>
+      </div>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Has room to explain what forking <em>means</em> — important when the concept is new. Doesn't compete with the title.</div>
+      <div class="cons"><strong>Cons</strong>Below the fold. Many users won't scroll. Adds a card to a grid that's already growing.</div>
+    </div>
+  </div>
+
+  <!-- E — sidebar -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant E</span>
+      <span class="variant-title">Persistent sidebar action</span>
+    </div>
+    <p class="variant-blurb">Floating right-side action panel that stays visible while you scroll. Carries Fork alongside other "what would you like to do" verbs (e.g., Open in tool, Share). Most invasive — restructures the page around actions, not content.</p>
+    <div class="with-sidebar">
+      <div class="mock-header" style="text-align: left">
+        <p class="eyebrow" style="text-align: left"><a href="#">Field Service</a> · <a href="#">Release 262</a></p>
+        <div class="title-row" style="justify-content: flex-start">
+          <h1>Pipeline Dashboard Refresh</h1>
+        </div>
+        <div class="tags-row" style="justify-content: flex-start">
+          <span class="tag">Scheduling</span>
+          <span class="tag">Schedule &amp; Dispatch Work</span>
+        </div>
+        <div class="hero-placeholder">Hero / cover image</div>
+      </div>
+      <div class="sidebar">
+        <div class="label">Actions</div>
+        <button class="btn-outline" style="width: 100%; justify-content: center; margin-bottom: 6px;">Open in Figma</button>
+        <button class="btn-outline" style="width: 100%; justify-content: center; margin-bottom: 6px;"><span class="glyph">↰</span> Fork this work</button>
+        <button class="btn-ghost" style="width: 100%; justify-content: center;">Share</button>
+      </div>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Always visible. Forking is one of several actions in a clear pattern. Scales if more verbs appear.</div>
+      <div class="cons"><strong>Cons</strong>Major layout change — the page becomes content+actions, not centered content. Doesn't fit current detail page architecture.</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

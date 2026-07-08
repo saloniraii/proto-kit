@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cross-Cloud Gallery Items — Design Exploration</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #f7f7f8;
+    --surface: #fff;
+    --text: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --text-muted: #999;
+    --border: #e5e5e7;
+    --border-strong: #ccc;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.08);
+    --transition: 0.2s ease;
+    --fs-cloud: #E6507A;
+    --service-cloud: #E86DB0;
+    --platform-cloud: #032D60;
+    --data-cloud: #6366f1;
+    --sales-cloud: #1B96FF;
+    --commerce-cloud: #45C65A;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ========== Page Layout ========== */
+.page-header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 48px 40px 40px;
+    color: #fff;
+}
+.page-header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+}
+.page-header p {
+    font-size: 1rem;
+    color: rgba(255,255,255,.6);
+    max-width: 700px;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+}
+
+/* ========== Option Sections ========== */
+.option-section {
+    margin-bottom: 64px;
+}
+.option-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.option-letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--text);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.option-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.option-desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 24px;
+    max-width: 700px;
+}
+.option-subtitle {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+}
+
+.surface-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.surface-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.surface-panel-label {
+    padding: 12px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: #fafafa;
+}
+.surface-panel-body {
+    padding: 20px;
+}
+
+/* ========== Tradeoffs Table ========== */
+.tradeoffs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+.tradeoff-col h4 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+}
+.tradeoff-col.pro h4 { color: #16a34a; }
+.tradeoff-col.con h4 { color: #dc2626; }
+.tradeoff-col ul {
+    list-style: none;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+.tradeoff-col ul li::before {
+    content: '•';
+    margin-right: 6px;
+    font-weight: 700;
+}
+.tradeoff-col.pro ul li::before { color: #16a34a; }
+.tradeoff-col.con ul li::before { color: #dc2626; }
+
+/* ========== Mock Card ========== */
+.mock-card {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    max-width: 360px;
+}
+.mock-card-image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #e8e0f0;
+}
+.mock-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.mock-card-image .cloud-icon-stack {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 4px;
+    z-index: 2;
+}
+.mock-card-image .cloud-icon-stack .cloud-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #fff;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,.25));
+}
+.mock-card-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.mock-card-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+.mock-card-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.mock-card-tag {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: #f3f3f5;
+    padding: 3px 10px;
+    border-radius: 100px;
+}
+.mock-card-tag.cloud-tag {
+    color: #fff;
+    font-weight: 600;
+}
+.mock-card-tag.secondary {
+    background: transparent;
+    border: 1.5px solid;
+    padding: 2px 9px;
+}
+.mock-card-tag.collab-tag {
+    background: transparent;
+    border: 1.5px dashed;
+    padding: 2px 9px;
+    font-weight: 500;
+}
+.mock-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.mock-card-footer .avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* ========== Mock Detail Breadcrumb ========== */
+.mock-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+.mock-breadcrumb .cloud-link {
+    text-decoration: none;
+    cursor: pointer;
+}
+.mock-breadcrumb .sep {
+    color: var(--text-muted);
+}
+.mock-breadcrumb .collab-label {
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.mock-detail-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+}
+
+/* ========== Mock Form ========== */
+.mock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.mock-form label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: block;
+    margin-bottom: 4px;
+}
+.mock-form label .hint {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+.mock-form select, .mock-form input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+}
+.mock-form select:focus, .mock-form input[type="text"]:focus {
+    outline: none;
+    border-color: #1B96FF;
+    box-shadow: 0 0 0 3px rgba(27,150,255,.15);
+}
+.mock-form .chip-input {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    min-height: 40px;
+    align-items: center;
+    cursor: text;
+}
+.mock-form .chip-input:focus-within {
+    border-color: #1B96FF;
+    box-shadow: 0 0 0 3px rgba(27,150,255,.15);
+}
+.mock-form .chip-input .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+}
+.mock-form .chip-input .chip .chip-x {
+    cursor: pointer;
+    opacity: 0.7;
+    font-size: 14px;
+}
+.mock-form .chip-input .chip .chip-x:hover { opacity: 1; }
+.mock-form .chip-input input {
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    flex: 1;
+    min-width: 80px;
+    background: transparent;
+}
+
+/* ========== Mock Filter ========== */
+.mock-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.mock-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+.mock-filter-label {
+    font-weight: 600;
+    color: var(--text-muted);
+    min-width: 70px;
+    font-size: 12px;
+}
+.mock-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    border: 1.5px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition);
+    background: var(--surface);
+}
+.mock-filter-pill:hover {
+    border-color: #999;
+}
+.mock-filter-pill.active {
+    border-color: transparent;
+    color: #fff;
+    font-weight: 600;
+}
+.mock-filter-pill .cloud-dot-sm {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.mock-filter-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 8px 12px;
+    background: #f9f9fb;
+    border-radius: 8px;
+    border-left: 3px solid var(--border-strong);
+}
+
+/* ========== Data Model ========== */
+.mock-code {
+    background: #1a1a2e;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #e0e0e0;
+    overflow-x: auto;
+}
+.mock-code .key { color: #7dd3fc; }
+.mock-code .str { color: #86efac; }
+.mock-code .comment { color: #6b7280; font-style: italic; }
+.mock-code .new { background: rgba(34,197,94,.12); display: inline; padding: 1px 4px; border-radius: 3px; }
+.mock-code .removed { background: rgba(239,68,68,.12); display: inline; padding: 1px 4px; border-radius: 3px; text-decoration: line-through; opacity: .6; }
+
+/* ========== Gradient Bars ========== */
+.gradient-bar {
+    height: 4px;
+    border-radius: 2px;
+    width: 100%;
+}
+
+/* ========== Dividers ========== */
+.section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 48px 0;
+}
+
+/* ========== Recommendation ========== */
+.recommendation {
+    background: linear-gradient(135deg, #f0f9ff 0%, #f0fdf4 100%);
+    border: 1.5px solid #bae6fd;
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-top: 48px;
+}
+.recommendation h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+}
+.recommendation p {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+.recommendation .rec-badge {
+    display: inline-block;
+    background: #16a34a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+}
+
+/* ========== Multi-cloud gradient on card image ========== */
+.mock-card-image .multi-gradient {
+    position: absolute;
+    inset: 0;
+    opacity: 0.15;
+    pointer-events: none;
+}
+
+/* ========== Comparison Table ========== */
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 24px;
+}
+.comparison-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border);
+    background: #fafafa;
+}
+.comparison-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    vertical-align: top;
+}
+.comparison-table tr:last-child td { border-bottom: none; }
+.comparison-table .dim-label {
+    font-weight: 600;
+    color: var(--text);
+}
+.check { color: #16a34a; font-weight: 700; }
+.cross { color: #dc2626; font-weight: 700; }
+.partial { color: #d97706; font-weight: 700; }
+
+/* ========== Dashed cloud ring ========== */
+.cloud-ring {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 1.5px dashed;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+}
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+    <h1>Cross-Cloud Gallery Items</h1>
+    <p>The current data model assumes each gallery item belongs to a single cloud. As cross-cloud work streams become more common, we need a way to represent multi-cloud collaboration. Here are four approaches, each shown across the key UI surfaces.</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- OPTION A -->
+<!-- ============================================================ -->
+<div class="option-section">
+    <div class="option-header">
+        <span class="option-letter">A</span>
+        <span class="option-title">Primary + Secondary Clouds</span>
+    </div>
+    <p class="option-desc">
+        Keep the existing single-cloud field as the "primary" owner. Add an optional <code>secondaryClouds</code> array for participating clouds. The primary drives the accent color; secondaries appear as outlined pills. Items match when filtering by any associated cloud.
+    </p>
+
+    <!-- Data model -->
+    <p class="option-subtitle">Data Model Change</p>
+    <div class="mock-code">
+        {<br>
+        &nbsp;&nbsp;<span class="key">cloud</span>: <span class="str">'field-service'</span>, <span class="comment">// unchanged — primary owner</span><br>
+        &nbsp;&nbsp;<span class="new"><span class="key">secondaryClouds</span>: [<span class="str">'service'</span>, <span class="str">'platform'</span>],</span> <span class="comment">// new — optional</span><br>
+        &nbsp;&nbsp;...<br>
+        }
+    </div>
+
+    <div class="surface-grid" style="margin-top: 24px;">
+        <!-- Card -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Gallery Card</div>
+            <div class="surface-panel-body" style="display:flex;justify-content:center;">
+                <div class="mock-card">
+                    <div class="mock-card-image" style="background: rgba(230,80,122,.1);">
+                        <div style="width:100%;height:100%;background:linear-gradient(135deg,#f5e6ea,#ede0f0);display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;">Design Preview</div>
+                    </div>
+                    <div class="mock-card-body">
+                        <div class="mock-card-title">Unified Appointment Booking</div>
+                        <div class="mock-card-tags">
+                            <span class="mock-card-tag cloud-tag" style="background:var(--fs-cloud);">Field Service</span>
+                            <span class="mock-card-tag secondary" style="color:var(--service-cloud);border-color:var(--service-cloud);">Service</span>
+                            <span class="mock-card-tag secondary" style="color:var(--platform-cloud);border-color:var(--platform-cloud);">Platform</span>
+                            <span class="mock-card-tag">Release 262</span>
+                        </div>
+                        <div class="mock-card-footer">
+                            <span class="avatar">AN</span>
+                            Ameya, Sapir, Jordan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Breadcrumb -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Detail Page Header</div>
+            <div class="surface-panel-body">
+                <div class="mock-breadcrumb">
+                    <a class="cloud-link" style="color:var(--fs-cloud);">FIELD SERVICE</a>
+                    <span class="sep">+</span>
+                    <a class="cloud-link" style="color:var(--service-cloud);">SERVICE</a>
+                    <span class="sep">+</span>
+                    <a class="cloud-link" style="color:var(--platform-cloud);">PLATFORM</a>
+                    <span class="sep">·</span>
+                    <span style="color:var(--text-secondary)">RELEASE 262</span>
+                </div>
+                <div class="mock-detail-title">Unified Appointment Booking</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Primary cloud shown first, secondaries follow. Each is clickable to filter.</p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Upload / Edit Form</div>
+            <div class="surface-panel-body">
+                <div class="mock-form">
+                    <div>
+                        <label>Cloud <span class="hint">(primary owner)</span></label>
+                        <select>
+                            <option selected>Field Service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Additional Clouds <span class="hint">optional — other participating clouds</span></label>
+                        <div class="chip-input">
+                            <span class="chip" style="background:var(--service-cloud);">Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--platform-cloud);">Platform <span class="chip-x">&times;</span></span>
+                            <input type="text" placeholder="Add cloud...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Filtering Behavior</div>
+            <div class="surface-panel-body">
+                <div class="mock-filter">
+                    <div class="mock-filter-row">
+                        <span class="mock-filter-label">Viewing:</span>
+                        <span class="mock-filter-pill active" style="background:var(--service-cloud);">
+                            <span class="cloud-dot-sm" style="background:#fff;"></span>
+                            Service Cloud
+                        </span>
+                    </div>
+                    <div class="mock-filter-note">
+                        "Unified Appointment Booking" <strong>appears</strong> here — it has Service as a secondary cloud. The card accent still uses the primary (Field Service pink), with an outlined Service pill.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tradeoffs">
+        <div class="tradeoff-col pro">
+            <h4>Strengths</h4>
+            <ul>
+                <li>Minimal data model change — one new optional array</li>
+                <li>Backward compatible — existing items unchanged</li>
+                <li>Clear visual hierarchy: primary color dominates</li>
+                <li>Simple form: one dropdown + one chip input</li>
+            </ul>
+        </div>
+        <div class="tradeoff-col con">
+            <h4>Weaknesses</h4>
+            <ul>
+                <li>"Primary" implies ownership — can feel political</li>
+                <li>Secondary clouds are visually subordinate</li>
+                <li>Outlined pills may look like a different concept than solid pills</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ============================================================ -->
+<!-- OPTION B -->
+<!-- ============================================================ -->
+<div class="option-section">
+    <div class="option-header">
+        <span class="option-letter">B</span>
+        <span class="option-title">Multi-Cloud Array (Equal Weight)</span>
+    </div>
+    <p class="option-desc">
+        Replace the scalar <code>cloud</code> with a <code>clouds</code> array. All clouds are treated equally — no hierarchy. The card shows a blended gradient and stacked icons. Single-cloud items use a one-element array.
+    </p>
+
+    <!-- Data model -->
+    <p class="option-subtitle">Data Model Change</p>
+    <div class="mock-code">
+        {<br>
+        &nbsp;&nbsp;<span class="removed"><span class="key">cloud</span>: <span class="str">'field-service'</span>,</span><br>
+        &nbsp;&nbsp;<span class="new"><span class="key">clouds</span>: [<span class="str">'field-service'</span>, <span class="str">'service'</span>, <span class="str">'platform'</span>],</span><br>
+        &nbsp;&nbsp;...<br>
+        }
+    </div>
+
+    <div class="surface-grid" style="margin-top: 24px;">
+        <!-- Card -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Gallery Card</div>
+            <div class="surface-panel-body" style="display:flex;justify-content:center;">
+                <div class="mock-card">
+                    <div class="mock-card-image" style="position:relative;">
+                        <div class="multi-gradient" style="background:linear-gradient(135deg, var(--fs-cloud) 0%, var(--service-cloud) 50%, var(--platform-cloud) 100%);"></div>
+                        <div style="width:100%;height:100%;background:linear-gradient(135deg,#f5e6ea,#ede0f0);display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;">Design Preview</div>
+                        <div class="cloud-icon-stack">
+                            <span class="cloud-dot" style="background:var(--fs-cloud);">FS</span>
+                            <span class="cloud-dot" style="background:var(--service-cloud);">SC</span>
+                            <span class="cloud-dot" style="background:var(--platform-cloud);">PL</span>
+                        </div>
+                    </div>
+                    <div class="mock-card-body">
+                        <div class="mock-card-title">Unified Appointment Booking</div>
+                        <div class="mock-card-tags">
+                            <span class="mock-card-tag cloud-tag" style="background:var(--fs-cloud);">Field Service</span>
+                            <span class="mock-card-tag cloud-tag" style="background:var(--service-cloud);">Service</span>
+                            <span class="mock-card-tag cloud-tag" style="background:var(--platform-cloud);">Platform</span>
+                            <span class="mock-card-tag">Release 262</span>
+                        </div>
+                        <div class="mock-card-footer">
+                            <span class="avatar">AN</span>
+                            Ameya, Sapir, Jordan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Breadcrumb -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Detail Page Header</div>
+            <div class="surface-panel-body">
+                <div class="mock-breadcrumb">
+                    <a class="cloud-link" style="color:var(--fs-cloud);">FIELD SERVICE</a>
+                    <span class="sep">·</span>
+                    <a class="cloud-link" style="color:var(--service-cloud);">SERVICE</a>
+                    <span class="sep">·</span>
+                    <a class="cloud-link" style="color:var(--platform-cloud);">PLATFORM</a>
+                    <span class="sep">·</span>
+                    <span style="color:var(--text-secondary)">RELEASE 262</span>
+                </div>
+                <div class="mock-detail-title">Unified Appointment Booking</div>
+                <div style="display:flex;gap:3px;margin-top:6px;">
+                    <div style="flex:1;height:3px;border-radius:2px;background:var(--fs-cloud);"></div>
+                    <div style="flex:1;height:3px;border-radius:2px;background:var(--service-cloud);"></div>
+                    <div style="flex:1;height:3px;border-radius:2px;background:var(--platform-cloud);"></div>
+                </div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:8px;">All clouds shown equally. The segmented color bar replaces the single accent color. No hierarchy implied.</p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Upload / Edit Form</div>
+            <div class="surface-panel-body">
+                <div class="mock-form">
+                    <div>
+                        <label>Clouds <span class="hint">select all participating clouds</span></label>
+                        <div class="chip-input">
+                            <span class="chip" style="background:var(--fs-cloud);">Field Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--service-cloud);">Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--platform-cloud);">Platform <span class="chip-x">&times;</span></span>
+                            <input type="text" placeholder="Add cloud...">
+                        </div>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-muted);margin-top:-6px;">Order determines display sequence on card and detail. Drag to reorder.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Filtering Behavior</div>
+            <div class="surface-panel-body">
+                <div class="mock-filter">
+                    <div class="mock-filter-row">
+                        <span class="mock-filter-label">Viewing:</span>
+                        <span class="mock-filter-pill active" style="background:var(--service-cloud);">
+                            <span class="cloud-dot-sm" style="background:#fff;"></span>
+                            Service Cloud
+                        </span>
+                    </div>
+                    <div class="mock-filter-note">
+                        Item appears because Service is in its <code>clouds</code> array. Card still shows all three cloud pills with equal visual weight. The cloud banner shows Service Cloud context, but the card retains its multi-cloud identity.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tradeoffs">
+        <div class="tradeoff-col pro">
+            <h4>Strengths</h4>
+            <ul>
+                <li>True parity — no political "primary" assignment</li>
+                <li>Visual clarity: every cloud gets equal billing</li>
+                <li>Clean conceptual model: one array field</li>
+                <li>Blended gradient gives a distinct cross-cloud visual identity</li>
+            </ul>
+        </div>
+        <div class="tradeoff-col con">
+            <h4>Weaknesses</h4>
+            <ul>
+                <li>Largest refactor — every <code>d.cloud</code> reference must change</li>
+                <li>Cards with 3+ cloud pills can feel visually busy</li>
+                <li>No "accent color" to use for card backgrounds, hover gradients, etc.</li>
+                <li>Breaking change to URL params, localStorage, seed data</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ============================================================ -->
+<!-- OPTION C -->
+<!-- ============================================================ -->
+<div class="option-section">
+    <div class="option-header">
+        <span class="option-letter">C</span>
+        <span class="option-title">Lead Cloud + Collaborators</span>
+    </div>
+    <p class="option-desc">
+        Keep <code>cloud</code> as the "lead team" — the team driving the design. Add a <code>collaborators</code> array for clouds that are contributing but not leading. Visually distinguished with a dashed border treatment. Items match when filtering by lead OR any collaborator.
+    </p>
+
+    <!-- Data model -->
+    <p class="option-subtitle">Data Model Change</p>
+    <div class="mock-code">
+        {<br>
+        &nbsp;&nbsp;<span class="key">cloud</span>: <span class="str">'field-service'</span>, <span class="comment">// lead team — drives the design</span><br>
+        &nbsp;&nbsp;<span class="new"><span class="key">collaborators</span>: [<span class="str">'service'</span>, <span class="str">'platform'</span>],</span> <span class="comment">// new — contributing teams</span><br>
+        &nbsp;&nbsp;...<br>
+        }
+    </div>
+
+    <div class="surface-grid" style="margin-top: 24px;">
+        <!-- Card -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Gallery Card</div>
+            <div class="surface-panel-body" style="display:flex;justify-content:center;">
+                <div class="mock-card">
+                    <div class="mock-card-image" style="background:rgba(230,80,122,.1);">
+                        <div style="width:100%;height:100%;background:linear-gradient(135deg,#f5e6ea,#ede0f0);display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;">Design Preview</div>
+                    </div>
+                    <div class="mock-card-body">
+                        <div class="mock-card-title">Unified Appointment Booking</div>
+                        <div class="mock-card-tags">
+                            <span class="mock-card-tag cloud-tag" style="background:var(--fs-cloud);">Field Service</span>
+                            <span class="mock-card-tag collab-tag" style="color:var(--service-cloud);border-color:var(--service-cloud);">Service</span>
+                            <span class="mock-card-tag collab-tag" style="color:var(--platform-cloud);border-color:var(--platform-cloud);">Platform</span>
+                            <span class="mock-card-tag">Release 262</span>
+                        </div>
+                        <div class="mock-card-footer">
+                            <span class="avatar">AN</span>
+                            Ameya, Sapir, Jordan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Breadcrumb -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Detail Page Header</div>
+            <div class="surface-panel-body">
+                <div class="mock-breadcrumb">
+                    <a class="cloud-link" style="color:var(--fs-cloud);">FIELD SERVICE</a>
+                    <span class="sep">·</span>
+                    <span class="collab-label">with</span>
+                    <a class="cloud-link" style="color:var(--service-cloud);">SERVICE</a>
+                    <span class="sep">&</span>
+                    <a class="cloud-link" style="color:var(--platform-cloud);">PLATFORM</a>
+                    <span class="sep">·</span>
+                    <span style="color:var(--text-secondary)">RELEASE 262</span>
+                </div>
+                <div class="mock-detail-title">Unified Appointment Booking</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Lead cloud first, then "with [collaborators]". Natural language framing makes the relationship clear.</p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Upload / Edit Form</div>
+            <div class="surface-panel-body">
+                <div class="mock-form">
+                    <div>
+                        <label>Cloud <span class="hint">(lead team driving this work)</span></label>
+                        <select>
+                            <option selected>Field Service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Collaborating Clouds <span class="hint">optional — teams contributing to this work</span></label>
+                        <div class="chip-input">
+                            <span class="chip" style="background:var(--service-cloud);">Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--platform-cloud);">Platform <span class="chip-x">&times;</span></span>
+                            <input type="text" placeholder="Add collaborating cloud...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Filtering Behavior</div>
+            <div class="surface-panel-body">
+                <div class="mock-filter">
+                    <div class="mock-filter-row">
+                        <span class="mock-filter-label">Viewing:</span>
+                        <span class="mock-filter-pill active" style="background:var(--platform-cloud);">
+                            <span class="cloud-dot-sm" style="background:#fff;"></span>
+                            Platform
+                        </span>
+                    </div>
+                    <div class="mock-filter-note">
+                        Item appears when viewing Platform (a collaborator). The card still renders with the Field Service pink accent, and the dashed collaborator pills signal that Field Service leads this project — Platform is contributing but didn't originate it.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tradeoffs">
+        <div class="tradeoff-col pro">
+            <h4>Strengths</h4>
+            <ul>
+                <li>Clear semantics: "lead" vs "collaborator" is a real relationship</li>
+                <li>Dashed border is a familiar "contributing/external" visual pattern</li>
+                <li>Natural language breadcrumb reads well: "Field Service <em>with</em> Service & Platform"</li>
+                <li>Same refactor scope as Option A — one new field</li>
+            </ul>
+        </div>
+        <div class="tradeoff-col con">
+            <h4>Weaknesses</h4>
+            <ul>
+                <li>Still implies hierarchy — "lead" may be contested for truly joint efforts</li>
+                <li>Dashed borders could read as "incomplete" or "draft" to some users</li>
+                <li>"Collaborators" label is longer, slightly more form complexity</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ============================================================ -->
+<!-- OPTION D -->
+<!-- ============================================================ -->
+<div class="option-section">
+    <div class="option-header">
+        <span class="option-letter">D</span>
+        <span class="option-title">Hybrid: Primary Cloud + Contributing Clouds (Recommended)</span>
+    </div>
+    <p class="option-desc">
+        A refined version of Option A that uses clear, neutral terminology. The <code>cloud</code> field remains as-is — it's the team that submitted the gallery item. A new <code>clouds</code> array captures all participating clouds (including the primary). The primary is always <code>clouds[0]</code>. Single-cloud items don't need the new field at all. The visual language is subtle: the primary gets a filled pill, others get a tinted background that's lighter but not "less than."
+    </p>
+
+    <!-- Data model -->
+    <p class="option-subtitle">Data Model Change</p>
+    <div class="mock-code">
+        {<br>
+        &nbsp;&nbsp;<span class="key">cloud</span>: <span class="str">'field-service'</span>, <span class="comment">// kept for backward compat + accent color</span><br>
+        &nbsp;&nbsp;<span class="new"><span class="key">clouds</span>: [<span class="str">'field-service'</span>, <span class="str">'service'</span>, <span class="str">'platform'</span>],</span> <span class="comment">// new — all participating clouds, first = primary</span><br>
+        &nbsp;&nbsp;...<br>
+        }<br><br>
+        <span class="comment">// Single-cloud items: clouds field is omitted — falls back to [cloud]</span><br>
+        <span class="comment">// Filter: d.clouds ? d.clouds.includes(activeCloud) : d.cloud === activeCloud</span>
+    </div>
+
+    <div class="surface-grid" style="margin-top: 24px;">
+        <!-- Card -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Gallery Card</div>
+            <div class="surface-panel-body" style="display:flex;justify-content:center;">
+                <div class="mock-card">
+                    <div class="mock-card-image" style="background:rgba(230,80,122,.1);">
+                        <div style="width:100%;height:100%;background:linear-gradient(135deg,#f5e6ea,#ede0f0);display:flex;align-items:center;justify-content:center;color:#ccc;font-size:13px;">Design Preview</div>
+                    </div>
+                    <div class="mock-card-body">
+                        <div class="mock-card-title">Unified Appointment Booking</div>
+                        <div class="mock-card-tags">
+                            <span class="mock-card-tag cloud-tag" style="background:var(--fs-cloud);">Field Service</span>
+                            <span class="mock-card-tag" style="background:rgba(232,109,176,.12);color:var(--service-cloud);font-weight:600;">Service</span>
+                            <span class="mock-card-tag" style="background:rgba(3,45,96,.10);color:var(--platform-cloud);font-weight:600;">Platform</span>
+                            <span class="mock-card-tag">Release 262</span>
+                        </div>
+                        <div class="mock-card-footer">
+                            <span class="avatar">AN</span>
+                            Ameya, Sapir, Jordan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Breadcrumb -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Detail Page Header</div>
+            <div class="surface-panel-body">
+                <div class="mock-breadcrumb">
+                    <a class="cloud-link" style="color:var(--fs-cloud);">FIELD SERVICE</a>
+                    <span class="sep">·</span>
+                    <a class="cloud-link" style="color:var(--service-cloud);">SERVICE</a>
+                    <span class="sep">·</span>
+                    <a class="cloud-link" style="color:var(--platform-cloud);">PLATFORM</a>
+                    <span class="sep">&nbsp;·&nbsp;</span>
+                    <span style="color:var(--text-secondary)">RELEASE 262</span>
+                </div>
+                <div class="mock-detail-title">Unified Appointment Booking</div>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">All clouds listed equally in the breadcrumb. The page accent color uses the primary (first) cloud. Clicking any cloud name navigates to that cloud's gallery view.</p>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Upload / Edit Form</div>
+            <div class="surface-panel-body">
+                <div class="mock-form">
+                    <div>
+                        <label>Clouds <span class="hint">first cloud sets the accent color</span></label>
+                        <div class="chip-input">
+                            <span class="chip" style="background:var(--fs-cloud);">Field Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--service-cloud);">Service <span class="chip-x">&times;</span></span>
+                            <span class="chip" style="background:var(--platform-cloud);">Platform <span class="chip-x">&times;</span></span>
+                            <input type="text" placeholder="Add cloud...">
+                        </div>
+                        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">Drag to reorder. First cloud is used for the card's accent color and is your team's cloud by default.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter -->
+        <div class="surface-panel">
+            <div class="surface-panel-label">Filtering Behavior</div>
+            <div class="surface-panel-body">
+                <div class="mock-filter">
+                    <div class="mock-filter-row">
+                        <span class="mock-filter-label">Viewing:</span>
+                        <span class="mock-filter-pill active" style="background:var(--service-cloud);">
+                            <span class="cloud-dot-sm" style="background:#fff;"></span>
+                            Service Cloud
+                        </span>
+                    </div>
+                    <div class="mock-filter-note">
+                        Item appears because Service is in its <code>clouds</code> array. The card accent is still Field Service pink (since it's <code>clouds[0]</code>), which signals "this project originates from Field Service but is relevant to your cloud." Additional tinted pills show the full set of participating clouds.
+                    </div>
+                    <div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-radius:8px;border-left:3px solid #16a34a;font-size:12px;color:#15803d;">
+                        <strong>Migration path:</strong> Existing items with only <code>cloud</code> and no <code>clouds</code> field continue to work exactly as-is. The filter falls back to <code>d.cloud === activeCloud</code> when <code>d.clouds</code> is absent.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tradeoffs">
+        <div class="tradeoff-col pro">
+            <h4>Strengths</h4>
+            <ul>
+                <li>100% backward compatible — existing items untouched</li>
+                <li>One new optional field; filter is a one-line change</li>
+                <li>Accent color stays predictable (first cloud)</li>
+                <li>Tinted-background pills feel "equal" without dashes or outlines</li>
+                <li>Form is a single unified chip input, not two separate fields</li>
+                <li>Natural to use: your cloud auto-populates as first, add others as needed</li>
+            </ul>
+        </div>
+        <div class="tradeoff-col con">
+            <h4>Weaknesses</h4>
+            <ul>
+                <li>Slight redundancy: <code>cloud</code> and <code>clouds[0]</code> overlap</li>
+                <li>Cards with 4+ clouds could still get pill-heavy</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ============================================================ -->
+<!-- Comparison Matrix -->
+<!-- ============================================================ -->
+<p class="option-subtitle" style="margin-bottom:4px;">Side-by-Side Comparison</p>
+
+<table class="comparison-table">
+    <thead>
+        <tr>
+            <th>Dimension</th>
+            <th>A — Primary + Secondary</th>
+            <th>B — Multi-Cloud Array</th>
+            <th>C — Lead + Collaborators</th>
+            <th>D — Hybrid (Rec.)</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td class="dim-label">Data model change</td>
+            <td>Add <code>secondaryClouds[]</code></td>
+            <td>Replace <code>cloud</code> → <code>clouds[]</code></td>
+            <td>Add <code>collaborators[]</code></td>
+            <td>Add <code>clouds[]</code>, keep <code>cloud</code></td>
+        </tr>
+        <tr>
+            <td class="dim-label">Backward compat</td>
+            <td><span class="check">✓</span> Full</td>
+            <td><span class="cross">✗</span> Breaking</td>
+            <td><span class="check">✓</span> Full</td>
+            <td><span class="check">✓</span> Full</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Refactor scope</td>
+            <td>~15 filter lines</td>
+            <td>~60+ lines (all <code>d.cloud</code> refs)</td>
+            <td>~15 filter lines</td>
+            <td>~15 filter lines</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Accent color</td>
+            <td>Primary cloud</td>
+            <td>Ambiguous (gradient?)</td>
+            <td>Lead cloud</td>
+            <td>First cloud in array</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Cloud parity</td>
+            <td><span class="partial">~</span> Hierarchy visible</td>
+            <td><span class="check">✓</span> Fully equal</td>
+            <td><span class="partial">~</span> Hierarchy visible</td>
+            <td><span class="check">✓</span> Visually near-equal</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Political risk</td>
+            <td>Moderate — "primary" label</td>
+            <td>None</td>
+            <td>Moderate — "lead" label</td>
+            <td>Low — "first" is ordering, not status</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Card clarity (1 cloud)</td>
+            <td><span class="check">✓</span> Identical to today</td>
+            <td><span class="check">✓</span> Same</td>
+            <td><span class="check">✓</span> Same</td>
+            <td><span class="check">✓</span> Same</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Card clarity (3+ clouds)</td>
+            <td>Solid + outlined pills</td>
+            <td>3 solid pills (busy)</td>
+            <td>Solid + dashed pills</td>
+            <td>Solid + tinted pills (cohesive)</td>
+        </tr>
+        <tr>
+            <td class="dim-label">Form complexity</td>
+            <td>Dropdown + chip input</td>
+            <td>Single chip input</td>
+            <td>Dropdown + chip input</td>
+            <td>Single chip input</td>
+        </tr>
+        <tr>
+            <td class="dim-label">URL param change</td>
+            <td>None needed</td>
+            <td><code>cloud=</code> → <code>clouds=</code></td>
+            <td>None needed</td>
+            <td>None needed</td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- ============================================================ -->
+<!-- Recommendation -->
+<!-- ============================================================ -->
+<div class="recommendation">
+    <span class="rec-badge">Recommendation</span>
+    <h3>Option D — Hybrid: add <code>clouds[]</code>, keep <code>cloud</code></h3>
+    <p>
+        Option D gives you cross-cloud representation with the smallest possible blast radius. Existing gallery items need zero migration. The filter change is a one-liner: <code>d.clouds ? d.clouds.includes(activeCloud) : d.cloud === activeCloud</code>. The form replaces the single dropdown with a chip input that auto-populates the user's cloud first. On cards, the first cloud gets the filled pill (accent color), and additional clouds get tinted-background pills that feel like peers rather than subordinates. The <code>cloud</code> field stays as an alias for <code>clouds[0]</code>, keeping backward compat with URL params, localStorage, and any external integrations.
+    </p>
+    <p style="margin-top:12px;">
+        <strong>Implementation order:</strong> (1) Add <code>clouds</code> field to form + seed data. (2) Update <code>buildCard</code> to render multi-cloud pills. (3) Update filter logic to match on <code>clouds</code> array. (4) Update detail breadcrumb. (5) Update cloud banner to acknowledge cross-cloud items.
+    </p>
+</div>
+
+</div>
+</body>
+</html>

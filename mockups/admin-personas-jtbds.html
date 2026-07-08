@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Job Performers & JTBDs</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-rail: #fbfbfd;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #888;
+    --text-faint: #a8a8b0;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --border-hairline: rgba(0,0,0,0.05);
+    --accent: #1B96FF;
+    --accent-light: #f3f3f5;
+    --accent-bg: #eef7ff;
+    --pink: #e4488a;
+    --field-service: #E6507A;
+    --service: #E86DB0;
+    --sales: #1B96FF;
+    --platform: #032E61;
+    --data: #FBC65A;
+    --industries: #6B4FBB;
+    --slack: #611F69;
+    --good: #2db96b;
+    --warn: #d99033;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-elev: 0 4px 16px rgba(0,0,0,0.08);
+    --transition: .15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { padding: 56px 24px 160px; }
+
+  /* ───────── Page intro ───────── */
+  .intro {
+    max-width: 880px; margin: 0 auto 64px;
+    padding: 32px 36px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .intro .eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 14px;
+  }
+  .intro h1 { font-size: 28px; letter-spacing: -.02em; margin-bottom: 14px; line-height: 1.2; }
+  .intro p { font-size: 14px; line-height: 1.65; color: var(--text-muted); margin-bottom: 10px; }
+  .intro p:last-of-type { margin-bottom: 18px; }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 13px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+  .intro-meta {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 16px; border-top: 1px dashed var(--border-soft);
+    font-size: 12px; color: var(--text-soft);
+  }
+  .intro-meta b { font-weight: 600; color: var(--text); }
+
+  /* ───────── Section header ───────── */
+  .section-header {
+    max-width: 1180px; margin: 0 auto 20px;
+    padding: 0 8px;
+  }
+  .section-header .label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
+    color: var(--text-soft); margin-bottom: 6px;
+  }
+  .section-header h2 { font-size: 22px; letter-spacing: -.01em; margin-bottom: 6px; }
+  .section-header p { font-size: 14px; color: var(--text-muted); max-width: 720px; line-height: 1.55; }
+
+  /* ───────── Combo card ───────── */
+  .combo {
+    max-width: 1180px; margin: 0 auto 56px;
+  }
+  .combo-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .combo-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .combo-toolbar .name { font-size: 13px; font-weight: 600; }
+  .combo-toolbar .verdict {
+    font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+    background: var(--accent-bg); color: var(--accent);
+  }
+  .combo-toolbar .verdict.dim { background: #f5f5f7; color: var(--text-soft); }
+
+  .annotation {
+    padding: 16px 24px; font-size: 13px; line-height: 1.6; color: var(--text-muted);
+    border-top: 1px solid var(--border-soft); background: #fcfcfd;
+  }
+  .annotation b { color: var(--text); font-weight: 600; }
+
+  /* ───────── Mock app shell ───────── */
+  .shell {
+    background: var(--bg-page);
+    height: 720px;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+  }
+  .shell.no-sidebar { grid-template-columns: 1fr; }
+
+  .topbar {
+    grid-column: 1 / -1;
+    height: 56px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+  }
+  .topbar .logo { font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+  .topbar .logo span { color: var(--text-faint); font-weight: 400; margin-left: 4px; }
+  .topbar .nav { display: flex; gap: 4px; margin-left: 28px; }
+  .topbar .nav a {
+    font-size: 13px; color: var(--text-muted); padding: 6px 10px; border-radius: 6px;
+    text-decoration: none; font-weight: 500;
+  }
+  .topbar .nav a.active { color: var(--text); background: var(--accent-light); }
+  .topbar .spacer { flex: 1; }
+  .topbar .user-chip {
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px;
+    border: 1px solid var(--border-soft); border-radius: 999px; cursor: pointer;
+  }
+  .topbar .user-chip img { width: 26px; height: 26px; border-radius: 50%; }
+  .topbar .user-chip span { font-size: 12px; color: var(--text-muted); }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border-soft);
+    padding: 24px 16px;
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-soft); padding: 0 10px 10px; margin-bottom: 4px;
+  }
+  .sidebar nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; color: var(--text); text-decoration: none; font-weight: 500;
+    margin-bottom: 2px;
+    cursor: pointer;
+  }
+  .sidebar nav a:hover { background: rgba(0,0,0,0.04); }
+  .sidebar nav a.active { background: var(--accent-bg); color: var(--accent); }
+  .sidebar nav a.disabled { color: var(--text-faint); cursor: not-allowed; }
+  .sidebar nav a .count {
+    margin-left: auto; font-size: 11px; color: var(--text-soft);
+    background: rgba(0,0,0,0.04); padding: 1px 7px; border-radius: 999px;
+  }
+  .sidebar nav a.active .count { background: rgba(27,150,255,0.16); color: var(--accent); }
+  .sidebar nav a svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar .section-divider { height: 1px; background: var(--border-soft); margin: 16px 8px; }
+
+  /* Main content area */
+  .main {
+    overflow-y: auto;
+    padding: 32px 40px;
+  }
+  .page-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .page-head .title { font-size: 24px; letter-spacing: -.01em; font-weight: 600; line-height: 1.2; }
+  .page-head .sub { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+  .page-head .actions { display: flex; gap: 8px; }
+  .btn {
+    font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-card); cursor: pointer; font-weight: 500;
+  }
+  .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn.primary:hover { opacity: .9; }
+  .btn .plus { font-weight: 600; margin-right: 4px; }
+
+  /* Filter bar */
+  .filterbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0 20px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 24px;
+  }
+  .search-input {
+    flex: 1; max-width: 320px;
+    padding: 7px 12px 7px 32px;
+    border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    background: var(--bg-card)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E")
+      no-repeat 10px 50%;
+  }
+  .filter-pill {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;
+    background: var(--bg-card);
+  }
+  .filter-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .filterbar .spacer { flex: 1; }
+  .sort-control { font-size: 12px; color: var(--text-muted); }
+  .sort-control b { color: var(--text); font-weight: 600; }
+
+  /* ───────── PERSONA GRID ───────── */
+  .persona-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .persona-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    text-align: center;
+    transition: transform var(--transition), box-shadow var(--transition);
+    cursor: pointer;
+  }
+  .persona-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    border-color: var(--border);
+  }
+  .persona-avatar {
+    width: 88px; height: 88px; border-radius: 50%;
+    margin: 6px auto 14px;
+    background: linear-gradient(135deg, #f0f0f3 0%, #e3e3e8 100%);
+    background-size: cover; background-position: center;
+    border: 1px solid var(--border-soft);
+    position: relative;
+  }
+  .persona-avatar.no-image::after {
+    content: attr(data-initials);
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: -.02em;
+  }
+  .persona-avatar.no-image {
+    background: linear-gradient(135deg, #f3f3f5 0%, #e8e8ed 100%);
+  }
+  .persona-name {
+    font-size: 14px; font-weight: 600; margin-bottom: 4px; letter-spacing: -.01em;
+  }
+  .persona-desc {
+    font-size: 12px; color: var(--text-muted); line-height: 1.45;
+    min-height: 34px;
+    margin-bottom: 12px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .persona-meta {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 11px; color: var(--text-soft);
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-soft);
+  }
+  .persona-meta .dot {
+    width: 4px; height: 4px; border-radius: 50%; background: var(--text-faint);
+  }
+  .persona-meta .empty { color: var(--warn); font-weight: 500; }
+
+  /* ───────── JTBD LIST (recommended treatment) ───────── */
+  .jtbd-list {
+    display: grid; grid-template-columns: 1fr; gap: 10px;
+  }
+  .jtbd-row {
+    display: grid;
+    grid-template-columns: 56px 1fr auto auto;
+    align-items: center;
+    gap: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    cursor: pointer;
+  }
+  .jtbd-row:hover {
+    border-color: var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .jtbd-glyph {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+  .jtbd-glyph svg { width: 22px; height: 22px; }
+  .jtbd-text .name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 2px; }
+  .jtbd-text .desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .jtbd-count {
+    font-size: 12px; color: var(--text-soft);
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(0,0,0,0.04);
+    white-space: nowrap;
+  }
+  .jtbd-count.empty { color: var(--warn); background: #fdf2e1; }
+  .jtbd-actions {
+    display: flex; gap: 6px;
+    opacity: 0; transition: opacity var(--transition);
+  }
+  .jtbd-row:hover .jtbd-actions { opacity: 1; }
+  .jtbd-actions button {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-soft);
+    background: var(--bg-card); cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+  }
+  .jtbd-actions button:hover { background: var(--bg-soft); color: var(--text); }
+  .jtbd-actions svg { width: 14px; height: 14px; }
+
+  /* JTBD imagery option strip */
+  .imagery-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding: 24px;
+  }
+  .imagery-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .imagery-cell .swatch {
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 8px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .imagery-cell.recommended {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(27,150,255,0.08);
+  }
+  .imagery-cell .swatch.text-only {
+    background: var(--bg-soft);
+    color: var(--text); font-size: 14px; font-weight: 600;
+  }
+  .imagery-cell .swatch.glyph {
+    background: linear-gradient(135deg, #eef7ff 0%, #d6ebff 100%);
+    color: var(--accent);
+  }
+  .imagery-cell .swatch.glyph svg { width: 38px; height: 38px; }
+  .imagery-cell .swatch.illustration {
+    background: linear-gradient(135deg, #fff4ec 0%, #ffe1ce 100%);
+    position: relative;
+  }
+  .imagery-cell .swatch.illustration::before {
+    content: ""; position: absolute; left: 18%; top: 28%; right: 18%; bottom: 28%;
+    background:
+      radial-gradient(circle at 25% 40%, #ff8a4f 0 14%, transparent 16%),
+      radial-gradient(circle at 75% 60%, #ff6d3b 0 14%, transparent 16%),
+      linear-gradient(135deg, transparent 40%, #ffb98f 40%, #ffb98f 55%, transparent 55%);
+    border-radius: 8px;
+    opacity: .9;
+  }
+  .imagery-cell .swatch.persona-derived {
+    background-image: url('https://i.pravatar.cc/200?img=12');
+    background-size: cover; background-position: center;
+  }
+  .imagery-cell .label {
+    font-size: 12px; font-weight: 600; margin-bottom: 4px;
+  }
+  .imagery-cell .verdict-text {
+    font-size: 11px; color: var(--text-muted); line-height: 1.45;
+  }
+  .imagery-cell.recommended .label::after {
+    content: "RECOMMENDED";
+    display: inline-block; margin-left: 6px;
+    font-size: 9px; font-weight: 700; letter-spacing: .08em;
+    color: var(--accent); padding: 2px 6px; border-radius: 4px;
+    background: var(--accent-bg); vertical-align: 1px;
+  }
+  .imagery-cell.disliked .label::after {
+    content: "AVOID";
+    display: inline-block; margin-left: 6px;
+    font-size: 9px; font-weight: 700; letter-spacing: .08em;
+    color: var(--warn); padding: 2px 6px; border-radius: 4px;
+    background: #fdf2e1; vertical-align: 1px;
+  }
+
+  /* Architecture compare */
+  .arch-compare {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+    padding: 24px;
+  }
+  .arch-cell {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-soft);
+  }
+  .arch-cell.recommended {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(27,150,255,0.08);
+  }
+  .arch-cell .arch-frame {
+    height: 220px;
+    background: var(--bg-page);
+    position: relative;
+    overflow: hidden;
+  }
+  .arch-cell .arch-frame .mini-topbar {
+    height: 26px; background: #fff; border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; padding: 0 10px;
+    font-size: 9px; color: var(--text-muted); gap: 6px;
+  }
+  .arch-cell .arch-frame .mini-topbar .dot { width: 5px; height: 5px; border-radius: 50%; background: #ddd; }
+  .arch-cell .arch-frame .mini-tabs {
+    display: flex; gap: 2px; padding: 8px 12px;
+    border-bottom: 1px solid var(--border-soft); background: #fff;
+  }
+  .arch-cell .arch-frame .mini-tab {
+    font-size: 9px; padding: 4px 8px; border-radius: 4px; color: var(--text-muted);
+  }
+  .arch-cell .arch-frame .mini-tab.active { background: var(--accent-light); color: var(--text); font-weight: 600; }
+  .arch-cell .arch-frame .mini-side {
+    position: absolute; top: 26px; left: 0; bottom: 0; width: 80px;
+    background: #fbfbfd; border-right: 1px solid var(--border-soft);
+    padding: 10px 8px;
+  }
+  .arch-cell .arch-frame .mini-side .item {
+    font-size: 9px; padding: 4px 6px; border-radius: 4px; color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+  .arch-cell .arch-frame .mini-side .item.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .arch-cell .arch-frame .mini-content {
+    padding: 12px; font-size: 9px; color: var(--text-faint);
+  }
+  .arch-cell .arch-frame .mini-content.with-side { padding-left: 92px; }
+  .arch-cell .arch-frame .mini-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin-top: 6px;
+  }
+  .arch-cell .arch-frame .mini-card {
+    background: #fff; border: 1px solid var(--border-soft); border-radius: 4px;
+    height: 40px;
+  }
+  .arch-cell .arch-meta {
+    padding: 14px 16px;
+  }
+  .arch-cell .arch-meta .name { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .arch-cell .arch-meta .name .badge {
+    display: inline-block; margin-left: 6px;
+    font-size: 9px; font-weight: 700; letter-spacing: .08em;
+    padding: 2px 6px; border-radius: 4px; vertical-align: 1px;
+  }
+  .arch-cell.recommended .arch-meta .name .badge {
+    color: var(--accent); background: var(--accent-bg);
+  }
+  .arch-cell .arch-meta .desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Schema ascii */
+  .schema-card {
+    padding: 24px;
+  }
+  .schema-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  .schema-block {
+    background: var(--bg-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+  .schema-block.recommended { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(27,150,255,0.06); }
+  .schema-block .head {
+    font-size: 12px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .schema-block .head .badge {
+    font-size: 9px; font-weight: 700; letter-spacing: .08em;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .schema-block.recommended .head .badge { color: var(--accent); background: var(--accent-bg); }
+  .schema-block.alt .head .badge { color: var(--text-soft); background: #f0f0f3; }
+  .schema-block .sub { font-size: 11px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+  .schema-block pre {
+    font-family: 'SF Mono', ui-monospace, monospace;
+    font-size: 11px; line-height: 1.6;
+    background: #fff; border: 1px solid var(--border-hairline); border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .schema-block pre .keyword { color: #a855f7; }
+  .schema-block pre .ident { color: #0a7a4a; }
+  .schema-block pre .comment { color: #94949b; }
+
+  /* Empty / row state */
+  .row-mini-cards {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-top: 8px;
+  }
+  .row-mini-card {
+    height: 16px; border-radius: 3px; background: #fff;
+    border: 1px solid var(--border-soft);
+  }
+
+  /* footer note */
+  .footnote {
+    max-width: 880px; margin: 0 auto; padding: 28px 32px;
+    background: var(--bg-card); border: 1px dashed var(--border-soft);
+    border-radius: var(--radius-md);
+    font-size: 13px; line-height: 1.6; color: var(--text-muted);
+  }
+  .footnote b { color: var(--text); font-weight: 600; }
+  .footnote ul { margin-left: 18px; margin-top: 8px; }
+  .footnote li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<!-- ──────────────────────────────────────────────────────── INTRO ─── -->
+<div class="intro">
+  <div class="eyebrow">Foundry Admin · Planning Mockup</div>
+  <h1>Curating Job Performers and Jobs to Be Done</h1>
+  <p>
+    The home page browse hero treats <b>Job Performers</b> (personas) and <b>Jobs to Be Done</b> as
+    two separate browse modes — but the data model treats them as one. JTBDs live in <code>tags</code>
+    alongside topic tags ("Lightning", "Maps"). Personas live in their own table but are
+    just <code>{ id, name }</code> with no imagery, no description, nothing the persona poster hero
+    will eventually need.
+  </p>
+  <p>
+    Bucketeer is now wired up. This mockup proposes the admin shell and the visual treatment for
+    each of the two catalogs — and stages the four decisions that need your input before any code
+    gets written.
+  </p>
+  <div class="intro-meta">
+    <div><b>Decisions in this mockup:</b> imagery, page architecture, schema, edit interactions</div>
+    <div><b>Phasing:</b> personas first, JTBDs second, hygiene third</div>
+    <div><b>Companion doc:</b> Google Doc with full plan + open questions</div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── DECISION 1: ARCHITECTURE ─── -->
+<div class="section-header">
+  <div class="label">Decision 1 — Page architecture</div>
+  <h2>Where does the admin live?</h2>
+  <p>
+    Three shapes for the admin surface. All three land at <code>/admin</code> for the user; they differ
+    in URL stability, scalability to more catalogs, and how visible each section is in nav.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">Architecture compare — A vs. B vs. C</div>
+      <div class="verdict">Recommended: C</div>
+    </div>
+    <div class="arch-compare">
+
+      <!-- Option A: Tabs -->
+      <div class="arch-cell">
+        <div class="arch-frame">
+          <div class="mini-topbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Foundry · /admin</div>
+          <div class="mini-tabs">
+            <div class="mini-tab active">Job Performers</div>
+            <div class="mini-tab">JTBDs</div>
+          </div>
+          <div class="mini-content">
+            <div class="mini-grid">
+              <div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div>
+              <div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div>
+            </div>
+          </div>
+        </div>
+        <div class="arch-meta">
+          <div class="name">A — Tabs at <code>/admin</code></div>
+          <div class="desc">
+            Simplest. One route, two tabs. Tradeoff: tabs hide deep links — sending Kavya
+            "the JTBDs admin" needs a hash anchor, and the third catalog (topic tags) means
+            another tab squeezed into the same row.
+          </div>
+        </div>
+      </div>
+
+      <!-- Option B: Separate -->
+      <div class="arch-cell">
+        <div class="arch-frame">
+          <div class="mini-topbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Foundry · /admin/personas</div>
+          <div class="mini-content">
+            <div style="margin-top: 8px; font-size: 9px; color: var(--text-faint);">No shell, no sibling nav</div>
+            <div class="mini-grid">
+              <div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div>
+              <div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div>
+            </div>
+          </div>
+        </div>
+        <div class="arch-meta">
+          <div class="name">B — Separate <code>/admin/personas</code> + <code>/admin/jtbds</code></div>
+          <div class="desc">
+            Each page is independent. No shared layout — each gets its own header /
+            breadcrumbs. Adding a third catalog later means another orphan page with no
+            obvious "back to admin home" affordance.
+          </div>
+        </div>
+      </div>
+
+      <!-- Option C: Sidebar shell -->
+      <div class="arch-cell recommended">
+        <div class="arch-frame">
+          <div class="mini-topbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Foundry · /admin/personas</div>
+          <div class="mini-side">
+            <div class="item active">Job Performers</div>
+            <div class="item">JTBDs</div>
+            <div class="item" style="opacity: .4;">Topic Tags</div>
+            <div class="item" style="opacity: .4;">Users</div>
+          </div>
+          <div class="mini-content with-side">
+            <div class="mini-grid">
+              <div class="mini-card"></div><div class="mini-card"></div>
+              <div class="mini-card"></div><div class="mini-card"></div>
+            </div>
+          </div>
+        </div>
+        <div class="arch-meta">
+          <div class="name">C — Sidebar shell <span class="badge">RECOMMENDED</span></div>
+          <div class="desc">
+            <code>/admin</code> is a layout with a sidebar. Each catalog is its own URL
+            (<code>/admin/personas</code>, <code>/admin/jtbds</code>). Future catalogs slot in.
+            One auth check, one layout, deep links work.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Why C wins.</b> Phase 3 will introduce a third catalog (topic tags, currently mixed in)
+      and possibly a fourth (Users / roles). Sidebar absorbs growth. Tabs and separate pages don't.
+      Implementation cost is one extra <code>layout.tsx</code> file.
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── DECISION 2: PERSONAS GRID ─── -->
+<div class="section-header">
+  <div class="label">Decision 2 — Job Performers surface</div>
+  <h2>Persona admin: photo grid</h2>
+  <p>
+    Personas are people. Treat them like a contact directory — image, name, a one-line description, and
+    a project count. Image upload uses the existing Bucketeer route at <code>/api/upload</code>
+    (same auth, new <code>public/personas/...</code> key prefix).
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">/admin/personas — full surface preview (Phase 1)</div>
+      <div class="verdict">Phase 1 — ships first</div>
+    </div>
+
+    <div class="shell">
+      <!-- topbar -->
+      <div class="topbar">
+        <div class="logo">Experience Foundry<span>· Gallery</span></div>
+        <div class="nav">
+          <a>Discover</a><a>Teams</a><a>Personas</a><a>Recent</a><a class="active">Admin</a>
+        </div>
+        <div class="spacer"></div>
+        <div class="user-chip">
+          <img src="https://i.pravatar.cc/100?img=68" alt="">
+          <span>Adrian R.</span>
+        </div>
+      </div>
+
+      <!-- sidebar -->
+      <aside class="sidebar">
+        <h3>Catalogs</h3>
+        <nav>
+          <a class="active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/></svg>
+            Job Performers <span class="count">32</span>
+          </a>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Jobs to Be Done <span class="count">9</span>
+          </a>
+          <a class="disabled">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-8-8 8-8z"/></svg>
+            Topic Tags <span class="count">31</span>
+          </a>
+        </nav>
+        <div class="section-divider"></div>
+        <h3>Audit</h3>
+        <nav>
+          <a class="disabled">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Recent edits
+          </a>
+        </nav>
+      </aside>
+
+      <!-- main -->
+      <main class="main">
+        <div class="page-head">
+          <div>
+            <div class="title">Job Performers</div>
+            <div class="sub">32 personas across 9 clouds. Tap a card to edit name, description, and image.</div>
+          </div>
+          <div class="actions">
+            <button class="btn">Merge dupes</button>
+            <button class="btn primary"><span class="plus">+</span>Add persona</button>
+          </div>
+        </div>
+
+        <div class="filterbar">
+          <input class="search-input" placeholder="Search personas…">
+          <button class="filter-pill active">All clouds</button>
+          <button class="filter-pill">Field Service</button>
+          <button class="filter-pill">Sales</button>
+          <button class="filter-pill">Service</button>
+          <button class="filter-pill">+5</button>
+          <div class="spacer"></div>
+          <div class="sort-control">Sort: <b>Most used</b></div>
+        </div>
+
+        <div class="persona-grid">
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=12');"></div>
+            <div class="persona-name">Dispatcher</div>
+            <div class="persona-desc">Routes the right tech to the right job, monitors live operations.</div>
+            <div class="persona-meta">on 6 projects <span class="dot"></span> Field Service</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=33');"></div>
+            <div class="persona-name">Field Technician</div>
+            <div class="persona-desc">Completes work in the field, captures data, works offline.</div>
+            <div class="persona-meta">on 5 projects <span class="dot"></span> Field Service</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=47');"></div>
+            <div class="persona-name">Admin</div>
+            <div class="persona-desc">Configures the platform, sets up users and permissions.</div>
+            <div class="persona-meta">on 4 projects <span class="dot"></span> Cross-cloud</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=8');"></div>
+            <div class="persona-name">Service Manager</div>
+            <div class="persona-desc">Oversees field ops, KPIs, supervises agents and dispatchers.</div>
+            <div class="persona-meta">on 3 projects <span class="dot"></span> Field Service</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=20');"></div>
+            <div class="persona-name">Service Agent</div>
+            <div class="persona-desc">Handles incoming cases, owns the customer relationship.</div>
+            <div class="persona-meta">on 2 projects <span class="dot"></span> Service</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar no-image" data-initials="SR"></div>
+            <div class="persona-name">Sales Rep</div>
+            <div class="persona-desc">Manages opportunities, closes deals, owns pipeline accuracy.</div>
+            <div class="persona-meta">on 2 projects <span class="dot"></span> Sales</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=55');"></div>
+            <div class="persona-name">Customer</div>
+            <div class="persona-desc">The end recipient — books appointments, opens cases, asks for help.</div>
+            <div class="persona-meta">on 2 projects <span class="dot"></span> Cross-cloud</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar no-image" data-initials="DV"></div>
+            <div class="persona-name">Developer</div>
+            <div class="persona-desc">Builds extensions, integrations, custom Apex and LWC.</div>
+            <div class="persona-meta"><span class="empty">unused</span> <span class="dot"></span> Platform</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar" style="background-image: url('https://i.pravatar.cc/200?img=42');"></div>
+            <div class="persona-name">Marketer</div>
+            <div class="persona-desc">Builds journeys, owns campaign performance, segments audiences.</div>
+            <div class="persona-meta">on 1 project <span class="dot"></span> Marketing</div>
+          </div>
+
+          <div class="persona-card">
+            <div class="persona-avatar no-image" data-initials="DA"></div>
+            <div class="persona-name">Data Analyst</div>
+            <div class="persona-desc">Investigates trends, builds dashboards, owns trust in the numbers.</div>
+            <div class="persona-meta">on 1 project <span class="dot"></span> Data</div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <div class="annotation">
+      <b>Notes.</b> Avatars: 88px circles, image OR letter glyph fallback. Hover lifts 1px,
+      same easing as gallery cards. <b>Sort: Most used</b> floats unused personas to the bottom
+      so they're easy to spot for cleanup. Empty state ("unused") is amber-tinted, not red — these
+      aren't broken, they just haven't been picked yet. Merge dupes is a separate action that opens
+      a modal; not in phase 1.
+      <br><br>
+      <b>Image upload path.</b> Tap the avatar in the edit drawer → file picker → POST to
+      <code>/api/upload?subdir=personas</code> → key lands at
+      <code>public/personas/&lt;persona-id&gt;-&lt;uuid&gt;-&lt;name&gt;</code> → the route
+      returns the public URL → PATCH the persona row with <code>image_key</code>.
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── DECISION 3: JTBD IMAGERY ─── -->
+<div class="section-header">
+  <div class="label">Decision 3 — JTBD imagery</div>
+  <h2>What does a Job to Be Done look like?</h2>
+  <p>
+    JTBDs are verbs ("Complete work in the field"), not people. Photographic / persona-derived
+    imagery feels wrong — whose hands? whose field? — and conflates with the Job Performer browse mode.
+    Four directions tested below.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">JTBD imagery — four directions</div>
+      <div class="verdict">Recommended: B</div>
+    </div>
+    <div class="imagery-strip">
+
+      <div class="imagery-cell">
+        <div class="swatch text-only">Schedule &amp; Dispatch</div>
+        <div class="label">A — Text-only card</div>
+        <div class="verdict-text">
+          Reads as a row in a list, not a destination. Fine for this admin grid; falls apart
+          when the JTBD becomes a hero on the home browse mode.
+        </div>
+      </div>
+
+      <div class="imagery-cell recommended">
+        <div class="swatch glyph">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </div>
+        <div class="label">B — Glyph + accent color</div>
+        <div class="verdict-text">
+          Each JTBD picks an icon and an accent color. Cheap, consistent, scales to 50+ verbs
+          without an art commission. Maps to category UI patterns in Notion / Linear / SF design system.
+        </div>
+      </div>
+
+      <div class="imagery-cell">
+        <div class="swatch illustration"></div>
+        <div class="label">C — Illustration / metaphor</div>
+        <div class="verdict-text">
+          Beautiful, expensive, slow. Freezes design language. Hard to add a 10th JTBD without
+          commissioning a 10th illustration. Parked as a future v2 idea.
+        </div>
+      </div>
+
+      <div class="imagery-cell disliked">
+        <div class="swatch persona-derived"></div>
+        <div class="label">D — Persona photo of the doer</div>
+        <div class="verdict-text">
+          Borrows a persona's face for "the person who does this job". Collapses the two browse
+          modes back into one — exactly what we just split. Also: which persona, when several do the same job?
+        </div>
+      </div>
+
+    </div>
+    <div class="annotation">
+      <b>Why B.</b> Verbs aren't photographable — the only honest visual treatment is
+      categorical (glyph + color). Curated set of ~16 glyphs covers all 9 seed JTBDs with room
+      to grow. Color comes from a small palette (10-ish swatches) so we don't end up with one-off
+      hex values. <b>Open question:</b> Heroicons vs. Lucide vs. hand-rolled SVG — see plan doc.
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── DECISION 3 cont: JTBD LIST ─── -->
+<div class="section-header">
+  <div class="label">Decision 3 cont. — JTBD admin surface</div>
+  <h2>JTBD admin: list with glyph + accent</h2>
+  <p>
+    JTBDs lean horizontal — verb + outcome description reads naturally as a row, not a card.
+    This is the same shell as the personas page, just a different content layout for the body.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">/admin/jtbds — list with glyph + accent</div>
+      <div class="verdict">Phase 2 — after JTBD/tag schema split</div>
+    </div>
+
+    <div class="shell">
+      <div class="topbar">
+        <div class="logo">Experience Foundry<span>· Gallery</span></div>
+        <div class="nav">
+          <a>Discover</a><a>Teams</a><a>Personas</a><a>Recent</a><a class="active">Admin</a>
+        </div>
+        <div class="spacer"></div>
+        <div class="user-chip">
+          <img src="https://i.pravatar.cc/100?img=68" alt="">
+          <span>Adrian R.</span>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <h3>Catalogs</h3>
+        <nav>
+          <a>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/></svg>
+            Job Performers <span class="count">32</span>
+          </a>
+          <a class="active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            Jobs to Be Done <span class="count">9</span>
+          </a>
+          <a class="disabled">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-8-8 8-8z"/></svg>
+            Topic Tags <span class="count">31</span>
+          </a>
+        </nav>
+        <div class="section-divider"></div>
+        <h3>Audit</h3>
+        <nav>
+          <a class="disabled">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Recent edits
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <div class="page-head">
+          <div>
+            <div class="title">Jobs to Be Done</div>
+            <div class="sub">9 outcomes. Tap a row to edit name, description, glyph, and accent color.</div>
+          </div>
+          <div class="actions">
+            <button class="btn">Merge dupes</button>
+            <button class="btn primary"><span class="plus">+</span>Add JTBD</button>
+          </div>
+        </div>
+
+        <div class="filterbar">
+          <input class="search-input" placeholder="Search JTBDs…">
+          <button class="filter-pill active">All</button>
+          <button class="filter-pill">In use</button>
+          <button class="filter-pill">Unused</button>
+          <div class="spacer"></div>
+          <div class="sort-control">Sort: <b>Most used</b></div>
+        </div>
+
+        <div class="jtbd-list">
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#fdecf3;color:#e4488a;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Schedule &amp; Dispatch Work</div>
+              <div class="desc">Get the right technician to the right job at the right time.</div>
+            </div>
+            <div class="jtbd-count">on 4 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+              <button title="Merge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 002 2h4a2 2 0 002-2V3"/><path d="M12 14v8"/><path d="M5 14h14"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.79 3.79z"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Complete Work in the Field</div>
+              <div class="desc">Run the job, capture data, mark it done — even offline.</div>
+            </div>
+            <div class="jtbd-count">on 5 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#fff4ec;color:#FF6D3B;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Configure &amp; Set Up</div>
+              <div class="desc">Tailor the platform — users, permissions, automations, integrations.</div>
+            </div>
+            <div class="jtbd-count">on 3 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#f1ecfd;color:#7c3aed;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/>
+                <path d="M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Get AI Assistance</div>
+              <div class="desc">Lean on Agentforce / Einstein for drafts, summaries, recommendations.</div>
+            </div>
+            <div class="jtbd-count">on 2 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#e9f7ee;color:#2db96b;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Monitor Operations</div>
+              <div class="desc">Watch the live system — KPIs, queues, anomalies, escalations.</div>
+            </div>
+            <div class="jtbd-count">on 2 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#fdf6e0;color:#d99033;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Capture &amp; Record Data</div>
+              <div class="desc">Photos, signatures, readings, notes — into the system of record.</div>
+            </div>
+            <div class="jtbd-count">on 2 projects</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#fbe9ef;color:#E6507A;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Optimize Resources</div>
+              <div class="desc">Squeeze more from the same crew — routes, slots, utilization.</div>
+            </div>
+            <div class="jtbd-count">on 1 project</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#eaf6ff;color:#1B96FF;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Get Started &amp; Onboard</div>
+              <div class="desc">First-run, learn-the-ropes, get to value fast.</div>
+            </div>
+            <div class="jtbd-count">on 1 project</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            </div>
+          </div>
+
+          <div class="jtbd-row">
+            <div class="jtbd-glyph" style="background:#f0f0f3;color:#888;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/>
+              </svg>
+            </div>
+            <div class="jtbd-text">
+              <div class="name">Analyze &amp; Report</div>
+              <div class="desc">Roll up performance, slice the data, share the story.</div>
+            </div>
+            <div class="jtbd-count empty">unused</div>
+            <div class="jtbd-actions">
+              <button title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+              <button title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <div class="annotation">
+      <b>Notes.</b> Glyph + accent on the left, name + description in the middle, project count
+      on the right, edit/merge actions revealed on hover. Same shell as personas — only the body
+      changes. Unused JTBDs (like "Analyze &amp; Report" — currently in seed but no project uses
+      it on the home page) get an amber pill so cleanup is one tap. Hover-revealed actions follow
+      the gallery card hover pattern (see <code>mockups/gallery-card-diagrammed-v3.html</code>).
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── DECISION 4: SCHEMA ─── -->
+<div class="section-header">
+  <div class="label">Decision 4 — Schema</div>
+  <h2>Split JTBDs from <code>tags</code>, or stay conflated?</h2>
+  <p>
+    Today the seed merges <code>seed.tags</code> and <code>seed.jtbd</code> into one
+    <code>tags</code> table. Two paths forward.
+  </p>
+</div>
+
+<div class="combo">
+  <div class="combo-card">
+    <div class="combo-toolbar">
+      <div class="name">Schema compare</div>
+      <div class="verdict">Recommended: split</div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-grid">
+
+        <div class="schema-block recommended">
+          <div class="head">
+            Option 1 — Split into <code>jtbds</code> table
+            <span class="badge">RECOMMENDED</span>
+          </div>
+          <div class="sub">Real boundary in the database. Distinct TS types. Future fields (description, glyph, accent_color) belong only on JTBDs without leaking into topic tags.</div>
+<pre><span class="comment">-- drizzle/0005_split_jtbds.sql</span>
+<span class="keyword">CREATE TABLE</span> <span class="ident">jtbds</span> (
+  id            text <span class="keyword">PRIMARY KEY</span>,
+  name          text <span class="keyword">UNIQUE NOT NULL</span>,
+  description   text,
+  glyph         text,
+  accent_color  text
+);
+
+<span class="keyword">CREATE TABLE</span> <span class="ident">project_jtbds</span> (
+  project_id   text <span class="keyword">REFERENCES</span> projects(id) <span class="keyword">ON DELETE CASCADE</span>,
+  jtbd_id      text <span class="keyword">REFERENCES</span> jtbds(id) <span class="keyword">ON DELETE CASCADE</span>,
+  <span class="keyword">PRIMARY KEY</span> (project_id, jtbd_id)
+);
+
+<span class="comment">-- backfill from tags + project_tags
+-- (filter by known JTBD names from legacy-gallery-data.ts)</span>
+</pre>
+        </div>
+
+        <div class="schema-block alt">
+          <div class="head">
+            Option 2 — Add <code>kind</code> discriminator
+            <span class="badge">FALLBACK</span>
+          </div>
+          <div class="sub">Keep tags conflated, add a column that flags which kind. One migration instead of three. Drawback: every JTBD-only field becomes a nullable column on tag rows that don't need it.</div>
+<pre><span class="comment">-- drizzle/0005_tag_kind.sql</span>
+<span class="keyword">ALTER TABLE</span> tags
+  <span class="keyword">ADD COLUMN</span> kind text
+    <span class="keyword">DEFAULT</span> <span class="ident">'topic'</span> <span class="keyword">NOT NULL</span>;
+
+<span class="comment">-- backfill: known JTBD names get kind='jtbd'</span>
+<span class="keyword">UPDATE</span> tags <span class="keyword">SET</span> kind = <span class="ident">'jtbd'</span>
+  <span class="keyword">WHERE</span> name <span class="keyword">IN</span> (
+    <span class="ident">'Schedule &amp; Dispatch Work'</span>,
+    <span class="ident">'Complete Work in the Field'</span>,
+    <span class="comment">-- ...etc</span>
+  );
+
+<span class="comment">-- every read query now filters on kind
+-- every JTBD-only column is nullable</span>
+</pre>
+        </div>
+
+      </div>
+    </div>
+    <div class="annotation">
+      <b>Why split.</b> The catalog is tiny right now (~9 JTBDs, ~31 topic tags) — migration cost
+      is low. JTBDs are about to grow fields (description, glyph, accent_color) that topic tags
+      don't need. Two distinct TS types beat one fuzzy union. The browse hero already treats
+      them as separate concepts; the schema should match.
+      <br><br>
+      <b>When the fallback is right.</b> If for some reason JTBDs stay shape-identical to topic
+      tags forever, Option 2 is fine — but I don't believe that's where this is heading.
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────────────────── FOOTNOTE ─── -->
+<div class="footnote">
+  <b>Phasing — at-a-glance.</b>
+  <ul>
+    <li><b>Phase 1 (one PR, days):</b> Personas get <code>image_key</code> + <code>description</code> columns. <code>/admin/personas</code> ships. Bucketeer upload route gets a <code>subdir</code> param. No JTBD work.</li>
+    <li><b>Phase 2 (one PR, ~week):</b> Split JTBDs into their own table. <code>/admin/jtbds</code> ships with glyph + accent picker. Project authoring form separates JTBD vs Topic Tag inputs.</li>
+    <li><b>Phase 3 (one PR, week+):</b> Merge dupes, soft-delete + reassign, optional role gating. Skip until phase 1 + 2 are in real use.</li>
+  </ul>
+  <br>
+  <b>Companion plan.</b> See the Google Doc "Foundry Admin: Job Performers + JTBDs — Plan" for the
+  full implementation notes (file paths, route handlers, edge cases, open questions). Architecture
+  rules from <code>experience-foundry/AGENTS.md</code> apply: Client Components only, Route
+  Handlers under <code>src/app/api/**</code>, no Server Actions.
+</div>
+
+</body>
+</html>

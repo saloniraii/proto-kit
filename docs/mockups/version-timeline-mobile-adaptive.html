@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version timeline — mobile adaptive</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-soft: #f1f3f6;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.08);
+    --accent: #1B96FF;
+    --accent-tint: #f3f9ff;
+    --pink: #e4488a;
+    --pink-tint: #fdf2f7;
+    --green: #16a34a;
+    --green-tint: #ecfdf5;
+    --amber: #d97706;
+    --amber-tint: #fffbeb;
+    --rose: #be123c;
+    --rose-tint: #fff1f2;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --font-serif: 'Libre Baskerville', Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: var(--font-ui);
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  body { padding: 56px 24px 120px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 28px 32px; margin-bottom: 36px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 26px; letter-spacing: -.015em; margin-bottom: 8px;
+  }
+  .intro h1 em { color: var(--accent); font-style: italic; }
+  .intro p { font-size: 13.5px; color: var(--text-muted); max-width: 780px; }
+  .intro .why {
+    margin-top: 16px; padding: 14px 18px;
+    background: var(--amber-tint); border-radius: 8px;
+    border-left: 3px solid var(--amber);
+    font-size: 13px; color: #78350f;
+  }
+  .intro .why strong { color: #422006; }
+
+  .row {
+    display: grid; grid-template-columns: 1fr 380px; gap: 32px;
+    align-items: start; margin-bottom: 56px;
+  }
+  .col-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+    margin-bottom: 10px;
+    padding: 3px 10px; background: var(--accent-tint);
+    display: inline-block; border-radius: 4px;
+  }
+  .col-label.mobile { color: var(--pink); background: var(--pink-tint); }
+  .col-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 18px; letter-spacing: -.005em; margin-bottom: 4px;
+  }
+  .col-blurb {
+    font-size: 13px; color: var(--text-muted); margin-bottom: 18px;
+    max-width: 600px;
+  }
+
+  /* desktop demo */
+  .desk-frame {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  /* mobile demo (360px frame) */
+  .mob-frame {
+    width: 360px; margin: 0 auto;
+    background: var(--bg-card);
+    border: 8px solid #1f2937; border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+  }
+  .mob-inner { padding: 20px 16px; min-height: 320px; }
+
+  /* shared "Overview" heading scaffolding */
+  .ov-heading {
+    font-family: var(--font-ui);
+    font-weight: 700; font-size: 22px; letter-spacing: -.01em;
+    margin-bottom: 16px;
+  }
+
+  /* ── Desktop: pill row (current pattern) ── */
+  .pill-row {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 10px;
+    border-top: 1px dashed rgba(0,0,0,0.15);
+    border-bottom: 1px dashed rgba(0,0,0,0.15);
+    padding: 12px 0;
+  }
+  .pill-row .label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-muted);
+  }
+  .pill-row .pills { display: flex; align-items: center; gap: 4px; }
+  .pill {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 4px 12px; border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.12);
+    background: var(--bg-card);
+    font-size: 12px; color: var(--text-muted);
+    cursor: pointer; white-space: nowrap;
+  }
+  .pill .date {
+    font-size: 10px; color: var(--text-soft); margin-top: 1px;
+  }
+  .pill.active {
+    background: #1a1a1a; color: white; border-color: #1a1a1a;
+    cursor: default;
+  }
+  .pill.active .date { color: rgba(255,255,255,0.6); }
+  .pill.cap { color: var(--text-muted); }
+
+  /* ── Mobile: dropdown picker ── */
+  .vp-wrap {
+    border-top: 1px dashed rgba(0,0,0,0.15);
+    border-bottom: 1px dashed rgba(0,0,0,0.15);
+    padding: 12px 0;
+  }
+  .vp-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .vp-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .vp-button {
+    flex: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1a1a1a; color: white;
+    border: 1px solid #1a1a1a; border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .vp-button .vp-text {
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .vp-button .vp-name { font-size: 13.5px; font-weight: 600; }
+  .vp-button .vp-meta {
+    font-size: 11px; font-weight: 400;
+    color: rgba(255,255,255,0.65);
+  }
+  .vp-button .vp-chev {
+    font-size: 12px; opacity: 0.6;
+    margin-left: 12px;
+  }
+  .vp-position {
+    margin-top: 8px; font-size: 11px; color: var(--text-soft);
+    padding-left: 4px;
+  }
+
+  /* dropdown menu */
+  .vp-menu {
+    margin-top: 8px;
+    background: var(--bg-card);
+    border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    overflow: hidden;
+  }
+  .vp-item {
+    padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-soft);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .vp-item:last-child { border-bottom: none; }
+  .vp-item:hover { background: var(--bg-soft); }
+  .vp-item.active { background: var(--accent-tint); }
+  .vp-item.active .vp-item-name { color: var(--accent); font-weight: 600; }
+  .vp-item-name { color: var(--text); }
+  .vp-item-meta {
+    font-size: 11px; color: var(--text-soft);
+  }
+  .vp-item .check {
+    width: 14px; height: 14px; flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  /* breakpoint note */
+  .breakpoint-note {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: var(--accent-tint);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    font-size: 12px; color: #003a66;
+    font-family: var(--font-mono);
+  }
+
+  /* ── annotations for the row ── */
+  .annot {
+    background: #fefce8; border: 1px solid #fde047;
+    border-radius: 10px; padding: 16px 20px;
+    margin-top: 18px;
+  }
+  .annot h4 {
+    font-size: 13px; font-weight: 700; color: #713f12; margin-bottom: 6px;
+  }
+  .annot ul { font-size: 12.5px; color: #713f12; line-height: 1.65; padding-left: 18px; }
+  .annot li { margin-bottom: 3px; }
+
+  /* states */
+  .state-tag {
+    display: inline-block;
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .14em;
+    padding: 2px 8px; border-radius: 11px;
+    margin-bottom: 8px;
+  }
+  .state-tag.default { background: var(--bg-soft); color: var(--text-muted); }
+  .state-tag.open { background: var(--green-tint); color: var(--green); }
+
+  .vp-block { margin-bottom: 24px; }
+  .vp-block:last-child { margin-bottom: 0; }
+
+  /* tradeoffs */
+  .tradeoffs {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 24px 28px;
+    margin-top: 24px;
+  }
+  .tradeoffs h3 {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; margin-bottom: 12px;
+  }
+  .tradeoffs table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .tradeoffs th, .tradeoffs td {
+    padding: 8px 10px; text-align: left;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: top;
+  }
+  .tradeoffs th {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-soft);
+  }
+  .tradeoffs td:first-child {
+    font-weight: 600; color: var(--text); width: 28%;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Version timeline — <em>mobile adaptive</em></h1>
+    <p>The current segmented pill row works on desktop but breaks at &lt;480px: the calculation under-counts pill widths, the rightmost pill clips past the viewport, and even when it works the "+older / +newer" caps consume so much space the timeline reduces to "mystery, p1, p2, mystery." Below ~640px the design fundamentally loses its at-a-glance value.</p>
+    <div class="why">
+      <strong>Decision:</strong> keep the pill row on desktop where it earns its complexity. Replace it with a dropdown picker on mobile where simplicity wins. One control, two implementations, swapped with a Tailwind <code>sm:</code> media query.
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- DESKTOP + MOBILE SIDE BY SIDE            -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="row">
+    <!-- desktop -->
+    <div>
+      <span class="col-label">≥ 640px · sm and up</span>
+      <h2 class="col-title">Pill row (existing)</h2>
+      <p class="col-blurb">The current segmented control. Keeps timeline metaphor at a glance, supports overflow caps when there are more versions than fit. Works well at the widths it was designed for.</p>
+
+      <div class="desk-frame">
+        <h3 class="ov-heading">Overview</h3>
+        <div class="pill-row">
+          <span class="label">Version</span>
+          <div class="pills">
+            <button class="pill cap">
+              <span>+1 older</span>
+              <span class="date">Jan 2025</span>
+            </button>
+            <button class="pill">
+              <span>Release 250</span>
+              <span class="date">Apr 2025</span>
+            </button>
+            <button class="pill">
+              <span>Release 254</span>
+              <span class="date">Jul 2025</span>
+            </button>
+            <button class="pill active">
+              <span>Release 258</span>
+              <span class="date">Oct 2025</span>
+            </button>
+            <button class="pill cap">
+              <span>+2 newer</span>
+              <span class="date">Mar 2026</span>
+            </button>
+          </div>
+        </div>
+        <div style="margin-top: 18px; height: 60px; background: var(--bg-soft); border-radius: 6px; opacity: 0.5;"></div>
+        <div style="margin-top: 12px; height: 60px; background: var(--bg-soft); border-radius: 6px; opacity: 0.3;"></div>
+      </div>
+
+      <div class="annot">
+        <h4>What works</h4>
+        <ul>
+          <li>You can see surrounding versions without clicking</li>
+          <li>Active version is centered with sibling context on either side</li>
+          <li>The dates underneath each label give a sense of cadence</li>
+          <li>Overflow caps surface "more available" without taking much space</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- mobile -->
+    <div>
+      <span class="col-label mobile">&lt; 640px · narrow viewport</span>
+      <h2 class="col-title">Dropdown picker</h2>
+      <p class="col-blurb">Single, full-width button shows the active version. Tap opens a vertical list of all versions with dates. Eliminates the entire fit-detection problem — works from 320px up.</p>
+
+      <div class="mob-frame">
+        <div class="mob-inner">
+          <h3 class="ov-heading">Overview</h3>
+
+          <!-- default state -->
+          <div class="vp-block">
+            <span class="state-tag default">Default · closed</span>
+            <div class="vp-wrap">
+              <div class="vp-row">
+                <span class="vp-label">Version</span>
+                <button class="vp-button">
+                  <span class="vp-text">
+                    <span class="vp-name">Release 258</span>
+                    <span class="vp-meta">Oct 2025 · active</span>
+                  </span>
+                  <span class="vp-chev">▾</span>
+                </button>
+              </div>
+              <div class="vp-position">4 of 6 · tap to switch</div>
+            </div>
+          </div>
+
+          <!-- open state -->
+          <div class="vp-block">
+            <span class="state-tag open">Tap → menu open</span>
+            <div class="vp-wrap">
+              <div class="vp-row">
+                <span class="vp-label">Version</span>
+                <button class="vp-button">
+                  <span class="vp-text">
+                    <span class="vp-name">Release 258</span>
+                    <span class="vp-meta">Oct 2025 · active</span>
+                  </span>
+                  <span class="vp-chev">▴</span>
+                </button>
+              </div>
+              <div class="vp-menu">
+                <div class="vp-item">
+                  <span class="vp-item-name">Release 246</span>
+                  <span class="vp-item-meta">Jan 2025</span>
+                </div>
+                <div class="vp-item">
+                  <span class="vp-item-name">Release 250</span>
+                  <span class="vp-item-meta">Apr 2025</span>
+                </div>
+                <div class="vp-item">
+                  <span class="vp-item-name">Release 254</span>
+                  <span class="vp-item-meta">Jul 2025</span>
+                </div>
+                <div class="vp-item active">
+                  <span class="vp-item-name">Release 258 ✓</span>
+                  <span class="vp-item-meta">Oct 2025 · active</span>
+                </div>
+                <div class="vp-item">
+                  <span class="vp-item-name">Release 260</span>
+                  <span class="vp-item-meta">Jan 2026</span>
+                </div>
+                <div class="vp-item">
+                  <span class="vp-item-name">Release 262</span>
+                  <span class="vp-item-meta">Mar 2026</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="annot">
+        <h4>What works</h4>
+        <ul>
+          <li>Single full-width control — no overflow math, no clipping</li>
+          <li>Active version + position ("4 of 6") visible without opening</li>
+          <li>Menu shows ALL versions, not just N that fit</li>
+          <li>Native-feeling tap target on mobile</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- breakpoint note -->
+  <div class="breakpoint-note">
+    Tailwind: render <code>VersionTimeline</code> with both treatments — pill row inside <code>className="hidden sm:flex …"</code>, dropdown inside <code>className="flex sm:hidden …"</code>. One source of state, two presentations.
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- TRADEOFFS                                -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="tradeoffs">
+    <h3>Tradeoff matrix</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Concern</th>
+          <th>Desktop pill row</th>
+          <th>Mobile dropdown</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Surrounding context visible</td>
+          <td>Yes — adjacent versions visible at all times</td>
+          <td>No — but "4 of 6" tells you where you are</td>
+        </tr>
+        <tr>
+          <td>Switching versions</td>
+          <td>One click</td>
+          <td>Two taps (open + select)</td>
+        </tr>
+        <tr>
+          <td>Robust to label length</td>
+          <td>No — long labels break the fit calc</td>
+          <td>Yes — full-width container, labels truncate gracefully</td>
+        </tr>
+        <tr>
+          <td>Robust to many versions</td>
+          <td>Hides excess behind ± caps</td>
+          <td>Scrollable menu — handles 100+ versions</td>
+        </tr>
+        <tr>
+          <td>Code complexity</td>
+          <td>~150 lines (measure, window, popovers)</td>
+          <td>~40 lines (button + popover menu)</td>
+        </tr>
+        <tr>
+          <td>A11y story</td>
+          <td>Buttons + aria-haspopup popovers</td>
+          <td>Button + listbox role pattern (well-trodden)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+</body>
+</html>
