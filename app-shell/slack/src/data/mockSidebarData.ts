@@ -24,6 +24,8 @@ export const mockDirectMessages = [
 ];
 
 export const mockApps = [
+  { id: 'slackbot', name: 'Slackbot', avatarSrc: 'images/avatar-apps/Slackbot.png' },
+  { id: 'autonomous-ae', name: 'Autonomous AE', avatarSrc: 'images/avatar-apps/Agentforce Lagoon.png' },
   { id: 'polly', name: 'Polly' },
   { id: 'jelly', name: 'Jelly' },
 ];

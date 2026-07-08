@@ -13,6 +13,7 @@ interface App {
   id: string;
   name: string;
   icon?: string;
+  avatarSrc?: string;
   isActive?: boolean;
   isBold?: boolean;
 }
@@ -92,12 +93,6 @@ function ChannelListView({
       <ChannelSidebar selectedItemId={activePage}>
         {/* Page links */}
         <div className={styles.pagesSection}>
-          <PageRow
-            label="Skillsbot"
-            avatarSrc="images/avatar-apps/Slackbot.png"
-            isActive={activePage === 'skillsbot'}
-            onClick={() => onPageClick?.('skillsbot')}
-          />
           <PageRow
             icon="document"
             label="Unreads"
@@ -247,6 +242,7 @@ function ChannelListView({
                     key={app.id}
                     name={app.name}
                     icon="channel"
+                    avatarSrc={app.avatarSrc}
                     isActive={activePage === app.id}
                     isBold={app.isBold}
                     onClick={() => onAppClick?.(app.id)}

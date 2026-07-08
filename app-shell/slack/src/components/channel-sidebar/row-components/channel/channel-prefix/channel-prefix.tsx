@@ -7,14 +7,22 @@ interface ChannelPrefixProps {
   isActive?: boolean;
   isBold?: boolean;
   isMuted?: boolean;
+  avatarSrc?: string;
+  label?: string;
 }
 
 export const ChannelPrefix = memo(function ChannelPrefix({
   icon,
+  avatarSrc,
+  label,
 }: ChannelPrefixProps) {
   return (
     <div className={styles.root}>
-      <SvgIcon name={icon} size="16" />
+      {avatarSrc ? (
+        <img src={avatarSrc} alt={label ?? ''} className={styles.avatar} />
+      ) : (
+        <SvgIcon name={icon} size="16" />
+      )}
     </div>
   );
 });

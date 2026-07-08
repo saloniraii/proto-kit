@@ -3,7 +3,7 @@ import './styles/design-tokens/dark.css'
 import { Client } from './components/client/client'
 import ChannelView from './components/channel-view/channel-view'
 import { SlackbotConversationView } from './components/slackbot-conversation-view/slackbot-conversation-view'
-import { SkillsbotConversationView } from './components/skillsbot-conversation-view/skillsbot-conversation-view'
+import { AutonomousAeConversationView } from './components/autonomous-ae-conversation-view/autonomous-ae-conversation-view'
 import { TodayView } from './components/today-view/today-view'
 import { DetailPanel, type LeadDetailData } from './components/detail-panel/detail-panel'
 import { useState } from 'react'
@@ -94,11 +94,11 @@ function App() {
               <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
             )}
 
-            {activeTab === 'home' && activePage === 'skillsbot' && (
-              <SkillsbotConversationView />
+            {activeTab === 'home' && activePage === 'autonomous-ae' && (
+              <AutonomousAeConversationView />
             )}
 
-            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'skillsbot' && (
+            {activeTab === 'home' && activePage !== 'slackbot' && activePage !== 'autonomous-ae' && (
               <ChannelView channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} />
             )}
 

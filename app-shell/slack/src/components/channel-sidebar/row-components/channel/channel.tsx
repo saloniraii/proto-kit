@@ -10,6 +10,7 @@ import styles from './channel.module.css';
 export interface ChannelProps {
   name: string;
   icon?: IconName;
+  avatarSrc?: string;
   isActive?: boolean;
   isBold?: boolean;
   isMuted?: boolean;
@@ -27,6 +28,7 @@ export interface ChannelProps {
 export function Channel({
   name,
   icon = 'channel',
+  avatarSrc,
   isActive = false,
   isBold = false,
   isMuted = false,
@@ -56,6 +58,8 @@ export function Channel({
     >
       <ChannelPrefix
         icon={icon}
+        avatarSrc={avatarSrc}
+        label={name}
         isActive={isActive}
         isBold={isBold}
         isMuted={isMuted}

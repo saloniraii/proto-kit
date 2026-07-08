@@ -29,14 +29,26 @@ import {
   AccountList,
   AccountBrief,
   EmailDraft,
+  EnrichmentTimeline,
+  ProfileCardV1,
+  ProspectsTable,
+  RecommendedAction,
+  ConnectSalesforcePrompt,
   type PipelineLead,
   type AccountSummary,
+  type Prospect,
+  type TimelinePhase,
 } from '@slack/components/slackbot-blocks/slackbot-blocks';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 interface SlackbotConversationViewProps {
   onLeadClick?: () => void;
+  /** When set, skip the welcome preamble and auto-start on this path. */
+  autoStartPath?: 'path:flow2';
+  /** Override the header channel name and avatar (defaults to Slackbot). */
+  headerName?: string;
+  headerAvatarSrc?: string;
 }
 
 type Choice = { id: string; label: string };
@@ -96,6 +108,152 @@ const SAMPLE_ACCOUNTS: AccountSummary[] = [
   { name: 'Globex Inc', industry: 'SaaS', arrPotential: '$1.5M', contacts: 2 },
   { name: 'Initech', industry: 'Healthcare', arrPotential: '$800K', contacts: 5 },
 ];
+
+// ─── Flow 2 mock data ───────────────────────────────────────────────────────
+// Path A: paid Slack, no Salesforce, generic email domain. Data ports over
+// from src/data.ts in the autonomous-ae-onboarding prototype, adapted to the
+// Slackbot component surface. Prospects live in the ICP-friendly universe of
+// mid-market B2B SaaS ("Flowstate"-flavored).
+
+const FLOW2_ICP = {
+  segment: 'Mid-market B2B SaaS and digital-native companies',
+  headcount: '150–1,500 employees',
+  championTitles: ['VP Product', 'Head of Product Ops', 'Director of Engineering', 'Chief of Staff'],
+};
+
+const FLOW2_PROSPECTS: Prospect[] = [
+  { company: 'Apertura Labs', contact: 'Maya Chen', title: 'VP Product', fit: 94, signal: 'Series C closed last month; hiring 12 PMs', email: 'maya@apertura.io' },
+  { company: 'Driftwood Software', contact: 'Tom Realmonte', title: 'Head of Product Ops', fit: 91, signal: "CEO tweeted about 'death by standup' last week", email: 'tom@driftwood.dev' },
+  { company: 'Vela Commerce', contact: 'Priya Nadar', title: 'Director of Engineering', fit: 88, signal: 'Job post mentions consolidating Jira + Notion', email: 'priya@vela.com' },
+];
+
+function flow2EnrichmentPhases(website: string, firstName: string): TimelinePhase[] {
+  const domain = website.replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase() || 'your site';
+  return [
+    {
+      title: '🔍 Reading what I can see',
+      steps: [
+        {
+          id: 'slack-profile',
+          title: 'Reading your Slack profile',
+          details: 'Role, display name, time zone',
+          output: `Hi ${firstName}. Got your role and time zone.`,
+          workMs: 900,
+        },
+        {
+          id: 'company-site',
+          title: `Scanning ${domain}`,
+          details: 'Homepage, product, careers, blog. Figuring out what you sell.',
+          output: `Confirmed ${domain} sells in the B2B SaaS space. Pulled positioning and product pages.`,
+          sources: [
+            { url: `https://${domain}`, text: `${domain} homepage` },
+            { url: `https://${domain}/careers`, text: `${domain}/careers` },
+          ],
+          workMs: 1400,
+        },
+        {
+          id: 'sf-skipped',
+          title: 'Salesforce, not connected yet',
+          details: 'Skipping pipeline and closed-won analysis for now',
+          output: "I'll fill this in the moment you connect Salesforce. Not blocking us.",
+          workMs: 700,
+        },
+        {
+          id: 'team-fallback',
+          title: "Borrowing your team's ICP as a starting point",
+          details: 'Aggregated patterns from other reps on your team',
+          output: "Loaded a team-level ICP. We'll personalise it as you work.",
+          workMs: 1100,
+        },
+      ],
+    },
+    {
+      title: '🌐 Filling the gaps from the open web',
+      steps: [
+        {
+          id: 'third-party',
+          title: 'Enriching prospect universe via ZoomInfo + Apollo',
+          details: 'Firmographics, headcount, funding, intent. Since CRM is empty.',
+          output: 'Built a working universe of ~1,200 in-ICP companies in your segment.',
+          sources: [
+            { url: 'https://www.zoominfo.com', text: 'ZoomInfo firmographic enrichment' },
+            { url: 'https://www.apollo.io', text: 'Apollo contact and intent data' },
+          ],
+          workMs: 1500,
+        },
+        {
+          id: 'signals',
+          title: 'Watching for buying signals across the web',
+          details: 'Funding rounds, hiring posts, exec moves, social',
+          output: 'Surfaced 23 accounts with a fresh signal this week.',
+          workMs: 1300,
+        },
+        {
+          id: 'scoring',
+          title: 'Scoring with a calibrated default model',
+          details: "Fit 40% · Intent 30% · Engagement 20% · Buyer 10%. Tuned from your team's wins.",
+          output: `Top match: ${FLOW2_PROSPECTS[0].company} at ${FLOW2_PROSPECTS[0].fit}/100.`,
+          workMs: 1100,
+        },
+        {
+          id: 'honesty',
+          title: "Flagging what I don't know yet",
+          details: "No closed-won history → can't personalise win patterns yet",
+          output: "Marked the profile as a v1 draft. It'll sharpen the moment Salesforce connects.",
+          workMs: 900,
+        },
+      ],
+    },
+  ];
+}
+
+function flow2ResearchPhases(p: Prospect): TimelinePhase[] {
+  const domain = p.email.split('@')[1];
+  return [
+    {
+      title: `🔬 Researching ${p.company}`,
+      steps: [
+        {
+          id: 'site',
+          title: `Scanning ${domain}`,
+          details: 'Reading homepage, product, and careers pages',
+          output: `Confirmed: ${p.company} is a B2B SaaS company in the ICP segment.`,
+          sources: [
+            { url: `https://${domain}`, text: `${domain} — homepage` },
+            { url: `https://${domain}/careers`, text: `${domain}/careers` },
+          ],
+          workMs: 1300,
+        },
+        {
+          id: 'signals',
+          title: 'Checking buying signals',
+          details: 'News, funding, hiring, and social',
+          output: p.signal,
+          sources: [
+            { url: 'https://news.example.com/funding', text: 'TechCrunch — funding announcement' },
+            { url: `https://www.linkedin.com/company/${p.company.toLowerCase().replace(/\s+/g, '-')}`, text: 'LinkedIn — headcount trend' },
+          ],
+          workMs: 1200,
+        },
+        {
+          id: 'contact',
+          title: 'Identifying the champion',
+          details: 'Matching against ICP champion titles',
+          output: `Best contact: ${p.contact}, ${p.title}.`,
+          sources: [{ url: `https://${domain}/about`, text: `${domain}/about — leadership` }],
+          workMs: 1000,
+        },
+        {
+          id: 'score',
+          title: 'Scoring ICP fit',
+          details: 'Weighing segment, size, triggers, and disqualifiers',
+          output: `Fit score: ${p.fit}/100 — strong match.`,
+          workMs: 900,
+        },
+      ],
+    },
+  ];
+}
 
 const INDUSTRY_RECOMMENDATIONS: Record<string, string[]> = {
   FinTech: [
@@ -694,6 +852,170 @@ const TURNS: Record<string, BotTurn> = {
       </p>
     ),
   },
+
+  // ─── FLOW 2: Empty-handed seller (Path A) ─────────────────────────────────
+  // Paid Slack, no Salesforce, generic email domain. The agent has to *ask*
+  // for the company website (exactly one question), then does visibly thinner
+  // enrichment, produces an honest v1 profile, and offers 3 qualified
+  // prospects sourced from third-party enrichment. Just-in-time Salesforce
+  // connect prompt fires when the seller clicks "Draft email" on the top
+  // prospect — that's the demo-able moment.
+
+  'flow2:beat1': {
+    id: 'flow2:beat1',
+    body: ({ answers }) => (
+      <>
+        <p style={{ margin: 0 }}>
+          👋 <strong>Welcome{answers.firstName ? `, ${answers.firstName}` : ''}!</strong> I'm your
+          Autonomous AE. I find, research, and qualify prospects for you and suggest the next best
+          action. You stay in control — I take the grind off your plate.
+        </p>
+        <p style={{ margin: 0 }}>
+          I see you're new here (no Salesforce connected yet). I'll start by building your ICP
+          and surfacing qualified prospects from <strong>{answers['flow2.website'] || 'your company'}</strong>.
+        </p>
+      </>
+    ),
+    autoAdvanceTo: ['flow2:ack'],
+    autoAdvanceMs: 1400,
+  },
+  'flow2:ack': {
+    id: 'flow2:ack',
+    body: ({ answers }) => (
+      <p style={{ margin: 0 }}>
+        ✅ <strong>Got it. {answers['flow2.website'] || 'your site'}.</strong>
+      </p>
+    ),
+    autoAdvanceTo: ['flow2:enrichment'],
+    autoAdvanceMs: 600,
+  },
+  'flow2:enrichment': {
+    id: 'flow2:enrichment',
+    body: ({ answers, goTo }) => {
+      const site = answers['flow2.website'] || 'your site';
+      const first = answers.firstName || 'there';
+      return (
+        <EnrichmentTimeline
+          phases={flow2EnrichmentPhases(site, first)}
+          onComplete={() => goTo(['flow2:profile'])}
+        />
+      );
+    },
+  },
+  'flow2:profile': {
+    id: 'flow2:profile',
+    body: ({ answers }) => {
+      const site = answers['flow2.website'] || 'your site';
+      const first = answers.firstName || 'there';
+      return (
+        <>
+          <p style={{ margin: 0 }}>
+            📝 <strong>Here's what I have so far, {first}.</strong> This is the v1 draft — it'll
+            sharpen the moment you connect Salesforce.
+          </p>
+          <ProfileCardV1 firstName={first} website={site} icp={FLOW2_ICP} />
+        </>
+      );
+    },
+    actions: [
+      { id: 'confirm', label: 'Looks right, keep going', variant: 'primary' },
+      { id: 'tweak', label: 'Let me tweak it', variant: 'secondary' },
+    ],
+    next: (a) => {
+      if (a.type !== 'choice') return undefined;
+      return ['flow2:prospects'];
+    },
+  },
+  'flow2:prospects': {
+    id: 'flow2:prospects',
+    body: ({ answers }) => {
+      const first = answers.firstName || 'there';
+      return (
+        <>
+          <p style={{ margin: 0 }}>
+            {first}, here are 3 qualified prospects I'd start with. Sourced from ZoomInfo +
+            Apollo since Salesforce isn't connected yet — each matches your team's ICP and has
+            a <strong>buying signal this week</strong>.
+          </p>
+          <ProspectsTable prospects={FLOW2_PROSPECTS} />
+          <p style={{ margin: 0, color: 'var(--dt_color-content-sec)', fontSize: '13px' }}>
+            Let me research the top one live so you can see how I work 👇
+          </p>
+        </>
+      );
+    },
+    autoAdvanceTo: ['flow2:research'],
+    autoAdvanceMs: 900,
+  },
+  'flow2:research': {
+    id: 'flow2:research',
+    body: ({ goTo }) => (
+      <EnrichmentTimeline
+        phases={flow2ResearchPhases(FLOW2_PROSPECTS[0])}
+        onComplete={() => goTo(['flow2:recommend'])}
+      />
+    ),
+  },
+  'flow2:recommend': {
+    id: 'flow2:recommend',
+    body: ({ goTo }) => (
+      <RecommendedAction
+        prospect={FLOW2_PROSPECTS[0]}
+        onDraftEmail={() => goTo(['flow2:connect-sf'])}
+      />
+    ),
+  },
+  'flow2:connect-sf': {
+    id: 'flow2:connect-sf',
+    body: ({ goTo }) => (
+      <>
+        <p style={{ margin: 0 }}>
+          Before I send it — one quick thing.
+        </p>
+        <ConnectSalesforcePrompt
+          onConnect={() => goTo(['flow2:connected'])}
+          onSkip={() => goTo(['flow2:email'])}
+        />
+      </>
+    ),
+  },
+  'flow2:connected': {
+    id: 'flow2:connected',
+    body: () => (
+      <p style={{ margin: 0 }}>
+        ✅ <strong>Salesforce connected.</strong> Logging outreach automatically from now on. Now
+        let's send that email.
+      </p>
+    ),
+    autoAdvanceTo: ['flow2:email'],
+    autoAdvanceMs: 900,
+  },
+  'flow2:email': {
+    id: 'flow2:email',
+    body: ({ goTo }) => (
+      <>
+        <p style={{ margin: 0 }}>Here's a draft. Opens on the trigger so it reads warm, not templated.</p>
+        <Flow2EmailWrapper onSent={() => goTo(['flow2:done'])} />
+      </>
+    ),
+  },
+  'flow2:done': {
+    id: 'flow2:done',
+    body: ({ answers }) => {
+      const first = answers.firstName || 'there';
+      return (
+        <p style={{ margin: 0 }}>
+          🎉 <strong>That's onboarding done, {first}.</strong> I'll keep working in the
+          background — watching for signals, enriching accounts, and surfacing what needs your
+          attention. Connect Salesforce anytime to sharpen this further.
+        </p>
+      );
+    },
+    actions: [
+      { id: 'show-more', label: 'Show me more prospects', variant: 'primary' },
+      { id: 'done', label: "I'm good for now", variant: 'secondary' },
+    ],
+  },
 };
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
@@ -720,6 +1042,32 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
         {value}
       </span>
     </div>
+  );
+}
+
+// Flow-2 email wrapper — draft is opened on the top prospect's buying signal.
+function Flow2EmailWrapper({ onSent }: { onSent: () => void }) {
+  const [sent, setSent] = useState(false);
+  const first = FLOW2_PROSPECTS[0];
+  return (
+    <EmailDraft
+      to={first.email}
+      subject={`${first.company} + Flowstate — quick note`}
+      body={`Hi ${first.contact.split(' ')[0]},
+
+Congrats on the Series C — 12 PMs is a lot of parallel work to keep in flight.
+
+I lead mid-market at Flowstate. Teams your size usually hit the same wall around that hire velocity: the tracker, the wiki, and the standup bot start disagreeing, and everyone's in meetings just to sync. We help teams like Apertura consolidate those into one async canvas and cut meeting load by ~30%.
+
+Worth a 20-minute call to see if it fits how you work?
+
+— Carmen`}
+      sent={sent}
+      onSend={() => {
+        setSent(true);
+        setTimeout(onSent, 500);
+      }}
+    />
   );
 }
 
@@ -755,15 +1103,21 @@ type FeedItem =
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export function SlackbotConversationView({ onLeadClick }: SlackbotConversationViewProps) {
+export function SlackbotConversationView({
+  onLeadClick,
+  autoStartPath,
+  headerName = 'Slackbot',
+  headerAvatarSrc = 'images/avatar-apps/Slackbot.png',
+}: SlackbotConversationViewProps) {
   // Welcome screen reveal animation
   const [showGreeting, setShowGreeting] = useState(false);
   const [showSetupHeader, setShowSetupHeader] = useState(false);
   const [showPipeline, setShowPipeline] = useState(false);
   const [showNextSteps, setShowNextSteps] = useState(false);
 
-  // Conversation state
-  const [conversationStarted, setConversationStarted] = useState(false);
+  // Conversation state — when the view auto-starts a path, skip the
+  // onboarding entirely so it never flashes on first paint.
+  const [conversationStarted, setConversationStarted] = useState(!!autoStartPath);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [userLeads, setUserLeads] = useState<PipelineLead[]>([]);
@@ -776,8 +1130,15 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
   const [selections, setSelections] = useState<Record<string, string>>({});
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const bootstrappedRef = useRef(false);
 
   useEffect(() => {
+    if (bootstrappedRef.current) return;
+    bootstrappedRef.current = true;
+    if (autoStartPath) {
+      startPath(autoStartPath);
+      return;
+    }
     const t1 = setTimeout(() => setShowGreeting(true), 500);
     const t2 = setTimeout(() => setShowSetupHeader(true), 1600);
     const t3 = setTimeout(() => setShowPipeline(true), 2400);
@@ -785,7 +1146,8 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
     return () => {
       clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStartPath]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -854,6 +1216,13 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
     } else if (pathId === 'path:accounts') {
       appendUser('Help me research my accounts');
       setTimeout(() => runTurns(['accounts:intro']), 200);
+    } else if (pathId === 'path:flow2') {
+      // Flow 2: empty-handed seller — no Salesforce connected, generic
+      // email, thin CRM. The whole beat plays hands-off — the agent
+      // announces itself, references the company, and moves straight
+      // into enrichment. No prompts, no seller input required.
+      setAnswers((prev) => ({ ...prev, firstName: 'Carmen', 'flow2.website': 'acmeinc.com' }));
+      runTurns(['flow2:beat1']);
     }
   }
 
@@ -947,7 +1316,7 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
 
   return (
     <div className={styles.root}>
-      <ViewHeader channelName="Slackbot" avatarSrc="images/avatar-apps/Slackbot.png" />
+      <ViewHeader channelName={headerName} avatarSrc={headerAvatarSrc} />
 
       <div className={styles.contentArea}>
         <div ref={scrollRef} className={styles.scrollArea}>
@@ -1029,7 +1398,7 @@ export function SlackbotConversationView({ onLeadClick }: SlackbotConversationVi
 
         <div className={styles.composer}>
           <MessageInput
-            placeholder={pendingInput?.placeholder || 'Message Slackbot'}
+            placeholder={pendingInput?.placeholder || `Message ${headerName}`}
             onSend={handleSend}
           />
         </div>
