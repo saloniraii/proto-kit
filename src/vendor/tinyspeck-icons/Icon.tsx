@@ -3,6 +3,7 @@ import * as React from 'react'
 import { hash } from './build/hash'
 import { icons } from './build/icon-components'
 import type { IconProps } from './types/icon'
+import './build/styles.css'
 
 const IconComponent = React.forwardRef<SVGSVGElement, IconProps>(
   (
