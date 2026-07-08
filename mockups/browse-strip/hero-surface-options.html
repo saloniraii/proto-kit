@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surface Hero — Visual Explorations</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; }
+
+.label {
+    position: absolute; top: 20px; left: 32px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: rgba(255,255,255,.4);
+    background: rgba(255,255,255,.06); padding: 6px 12px; border-radius: 6px;
+    z-index: 20;
+}
+.note {
+    position: absolute; top: 20px; right: 32px;
+    font-size: 11px; font-weight: 500;
+    color: rgba(255,255,255,.35); max-width: 380px; text-align: right;
+    line-height: 1.5; z-index: 20;
+}
+
+section {
+    position: relative;
+    height: 520px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start;
+    padding: 100px 48px 16px;
+    background: linear-gradient(135deg, #032D60 0%, #0B1B3A 100%);
+    border-bottom: 4px solid rgba(255,255,255,.03);
+    overflow: hidden;
+}
+
+.hero-headline {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    z-index: 2;
+}
+.hero-subtitle {
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: rgba(255,255,255,.55);
+    margin-bottom: 32px;
+    z-index: 2;
+}
+
+.strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 32px;
+    background: #0a1525;
+    width: 100%;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+}
+.strip-chip {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 100px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.5);
+    cursor: pointer;
+    font-family: inherit;
+}
+.strip-chip.active {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+}
+
+.divider { height: 4px; background: rgba(255,255,255,.02); }
+
+/* ===== Option A: Device Frames with Screenshots ===== */
+.devices-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 32px;
+    margin: auto 0;
+    z-index: 2;
+}
+.device-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(.4,0,.2,1);
+}
+.device-card:hover {
+    transform: translateY(-6px);
+}
+.device-frame {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.08);
+    background: #1a1a2e;
+    transition: box-shadow 0.3s;
+}
+.device-card:hover .device-frame {
+    box-shadow: 0 16px 48px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.15);
+}
+.device-frame-desktop {
+    width: 260px; height: 160px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,.1);
+}
+.device-frame-desktop::after {
+    content: '';
+    position: absolute;
+    bottom: -12px; left: 50%;
+    transform: translateX(-50%);
+    width: 60px; height: 4px;
+    background: rgba(255,255,255,.1);
+    border-radius: 2px;
+}
+.device-frame-mobile {
+    width: 90px; height: 170px;
+    border-radius: 16px;
+    border: 3px solid rgba(255,255,255,.12);
+}
+.device-frame-mobile::before {
+    content: '';
+    position: absolute;
+    top: 8px; left: 50%;
+    transform: translateX(-50%);
+    width: 32px; height: 4px;
+    background: rgba(255,255,255,.08);
+    border-radius: 2px;
+}
+.device-frame-tablet {
+    width: 160px; height: 120px;
+    border-radius: 12px;
+    border: 3px solid rgba(255,255,255,.1);
+}
+.device-frame-slack {
+    width: 180px; height: 120px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,.1);
+}
+.device-screen {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, rgba(27,150,255,.15) 0%, rgba(139,92,246,.1) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.device-screen svg {
+    width: 32px; height: 32px;
+    stroke: rgba(255,255,255,.25);
+    fill: none;
+    stroke-width: 1.5;
+}
+.device-label {
+    text-align: center;
+}
+.device-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+    margin-bottom: 2px;
+}
+.device-count {
+    font-size: 0.72rem;
+    color: rgba(255,255,255,.4);
+}
+
+/* ===== Option B: Large Illustrated Icons ===== */
+.illustrated-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin: auto 0;
+    z-index: 2;
+}
+.illustrated-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 40px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(.4,0,.2,1);
+    min-width: 160px;
+}
+.illustrated-card:hover {
+    background: rgba(255,255,255,.08);
+    border-color: rgba(255,255,255,.15);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(0,0,0,.3);
+}
+.illustrated-icon {
+    width: 72px; height: 72px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(27,150,255,.2) 0%, rgba(139,92,246,.15) 100%);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.3s;
+}
+.illustrated-card:hover .illustrated-icon {
+    transform: scale(1.08);
+}
+.illustrated-icon svg {
+    width: 36px; height: 36px;
+    stroke: rgba(255,255,255,.8);
+    fill: none;
+    stroke-width: 1.5;
+}
+.illustrated-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+}
+.illustrated-count {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,.4);
+}
+
+/* ===== Option C: Floating Device Mockups (perspective) ===== */
+.perspective-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin: auto 0;
+    z-index: 2;
+    perspective: 1200px;
+}
+.perspective-card {
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(.4,0,.2,1);
+    text-align: center;
+}
+.perspective-card:hover {
+    transform: translateY(-8px);
+}
+.perspective-device {
+    position: relative;
+    margin-bottom: 14px;
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1);
+}
+.perspective-card:nth-child(1) .perspective-device { transform: rotateY(8deg); }
+.perspective-card:nth-child(2) .perspective-device { transform: rotateY(3deg); }
+.perspective-card:nth-child(3) .perspective-device { transform: rotateY(-3deg); }
+.perspective-card:nth-child(4) .perspective-device { transform: rotateY(-8deg); }
+.perspective-card:hover .perspective-device { transform: rotateY(0deg) scale(1.05); }
+
+.persp-desktop {
+    width: 220px; height: 140px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 40px rgba(0,0,0,.4);
+    position: relative;
+    overflow: hidden;
+}
+.persp-desktop::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 20px;
+    background: rgba(255,255,255,.04);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.persp-desktop::after {
+    content: '';
+    position: absolute;
+    bottom: -16px; left: 50%;
+    transform: translateX(-50%);
+    width: 80px; height: 8px;
+    background: rgba(255,255,255,.06);
+    border-radius: 0 0 4px 4px;
+}
+
+.persp-mobile {
+    width: 80px; height: 160px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 18px;
+    border: 3px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 40px rgba(0,0,0,.4);
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+}
+.persp-mobile::before {
+    content: '';
+    position: absolute;
+    top: 6px; left: 50%;
+    transform: translateX(-50%);
+    width: 28px; height: 4px;
+    background: rgba(255,255,255,.08);
+    border-radius: 2px;
+}
+.persp-mobile::after {
+    content: '';
+    position: absolute;
+    bottom: 6px; left: 50%;
+    transform: translateX(-50%);
+    width: 16px; height: 3px;
+    background: rgba(255,255,255,.06);
+    border-radius: 2px;
+}
+
+.persp-slack {
+    width: 200px; height: 130px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 40px rgba(0,0,0,.4);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.persp-slack svg {
+    width: 40px; height: 40px;
+    opacity: 0.3;
+}
+
+.persp-tablet {
+    width: 150px; height: 110px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 10px;
+    border: 3px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 40px rgba(0,0,0,.4);
+    margin: 0 auto;
+}
+
+.persp-ui-lines {
+    position: absolute;
+    top: 28px; left: 12px; right: 12px; bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+}
+.persp-ui-line {
+    height: 4px;
+    background: rgba(27,150,255,.2);
+    border-radius: 2px;
+}
+.persp-ui-line:nth-child(1) { width: 60%; }
+.persp-ui-line:nth-child(2) { width: 85%; }
+.persp-ui-line:nth-child(3) { width: 45%; }
+.persp-ui-line:nth-child(4) { width: 70%; }
+
+.persp-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(255,255,255,.85);
+    margin-bottom: 2px;
+}
+.persp-count {
+    font-size: 0.72rem;
+    color: rgba(255,255,255,.4);
+}
+
+/* ===== Option D: Full-width panels with device silhouette ===== */
+.panels-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 1000px;
+    margin: auto 0;
+    z-index: 2;
+}
+.panel-card {
+    flex: 1;
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-height: 200px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.06);
+    transition: all 0.3s cubic-bezier(.4,0,.2,1);
+}
+.panel-card:hover {
+    background: rgba(255,255,255,.07);
+    border-color: rgba(255,255,255,.15);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 48px rgba(0,0,0,.3);
+}
+.panel-device-bg {
+    position: absolute;
+    top: 20px; right: 20px;
+    opacity: 0.08;
+    transition: opacity 0.3s;
+}
+.panel-card:hover .panel-device-bg { opacity: 0.15; }
+.panel-device-bg svg {
+    width: 100px; height: 100px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 1;
+}
+.panel-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+    position: relative;
+}
+.panel-count {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,.45);
+    position: relative;
+}
+.panel-accent {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 0 0 20px 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.panel-card:hover .panel-accent { opacity: 1; }
+.panel-card:nth-child(1) .panel-accent { background: #1B96FF; }
+.panel-card:nth-child(2) .panel-accent { background: #43e97b; }
+.panel-card:nth-child(3) .panel-accent { background: #8B5CF6; }
+.panel-card:nth-child(4) .panel-accent { background: #f5576c; }
+</style>
+</head>
+<body>
+
+<!-- OPTION A: Device Frames -->
+<section>
+    <span class="label">A — Device Frames</span>
+    <span class="note">Realistic device outlines at relative scale. Desktop is largest, mobile is tallest/thinnest. Spatial relationship hints at the real form factor. Clean and informational.</span>
+
+    <h1 class="hero-headline">Salesforce Experience Gallery</h1>
+    <p class="hero-subtitle">What surface are you designing for?</p>
+
+    <div class="devices-row">
+        <div class="device-card">
+            <div class="device-frame device-frame-desktop">
+                <div class="device-screen">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                </div>
+            </div>
+            <div class="device-label">
+                <div class="device-name">Desktop</div>
+                <div class="device-count">4 designs</div>
+            </div>
+        </div>
+        <div class="device-card">
+            <div class="device-frame device-frame-mobile">
+                <div class="device-screen">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+                </div>
+            </div>
+            <div class="device-label">
+                <div class="device-name">Mobile</div>
+                <div class="device-count">5 designs</div>
+            </div>
+        </div>
+        <div class="device-card">
+            <div class="device-frame device-frame-slack">
+                <div class="device-screen">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z" rx="1"/><path d="M7.5 11.5h2M7.5 14h5"/></svg>
+                </div>
+            </div>
+            <div class="device-label">
+                <div class="device-name">Slack</div>
+                <div class="device-count">0 designs</div>
+            </div>
+        </div>
+        <div class="device-card">
+            <div class="device-frame device-frame-tablet">
+                <div class="device-screen">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 16h.01"/></svg>
+                </div>
+            </div>
+            <div class="device-label">
+                <div class="device-name">Tablet</div>
+                <div class="device-count">0 designs</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION B: Large Illustrated Cards -->
+<section>
+    <span class="label">B — Large Illustrated Cards</span>
+    <span class="note">Bigger icon treatment with gradient backgrounds in rounded cards. Feels modern and app-like. Icon scale makes surfaces instantly recognizable. Good for 4 items.</span>
+
+    <h1 class="hero-headline">Salesforce Experience Gallery</h1>
+    <p class="hero-subtitle">What surface are you designing for?</p>
+
+    <div class="illustrated-row">
+        <div class="illustrated-card">
+            <div class="illustrated-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <div class="illustrated-name">Desktop</div>
+            <div class="illustrated-count">4 designs</div>
+        </div>
+        <div class="illustrated-card">
+            <div class="illustrated-icon">
+                <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+            </div>
+            <div class="illustrated-name">Mobile</div>
+            <div class="illustrated-count">5 designs</div>
+        </div>
+        <div class="illustrated-card">
+            <div class="illustrated-icon">
+                <svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h3M8 17h6"/></svg>
+            </div>
+            <div class="illustrated-name">Slack</div>
+            <div class="illustrated-count">0 designs</div>
+        </div>
+        <div class="illustrated-card">
+            <div class="illustrated-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 16h.01"/></svg>
+            </div>
+            <div class="illustrated-name">Tablet</div>
+            <div class="illustrated-count">0 designs</div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION C: 3D Perspective Device Mockups -->
+<section>
+    <span class="label">C — Perspective Devices</span>
+    <span class="note">Faux-3D device mockups with subtle rotation creating depth. Wireframe UI hints inside. Feels premium and editorial. The most visually distinct treatment.</span>
+
+    <h1 class="hero-headline">Salesforce Experience Gallery</h1>
+    <p class="hero-subtitle">What surface are you designing for?</p>
+
+    <div class="perspective-row">
+        <div class="perspective-card">
+            <div class="perspective-device">
+                <div class="persp-desktop">
+                    <div class="persp-ui-lines">
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="persp-name">Desktop</div>
+            <div class="persp-count">4 designs</div>
+        </div>
+        <div class="perspective-card">
+            <div class="perspective-device">
+                <div class="persp-mobile">
+                    <div class="persp-ui-lines" style="top:16px; left:6px; right:6px; bottom:16px;">
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="persp-name">Mobile</div>
+            <div class="persp-count">5 designs</div>
+        </div>
+        <div class="perspective-card">
+            <div class="perspective-device">
+                <div class="persp-slack">
+                    <svg viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11.3 33.5a4.5 4.5 0 1 1-4.5-4.5h4.5v4.5zm2.3 0a4.5 4.5 0 1 1 9 0v11.2a4.5 4.5 0 1 1-9 0V33.5z" fill="rgba(255,255,255,.3)"/>
+                        <path d="M18.1 11.3a4.5 4.5 0 1 1 4.5-4.5v4.5h-4.5zm0 2.3a4.5 4.5 0 1 1 0 9H6.8a4.5 4.5 0 1 1 0-9h11.3z" fill="rgba(255,255,255,.3)"/>
+                        <path d="M40.2 18.1a4.5 4.5 0 1 1 4.5 4.5h-4.5v-4.5zm-2.2 0a4.5 4.5 0 1 1-9 0V6.8a4.5 4.5 0 0 1 9 0v11.3z" fill="rgba(255,255,255,.3)"/>
+                        <path d="M33.5 40.2a4.5 4.5 0 1 1-4.5 4.5v-4.5h4.5zm0-2.2a4.5 4.5 0 1 1 0-9h11.2a4.5 4.5 0 1 1 0 9H33.5z" fill="rgba(255,255,255,.3)"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="persp-name">Slack</div>
+            <div class="persp-count">0 designs</div>
+        </div>
+        <div class="perspective-card">
+            <div class="perspective-device">
+                <div class="persp-tablet">
+                    <div class="persp-ui-lines" style="top:10px; left:10px; right:10px; bottom:10px;">
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                        <div class="persp-ui-line"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="persp-name">Tablet</div>
+            <div class="persp-count">0 designs</div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface</span>
+    </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- OPTION D: Full-width Panels -->
+<section>
+    <span class="label">D — Wide Panels</span>
+    <span class="note">Full-width cards with large text, background device silhouettes, and accent color on hover. Emphasizes the name over the icon. Feels bold and confident. Most room for future metadata.</span>
+
+    <h1 class="hero-headline">Salesforce Experience Gallery</h1>
+    <p class="hero-subtitle">What surface are you designing for?</p>
+
+    <div class="panels-row">
+        <div class="panel-card">
+            <div class="panel-device-bg"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <div class="panel-name">Desktop</div>
+            <div class="panel-count">4 designs</div>
+            <div class="panel-accent"></div>
+        </div>
+        <div class="panel-card">
+            <div class="panel-device-bg"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg></div>
+            <div class="panel-name">Mobile</div>
+            <div class="panel-count">5 designs</div>
+            <div class="panel-accent"></div>
+        </div>
+        <div class="panel-card">
+            <div class="panel-device-bg"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M7.5 11.5h2M7.5 14h5"/></svg></div>
+            <div class="panel-name">Slack</div>
+            <div class="panel-count">0 designs</div>
+            <div class="panel-accent"></div>
+        </div>
+        <div class="panel-card">
+            <div class="panel-device-bg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 16h.01"/></svg></div>
+            <div class="panel-name">Tablet</div>
+            <div class="panel-count">0 designs</div>
+            <div class="panel-accent"></div>
+        </div>
+    </div>
+
+    <div class="strip">
+        <span class="strip-chip">Discover</span>
+        <span class="strip-chip">Teams</span>
+        <span class="strip-chip">Persona</span>
+        <span class="strip-chip">Task</span>
+        <span class="strip-chip active">Surface</span>
+    </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>XF Loader — Integration Mockups</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --accent: #1B96FF;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --ink: #f2f2f2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body { padding: 40px 24px 120px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  .back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    position: fixed; top: 16px; left: 16px; z-index: 100;
+    background: var(--bg-card); color: var(--text);
+    padding: 8px 14px; border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+    text-decoration: none; font-size: 13px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .back-link:hover { background: #fafafa; }
+
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px; margin: 24px auto 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 8px; }
+  .intro p { font-size: 14px; color: var(--text-muted); max-width: 760px; margin-bottom: 8px; }
+  .intro .meta {
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+    font-size: 12px; color: var(--text-soft);
+  }
+
+  section.placement {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  section.placement h2 {
+    font-size: 18px; letter-spacing: -.01em; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  section.placement h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: white; font-size: 13px; font-weight: 600;
+  }
+  section.placement .description {
+    font-size: 14px; color: var(--text-muted); margin-bottom: 20px;
+    max-width: 720px;
+  }
+  section.placement .specs {
+    display: flex; gap: 24px; flex-wrap: wrap;
+    margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+    font-size: 12px; color: var(--text-muted);
+  }
+  section.placement .specs strong { color: var(--text); }
+  .specs > div { display: flex; flex-direction: column; gap: 2px; }
+
+  /* ---------- Browser chrome wrapper ---------- */
+  .browser {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .browser-chrome {
+    background: #f0f0f2; padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .browser-chrome .dots { display: flex; gap: 6px; }
+  .browser-chrome .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ccc;
+  }
+  .browser-chrome .dot.red { background: #ff5f57; }
+  .browser-chrome .dot.amber { background: #febc2e; }
+  .browser-chrome .dot.green { background: #28c840; }
+  .browser-chrome .url {
+    flex: 1; background: white; padding: 5px 12px;
+    border-radius: 6px; font-size: 11px; color: var(--text-muted);
+    border: 1px solid var(--border-soft);
+  }
+  .stage { background: white; }
+
+  /* ---------- The XF loader itself ---------- */
+  .xf-svg .ln {
+    fill: none; stroke: var(--ink);
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 100 9999;
+    animation: xf-draw 4.8s linear infinite;
+  }
+  @keyframes xf-draw {
+    0%   { stroke-dashoffset: 105; }
+    35%  { stroke-dashoffset: 0; }
+    55%  { stroke-dashoffset: 0; }
+    85%  { stroke-dashoffset: -105; }
+    100% { stroke-dashoffset: -105; }
+  }
+  /* "Loader" variant for inline use: skip the retract, just draw → fade → loop */
+  .xf-svg.loop .ln {
+    animation: xf-loop 2.6s linear infinite;
+  }
+  @keyframes xf-loop {
+    0%   { stroke-dashoffset: 105; }
+    55%  { stroke-dashoffset: 0; }
+    80%  { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+
+  /* Inline small loader (e.g. inside a card placeholder) */
+  .xf-small {
+    width: 56px; height: 56px;
+    display: inline-block;
+  }
+  .xf-small svg { width: 100%; height: 100%; display: block; }
+  .xf-small .ln {
+    fill: none; stroke: var(--text-soft);
+    stroke-width: 28;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 100 9999;
+    animation: xf-draw 3s linear infinite;
+  }
+
+  /* ---------- Placement 1: Full-screen app loading ---------- */
+  .p1-stage {
+    height: 480px; background: #000; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .p1-stage .xf-svg {
+    width: 220px; height: 220px;
+  }
+  .p1-stage .xf-svg svg { width: 100%; height: 100%; display: block; }
+  .p1-stage .xf-svg .ln {
+    stroke-width: 12;
+  }
+  .p1-stage .label {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: .04em;
+  }
+
+  /* ---------- Placement 2: Gallery grid skeleton with XF marks ---------- */
+  .p2-stage {
+    background: var(--bg-page); padding: 24px;
+  }
+  .p2-topbar {
+    background: white; padding: 14px 20px;
+    display: flex; align-items: center; gap: 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 24px; font-size: 13px; color: var(--text);
+  }
+  .p2-topbar .logo {
+    width: 18px; height: 18px; background: var(--accent); border-radius: 4px;
+  }
+  .p2-topbar .nav { display: flex; gap: 18px; }
+  .p2-topbar .nav span { color: var(--text-muted); }
+  .p2-topbar .nav span:first-child { color: var(--text); font-weight: 500; }
+  .p2-hero {
+    height: 180px; background: linear-gradient(135deg, #1B96FF, #0d4d9c);
+    border-radius: var(--radius-md);
+    margin-bottom: 24px;
+    position: relative;
+    display: flex; align-items: center; padding-left: 40px;
+  }
+  .p2-hero h3 {
+    color: white; font-size: 22px; font-weight: 600;
+  }
+
+  /* Skeleton grid: card-shaped placeholders, each with an XF mark on its cover */
+  .p2-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+  .p2-card {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .p2-card .cover {
+    aspect-ratio: 16/10;
+    background: #efeff1;
+    position: relative;
+    overflow: hidden;
+  }
+  /* Shimmer sweep — the sole motion cue */
+  .p2-card .cover::before,
+  .p2-card .skel.shimmer {
+    background-image: linear-gradient(110deg,
+      rgba(0,0,0,0.0) 0%,
+      rgba(0,0,0,0.0) 40%,
+      rgba(0,0,0,0.06) 50%,
+      rgba(0,0,0,0.0) 60%,
+      rgba(0,0,0,0.0) 100%);
+    background-size: 250% 100%;
+    animation: p2-shimmer 1.8s ease-in-out infinite;
+  }
+  .p2-card .cover::before {
+    content: '';
+    position: absolute; inset: 0;
+  }
+  @keyframes p2-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -100% 0; }
+  }
+  /* Stagger each card's shimmer so the grid breathes */
+  .p2-card:nth-child(2) .cover::before { animation-delay: 0.15s; }
+  .p2-card:nth-child(3) .cover::before { animation-delay: 0.30s; }
+  .p2-card:nth-child(4) .cover::before { animation-delay: 0.45s; }
+  .p2-card:nth-child(5) .cover::before { animation-delay: 0.60s; }
+  .p2-card:nth-child(6) .cover::before { animation-delay: 0.75s; }
+  .p2-card .body { padding: 14px 16px 18px; }
+  .p2-card .skel {
+    height: 10px; background: var(--bg-page); border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .p2-card .skel.tag { width: 30%; height: 8px; margin-bottom: 10px; }
+  .p2-card .skel.title { width: 80%; height: 14px; margin-bottom: 12px; }
+  .p2-card .skel.line { width: 60%; }
+  .p2-card .skel.line2 { width: 90%; }
+
+  /* ---------- Placement 3: Project detail loading ---------- */
+  .p3-stage {
+    background: var(--bg-page); padding: 24px;
+  }
+  .p3-topbar {
+    background: white; padding: 14px 20px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px; font-size: 13px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .p3-topbar .crumb { color: var(--text-soft); }
+  .p3-topbar .crumb-current { color: var(--text); font-weight: 500; }
+  .p3-shell {
+    background: white;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+    overflow: hidden;
+  }
+  .p3-media {
+    aspect-ratio: 16/9;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    /* Cloud-color background: deep tinted version of the cloud's accent.
+       Defaults to neutral; per-variant rules below paint each cloud. */
+    background: var(--cloud-bg, #1a1a1a);
+    transition: background-color 0.4s;
+  }
+  /* Soft radial glow from the XF outward, in the cloud's light tone */
+  .p3-media::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center,
+      var(--cloud-glow, rgba(255,255,255,0.08)) 0%,
+      transparent 55%);
+    pointer-events: none;
+  }
+  .p3-media .xf-svg {
+    width: 120px; height: 120px;
+    position: relative; z-index: 2;
+  }
+  .p3-media .xf-svg svg { width: 100%; height: 100%; display: block; }
+  .p3-media .xf-svg .ln {
+    stroke-width: 24;
+    /* Cloud accent — defaults to white-ish, overridden per-variant */
+    stroke: var(--cloud-stroke, rgba(255,255,255,0.65));
+  }
+
+  /* Cloud palettes — pulled to match the gallery's existing accent colors */
+  .p3-cloud-sales {
+    --cloud-bg: #0a2540;
+    --cloud-glow: rgba(27, 150, 255, 0.18);
+    --cloud-stroke: #4dabff;
+  }
+  .p3-cloud-service {
+    --cloud-bg: #2a0a16;
+    --cloud-glow: rgba(228, 72, 138, 0.22);
+    --cloud-stroke: #ff6fa6;
+  }
+  .p3-cloud-commerce {
+    --cloud-bg: #0a1f12;
+    --cloud-glow: rgba(22, 163, 74, 0.20);
+    --cloud-stroke: #4ade80;
+  }
+
+  /* Variant row: three side-by-side examples */
+  .p3-variants {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin-top: 20px;
+  }
+  .p3-variant {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+  }
+  .p3-variant .head {
+    padding: 8px 12px;
+    background: var(--bg-card);
+    font-size: 11px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .p3-variant .head .swatch {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cloud-stroke);
+  }
+  .p3-variant .head strong { color: var(--text); }
+  .p3-variant .mini-media {
+    aspect-ratio: 16/9;
+    background: var(--cloud-bg);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .p3-variant .mini-media::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, var(--cloud-glow) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .p3-variant .mini-media .xf-svg {
+    width: 72px; height: 72px; position: relative; z-index: 2;
+  }
+  .p3-variant .mini-media .xf-svg svg { width: 100%; height: 100%; display: block; }
+  .p3-variant .mini-media .xf-svg .ln {
+    stroke-width: 28;
+    stroke: var(--cloud-stroke);
+    fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 100 9999;
+    animation: xf-draw 3.6s linear infinite;
+  }
+  .p3-meta {
+    padding: 24px 28px;
+    display: grid; grid-template-columns: 2fr 1fr; gap: 32px;
+  }
+  .p3-skeleton {
+    height: 14px; background: var(--bg-page); border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .p3-skeleton.short { width: 60%; }
+  .p3-skeleton.title { height: 28px; width: 70%; margin-bottom: 18px; }
+  .p3-side .p3-skeleton { width: 80%; }
+
+  /* ---------- Placement 4: Inline within project card (media loading) ---------- */
+  .p4-stage {
+    background: var(--bg-page); padding: 24px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+  .p4-card {
+    background: white; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .p4-card .cover {
+    aspect-ratio: 16/10;
+    background: #1a1a1a;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .p4-card.real .cover {
+    background-size: cover; background-position: center;
+  }
+  .p4-card .xf-tiny {
+    width: 48px; height: 48px;
+  }
+  .p4-card .xf-tiny svg { width: 100%; height: 100%; display: block; }
+  .p4-card .xf-tiny .ln {
+    fill: none; stroke: rgba(255,255,255,0.6);
+    stroke-width: 32;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 100 9999;
+    animation: xf-draw 2.4s linear infinite;
+  }
+  .p4-card .info { padding: 12px 14px; }
+  .p4-card .info h4 {
+    font-size: 14px; font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .p4-card .info p {
+    font-size: 12px; color: var(--text-muted);
+  }
+  .p4-card.loading .info h4,
+  .p4-card.loading .info p {
+    background: var(--bg-page); color: transparent; border-radius: 3px;
+  }
+  .p4-card.loading .info p { width: 60%; margin-top: 4px; }
+
+  /* ---------- Placement 5: Splash on first visit ---------- */
+  .p5-stage {
+    height: 480px; background: #000; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px;
+    overflow: hidden;
+  }
+  .p5-stage .xf-svg {
+    width: 280px; height: 280px;
+  }
+  .p5-stage .xf-svg svg { width: 100%; height: 100%; display: block; }
+  .p5-stage .xf-svg .ln {
+    stroke-width: 10;
+  }
+  .p5-wordmark {
+    color: white; font-size: 32px; letter-spacing: -.02em;
+    opacity: 0; animation: p5-fade-in 1s ease-out 1.5s forwards;
+    text-align: center;
+  }
+  .p5-wordmark .tag {
+    display: block;
+    font-size: 13px; color: rgba(255,255,255,0.5);
+    letter-spacing: .08em; margin-top: 6px;
+    text-transform: uppercase;
+  }
+  @keyframes p5-fade-in {
+    to { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<a class="back-link" href="index.html">← All mockups</a>
+
+<div class="wrap">
+
+<div class="intro">
+  <h1>XF loader — integration mockups</h1>
+  <p>Three placements for the XF "lines draw themselves" animation, each shown in context. The XF is reserved for the two focal moments — the project hero media bay (with cloud-aware color) and the first-visit splash. Routine loading states (the gallery grid, individual card covers) get a calm shimmer skeleton instead, so the XF stays special.</p>
+  <p>The asset is a single SVG with embedded CSS keyframes — no JS runtime required. Color and stroke-width are CSS-driven, so we can adapt to dark backgrounds, light backgrounds, big and small.</p>
+  <div class="meta">
+    The animation is currently a 4.8s loop with draw → hold → retract → blank pause. For "indeterminate loader" use we can swap to a shorter 2.4–3s "draw → fade → restart" variant that doesn't retract — same SVG, different keyframes. Both shown below.
+  </div>
+</div>
+
+<!-- ===================== Placement 1 ===================== -->
+<section class="placement">
+  <h2><span class="num">1</span> Gallery grid — skeleton cards</h2>
+  <p class="description">
+    Replaces the current cycling <code>LoadingLine</code> ("Pulling prototypes…", "Reading from designers' notebooks…") with a proper skeleton grid. Each placeholder card has the gallery's real shape — cover area, tag, title, two body lines — and a subtle shimmer sweeps across to indicate work in progress. No XF here: the gallery moment is busy enough already, and the skeleton's own structure carries the "loading" meaning without competing animations. The XF stays reserved for the focal moments (full-screen splash, hero media, first visit).
+  </p>
+
+  <div class="browser">
+    <div class="browser-chrome">
+      <div class="dots"><div class="dot red"></div><div class="dot amber"></div><div class="dot green"></div></div>
+      <div class="url">experience-foundry.app/gallery</div>
+    </div>
+    <div class="stage p2-stage">
+      <div class="p2-topbar">
+        <div class="logo"></div>
+        <div class="nav"><span>Gallery</span><span>My Projects</span><span>Admin</span></div>
+      </div>
+      <div class="p2-hero"><h3>Discover what we're building</h3></div>
+      <div class="p2-grid">
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+        <div class="p2-card">
+          <div class="cover"></div>
+          <div class="body">
+            <div class="skel tag"></div>
+            <div class="skel title"></div>
+            <div class="skel line2"></div>
+            <div class="skel line"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="specs">
+    <div><strong>Animation</strong>Shimmer sweep only — 1.8s, staggered 150ms per card</div>
+    <div><strong>Card count</strong>6–12 placeholders (match <code>?limit</code>)</div>
+    <div><strong>Replaces</strong><code>&lt;LoadingLine /&gt;</code> at gallery-page.tsx:1985</div>
+    <div><strong>Filter change</strong>Keep previous cards dimmed; only swap to skeleton on cold load</div>
+    <div><strong>No XF here</strong>Reserved for splash, hero media, first-visit moments</div>
+  </div>
+</section>
+
+<!-- ===================== Placement 3 ===================== -->
+<section class="placement">
+  <h2><span class="num">2</span> Project detail — media loading, cloud-aware</h2>
+  <p class="description">
+    The hero media bay paints itself in the project's cloud color while the cover image or video loads. Deep tinted background + accent-colored XF + a soft radial glow makes the moment feel context-aware — you know it's a Sales project before the image even arrives. The cloud accent comes straight from the existing palette (Sales blue, Service rose, Commerce green, etc.), so it's a CSS variable swap, not a custom asset per project.
+  </p>
+
+  <div class="browser">
+    <div class="browser-chrome">
+      <div class="dots"><div class="dot red"></div><div class="dot amber"></div><div class="dot green"></div></div>
+      <div class="url">experience-foundry.app/projects/agentforce-onboarding</div>
+    </div>
+    <div class="stage p3-stage">
+      <div class="p3-topbar">
+        <span class="crumb">Gallery</span>
+        <span class="crumb">›</span>
+        <span class="crumb-current">Pipeline Dashboard Refresh</span>
+      </div>
+      <div class="p3-shell">
+        <div class="p3-media p3-cloud-sales">
+          <div class="xf-svg" id="xf-3">
+            <!-- injected -->
+          </div>
+        </div>
+        <div class="p3-meta">
+          <div>
+            <div class="p3-skeleton title"></div>
+            <div class="p3-skeleton"></div>
+            <div class="p3-skeleton"></div>
+            <div class="p3-skeleton short"></div>
+          </div>
+          <div class="p3-side">
+            <div class="p3-skeleton"></div>
+            <div class="p3-skeleton"></div>
+            <div class="p3-skeleton short"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Three cloud variants for comparison -->
+    <div class="p3-variants">
+      <div class="p3-variant p3-cloud-sales">
+        <div class="head"><span class="swatch"></span><span><strong>Sales</strong> · blue</span></div>
+        <div class="mini-media"><div class="xf-svg" data-xf3-mini></div></div>
+      </div>
+      <div class="p3-variant p3-cloud-service">
+        <div class="head"><span class="swatch"></span><span><strong>Service</strong> · rose</span></div>
+        <div class="mini-media"><div class="xf-svg" data-xf3-mini></div></div>
+      </div>
+      <div class="p3-variant p3-cloud-commerce">
+        <div class="head"><span class="swatch"></span><span><strong>Commerce</strong> · green</span></div>
+        <div class="mini-media"><div class="xf-svg" data-xf3-mini></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="specs">
+    <div><strong>Size</strong>120 × 120px (72px in mini)</div>
+    <div><strong>Stroke</strong>24px in the cloud's accent color</div>
+    <div><strong>Background</strong>Deep tint of the same cloud (e.g. Sales <code>#0a2540</code>)</div>
+    <div><strong>Glow</strong>Soft radial in the cloud's light tone</div>
+    <div><strong>Mounts at</strong>Detail page hero, behind <code>next/image</code> with onLoad swap</div>
+    <div><strong>Theming</strong>3 CSS variables on the media element: <code>--cloud-bg</code>, <code>--cloud-glow</code>, <code>--cloud-stroke</code></div>
+  </div>
+</section>
+
+<!-- ===================== Placement 3 ===================== -->
+<section class="placement">
+  <h2><span class="num">3</span> First-visit splash</h2>
+  <p class="description">
+    On first load only, a brief XF animation introduces the brand before the gallery reveals. Plays once, not on every navigation — set a session-storage flag so repeat visits skip it.
+  </p>
+
+  <div class="browser">
+    <div class="browser-chrome">
+      <div class="dots"><div class="dot red"></div><div class="dot amber"></div><div class="dot green"></div></div>
+      <div class="url">experience-foundry.app</div>
+    </div>
+    <div class="stage p5-stage">
+      <div class="xf-svg" id="xf-5"></div>
+      <div class="p5-wordmark">
+        Experience Foundry
+        <span class="tag">Gallery</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="specs">
+    <div><strong>Size</strong>280 × 280px</div>
+    <div><strong>Stroke</strong>10px white</div>
+    <div><strong>Animation</strong>One-shot draw → hold → fade to gallery (~3s)</div>
+    <div><strong>Mounts at</strong>Root layout, gated by <code>sessionStorage.xfSplashSeen</code></div>
+  </div>
+</section>
+
+</div>
+
+<!-- ===================== Inject the SVG into every slot ===================== -->
+<script>
+  const XF_PATHS = [
+    "M873.2 179.5 L776.7 119.3 L758.4 118.2 L401.4 324.4 L292.0 489.2 L192.4 228.7 L258.3 186.8 L268.4 186.0 L419.4 276.5",
+    "M873.2 180.0 L601.7 342.9 L598.6 780.1 L588.0 797.3 L522.7 835.2 L504.1 832.4 L400.9 560.7",
+    "M933.4 183.4 L919.6 167.9 L767.2 81.3 L364.0 312.0 L314.0 390.8",
+    "M933.1 183.7 L633.2 356.4 L630.4 794.7 L616.1 814.1 L519.3 870.1 L479.6 852.4 L374.2 578.7",
+    "M933.7 183.7 L938.2 195.0 L936.5 287.2 L729.7 408.5 L728.9 429.6",
+    "M753.1 187.6 L454.9 359.8 L319.6 578.4 L317.6 599.2 L426.5 886.2 L516.5 938.8 L687.3 838.9 L694.6 823.1 L696.3 638.0 L859.7 542.1 L860.6 511.4",
+    "M509.2 224.5 L263.0 80.5 L95.4 178.1 L218.3 523.3 L97.3 729.7 L225.9 806.8 L236.3 807.7 L247.3 797.5",
+    "M905.0 238.6 L665.0 374.2 L664.2 578.1 L678.5 576.4 L696.3 561.8",
+    "M905.3 238.6 L903.0 270.1 L698.8 389.3 L696.3 561.8",
+    "M479.6 241.9 L265.3 116.2 L130.0 193.0 L250.4 531.1 L142.9 719.3 L221.4 765.5",
+    "M449.3 259.1 L265.6 151.1 L162.0 210.4 L282.2 553.1 L186.5 710.0",
+    "M266.7 271.8 L313.4 390.8",
+    "M306.9 281.0 L363.7 312.0",
+    "M306.6 281.3 L334.5 356.4",
+    "M390.2 294.0 L269.2 220.3 L227.0 244.7 L228.1 260.2 L288.6 420.6 L299.3 421.4 L313.7 391.0",
+    "M564.6 359.8 L507.8 387.1 L494.0 400.0 L406.8 538.7 L402.8 553.4 L379.6 570.0",
+    "M564.9 360.1 L566.9 769.1 L560.4 779.3 L528.3 795.9",
+    "M528.6 379.5 L566.0 400.0",
+    "M779.0 383.4 L880.8 446.2 L887.3 456.9",
+    "M748.6 401.2 L826.5 452.6",
+    "M729.2 429.9 L768.8 452.9",
+    "M728.6 430.1 L729.2 542.9",
+    "M566.3 431.8 L514.5 408.5 L428.7 546.9 L379.6 570.0",
+    "M826.5 453.2 L729.5 510.3",
+    "M768.8 453.5 L729.5 476.6",
+    "M887.0 457.1 L696.3 561.8",
+    "M887.6 457.1 L892.3 462.5 L892.3 558.7 L728.6 656.0 L726.1 831.6 L718.5 852.7 L524.4 969.4 L508.3 970.0 L368.5 888.4 L282.2 678.5",
+    "M860.3 511.4 L665.3 620.9 L659.7 817.5 L638.3 835.8 L515.7 904.7 L451.0 869.0 L349.1 599.2 L349.1 591.1 L379.6 570.0",
+    "M428.7 546.9 L528.0 795.9",
+    "M282.4 553.4 L297.1 552.5 L428.4 341.8 L738.5 162.6 L771.4 150.5 L812.4 174.4 L812.7 184.3 L482.7 375.8 L370.8 554.2 L361.5 578.1",
+    "M286.1 608.8 L209.0 723.6",
+    "M286.7 608.8 L383.2 855.2",
+    "M281.9 678.5 L222.0 765.5",
+    "M300.8 719.7 L247.3 797.5",
+    "M304.9 743.2 L282.3 781.4",
+    "M314.8 766.3 L247.6 797.4",
+  ];
+
+  function buildSVG(strokeWidth) {
+    const paths = XF_PATHS.map(d =>
+      `<path class="ln" pathLength="100" d="${d}" />`
+    ).join("");
+    return `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+      <g fill="none" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">
+        ${paths}
+      </g>
+    </svg>`;
+  }
+
+  // Use the same single SVG body in every placement; the CSS scopes stroke
+  // color and width per .xf-svg context.
+  // SVG markup is constructed entirely from hardcoded paths + an integer stroke width; no user input flows in.
+  function inject(id, sw) {
+    var el = document.getElementById(id);
+    if (el) el.insertAdjacentHTML('beforeend', buildSVG(sw));
+  }
+  inject('xf-3', 24);
+  inject('xf-5', 10);
+  // Every skeleton card in the gallery placement gets its own XF (kept for backwards compat — not used now)
+  document.querySelectorAll('[data-xf]').forEach(function(el) {
+    el.insertAdjacentHTML('beforeend', buildSVG(32));
+  });
+  // Per-cloud miniatures under placement 2
+  document.querySelectorAll('[data-xf3-mini]').forEach(function(el) {
+    el.insertAdjacentHTML('beforeend', buildSVG(28));
+  });
+</script>
+
+</body>
+</html>

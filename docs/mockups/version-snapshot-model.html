@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Snapshot Model — Creation flows + field mapping</title>
+<style>
+  :root {
+    --bg-page: #f5f5f7;
+    --bg-card: #ffffff;
+    --bg-tint: #fafafb;
+    --text: #1a1a1a;
+    --text-muted: #6b6b73;
+    --text-soft: #9b9ba3;
+    --border: rgba(0,0,0,0.1);
+    --border-soft: rgba(0,0,0,0.07);
+    --accent: #1B96FF;
+    --accent-light: #eaf6ff;
+    --accent-tint: #f3f9ff;
+    --pink: #e4488a;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --rose: #be123c;
+    --rose-light: #fee2e2;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+  body { padding: 48px 24px 120px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* Intro */
+  .intro {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 28px 32px; margin-bottom: 48px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .intro h1 { font-size: 26px; letter-spacing: -.02em; margin-bottom: 10px; }
+  .intro .lead { font-size: 14px; color: var(--text-muted); margin-bottom: 14px; max-width: 820px; }
+  .intro .principle {
+    background: var(--accent-tint); border: 1px solid #d4ebff;
+    padding: 12px 16px; border-radius: var(--radius-md);
+    font-size: 13px; color: #0e4d80; max-width: 820px;
+  }
+  .intro .principle strong { color: #003a66; }
+  .intro code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px;
+    background: var(--accent-light); padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* Section */
+  .section { margin-bottom: 56px; }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px; padding: 0 4px;
+  }
+  .section-head h2 { font-size: 19px; letter-spacing: -.01em; }
+  .section-head .step {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+  }
+  .section-deck {
+    font-size: 13px; color: var(--text-muted); margin-bottom: 22px;
+    padding: 0 4px; max-width: 760px;
+  }
+
+  /* ========== FLOW DIAGRAMS ========== */
+  .flow-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  }
+  .flow-card {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .flow-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 3px 8px; border-radius: 6px; margin-bottom: 10px;
+  }
+  .flow-tag.a { background: var(--purple-light); color: var(--purple); }
+  .flow-tag.b { background: var(--accent-light); color: var(--accent); }
+  .flow-card h3 { font-size: 15px; margin-bottom: 4px; letter-spacing: -.005em; }
+  .flow-card .sub {
+    font-size: 12px; color: var(--text-muted); margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  .step-stack { display: flex; flex-direction: column; gap: 0; }
+  .step-row { display: flex; gap: 12px; }
+  .step-num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .step-rail {
+    flex-shrink: 0; width: 22px; display: flex; justify-content: center;
+  }
+  .step-rail::before {
+    content: ''; width: 1px; background: var(--border-soft); height: 100%;
+  }
+  .step-body { flex: 1; padding-bottom: 14px; }
+  .step-row:last-child .step-body { padding-bottom: 0; }
+  .step-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+  .step-desc code {
+    font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px;
+    background: var(--bg-tint); padding: 1px 5px; border-radius: 3px;
+  }
+  .step-action {
+    margin-top: 6px; padding: 8px 10px; background: var(--bg-tint);
+    border: 1px solid var(--border-soft); border-radius: 6px;
+    font-size: 11.5px; color: var(--text);
+  }
+  .step-action.snapshot {
+    background: var(--green-light); border-color: #bbf7d0; color: #14532d;
+  }
+  .step-action .key {
+    font-weight: 700; text-transform: uppercase; font-size: 10px;
+    letter-spacing: .1em; color: var(--green); margin-right: 6px;
+  }
+
+  /* Match-detection panel */
+  .match-prompt {
+    background: var(--amber-light); border: 1px solid #fde68a;
+    border-radius: 8px; padding: 12px 14px; margin: 8px 0;
+    font-size: 12px; color: #78350f;
+  }
+  .match-prompt-title {
+    font-weight: 700; margin-bottom: 4px; color: #78350f;
+  }
+  .match-prompt-options {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .match-prompt-options .opt {
+    padding: 4px 9px; background: white; border: 1px solid #fde68a;
+    border-radius: 5px; font-size: 11px; font-weight: 600; color: #78350f;
+  }
+  .match-prompt-options .opt.primary {
+    background: var(--amber); color: white; border-color: var(--amber);
+  }
+
+  /* ========== FIELD MAPPING TABLE ========== */
+  .map-card {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .map-row {
+    display: grid; grid-template-columns: 200px 1fr 100px 1fr;
+    border-bottom: 1px solid var(--border-soft);
+    align-items: center;
+  }
+  .map-row:last-child { border-bottom: none; }
+  .map-row.header {
+    background: var(--bg-tint); padding: 10px 0;
+  }
+  .map-row.header > div {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .12em; color: var(--text-muted);
+    padding: 0 18px;
+  }
+  .map-row > div:not(.behavior) { padding: 14px 18px; }
+  .map-field { font-size: 13px; font-weight: 600; }
+  .map-example { font-size: 12px; color: var(--text-muted); font-family: 'SF Mono', ui-monospace, monospace; }
+  .behavior {
+    display: flex; justify-content: center; padding: 14px 0;
+  }
+  .pill {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 3px 9px; border-radius: 12px;
+    white-space: nowrap;
+  }
+  .pill.snap { background: var(--green-light); color: var(--green); }
+  .pill.live { background: var(--accent-light); color: var(--accent); }
+  .pill.frozen { background: #f3f4f6; color: #6b7280; }
+  .pill { letter-spacing: .04em; }
+  .map-rationale { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
+  /* ========== SIDE-BY-SIDE DETAIL ========== */
+  .compare-frame {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .compare-label {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 6px; padding: 0 4px;
+  }
+  .compare-label .ver {
+    font-size: 11px; font-weight: 700; padding: 3px 8px;
+    border-radius: 6px; background: var(--accent-light); color: var(--accent);
+  }
+  .compare-label .ver.old {
+    background: var(--purple-light); color: var(--purple);
+  }
+  .compare-label .meta { font-size: 12px; color: var(--text-muted); }
+
+  .detail-frame {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .detail-hero {
+    height: 140px; background: linear-gradient(135deg, #2a1a4a 0%, #6b3aa0 100%);
+    position: relative; display: flex; align-items: flex-end;
+    padding: 14px 18px; color: white;
+  }
+  .detail-hero.v2 {
+    background: linear-gradient(135deg, #003a66 0%, #1B96FF 60%, #5dc3ff 100%);
+  }
+  .detail-hero-title { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .detail-body { padding: 16px 18px; }
+  .detail-section { margin-bottom: 14px; }
+  .detail-section:last-child { margin-bottom: 0; }
+  .detail-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--text-soft); margin-bottom: 5px;
+  }
+  .detail-value { font-size: 13px; color: var(--text); line-height: 1.55; }
+  .detail-value.summary { color: var(--text-muted); }
+  .detail-pills {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .detail-pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    background: var(--bg-tint); border: 1px solid var(--border-soft);
+    color: var(--text);
+  }
+  .detail-pill.persona { background: var(--purple-light); color: var(--purple); border-color: #ddd6fe; }
+  .detail-pill.cloud { background: var(--accent-light); color: var(--accent); border-color: #d4ebff; }
+
+  .detail-team {
+    display: flex; gap: -8px; align-items: center;
+  }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, #f9a8d4, #c084fc);
+    border: 2px solid white; margin-left: -8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; color: white;
+  }
+  .avatar:first-child { margin-left: 0; }
+  .avatar.b { background: linear-gradient(135deg, #6ee7b7, #3b82f6); }
+  .avatar.c { background: linear-gradient(135deg, #fcd34d, #f97316); }
+  .avatar.d { background: linear-gradient(135deg, #c4b5fd, #1B96FF); }
+  .team-count {
+    font-size: 11px; color: var(--text-muted); margin-left: 8px;
+  }
+
+  /* Diff highlights */
+  .diffed {
+    background: linear-gradient(180deg, transparent 60%, #fef3c7 60%);
+    padding: 0 2px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 16px; padding: 12px 18px; background: var(--bg-tint);
+    border-top: 1px solid var(--border-soft);
+    font-size: 11px; color: var(--text-muted);
+  }
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 6px; vertical-align: middle;
+  }
+  .legend-dot.snap { background: var(--green); }
+  .legend-dot.live { background: var(--accent); }
+
+  /* Open questions */
+  .questions {
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg); padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .questions h3 {
+    font-size: 14px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-muted); margin-bottom: 14px;
+  }
+  .questions ol {
+    list-style: none; counter-reset: q;
+  }
+  .questions li {
+    counter-increment: q; padding: 14px 0 14px 36px; position: relative;
+    border-bottom: 1px solid var(--border-soft); font-size: 13px;
+    line-height: 1.55;
+  }
+  .questions li:last-child { border-bottom: none; }
+  .questions li::before {
+    content: counter(q); position: absolute; left: 0; top: 14px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-tint); color: var(--accent);
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .questions li strong { display: block; margin-bottom: 3px; }
+  .questions li span { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+
+  <!-- ════════════ INTRO ════════════ -->
+  <div class="intro">
+    <h1>Version snapshot model</h1>
+    <p class="lead">
+      When a user creates a new version, we freeze the current state of the project as <code>v(n)</code> and start a clean canvas for <code>v(n+1)</code>. The detail page renders whichever version is active. Past versions are read-only — but only the project's contributors can trigger a new version in the first place.
+    </p>
+    <div class="principle">
+      <strong>Adrian's instinct:</strong> snapshots are created at the <em>moment a new entry begins</em> — either when an entry-without-context matches an existing project's attributes (system detects overlap), or when the user explicitly forks a new version from a given detail page.
+    </div>
+    <div class="principle" style="margin-top:10px; background:#fef3c7; border-color:#fde68a; color:#78350f;">
+      <strong style="color:#78350f">Authorship guardrail:</strong> versioning is a <em>same-team</em> activity. If a non-contributor's new entry matches an existing project, the system offers <strong>Fork</strong> (creates a new project with lineage), not <strong>Continue as v2</strong>. This prevents anyone from hijacking another designer's project.
+    </div>
+  </div>
+
+  <!-- ════════════ FLOWS ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Step 1</span>
+        <h2 style="margin-top:4px">Two paths to creating a new version</h2>
+      </div>
+    </div>
+    <p class="section-deck">
+      Both paths converge on the same outcome: the previous state of the project becomes a frozen snapshot, and a new active version begins.
+    </p>
+
+    <div class="flow-grid">
+
+      <!-- ─── FLOW A — match detection ─── -->
+      <div class="flow-card">
+        <span class="flow-tag a">Path A · System-detected match</span>
+        <h3>"Looks like this overlaps with…"</h3>
+        <p class="sub">
+          User starts a new entry from scratch. As they fill in attributes (cloud, persona, surface, JTBD), the system finds a strong match against an existing project and offers to version it instead.
+        </p>
+
+        <div class="step-stack">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">User opens "New project"</div>
+              <div class="step-desc">Standard creation flow. No context yet — they're starting fresh.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">2</div>
+              <div class="step-title">User fills in identifying attributes</div>
+              <div class="step-desc">Cloud, persona, JTBD, surface. Free-text title.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">3</div>
+              <div class="step-title">System surfaces a match — branches on authorship</div>
+              <div class="step-desc">≥3 matching attributes → existing project surfaces inline. The action offered depends on whether the user is already a contributor:</div>
+
+              <div class="match-prompt" style="margin-top:10px">
+                <div class="match-prompt-title">If contributor on the existing project</div>
+                <div style="font-size:11.5px; margin-bottom:6px;">⚡ Looks similar to "Pipeline Dashboard Refresh" (you're a contributor)</div>
+                Continue this project's story, or start an unrelated one?
+                <div class="match-prompt-options">
+                  <div class="opt primary">Continue as v2</div>
+                  <div class="opt">Start unrelated</div>
+                </div>
+              </div>
+
+              <div class="match-prompt" style="margin-top:8px; background:#ede9fe; border-color:#ddd6fe; color:#4c1d95;">
+                <div class="match-prompt-title" style="color:#4c1d95">If not a contributor</div>
+                <div style="font-size:11.5px; margin-bottom:6px;">⚡ Looks similar to "Pipeline Dashboard Refresh" (by @arapp, @jvollmer)</div>
+                Fork into your own project to build on their work, or start unrelated?
+                <div class="match-prompt-options">
+                  <div class="opt primary" style="background:#7c3aed; border-color:#7c3aed; color:white;">Fork from this project</div>
+                  <div class="opt" style="border-color:#ddd6fe; color:#4c1d95;">Start unrelated</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">4</div>
+              <div class="step-title">Contributor → "Continue as v2"</div>
+              <div class="step-desc">Form pre-fills from the existing project's per-version fields. User edits what's new.</div>
+              <div class="step-action snapshot">
+                <span class="key">Snapshot fires</span> Pipeline Dashboard's current state freezes as v1.
+              </div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">5</div>
+              <div class="step-title">User saves → v2 is active</div>
+              <div class="step-desc">Detail page renders v2 by default; timeline shows v1 (frozen) and v2 (current). For non-contributors who chose Fork, a new project is created with a "forked from Pipeline Dashboard" lineage link.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── FLOW B — explicit fork ─── -->
+      <div class="flow-card">
+        <span class="flow-tag b">Path B · Explicit "New version"</span>
+        <h3>"New version from this project"</h3>
+        <p class="sub">
+          User is already on a project's detail page and chooses to start a new iteration. The action is intentional and obvious — no inference required.
+        </p>
+
+        <div class="step-stack">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">User is viewing project detail</div>
+              <div class="step-desc">Reading "Pipeline Dashboard Refresh", v1 active.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">2</div>
+              <div class="step-title">Clicks "Add new version" in version timeline</div>
+              <div class="step-desc">CTA lives on the timeline component, near existing version pills.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">3</div>
+              <div class="step-title">Form opens, pre-filled from current state</div>
+              <div class="step-desc">All snapshotted fields pre-populate. Fields marked <em>live</em> stay shared (cloud, title).</div>
+              <div class="step-action snapshot">
+                <span class="key">Snapshot fires</span> Pipeline Dashboard's current state freezes as v1.
+              </div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-rail"></div>
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">4</div>
+              <div class="step-title">User edits cover, summary, team, links</div>
+              <div class="step-desc">Optional: add a "what changed" note. This becomes the version's story snippet.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-body">
+              <div class="step-num" style="margin: 0 0 4px;">5</div>
+              <div class="step-title">User saves → v2 is active</div>
+              <div class="step-desc">Same outcome as Path A. Same data shape. Different entry point.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ FIELD MAP ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Step 2</span>
+        <h2 style="margin-top:4px">What's shared, what's per-version</h2>
+      </div>
+    </div>
+    <p class="section-deck">
+      Not every field versions. <strong>Shared</strong> fields belong to the project itself — edit once, every version reflects it. <strong>Per-version</strong> fields freeze when you create a new version, so v1 keeps its old value while v2 evolves. <strong>Frozen</strong> fields are set once on creation and never edited.
+      <br><br>
+      <strong>Guiding principle:</strong> <em>versions should mean something</em>. Only project-identity fields stay shared (title, cloud, surface, slug); everything that describes <em>who built what for whom</em> snapshots with the version, so toggling between versions in the gallery actually shows a different story.
+      <br><br>
+      <strong>Phase 1 (2026-05-28)</strong> persisted four of these per-version: <em>summary</em>, <em>media/links</em>, <em>success criteria</em>, <em>workType</em>. <strong>Phase 1.5</strong> will extend the same pattern to <em>tags</em>, <em>personas</em>, <em>JTBDs</em>, and <em>contributors</em> before Phase 2 ships UI, so the version-switching experience is coherent from day one.
+      <br><br>
+      <strong>A note on Fork:</strong> forking is at the <em>project</em> level, not the field level — it doesn't appear in this table. When a non-contributor forks, a brand-new project is created with all fields starting fresh, plus a <code>forkedFromProjectId</code> + <code>forkedFromVersionId</code> link back to the source.
+    </p>
+
+    <div class="map-card">
+      <div class="map-row header">
+        <div>Field</div>
+        <div>Example</div>
+        <div style="text-align:center">Behavior</div>
+        <div>Why</div>
+      </div>
+
+      <div class="map-row">
+        <div class="map-field">Title</div>
+        <div class="map-example">"Pipeline Dashboard Refresh"</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">Project identity. Editing v2's title also retitles v1, because they're the same project.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Cloud / Surface</div>
+        <div class="map-example">Sales · Lightning</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">If a project's cloud changes, that's a new project, not a new version.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Project ID / Slug</div>
+        <div class="map-example">/p/pipeline-dashboard</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">URL stable. <code>/p/pipeline-dashboard?v=2</code> for old versions.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Summary / description</div>
+        <div class="map-example">"A refresh of the…"</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Captures intent at the time of that iteration. <strong>Phase 1.</strong> Storage: <code>stories.summary</code> (1 row per <code>(project_id, version_id)</code>).</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Cover / hero media + Links</div>
+        <div class="map-example">cover-v1.jpg → cover-v2.jpg · figma.com/file/abc</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Hero media and working artifacts both live in <code>project_links</code> (image / figma / prototype types). Switching versions swaps the whole link set. <strong>Phase 1.</strong></div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Success criteria</div>
+        <div class="map-example">"Capture partner feedback…"</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Each iteration has its own open items / validation goals. <strong>Phase 1.</strong> Storage: <code>success_criteria.version_id</code>.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">workType (confidence)</div>
+        <div class="map-example">"Fully Defined"</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Each version has its own confidence trajectory on the 5-stage scale. <strong>Phase 1.</strong> Storage: <code>prototype_versions.work_type</code>. Card rollup uses the active version (Rule A).</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Persona</div>
+        <div class="map-example">Sales Rep</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">A pivot to a different user is a real version delta in design work. <strong>Phase 1.5.</strong> Storage: add <code>version_id</code> to <code>project_personas</code>.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">JTBD</div>
+        <div class="map-example">"Forecast my quota"</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Travels with persona; same iteration story. <strong>Phase 1.5.</strong> Storage: when JTBD lands as a first-class entity, it inherits the per-version pattern.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Tags</div>
+        <div class="map-example">#dashboards · #beta</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Tags describe what a version <em>is</em> (e.g., adding "#mobile" mid-stream). Filtering still works because the gallery reads the active version's tags. <strong>Phase 1.5.</strong> Storage: add <code>version_id</code> to <code>project_tags</code>.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Team / contributors</div>
+        <div class="map-example">3 designers, 2 PMs</div>
+        <div class="behavior"><span class="pill snap">Per-version</span></div>
+        <div class="map-rationale">Honors who actually built each version. People move teams; versioning credit shouldn't get reassigned retroactively. <strong>Phase 1.5.</strong> Storage: add <code>version_id</code> to <code>project_contributors</code>.</div>
+      </div>
+
+      <div class="map-row">
+        <div class="map-field">Title</div>
+        <div class="map-example">"Pipeline Dashboard Refresh"</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">Project identity. Editing v2's title also retitles v1, because they're the same project.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Cloud / Surface</div>
+        <div class="map-example">Sales · Lightning</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">If a project's cloud changes, that's a new project, not a new version.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Project ID / Slug</div>
+        <div class="map-example">/p/pipeline-dashboard</div>
+        <div class="behavior"><span class="pill live">Shared</span></div>
+        <div class="map-rationale">URL stable. <code>/p/pipeline-dashboard?v=2</code> for old versions.</div>
+      </div>
+
+      <div class="map-row">
+        <div class="map-field">Created date</div>
+        <div class="map-example">May 27, 2026</div>
+        <div class="behavior"><span class="pill frozen">Frozen</span></div>
+        <div class="map-rationale">Set on snapshot creation, never edited. Storage: <code>prototype_versions.created_at</code>.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Created by</div>
+        <div class="map-example">@arapp</div>
+        <div class="behavior"><span class="pill frozen">Frozen</span></div>
+        <div class="map-rationale">Attribution is permanent.</div>
+      </div>
+      <div class="map-row">
+        <div class="map-field">Forked from</div>
+        <div class="map-example">Pipeline Dashboard · v3</div>
+        <div class="behavior"><span class="pill frozen">Frozen</span></div>
+        <div class="map-rationale">Lineage stamped on creation. Storage: <code>projects.forked_from_project_id</code> + <code>forked_from_version_id</code>. Null on non-forks.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ DETAIL COMPARE ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Step 3</span>
+        <h2 style="margin-top:4px">Detail page · v1 vs v2</h2>
+      </div>
+    </div>
+    <p class="section-deck">
+      What the user sees when they toggle between versions in the timeline. Highlighted fields are the ones that change; the project identity row at the top stays put.
+    </p>
+
+    <div class="compare-frame">
+
+      <!-- ─── V1 ─── -->
+      <div>
+        <div class="compare-label">
+          <span class="ver old">v1 · frozen</span>
+          <span class="meta">created Mar 12, 2026 · @arapp</span>
+        </div>
+        <div class="detail-frame">
+          <div class="detail-hero">
+            <div class="detail-hero-title">Pipeline Dashboard Refresh</div>
+          </div>
+          <div class="detail-body">
+            <div class="detail-section">
+              <div class="detail-pills">
+                <span class="detail-pill cloud">Sales</span>
+                <span class="detail-pill persona">Sales Rep</span>
+                <span class="detail-pill">Lightning</span>
+              </div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Summary</div>
+              <div class="detail-value summary">
+                <span class="diffed">First-pass redesign focused on collapsing the four-column layout and making the forecast band readable on smaller laptop screens.</span>
+              </div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Status</div>
+              <div class="detail-value"><span class="diffed">Exploring</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Team</div>
+              <div class="detail-team">
+                <div class="avatar">AR</div>
+                <div class="avatar b">JV</div>
+                <div class="avatar c">SH</div>
+                <span class="team-count">3 contributors</span>
+              </div>
+            </div>
+          </div>
+          <div class="legend">
+            <div><span class="legend-dot snap"></span>Per-version fields shown (frozen for v1)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── V2 ─── -->
+      <div>
+        <div class="compare-label">
+          <span class="ver">v2 · current</span>
+          <span class="meta">created May 22, 2026 · @arapp</span>
+        </div>
+        <div class="detail-frame">
+          <div class="detail-hero v2">
+            <div class="detail-hero-title">Pipeline Dashboard Refresh</div>
+          </div>
+          <div class="detail-body">
+            <div class="detail-section">
+              <div class="detail-pills">
+                <span class="detail-pill cloud">Sales</span>
+                <span class="detail-pill persona">Sales Rep</span>
+                <span class="detail-pill">Lightning</span>
+              </div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Summary</div>
+              <div class="detail-value summary">
+                <span class="diffed">Pivoted from layout work to a forecast-narrative pattern. Hero band now tells the rep what changed since their last visit; charts moved into a collapsed inspector.</span>
+              </div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Status</div>
+              <div class="detail-value"><span class="diffed">Validated</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Team</div>
+              <div class="detail-team">
+                <div class="avatar">AR</div>
+                <div class="avatar c">SH</div>
+                <div class="avatar d">KM</div>
+                <span class="team-count">3 contributors</span>
+              </div>
+            </div>
+          </div>
+          <div class="legend">
+            <div><span class="legend-dot live"></span>Title, cloud, surface are shared across versions</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ OPEN QUESTIONS ════════════ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <span class="step">Reactions wanted</span>
+        <h2 style="margin-top:4px">Open questions before schema lands</h2>
+      </div>
+    </div>
+
+    <div class="questions">
+      <h3>Decisions that fall out of this model</h3>
+      <ol>
+        <li>
+          <strong>Who counts as a "contributor" for versioning rights?</strong>
+          <span>Anyone listed in the Team field of any version? Just the original creator? A named "owner" role? Recommendation: anyone who's been on the team in any version can version it — keeps the bar low while preserving the team boundary. Worth confirming.</span>
+        </li>
+        <li>
+          <strong>How aggressive is "match detection" in Path A?</strong>
+          <span>≥3 matching attributes feels right, but should it be a soft suggestion (banner) or a blocking modal? The mockup shows a banner. Modal would be more disruptive but less ignorable.</span>
+        </li>
+        <li>
+          <strong>Can past versions ever be unfrozen for edits?</strong>
+          <span>Recommendation: no path in v1. Frozen means frozen — otherwise the timeline lies. Typo fixes happen by versioning forward. We can revisit if real-world friction warrants an "unfreeze with audit log" escape hatch.</span>
+        </li>
+        <li>
+          <strong>Does this replace or coexist with the Story API?</strong>
+          <span>The "what changed in v2" field is functionally identical to a Story snapshot. Recommendation: unify. A version <em>is</em> a Story snapshot with media + status attached.</span>
+        </li>
+        <li>
+          <strong>Murky-field call: Persona / JTBD.</strong>
+          <span>If a designer pivots to a different user, is that v2 or a new project? Recommendation: per-version (treat as v2). Pivots are common in real design work — splitting them into separate projects fragments the narrative.</span>
+        </li>
+        <li>
+          <strong>Default version on detail page load.</strong>
+          <span>Latest by default. Visiting <code>/p/slug</code> always shows the current version; <code>/p/slug?v=1</code> for explicit history.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

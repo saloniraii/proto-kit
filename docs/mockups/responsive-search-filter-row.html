@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search & filter row — single-row, icon-only buttons</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    background: #1a1d24;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body { padding: 56px 24px 80px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+  .intro {
+    background: white; border-radius: 14px; padding: 22px 26px; max-width: 600px; text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  }
+  .intro h1 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 6px; color: #1a1a1a; }
+  .intro p { font-size: 13px; color: #6b6b73; line-height: 1.55; }
+  .intro p strong { color: #1a1a1a; }
+
+  h2.section {
+    font-size: 13px; color: #9ca3af; margin: 24px 0 8px;
+    text-transform: uppercase; letter-spacing: .12em; font-weight: 600;
+  }
+
+  /* Viewport row: side-by-side device-width simulators */
+  .viewports {
+    display: flex; gap: 24px; align-items: flex-start;
+    overflow-x: auto; padding-bottom: 16px;
+  }
+  .viewport {
+    flex: 0 0 auto;
+    background: #f5f5f7; border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  }
+  .viewport-label {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: #2a2d34;
+    font-size: 12px; color: rgba(255,255,255,0.7);
+  }
+  .viewport-label strong { color: white; }
+
+  .vp-375 { width: 375px; }
+  .vp-480 { width: 480px; }
+  .vp-768 { width: 768px; }
+  .vp-1024 { width: 1024px; }
+
+  .scroll-frame { background: #f5f5f7; padding: 16px; }
+
+  /* Search/filter row — the actual subject of this mockup */
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px;
+    background: white; border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+
+  .search {
+    flex: 1; min-width: 0;
+    position: relative;
+  }
+  .search svg.search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: #9b9ba3;
+    pointer-events: none;
+  }
+  .search input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: #fafafb;
+    border-radius: 10px;
+    font-size: 14px; font-family: inherit;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color .12s, box-shadow .12s, background .12s;
+  }
+  .search input:focus {
+    background: white;
+    border-color: #1B96FF;
+    box-shadow: 0 0 0 3px rgba(27,150,255,0.15);
+  }
+
+  .icon-btn {
+    flex: 0 0 auto;
+    position: relative;
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-family: inherit;
+    transition: background .12s, border-color .12s, transform .15s;
+    color: #1a1a1a;
+  }
+  .icon-btn:hover { background: #fafafb; border-color: rgba(0,0,0,0.14); }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .icon-btn .count-badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    background: #1a1a1a; color: white;
+    border: 2px solid white;
+    border-radius: 100px;
+    min-width: 18px; height: 18px;
+    padding: 0 5px;
+    font-size: 10px; font-weight: 700; line-height: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Active filter pill row below */
+  .active-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 10px; flex-wrap: wrap;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 4px 4px 10px;
+    border-radius: 100px;
+    background: white; border: 1px solid rgba(0,0,0,0.1);
+    font-size: 12px; color: #1a1a1a;
+  }
+  .chip .x {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(0,0,0,0.06);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #6b6b73;
+    margin-left: 4px;
+  }
+  .clear-all { font-size: 12px; color: #1B96FF; cursor: pointer; }
+  .results-count { margin-left: auto; font-size: 11px; color: #6b6b73; }
+  .results-count strong { color: #1a1a1a; font-weight: 600; }
+
+  /* Annotation panels */
+  .ann {
+    background: white; border-left: 4px solid #1B96FF;
+    padding: 14px 18px; border-radius: 0 12px 12px 0;
+    margin: 12px 0 24px; max-width: 900px;
+  }
+  .ann h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #1a1a1a; }
+  .ann p { font-size: 13px; color: #6b6b73; line-height: 1.6; }
+  .ann ul { font-size: 13px; color: #6b6b73; padding-left: 18px; line-height: 1.7; margin-top: 4px; }
+
+  /* Back to index */
+  .back {
+    position: fixed; top: 16px; left: 16px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.92); border: 1px solid #ddd; border-radius: 100px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; color: #0f0f10;
+    text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← All mockups</a>
+
+<div class="intro">
+  <h1>Search & filter row — single-row, icon-only</h1>
+  <p>Compact filter bar where Filters and Sort are <strong>icon-only buttons</strong> (40×40), sharing one row with the search input. Active filter count appears as a small dark badge on the Filters icon. Active-filter chips and the result count live below in a secondary row, only visible when something is applied.</p>
+</div>
+
+<h2 class="section">All four viewports</h2>
+
+<div class="ann">
+  <h3>What changes</h3>
+  <ul>
+    <li><strong>Filters and Sort collapse to icons</strong> — 40×40 square buttons. Filter icon = horizontal sliders. Sort icon = up/down arrows. No labels at any viewport.</li>
+    <li><strong>Filter count badge</strong> — small dark pill in the top-right corner of the Filters button when ≥1 filter active.</li>
+    <li><strong>Active filter chips moved to a second row</strong> below the filter bar — only render when filters exist. Result count slides to the far right of that row, replacing the standalone "0 prototypes" line.</li>
+    <li><strong>Search bar always full width minus the two icons</strong> — so on tablet+ it gets a lot of room, while on phone it still fits comfortably with the trailing icons.</li>
+  </ul>
+</div>
+
+<div class="viewports">
+
+  <!-- 375 -->
+  <div class="viewport vp-375">
+    <div class="viewport-label"><strong>Phone</strong><span>375</span></div>
+    <div class="scroll-frame">
+      <div class="filter-bar">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" />
+            <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input placeholder="Search designs…" />
+        </div>
+        <button class="icon-btn" aria-label="Filters">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M3 5h12M5.5 9h7M7.5 13h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span class="count-badge">1</span>
+        </button>
+        <button class="icon-btn" aria-label="Sort">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M5 3v12M5 15l-2.5-2.5M5 15l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13 15V3M13 3l-2.5 2.5M13 3l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="active-row">
+        <span class="chip">Headless<span class="x">×</span></span>
+        <span class="clear-all">Clear all</span>
+        <span class="results-count"><strong>0</strong> prototypes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 480 -->
+  <div class="viewport vp-480">
+    <div class="viewport-label"><strong>Large phone</strong><span>480</span></div>
+    <div class="scroll-frame">
+      <div class="filter-bar">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" />
+            <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input placeholder="Search designs, job performers…" />
+        </div>
+        <button class="icon-btn" aria-label="Filters">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M3 5h12M5.5 9h7M7.5 13h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span class="count-badge">2</span>
+        </button>
+        <button class="icon-btn" aria-label="Sort">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M5 3v12M5 15l-2.5-2.5M5 15l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13 15V3M13 3l-2.5 2.5M13 3l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="active-row">
+        <span class="chip">Headless<span class="x">×</span></span>
+        <span class="chip">Field Tech<span class="x">×</span></span>
+        <span class="clear-all">Clear all</span>
+        <span class="results-count"><strong>3</strong> prototypes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 768 -->
+  <div class="viewport vp-768">
+    <div class="viewport-label"><strong>Tablet</strong><span>768</span></div>
+    <div class="scroll-frame">
+      <div class="filter-bar">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" />
+            <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input placeholder="Search designs, job performers, jobs to be done…" />
+        </div>
+        <button class="icon-btn" aria-label="Filters">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M3 5h12M5.5 9h7M7.5 13h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button class="icon-btn" aria-label="Sort">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M5 3v12M5 15l-2.5-2.5M5 15l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13 15V3M13 3l-2.5 2.5M13 3l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="active-row" style="opacity:0.5;font-style:italic;color:#9b9ba3;font-size:11px;justify-content:flex-end;padding-top:6px">
+        no active filters — second row hidden
+      </div>
+    </div>
+  </div>
+
+  <!-- 1024 -->
+  <div class="viewport vp-1024">
+    <div class="viewport-label"><strong>Small desktop</strong><span>1024</span></div>
+    <div class="scroll-frame">
+      <div class="filter-bar">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" />
+            <path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input placeholder="Search designs, job performers, jobs to be done…" />
+        </div>
+        <button class="icon-btn" aria-label="Filters">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M3 5h12M5.5 9h7M7.5 13h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span class="count-badge">3</span>
+        </button>
+        <button class="icon-btn" aria-label="Sort">
+          <svg viewBox="0 0 18 18" fill="none">
+            <path d="M5 3v12M5 15l-2.5-2.5M5 15l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M13 15V3M13 3l-2.5 2.5M13 3l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="active-row">
+        <span class="chip">Headless<span class="x">×</span></span>
+        <span class="chip">Field Tech<span class="x">×</span></span>
+        <span class="chip">Sales Cloud<span class="x">×</span></span>
+        <span class="clear-all">Clear all</span>
+        <span class="results-count"><strong>12</strong> prototypes</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<h2 class="section">Things to react to</h2>
+
+<div class="ann">
+  <p style="font-size:13px;color:#1a1a1a;font-weight:600;margin-bottom:8px">A few open questions:</p>
+  <ul>
+    <li><strong>Discoverability</strong> — without labels, will folks know what the icons do? My take: filter (sliders) and sort (up/down arrows) are universally recognized; tooltips on hover handle desktop, and the touch hit target is generous (40×40).</li>
+    <li><strong>Label-on-tablet+ alternative</strong> — if losing labels on desktop feels too aggressive, we could keep them at <code style="font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#f3f3f5;padding:1px 5px;border-radius:3px">md:</code>+ and only collapse to icons at <code style="font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#f3f3f5;padding:1px 5px;border-radius:3px">&lt;md</code>. Trade-off: visual inconsistency between phone and desktop.</li>
+    <li><strong>Sort icon</strong> — chose the ascending+descending arrows. Alternatives: a single ↕ glyph, three horizontal bars of varying widths, an A→Z indicator. Open to swap.</li>
+    <li><strong>Active filter chips secondary row</strong> — only renders when filters are active. When clean, the bar collapses to a single 64-pixel-tall row.</li>
+  </ul>
+</div>
+
+</body>
+</html>

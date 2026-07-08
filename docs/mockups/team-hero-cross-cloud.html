@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Hero — Cross Cloud entry point study</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-page: #f5f5f7;
+  --text: #0f0f10;
+  --muted: #6b6b6b;
+  --soft: #999;
+  --border: #ebebeb;
+
+  /* Cloud colors (matching app) */
+  --fs: #E6507A;
+  --service: #E86DB0;
+  --platform: #1764c4;
+  --data: #6366f1;
+  --sales: #1B96FF;
+  --commerce: #45C65A;
+  --industries: #8B5CF6;
+  --marketing: #FF6D3B;
+  --slack: #4A154B;
+  --tableau: #E8762D;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg-page); }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* ===== Page chrome ===== */
+.page-header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a1f47 100%);
+  color: #fff;
+  padding: 56px 40px 40px;
+}
+.page-header h1 {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
+}
+.page-header p {
+  color: rgba(255,255,255,.65);
+  max-width: 800px;
+  font-size: 1rem;
+}
+
+.container { max-width: 1280px; margin: 0 auto; padding: 40px 40px 100px; }
+
+.section { margin-bottom: 80px; }
+.section-header {
+  display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px;
+}
+.section-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  background: var(--text); color: #fff;
+  border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+.section-title {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
+}
+.section-desc { color: var(--muted); margin-bottom: 22px; max-width: 760px; line-height: 1.6; }
+
+/* ===== Hero stage (matches the real app's team hero) ===== */
+.hero-stage {
+  position: relative;
+  background:
+    radial-gradient(95% 130% at 50% 0%, #1f1430 0%, #2a1a3a 45%, #0c0814 100%);
+  border-radius: 20px;
+  padding: 64px 32px 56px;
+  overflow: hidden;
+  color: #fff;
+  box-shadow: 0 12px 60px rgba(0,0,0,.18);
+}
+
+/* twinkle dots */
+.hero-stage::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.4), transparent 60%),
+    radial-gradient(1px 1px at 32% 70%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 78% 25%, rgba(255,255,255,.4), transparent 60%),
+    radial-gradient(1px 1px at 88% 60%, rgba(255,255,255,.25), transparent 60%),
+    radial-gradient(1px 1px at 60% 85%, rgba(255,255,255,.35), transparent 60%);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.hero-eyebrow {
+  text-align: center;
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,.55);
+  margin-bottom: 12px;
+  position: relative;
+}
+.hero-title {
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+  margin-bottom: 24px;
+  position: relative;
+}
+.hero-desc {
+  font-size: 1rem;
+  color: rgba(255,255,255,.75);
+  max-width: 640px;
+  margin: 0 auto 32px;
+  text-align: center;
+  position: relative;
+}
+
+/* Tiles grid */
+.cloud-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 12px;
+  position: relative;
+  margin-bottom: 28px;
+}
+@media (max-width: 1100px) { .cloud-grid { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 700px)  { .cloud-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.cloud-tile {
+  position: relative;
+  height: 128px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .3s cubic-bezier(0.22,1,0.36,1), border-color .3s, background-color .3s, box-shadow .3s;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 24px -12px rgba(0,0,0,.5);
+}
+.cloud-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.3);
+  background: rgba(255,255,255,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 36px -14px rgba(0,0,0,.6);
+}
+.cloud-tile::after {
+  content: ""; position: absolute; inset: 0; opacity: 0;
+  transition: opacity .5s ease;
+  background: radial-gradient(120% 100% at 50% 130%, var(--cloud-color), transparent 65%);
+  pointer-events: none;
+}
+.cloud-tile:hover::after { opacity: 1; }
+.cloud-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cloud-color);
+  color: #fff;
+  font-family: 'Sora', sans-serif;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.3));
+  position: relative;
+}
+.cloud-label {
+  font-size: 11px; font-weight: 500;
+  color: rgba(255,255,255,.85);
+  position: relative;
+}
+
+/* ===== A — Calm pill ===== */
+.option-cta-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+.cta-divider-text {
+  font-size: 12px; font-weight: 400;
+  color: rgba(255,255,255,.45);
+}
+
+.xc-pill-calm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.18);
+  color: rgba(255,255,255,.95);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background .25s, border-color .25s, transform .25s;
+  backdrop-filter: blur(20px);
+}
+.xc-pill-calm:hover {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.32);
+  transform: translateY(-1px);
+}
+.xc-pill-calm .sparkle {
+  color: #b89bff;
+  font-size: 13px;
+}
+.xc-pill-calm .arrow {
+  color: rgba(255,255,255,.5);
+  margin-left: 2px;
+}
+
+/* ===== B — Wide gradient pill ===== */
+.xc-pill-gradient {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: linear-gradient(110deg,
+    rgba(230,80,122,.32),
+    rgba(139,92,246,.32),
+    rgba(27,150,255,.32));
+  border: 1px solid rgba(255,255,255,.22);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background .3s, border-color .3s, transform .3s;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+}
+.xc-pill-gradient::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg,
+    rgba(230,80,122,.55),
+    rgba(139,92,246,.55),
+    rgba(27,150,255,.55));
+  opacity: 0;
+  transition: opacity .3s ease;
+  z-index: -1;
+}
+.xc-pill-gradient:hover {
+  border-color: rgba(255,255,255,.4);
+  transform: translateY(-1px);
+}
+.xc-pill-gradient:hover::before { opacity: 1; }
+.xc-pill-gradient .sparkle {
+  color: rgba(255,255,255,.95);
+  font-size: 14px;
+}
+.xc-pill-gradient .arrow {
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+/* ===== C — Inline phrase ===== */
+.xc-phrase {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: rgba(255,255,255,.65);
+  padding-top: 4px;
+}
+.xc-phrase .pre {
+  font-weight: 400;
+}
+.xc-phrase-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(110deg,
+    rgba(230,80,122,.22),
+    rgba(139,92,246,.22),
+    rgba(27,150,255,.22));
+  border: 1px solid rgba(139,92,246,.42);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .25s, border-color .25s;
+  backdrop-filter: blur(20px);
+}
+.xc-phrase-link:hover {
+  background: linear-gradient(110deg,
+    rgba(230,80,122,.36),
+    rgba(139,92,246,.36),
+    rgba(27,150,255,.36));
+  border-color: rgba(255,255,255,.5);
+}
+
+/* ===== D — Eleventh tile ===== */
+.cloud-grid.with-eleventh {
+  grid-template-columns: repeat(11, 1fr);
+}
+@media (max-width: 1300px) { .cloud-grid.with-eleventh { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 700px)  { .cloud-grid.with-eleventh { grid-template-columns: repeat(2, 1fr); } }
+
+.cloud-tile.is-cross {
+  background:
+    linear-gradient(135deg, rgba(230,80,122,.2), rgba(139,92,246,.2), rgba(27,150,255,.2));
+  border-color: rgba(139,92,246,.4);
+}
+.cloud-tile.is-cross::after {
+  background:
+    linear-gradient(135deg, rgba(230,80,122,.5), rgba(139,92,246,.5), rgba(27,150,255,.5));
+}
+.cloud-tile.is-cross .cloud-icon {
+  background:
+    linear-gradient(135deg, var(--fs), var(--industries), var(--sales));
+  font-size: 16px;
+}
+
+/* ===== Tradeoffs ===== */
+.tradeoffs {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 760px) { .tradeoffs { grid-template-columns: 1fr; } }
+.tradeoff {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: #fff;
+}
+.tradeoff h4 {
+  font-size: 0.78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--soft);
+  margin-bottom: 8px;
+}
+.tradeoff ul { list-style: none; }
+.tradeoff li {
+  font-size: 13px; line-height: 1.55;
+  padding-left: 14px; position: relative;
+  color: #2a2a2a;
+  margin-bottom: 6px;
+}
+.tradeoff.pro li::before { content: "+"; color: #2a8a3a; position: absolute; left: 0; font-weight: 700; }
+.tradeoff.con li::before { content: "−"; color: #b03a2a; position: absolute; left: 0; font-weight: 700; }
+
+.divider {
+  border: 0; border-top: 1px solid var(--border); margin: 70px 0;
+}
+
+.recommendation {
+  margin-top: 60px;
+  padding: 22px 26px;
+  border: 1px solid #c2eed6;
+  background: #f0fbf4;
+  border-radius: 14px;
+  font-size: 14px; line-height: 1.6; color: #16632c;
+}
+.recommendation strong { color: #0d471f; }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="page-header">
+  <h1>Team hero — Cross Cloud entry point</h1>
+  <p>Adding a "Cross Cloud" affordance to the Teams browse mode hero. The conceptual question: Cross Cloud isn't an 11th cloud — it's a meta-filter on top of the cloud taxonomy. Below are four ways to surface it that each take a different stance on how peer-or-not it should feel.</p>
+</div>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- A — Calm white-glass pill, centered below tiles -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">A</span>
+    <span class="section-title">Calm pill, centered</span>
+  </div>
+  <p class="section-desc">
+    Same white-glass treatment as the cloud tiles, but a small pill rather than a tile-sized rectangle. Sits centered below the row. Reads as "secondary affordance" rather than "another cloud." Quietest option.
+  </p>
+
+  <div class="hero-stage">
+    <div class="hero-eyebrow">Experience Foundry</div>
+    <h2 class="hero-title">Salesforce Experience Gallery</h2>
+    <p class="hero-desc">Pick a cloud to dive into.</p>
+
+    <div class="cloud-grid">
+      <div class="cloud-tile" style="--cloud-color: var(--sales);"><span class="cloud-icon">SC</span><span class="cloud-label">Sales Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--service);"><span class="cloud-icon">SV</span><span class="cloud-label">Service Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--marketing);"><span class="cloud-icon">MK</span><span class="cloud-label">Marketing Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--commerce);"><span class="cloud-icon">CO</span><span class="cloud-label">Commerce Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--fs);"><span class="cloud-icon">FS</span><span class="cloud-label">Field Service</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--industries);"><span class="cloud-icon">IN</span><span class="cloud-label">Industries</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--slack);"><span class="cloud-icon">SL</span><span class="cloud-label">Slack</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--tableau);"><span class="cloud-icon">TB</span><span class="cloud-label">Tableau</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--platform);"><span class="cloud-icon">PL</span><span class="cloud-label">Platform</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--data);"><span class="cloud-icon">DC</span><span class="cloud-label">Data Cloud</span></div>
+    </div>
+
+    <div class="option-cta-row">
+      <button class="xc-pill-calm">
+        <span class="sparkle">✦</span>
+        Cross Cloud work
+        <span class="arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Materially the same surface as the tiles (white glass) — feels native to the hero</li>
+        <li>Smaller and pill-shaped — clearly not a peer cloud</li>
+        <li>Doesn't compete with the cloud icons for attention</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Doesn't carry the violet/pink/blue gradient that's now associated with Cross Cloud</li>
+        <li>Easy to overlook entirely — quiet enough to feel optional</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- B — Wide gradient pill -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">B</span>
+    <span class="section-title">Wide gradient pill</span>
+  </div>
+  <p class="section-desc">
+    Carries the Cross Cloud gradient that's already established on cards and the detail eyebrow — purple/pink/blue at low alpha. Larger padding makes it read as an explicit CTA rather than an afterthought. Loud enough to find, contained enough to not dominate the cloud tiles.
+  </p>
+
+  <div class="hero-stage">
+    <div class="hero-eyebrow">Experience Foundry</div>
+    <h2 class="hero-title">Salesforce Experience Gallery</h2>
+    <p class="hero-desc">Pick a cloud to dive into.</p>
+
+    <div class="cloud-grid">
+      <div class="cloud-tile" style="--cloud-color: var(--sales);"><span class="cloud-icon">SC</span><span class="cloud-label">Sales Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--service);"><span class="cloud-icon">SV</span><span class="cloud-label">Service Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--marketing);"><span class="cloud-icon">MK</span><span class="cloud-label">Marketing Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--commerce);"><span class="cloud-icon">CO</span><span class="cloud-label">Commerce Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--fs);"><span class="cloud-icon">FS</span><span class="cloud-label">Field Service</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--industries);"><span class="cloud-icon">IN</span><span class="cloud-label">Industries</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--slack);"><span class="cloud-icon">SL</span><span class="cloud-label">Slack</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--tableau);"><span class="cloud-icon">TB</span><span class="cloud-label">Tableau</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--platform);"><span class="cloud-icon">PL</span><span class="cloud-label">Platform</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--data);"><span class="cloud-icon">DC</span><span class="cloud-label">Data Cloud</span></div>
+    </div>
+
+    <div class="option-cta-row">
+      <button class="xc-pill-gradient">
+        <span class="sparkle">✦</span>
+        See Cross Cloud work
+        <span class="arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Visual continuity with Cross Cloud chips elsewhere in the app</li>
+        <li>Big enough to read as an intentional second affordance</li>
+        <li>Verb-first label ("See …") makes it explicit it's an action, not a category</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Gradient may compete with the cloud-color radial glows on hover</li>
+        <li>Larger button = more orphaned-feeling if not flanked by helpful framing</li>
+        <li>"See Cross Cloud work" is verbose vs. labels on the other tiles</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- C — Inline contextual phrase -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">C</span>
+    <span class="section-title">Inline phrase with embedded chip</span>
+  </div>
+  <p class="section-desc">
+    Frames the affordance with a short prose pre-amble. Reads as guidance rather than a button — "if your work doesn't fit one cloud, here's where it lives." Cheap on visual weight, generous on context.
+  </p>
+
+  <div class="hero-stage">
+    <div class="hero-eyebrow">Experience Foundry</div>
+    <h2 class="hero-title">Salesforce Experience Gallery</h2>
+    <p class="hero-desc">Pick a cloud to dive into.</p>
+
+    <div class="cloud-grid">
+      <div class="cloud-tile" style="--cloud-color: var(--sales);"><span class="cloud-icon">SC</span><span class="cloud-label">Sales Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--service);"><span class="cloud-icon">SV</span><span class="cloud-label">Service Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--marketing);"><span class="cloud-icon">MK</span><span class="cloud-label">Marketing Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--commerce);"><span class="cloud-icon">CO</span><span class="cloud-label">Commerce Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--fs);"><span class="cloud-icon">FS</span><span class="cloud-label">Field Service</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--industries);"><span class="cloud-icon">IN</span><span class="cloud-label">Industries</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--slack);"><span class="cloud-icon">SL</span><span class="cloud-label">Slack</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--tableau);"><span class="cloud-icon">TB</span><span class="cloud-label">Tableau</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--platform);"><span class="cloud-icon">PL</span><span class="cloud-label">Platform</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--data);"><span class="cloud-icon">DC</span><span class="cloud-label">Data Cloud</span></div>
+    </div>
+
+    <div class="xc-phrase">
+      <span class="pre">Or, work that spans multiple clouds — </span>
+      <a href="#" class="xc-phrase-link">
+        <span style="color:#cba8ff;">✦</span>
+        Cross Cloud
+        <span style="color:rgba(255,255,255,.5)">→</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Teaches the concept on the spot — "spans multiple clouds" is the literal definition</li>
+        <li>Pre-amble keeps the chip from feeling orphaned</li>
+        <li>Calm without being invisible; reads like editorial copy</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Prose competes with the existing hero description above the tiles — risks redundant guidance</li>
+        <li>Wraps awkwardly on narrow screens; the chip could end up on its own line</li>
+        <li>More copy to localize / maintain than a simple button</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ============================================================ -->
+<!-- D — Eleventh tile -->
+<!-- ============================================================ -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-letter">D</span>
+    <span class="section-title">Eleventh tile, distinguished</span>
+  </div>
+  <p class="section-desc">
+    Same shape as the cloud tiles but with the gradient applied so it can't be confused with a real cloud. Argues the user's mental model is "browse by something" — and Cross Cloud is just one more "something." Gives it the most visual weight; risks the most conceptual confusion.
+  </p>
+
+  <div class="hero-stage">
+    <div class="hero-eyebrow">Experience Foundry</div>
+    <h2 class="hero-title">Salesforce Experience Gallery</h2>
+    <p class="hero-desc">Pick a cloud to dive into.</p>
+
+    <div class="cloud-grid with-eleventh">
+      <div class="cloud-tile" style="--cloud-color: var(--sales);"><span class="cloud-icon">SC</span><span class="cloud-label">Sales Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--service);"><span class="cloud-icon">SV</span><span class="cloud-label">Service Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--marketing);"><span class="cloud-icon">MK</span><span class="cloud-label">Marketing Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--commerce);"><span class="cloud-icon">CO</span><span class="cloud-label">Commerce Cloud</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--fs);"><span class="cloud-icon">FS</span><span class="cloud-label">Field Service</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--industries);"><span class="cloud-icon">IN</span><span class="cloud-label">Industries</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--slack);"><span class="cloud-icon">SL</span><span class="cloud-label">Slack</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--tableau);"><span class="cloud-icon">TB</span><span class="cloud-label">Tableau</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--platform);"><span class="cloud-icon">PL</span><span class="cloud-label">Platform</span></div>
+      <div class="cloud-tile" style="--cloud-color: var(--data);"><span class="cloud-icon">DC</span><span class="cloud-label">Data Cloud</span></div>
+      <div class="cloud-tile is-cross"><span class="cloud-icon">✦</span><span class="cloud-label">Cross Cloud</span></div>
+    </div>
+  </div>
+
+  <div class="tradeoffs">
+    <div class="tradeoff pro">
+      <h4>Strengths</h4>
+      <ul>
+        <li>Maximum discoverability — same eye-path as the cloud tiles</li>
+        <li>No extra hero real estate consumed (just adds a column)</li>
+        <li>Gradient distinguishes it from real clouds while preserving visual rhythm</li>
+      </ul>
+    </div>
+    <div class="tradeoff con">
+      <h4>Weaknesses</h4>
+      <ul>
+        <li>Conceptually risky — implies Cross Cloud is "another cloud" when it's a meta-filter</li>
+        <li>11 columns is awkward at most viewport widths; falls back unevenly</li>
+        <li>The destination is different (cross-cloud filter view, not a /cloud/{key} page) — same gesture, different result, possible confusion</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="recommendation">
+  <strong>My take:</strong> Option B (wide gradient pill, centered below the tiles) is the closest match to your stated direction and earns its keep — it carries the Cross Cloud gradient already established elsewhere, sits in a natural "secondary affordance" position, and reads as an explicit CTA without trying to be an 11th tile. Option C is appealing if we want the entry point to <em>teach</em> rather than just <em>navigate</em>; worth holding in reserve. Option D is the most discoverable but the most conceptually muddled — I'd avoid it unless we've already decided cross-cloud should be a peer choice in the taxonomy.
+</div>
+
+</div>
+
+</body>
+</html>

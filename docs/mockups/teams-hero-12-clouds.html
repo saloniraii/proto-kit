@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teams hero — 12 clouds in one row</title>
+  <style>
+    :root {
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+
+      --hero-from: #2a1a3a;
+      --hero-mid: #1a1430;
+      --hero-to:  #0c0814;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 80px 24px 120px;
+    }
+
+    .intro { margin-bottom: 56px; }
+    .intro h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .intro .lead { font-size: 15px; color: var(--text-soft); max-width: 760px; line-height: 1.6; }
+    .intro .lead strong { color: var(--text); }
+    .intro .meta {
+      margin-top: 16px;
+      font-size: 12px; color: var(--text-muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+
+    .treatment { margin-bottom: 80px; }
+    .treatment-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .treatment-num {
+      font-size: 12px; font-weight: 700;
+      color: var(--text-muted); letter-spacing: 0.08em;
+    }
+    .treatment-title { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+    .treatment-tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .treatment-idea {
+      font-size: 14px; color: var(--text-soft);
+      margin-bottom: 16px; max-width: 720px;
+    }
+    .treatment-rationale {
+      margin-top: 14px;
+      padding: 14px 18px;
+      border-left: 2px solid var(--border);
+      font-size: 13px; color: var(--text-muted);
+      max-width: 800px; line-height: 1.6;
+    }
+    .treatment-rationale strong { color: var(--text-soft); }
+
+    /* HERO scaffold — same proportions as the live page */
+    .hero {
+      position: relative;
+      background:
+        radial-gradient(70% 80% at 50% 100%, rgba(255,255,255,0.05) 0%, transparent 60%),
+        linear-gradient(180deg, var(--hero-from) 0%, var(--hero-mid) 60%, var(--hero-to) 100%);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      padding: 40px 32px 56px;
+      color: white;
+    }
+    .hero .eyebrow {
+      text-align: center;
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.7);
+    }
+    .hero h2 {
+      text-align: center;
+      font-family: -apple-system, sans-serif;
+      font-size: 56px; font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 14px 0 36px;
+      line-height: 1.05;
+    }
+
+    /* CLOUD TILE primitives */
+    .cloud-row {
+      display: flex; gap: 12px;
+      justify-content: center;
+      align-items: flex-start;
+      margin: 0 auto;
+    }
+    .cloud-tile {
+      flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 14px 8px 14px;
+      width: 110px; min-height: 120px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+      cursor: pointer;
+    }
+    .cloud-tile:hover {
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(255,255,255,0.20);
+      transform: translateY(-2px);
+    }
+    .cloud-tile .ico {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: inset 0 -8px 14px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.06);
+      color: white;
+      margin-bottom: 8px;
+    }
+    .cloud-tile .label {
+      font-size: 11px; line-height: 1.25;
+      text-align: center;
+      color: rgba(255,255,255,0.95);
+      max-width: 100%;
+    }
+
+    /* Cloud color swatches (we mock the icon backgrounds rather than using real PNGs) */
+    .ic-sales    { background: linear-gradient(160deg, #2da6f0 0%, #0a4f8a 100%); }
+    .ic-service  { background: linear-gradient(160deg, #ff8aae 0%, #d63a73 100%); }
+    .ic-marketing{ background: linear-gradient(160deg, #ffc06a 0%, #ed7220 100%); }
+    .ic-commerce { background: linear-gradient(160deg, #80e6b1 0%, #1faf6f 100%); }
+    .ic-field    { background: linear-gradient(160deg, #ff8aae 0%, #c01558 100%); }
+    .ic-industries{background: linear-gradient(160deg, #b9a8ff 0%, #6f5af0 100%); }
+    .ic-slack    { background: linear-gradient(160deg, #d8a0ff 0%, #6a1b6a 100%); }
+    .ic-tableau  { background: linear-gradient(160deg, #ffb98a 0%, #c95a16 100%); }
+    .ic-platform { background: linear-gradient(160deg, #4d7eff 0%, #07235e 100%); }
+    .ic-data     { background: linear-gradient(160deg, #a3a8ff 0%, #444cb1 100%); }
+    .ic-revenue  { background: linear-gradient(160deg, #4ed3c2 0%, #0e6655 100%); }
+    .ic-mulesoft { background: linear-gradient(160deg, #4ec5ff 0%, #04598a 100%); }
+
+    /* SEE CROSS CLOUD pill — present on all variants */
+    .cross-pill {
+      margin: 36px auto 0;
+      display: flex; justify-content: center;
+    }
+    .cross-pill button {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      background: linear-gradient(120deg, rgba(216,160,255,0.14), rgba(96,165,250,0.14));
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+      color: white;
+    }
+
+    /* ============================================
+       VARIANT A — Center the wrapped second row (current state baseline)
+       ============================================ */
+    .vA .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vA .cloud-row { flex-wrap: wrap; max-width: 1280px; }
+
+    /* ============================================
+       VARIANT B — Widen the container, all 12 in one row
+       ============================================ */
+    .vB .hero-inner { max-width: 1500px; margin: 0 auto; }
+    .vB .cloud-row { flex-wrap: nowrap; }
+    .vB .cloud-tile { width: calc((100% - 11 * 12px) / 12); min-width: 0; }
+    .vB .cloud-tile .label { font-size: 10.5px; }
+
+    /* ============================================
+       VARIANT C — Top-10 + "More" tile that opens overflow
+       ============================================ */
+    .vC .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vC .cloud-row { flex-wrap: nowrap; }
+    .vC .more-tile {
+      background: rgba(255,255,255,0.07);
+      border-style: dashed;
+    }
+    .vC .more-tile .ico {
+      background: rgba(255,255,255,0.12);
+      box-shadow: none;
+      font-size: 22px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.85);
+    }
+    .vC .more-tile .label {
+      color: rgba(255,255,255,0.85);
+      font-weight: 500;
+    }
+    .vC .more-tile .label .count {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-top: 2px;
+    }
+
+    /* "expanded" panel that drops down beneath the row */
+    .vC .overflow-panel {
+      margin: 28px auto 0;
+      max-width: 1280px;
+      padding: 18px 24px;
+      background: rgba(0,0,0,0.30);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .vC .overflow-panel .label-block {
+      flex: none;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+      max-width: 100px;
+    }
+    .vC .overflow-panel .row {
+      display: flex; gap: 12px;
+      flex: 1;
+    }
+    .vC .overflow-panel .cloud-tile {
+      width: 110px; min-height: 100px;
+      padding: 10px 8px;
+    }
+
+    /* ============================================
+       VARIANT D — Pagination dots (single row, swipe through groups)
+       ============================================ */
+    .vD .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vD .pager-track {
+      position: relative;
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);
+    }
+    .vD .cloud-row { flex-wrap: nowrap; padding: 0 4px; }
+    .vD .pager-dots {
+      display: flex; justify-content: center; gap: 6px;
+      margin-top: 22px;
+    }
+    .vD .pager-dots .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+    }
+    .vD .pager-dots .dot.active {
+      background: white;
+      width: 22px;
+      border-radius: 999px;
+    }
+    .vD .pager-controls {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: white;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .vD .pager-controls.prev { left: -8px; }
+    .vD .pager-controls.next { right: -8px; }
+
+    /* ============================================
+       VARIANT E — Carousel: scroll horizontally with edge fade
+       ============================================ */
+    .vE .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vE .scroll-track {
+      position: relative;
+      overflow-x: auto;
+      overflow-y: hidden;
+      mask-image: linear-gradient(to right, transparent 0, black 32px, black calc(100% - 60px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0, black 32px, black calc(100% - 60px), transparent 100%);
+      scrollbar-width: none;
+    }
+    .vE .scroll-track::-webkit-scrollbar { display: none; }
+    .vE .cloud-row { flex-wrap: nowrap; min-width: max-content; padding: 4px; }
+    .vE .scroll-hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+
+    /* ============================================
+       VARIANT F — Two-tier: 8 popular + collapsed strip of 4 small tiles
+       ============================================ */
+    .vF .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vF .cloud-row { flex-wrap: nowrap; }
+    .vF .secondary-row {
+      display: flex; gap: 8px; justify-content: center;
+      margin-top: 16px;
+    }
+    .vF .small-tile {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px 6px 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 999px;
+      font-size: 11px; color: rgba(255,255,255,0.85);
+    }
+    .vF .small-tile:hover {
+      background: rgba(255,255,255,0.10);
+    }
+    .vF .small-tile .mini-ico {
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; color: white;
+    }
+
+    /* ============================================
+       VARIANT G — Same row, slightly smaller tiles to fit all 12
+       ============================================ */
+    .vG .hero-inner { max-width: 1280px; margin: 0 auto; }
+    .vG .cloud-row { flex-wrap: nowrap; gap: 8px; }
+    .vG .cloud-tile { width: calc((100% - 11 * 8px) / 12); min-width: 0; padding: 12px 6px; }
+    .vG .cloud-tile .ico { width: 40px; height: 40px; margin-bottom: 6px; }
+    .vG .cloud-tile .label { font-size: 10px; }
+
+    /* ============================================
+       JUMP NAV
+       ============================================ */
+    .jumpnav {
+      position: sticky; top: 16px; z-index: 50;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 4px 10px;
+      margin-bottom: 32px;
+      font-size: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .jumpnav a {
+      color: var(--text-soft); text-decoration: none;
+      padding: 3px 7px; border-radius: 4px;
+    }
+    .jumpnav a:hover { background: var(--bg-page); color: var(--text); }
+
+    .closing {
+      margin-top: 60px; padding: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .closing h3 { font-size: 17px; margin: 0 0 14px; }
+    .closing table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .closing th, .closing td {
+      text-align: left;
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+    .closing th {
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .closing td {
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text-soft);
+    }
+    .closing td strong { color: var(--text); }
+    .closing tr:last-child td { border-bottom: none; }
+    .closing .yes { color: #15803d; font-weight: 600; }
+    .closing .no  { color: #b91c1c; font-weight: 600; }
+    .closing .meh { color: #c2410c; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <div class="intro">
+      <h1>Teams hero — fitting 12 clouds in one row</h1>
+      <p class="lead">
+        After adding <strong>Revenue Cloud</strong> and <strong>MuleSoft</strong>, the Teams mode hero
+        wraps to a 10+2 layout that feels lopsided. The user wants to keep the single-row energy on
+        desktop. Below are seven directions, sorted from most surgical to most invasive.
+      </p>
+      <div class="meta">2026-06-15 · 7 variants · same 12 clouds across all</div>
+    </div>
+
+    <nav class="jumpnav" aria-label="Jump to variant">
+      <a href="#vA">A Wrap centered (baseline)</a>
+      <a href="#vB">B Widen container</a>
+      <a href="#vC">C Top-10 + More</a>
+      <a href="#vD">D Pagination dots</a>
+      <a href="#vE">E Horizontal carousel</a>
+      <a href="#vF">F Primary + secondary tier</a>
+      <a href="#vG">G Smaller tiles, fit all 12</a>
+    </nav>
+
+    <!-- ============================================ -->
+    <!-- A — Wrap centered (baseline fix) -->
+    <!-- ============================================ -->
+    <section class="treatment vA" id="vA">
+      <div class="treatment-header">
+        <div class="treatment-num">A — BASELINE FIX</div>
+        <div class="treatment-title">Wrap, but center the second row</div>
+        <span class="treatment-tag">smallest change</span>
+      </div>
+      <p class="treatment-idea">
+        Today's wrap leaves Revenue and MuleSoft stranded on the left. This variant keeps everything
+        else identical and just adds <code>justify-content: center</code> to the wrapped row so the two
+        leftover tiles sit centered under the 10. One line of CSS, no new structure.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="cloud-row">
+            <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+            <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+            <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+            <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+            <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+            <div class="cloud-tile"><span class="ico ic-data">◐</span><span class="label">Data Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-revenue">⚙</span><span class="label">Revenue Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-mulesoft">M</span><span class="label">MuleSoft</span></div>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> One CSS change. Solves the lopsided look but the two-row state still
+        screams "we ran out of space." Doesn't address the underlying density question. Best as a
+        stop-gap; OK if user wants minimal churn.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- B — Widen the container -->
+    <!-- ============================================ -->
+    <section class="treatment vB" id="vB">
+      <div class="treatment-header">
+        <div class="treatment-num">B — STRETCH</div>
+        <div class="treatment-title">Widen the container, all 12 in one line</div>
+        <span class="treatment-tag">visual: dense</span>
+      </div>
+      <p class="treatment-idea">
+        Push the hero's max-width from 1280px to ~1500px and let the row stretch. Tiles get slightly
+        narrower so all 12 fit without wrapping. Keeps the dense single-line feel. Becomes
+        bottom-bound: at narrower viewports it'll still wrap (but to the symmetric centered version).
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="cloud-row">
+            <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+            <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+            <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+            <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+            <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+            <div class="cloud-tile"><span class="ico ic-data">◐</span><span class="label">Data Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-revenue">⚙</span><span class="label">Revenue Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-mulesoft">M</span><span class="label">MuleSoft</span></div>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Single row preserved. Hero now spans nearly edge-to-edge on standard
+        13-inch laptops, which can feel commanding or cramped depending on taste. The eyebrow + title
+        no longer sit on a comfortable narrow column; they look adrift against the wider row.
+        <strong>Doesn't scale</strong> beyond 13–14 clouds before things break again.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- C — Top-10 + "More" tile -->
+    <!-- ============================================ -->
+    <section class="treatment vC" id="vC">
+      <div class="treatment-header">
+        <div class="treatment-num">C — DRAWER</div>
+        <div class="treatment-title">Top-10 + "+ 2 more" tile</div>
+        <span class="treatment-tag">scales beyond 12</span>
+      </div>
+      <p class="treatment-idea">
+        Show 10 most-used clouds, replace the 11th and 12th slots with a single "+ 2 more" tile that
+        expands a side-drawer or row-below revealing the rest. The drawer is shown open below.
+        Scales gracefully as the catalog keeps growing.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="cloud-row">
+            <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+            <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+            <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+            <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+            <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+            <div class="cloud-tile"><span class="ico ic-data">◐</span><span class="label">Data Cloud</span></div>
+            <div class="cloud-tile more-tile">
+              <span class="ico">＋</span>
+              <span class="label">More<span class="count">2 clouds</span></span>
+            </div>
+          </div>
+          <div class="overflow-panel">
+            <div class="label-block">More clouds</div>
+            <div class="row">
+              <div class="cloud-tile"><span class="ico ic-revenue">⚙</span><span class="label">Revenue Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-mulesoft">M</span><span class="label">MuleSoft</span></div>
+            </div>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Always one row at the top — solid visual hierarchy. Scales beautifully
+        beyond 12 clouds. Cost: requires a curatorial decision (which 10 are "primary"?), and the
+        last two clouds become second-class. Could be mitigated by sorting "primary" by usage rather
+        than hand-picking. The drawer pattern is honest about additional clouds without forcing them
+        in. Animation note: the drawer should open with a smooth slide on first click.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- D — Pagination dots -->
+    <!-- ============================================ -->
+    <section class="treatment vD" id="vD">
+      <div class="treatment-header">
+        <div class="treatment-num">D — PAGINATION</div>
+        <div class="treatment-title">Slide between groups of clouds</div>
+        <span class="treatment-tag">interactive</span>
+      </div>
+      <p class="treatment-idea">
+        Show 8 clouds at a time, page through the rest with arrow buttons or dot indicators. The row
+        stays sized comfortably; scaling beyond 12 just adds another page. Auto-fade arrows on hover.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="pager-track">
+            <button class="pager-controls prev" aria-label="Previous">‹</button>
+            <button class="pager-controls next" aria-label="Next">›</button>
+            <div class="cloud-row">
+              <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+              <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+              <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+              <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+            </div>
+          </div>
+          <div class="pager-dots">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Tiles stay fully readable. Adds an interaction and hides clouds
+        behind clicks. Risk: users on the second "page" may not realize there's more. Less
+        appropriate when the list is finite and small — pagination feels disproportionate for 4
+        hidden items. Better fit when the catalog grows to 20+.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- E — Horizontal carousel -->
+    <!-- ============================================ -->
+    <section class="treatment vE" id="vE">
+      <div class="treatment-header">
+        <div class="treatment-num">E — SCROLL</div>
+        <div class="treatment-title">Horizontal scrolling carousel with edge fade</div>
+        <span class="treatment-tag">familiar UI</span>
+      </div>
+      <p class="treatment-idea">
+        Single row that scrolls horizontally. Edges fade to indicate more content. Native scroll on
+        trackpad/touch, no dots or buttons required. Same pattern Apple, Spotify, and Salesforce's
+        own Lightning use for "more than fits" sections.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="scroll-track">
+            <div class="cloud-row">
+              <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+              <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+              <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+              <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+              <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+              <div class="cloud-tile"><span class="ico ic-data">◐</span><span class="label">Data Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-revenue">⚙</span><span class="label">Revenue Cloud</span></div>
+              <div class="cloud-tile"><span class="ico ic-mulesoft">M</span><span class="label">MuleSoft</span></div>
+            </div>
+          </div>
+          <div class="scroll-hint">Drag or swipe →</div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Most familiar mobile pattern, works identically on touch and
+        trackpad. Edge fade is a strong "there's more here" affordance. Scales infinitely. Cost:
+        first-time users may not scroll. Mouse-only desktop users (no trackpad) hit a friction
+        wall — would want to add the arrow buttons from variant D as a fallback.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- F — Primary + secondary tier -->
+    <!-- ============================================ -->
+    <section class="treatment vF" id="vF">
+      <div class="treatment-header">
+        <div class="treatment-num">F — TIERED</div>
+        <div class="treatment-title">Primary clouds prominent + secondary chips</div>
+        <span class="treatment-tag">hierarchy</span>
+      </div>
+      <p class="treatment-idea">
+        8 most-trafficked clouds get the big tile treatment; the 4 long-tail ones live as compact
+        pill chips below. Honest about hierarchy — admits not all clouds get equal traffic — and the
+        chips are still discoverable, just smaller. Scales by adding more chips.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="cloud-row">
+            <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+            <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+            <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+            <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+          </div>
+          <div class="secondary-row">
+            <div class="small-tile"><span class="mini-ico ic-tableau">★</span>Tableau</div>
+            <div class="small-tile"><span class="mini-ico ic-data">◐</span>Data Cloud</div>
+            <div class="small-tile"><span class="mini-ico ic-revenue">⚙</span>Revenue Cloud</div>
+            <div class="small-tile"><span class="mini-ico ic-mulesoft">M</span>MuleSoft</div>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Strongest visual hierarchy of any variant. Honest about which clouds
+        the team uses most. Cost: requires deciding what's "primary" — and that decision becomes
+        political (whose cloud gets demoted to a chip?). Risk of locking in the current state — if
+        Revenue Cloud usage spikes, does the chip "graduate" to a tile? Only worth it if you're
+        comfortable making the curatorial call.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- G — Smaller tiles, fit all 12 -->
+    <!-- ============================================ -->
+    <section class="treatment vG" id="vG">
+      <div class="treatment-header">
+        <div class="treatment-num">G — COMPRESS</div>
+        <div class="treatment-title">Slightly smaller tiles, fit all 12 in current container</div>
+        <span class="treatment-tag">no width change</span>
+      </div>
+      <p class="treatment-idea">
+        Keep the 1280px container. Shrink each tile by ~18% — 110→92px width, 48→40px icon, 12→8px gap.
+        All 12 fit without wrapping or scrolling. The trade-off shows up in label readability.
+      </p>
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">EXPERIENCE FOUNDRY</div>
+          <h2>Gallery</h2>
+          <div class="cloud-row">
+            <div class="cloud-tile"><span class="ico ic-sales">📈</span><span class="label">Sales Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-service">♥</span><span class="label">Service Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-marketing">🔍</span><span class="label">Marketing</span></div>
+            <div class="cloud-tile"><span class="ico ic-commerce">🛒</span><span class="label">Commerce</span></div>
+            <div class="cloud-tile"><span class="ico ic-field">📍</span><span class="label">Field Service</span></div>
+            <div class="cloud-tile"><span class="ico ic-industries">🏛</span><span class="label">Industries</span></div>
+            <div class="cloud-tile"><span class="ico ic-slack">#</span><span class="label">Slack</span></div>
+            <div class="cloud-tile"><span class="ico ic-tableau">★</span><span class="label">Tableau</span></div>
+            <div class="cloud-tile"><span class="ico ic-platform">⚡</span><span class="label">Platform</span></div>
+            <div class="cloud-tile"><span class="ico ic-data">◐</span><span class="label">Data Cloud</span></div>
+            <div class="cloud-tile"><span class="ico ic-revenue">⚙</span><span class="label">Revenue</span></div>
+            <div class="cloud-tile"><span class="ico ic-mulesoft">M</span><span class="label">MuleSoft</span></div>
+          </div>
+          <div class="cross-pill"><button>✦ See Cross Cloud work →</button></div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Simplest possible visual fix. No new structure, no new interaction,
+        no curation. Cost: tiles read smaller, labels feel cramped, and a couple wrap to 2 lines or
+        get truncated ("Marketing" instead of "Marketing Cloud"). Doesn't scale beyond 13–14
+        clouds — same problem returns the next time you add one.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- COMPARISON -->
+    <!-- ============================================ -->
+    <div class="closing">
+      <h3>How they compare</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Variant</th>
+            <th>Single row?</th>
+            <th>All 12 visible?</th>
+            <th>Scales past 12?</th>
+            <th>New interaction?</th>
+            <th>Effort</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A</strong></td>
+            <td>Wrap centered</td>
+            <td class="no">No (2 rows)</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td>None</td>
+            <td>1 line CSS</td>
+          </tr>
+          <tr>
+            <td><strong>B</strong></td>
+            <td>Widen container</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td class="no">No (~14 max)</td>
+            <td>None</td>
+            <td>~10 lines CSS</td>
+          </tr>
+          <tr>
+            <td><strong>C</strong></td>
+            <td>Top-10 + More</td>
+            <td class="yes">Yes</td>
+            <td class="meh">10 + drawer</td>
+            <td class="yes">Yes</td>
+            <td>Click to expand</td>
+            <td>Component + state</td>
+          </tr>
+          <tr>
+            <td><strong>D</strong></td>
+            <td>Pagination dots</td>
+            <td class="yes">Yes</td>
+            <td class="meh">8 per page</td>
+            <td class="yes">Yes</td>
+            <td>Click arrows / dots</td>
+            <td>Carousel logic</td>
+          </tr>
+          <tr>
+            <td><strong>E</strong></td>
+            <td>Horizontal carousel</td>
+            <td class="yes">Yes</td>
+            <td class="meh">~10 visible</td>
+            <td class="yes">Yes</td>
+            <td>Scroll/drag</td>
+            <td>Mostly CSS</td>
+          </tr>
+          <tr>
+            <td><strong>F</strong></td>
+            <td>Primary + secondary</td>
+            <td class="meh">Sort of</td>
+            <td class="yes">Yes (mixed)</td>
+            <td class="yes">Yes</td>
+            <td>None</td>
+            <td>Curation + CSS</td>
+          </tr>
+          <tr>
+            <td><strong>G</strong></td>
+            <td>Smaller tiles</td>
+            <td class="yes">Yes</td>
+            <td class="yes">Yes</td>
+            <td class="no">No</td>
+            <td>None</td>
+            <td>5 lines CSS</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size: 13px; color: var(--text-soft); line-height: 1.6; margin: 18px 0 0;">
+        <strong>If you want zero new interaction and minimum churn:</strong> B (widen) for now,
+        knowing it caps at ~14 clouds.<br>
+        <strong>If the catalog will keep growing:</strong> C (Top-10 + More) — graceful, honest
+        about overflow, easy to extend.<br>
+        <strong>If you want the most native modern feel:</strong> E (carousel) — but consider hybrid
+        with D's arrow buttons for desktop mouse users.<br>
+        <strong>If you're willing to make a curatorial call:</strong> F (primary + secondary) is the
+        most expressive about hierarchy.<br>
+      </p>
+    </div>
+
+  </div>
+
+</body>
+</html>

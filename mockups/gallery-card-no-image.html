@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery card — no-image variants</title>
+  <style>
+    :root {
+      --bg-page: #f5f6f8;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --border-soft: #f0f0f3;
+      --text: #1a1a1a;
+      --text-soft: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #1b96ff;
+
+      --cloud-sales: #1B96FF;
+      --cloud-cross: linear-gradient(120deg, #ff6d8a 0%, #b07cff 50%, #4d61c7 100%);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg-page); }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+      color: var(--text);
+      font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 100;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-soft);
+      text-decoration: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .back-link:hover { color: var(--text); border-color: #d1d5db; }
+
+    .page {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 80px 32px 120px;
+    }
+
+    .intro { margin-bottom: 56px; }
+    .intro h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .intro .lead { font-size: 15px; color: var(--text-soft); max-width: 760px; line-height: 1.6; }
+    .intro .lead strong { color: var(--text); }
+    .intro .meta {
+      margin-top: 16px;
+      font-size: 12px; color: var(--text-muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+
+    .treatment { margin-bottom: 80px; }
+    .treatment-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .treatment-num {
+      font-size: 12px; font-weight: 700;
+      color: var(--text-muted); letter-spacing: 0.08em;
+    }
+    .treatment-title { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+    .treatment-tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .treatment-idea {
+      font-size: 14px; color: var(--text-soft);
+      margin-bottom: 16px; max-width: 760px;
+    }
+    .treatment-rationale {
+      margin-top: 14px;
+      padding: 14px 18px;
+      border-left: 2px solid var(--border);
+      font-size: 13px; color: var(--text-muted);
+      max-width: 800px; line-height: 1.6;
+    }
+    .treatment-rationale strong { color: var(--text-soft); }
+
+    /* GRID — show 3 cards: a control image card, the broken state, the proposed fix */
+    .grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .col-label {
+      grid-column: span 1;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* CARD primitives — match live gallery shape closely */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card .cover {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(135deg, #e8eef7 0%, #d8e2f2 100%);
+      overflow: hidden;
+    }
+    .card .cover img,
+    .card .cover video {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card .badge {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(255,255,255,0.92);
+      color: var(--text);
+      font-size: 11px; font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .card .body {
+      padding: 14px 16px 16px;
+    }
+    .card .date {
+      font-size: 11px; color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .card .title {
+      font-size: 15px; font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+    .card .pills {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .pill {
+      display: inline-flex; align-items: center;
+      font-size: 11px; font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .pill-cross {
+      background: linear-gradient(120deg, rgba(255,109,138,0.10), rgba(176,124,255,0.10), rgba(77,97,199,0.10));
+      color: #6b3fb1;
+      border: 1px solid rgba(176,124,255,0.20);
+      font-weight: 600;
+    }
+    .pill-cross::before { content: "✦"; margin-right: 4px; color: #b07cff; }
+
+    /* CONTROL card images use color blocks to mock real screenshots */
+    .control-cover {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .control-cover .mock {
+      color: white;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+      letter-spacing: -0.005em;
+      line-height: 1.3;
+    }
+
+    /* SHIPPED-NO-IMAGE — current empty state */
+    .empty-cover {
+      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+    }
+
+    /* ============= V1: server-side video frame ============= */
+    .v1 .frame-cover {
+      background: #1f2937;
+      position: relative;
+    }
+    .v1 .frame-cover::after {
+      /* Mock a captured frame: a dashboard-y screenshot */
+      content: "";
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(60% 80% at 30% 30%, rgba(59,130,246,0.35) 0%, transparent 60%),
+        radial-gradient(50% 60% at 75% 60%, rgba(139,92,246,0.30) 0%, transparent 60%),
+        linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+    .v1 .frame-cover .mock-content {
+      position: absolute; inset: 24px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .v1 .frame-cover .mock-row {
+      height: 8px; background: rgba(255,255,255,0.20); border-radius: 2px;
+    }
+    .v1 .frame-cover .mock-row.short { width: 50%; }
+    .v1 .frame-cover .mock-row.med   { width: 75%; }
+    .v1 .frame-cover .mock-row.tall  { height: 32px; background: rgba(255,255,255,0.10); border-radius: 4px; margin-top: 8px; }
+
+    /* ============= V2: client-side frame grab ============= */
+    /* Same look as V1 but with a small "captured frame" debug indicator */
+    .v2 .frame-cover {
+      background: #1f2937;
+      position: relative;
+    }
+    .v2 .frame-cover::after {
+      content: "";
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(60% 80% at 30% 30%, rgba(244,63,94,0.30) 0%, transparent 60%),
+        linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    }
+    .v2 .frame-cover .frame-tag {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(0,0,0,0.5);
+      color: rgba(255,255,255,0.9);
+      font-size: 9px; font-weight: 600;
+      padding: 3px 7px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 4px;
+    }
+
+    /* ============= V3: live looping video ============= */
+    .v3 .video-cover {
+      position: relative;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      overflow: hidden;
+    }
+    .v3 .video-cover::before {
+      /* Pretend to be a video frame */
+      content: "";
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(50% 60% at 50% 50%, rgba(34,211,238,0.40) 0%, transparent 70%),
+        linear-gradient(135deg, #0a1929 0%, #0c2745 60%, #103559 100%);
+      animation: pulseFrame 6s ease-in-out infinite;
+    }
+    @keyframes pulseFrame {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .v3 .video-cover .live-dot {
+      position: absolute; top: 10px; left: 10px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 700;
+      color: white;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 3px 8px;
+      background: rgba(0,0,0,0.55);
+      border-radius: 999px;
+    }
+    .v3 .video-cover .live-dot::before {
+      content: ""; width: 6px; height: 6px;
+      border-radius: 50%; background: #22d3ee;
+      box-shadow: 0 0 6px #22d3ee;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ============= V4: "Video" placeholder card ============= */
+    .v4 .video-cover {
+      background: linear-gradient(135deg, #0a1929 0%, #1e293b 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+      padding: 24px;
+    }
+    .v4 .video-cover .play {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+      margin-bottom: 12px;
+    }
+    .v4 .video-cover .play svg {
+      width: 22px; height: 22px;
+      color: #0f172a;
+      margin-left: 3px;
+    }
+    .v4 .video-cover .duration {
+      position: absolute; bottom: 12px; right: 12px;
+      background: rgba(0,0,0,0.65);
+      color: white;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .v4 .video-cover .video-label {
+      font-size: 10px; font-weight: 600;
+      color: rgba(255,255,255,0.65);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    /* ============= V5: prefer first image among project's media ============= */
+    /* This treatment doesn't really show on a one-video project; we mock a project
+       that has 3 video uploads and 1 image upload, where the image gets picked. */
+    .v5 .frame-cover {
+      background: linear-gradient(135deg, #312e81 0%, #581c87 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .v5 .frame-cover .figma-mock {
+      background: white;
+      border-radius: 6px;
+      padding: 14px;
+      width: 75%;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.30);
+      transform: rotate(-2deg);
+    }
+    .v5 .frame-cover .figma-row {
+      height: 6px;
+      background: #94a3b8;
+      border-radius: 2px;
+      margin-bottom: 4px;
+    }
+    .v5 .frame-cover .figma-row.short { width: 50%; }
+    .v5 .frame-cover .figma-row.med { width: 80%; }
+    .v5 .frame-cover .figma-row.heading { height: 12px; background: #1e293b; width: 60%; margin-bottom: 8px; }
+
+    /* ============= V7: cloud color + play icon ============= */
+    .v7 .cloud-cover {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .v7 .cloud-cover.cross {
+      background: linear-gradient(120deg, #ff6d8a 0%, #b07cff 50%, #4d61c7 100%);
+    }
+    .v7 .cloud-cover.sales {
+      background: var(--cloud-sales);
+    }
+    .v7 .cloud-cover.service {
+      background: linear-gradient(135deg, #ff5d2c 0%, #c2410c 100%);
+    }
+    .v7 .cloud-cover.data {
+      background: linear-gradient(135deg, #032e61 0%, #0a4f8a 100%);
+    }
+    .v7 .cloud-cover .play {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.20);
+    }
+    .v7 .cloud-cover .play svg {
+      width: 22px; height: 22px;
+      color: #0f172a;
+      margin-left: 3px;
+    }
+    .v7 .alt-row {
+      display: flex; gap: 10px;
+      margin-top: 14px;
+    }
+    .v7 .alt-row .mini {
+      flex: 1;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .v7 .alt-row .mini .play {
+      width: 36px; height: 36px;
+    }
+    .v7 .alt-row .mini .play svg { width: 14px; height: 14px; }
+    .v7 .alt-caption {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 6px; text-align: center;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* ============= V8: cloud color + cloud-logo pattern + play icon =============
+       Pattern uses an SVG mask containing N logo glyphs in a tile, scaled down
+       so each card shows ~16+ glyphs. Multi-cloud projects alternate logos
+       across the tile so the texture itself advertises which clouds are involved. */
+    .v8 .cloud-cover {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .v8 .cloud-cover::before {
+      content: "";
+      position: absolute; inset: 0;
+      background-image: var(--logo-bg);
+      background-size: var(--logo-size, 80px);
+      background-repeat: repeat;
+      background-position: center;
+      opacity: 0.10;
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    /* Single-cloud — one logo type tiled densely */
+    .v8 .cloud-cover.sales {
+      background: #1B96FF;
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M7 60c.18 0 .37-.02.55-.05 7.84-1.37 15.9-2.08 24.14-2.08s16.28.71 24.12 2.08c.2.03.4.05.59.05 1.89 0 3.42-1.54 3.42-3.43V8.28c0-2.66-2.44-4.66-5.06-4.22-7.5 1.25-15.21 1.9-23.07 1.9-7.77 0-15.4-.64-22.82-1.86-2.62-.43-5.05 1.56-5.05 4.22v48.48c0 1.76 1.43 3.19 3.18 3.19z' fill='white'/></svg>");
+    }
+    .v8 .cloud-cover.service {
+      background: linear-gradient(135deg, #ff5d2c 0%, #c2410c 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M44.5 6.27c-8.57 0-15.52 6.95-15.52 15.52 0 4.76 2.14 9.02 5.51 11.86 1.35 1.24 2.66 2.52 3.97 3.81 1.3 1.29 2.59 2.61 3.85 3.94.21.23.42.46.63.69.46.51.92 1.04 1.4 1.57 13-3.43 31.06-17.24 35.36-25.25 0-.01 0-.02 0-.02 0-.01 0-.02 0-.02 0-8.57-6.95-15.52-15.52-15.52z' fill='white' transform='rotate(180 32 32)'/></svg>");
+    }
+    .v8 .cloud-cover.data {
+      background: linear-gradient(135deg, #032e61 0%, #0a4f8a 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><ellipse cx='32' cy='14' rx='22' ry='8' fill='white'/><ellipse cx='32' cy='32' rx='22' ry='8' fill='white'/><ellipse cx='32' cy='50' rx='22' ry='8' fill='white'/></svg>");
+    }
+    .v8 .cloud-cover.slack {
+      background: linear-gradient(135deg, #4A154B 0%, #2c0a2e 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='28' width='48' height='8' rx='4' fill='white'/><rect x='28' y='8' width='8' height='48' rx='4' fill='white'/></svg>");
+    }
+    .v8 .cloud-cover.platform {
+      background: linear-gradient(135deg, #1764c4 0%, #0b3477 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,6 58,20 58,44 32,58 6,44 6,20' fill='white'/></svg>");
+    }
+
+    /* Multi-cloud — pattern composed of all included cloud logos at once.
+       Each glyph occupies a quadrant of the tile so all four (or three) appear
+       per repeat. Background is a multi-stop gradient mixing the cloud colors. */
+    .v8 .cloud-cover.multi-sales-service {
+      background: linear-gradient(120deg, #1B96FF 0%, #ff5d2c 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><g fill='white'><path d='M14 60c.18 0 .37-.02.55-.05 3.92-.68 7.95-1.04 12.07-1.04s8.14.36 12.06 1.04c.1.02.2.03.3.03.94 0 1.71-.77 1.71-1.72V12.14c0-1.33-1.22-2.33-2.53-2.11-3.75.62-7.6.95-11.54.95-3.88 0-7.7-.32-11.41-.93-1.31-.22-2.52.78-2.52 2.11v24.24c0 .88.71 1.6 1.59 1.6z' transform='translate(0 0)'/><path d='M108.5 6.27c-4.29 0-7.76 3.47-7.76 7.76 0 2.38 1.07 4.51 2.76 5.93.67.62 1.33 1.26 1.98 1.91.65.64 1.3 1.3 1.93 1.97.1.12.21.23.31.34.23.26.46.52.7.79 6.5-1.72 15.53-8.62 17.68-12.62 0-.01 0-.01 0-.01s0-.01 0-.01c0-4.29-3.47-7.76-7.76-7.76z' transform='translate(-44 0)'/><path d='M14 124c.18 0 .37-.02.55-.05 3.92-.68 7.95-1.04 12.07-1.04s8.14.36 12.06 1.04c.1.02.2.03.3.03.94 0 1.71-.77 1.71-1.72V76.14c0-1.33-1.22-2.33-2.53-2.11-3.75.62-7.6.95-11.54.95-3.88 0-7.7-.32-11.41-.93-1.31-.22-2.52.78-2.52 2.11v24.24c0 .88.71 1.6 1.59 1.6z' transform='translate(64 0)'/><path d='M108.5 70.27c-4.29 0-7.76 3.47-7.76 7.76 0 2.38 1.07 4.51 2.76 5.93.67.62 1.33 1.26 1.98 1.91.65.64 1.3 1.3 1.93 1.97.1.12.21.23.31.34.23.26.46.52.7.79 6.5-1.72 15.53-8.62 17.68-12.62 0-.01 0-.01 0-.01s0-.01 0-.01c0-4.29-3.47-7.76-7.76-7.76z' transform='translate(-44 64)'/></g></svg>");
+    }
+    .v8 .cloud-cover.multi-quad {
+      background: linear-gradient(135deg, #1B96FF 0%, #ff5d2c 33%, #032e61 66%, #4A154B 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><g fill='white'><path d='M14 60c.18 0 .37-.02.55-.05 3.92-.68 7.95-1.04 12.07-1.04s8.14.36 12.06 1.04c.1.02.2.03.3.03.94 0 1.71-.77 1.71-1.72V12.14c0-1.33-1.22-2.33-2.53-2.11-3.75.62-7.6.95-11.54.95-3.88 0-7.7-.32-11.41-.93-1.31-.22-2.52.78-2.52 2.11v24.24c0 .88.71 1.6 1.59 1.6z'/><path d='M108.5 6.27c-4.29 0-7.76 3.47-7.76 7.76 0 2.38 1.07 4.51 2.76 5.93.67.62 1.33 1.26 1.98 1.91.65.64 1.3 1.3 1.93 1.97.1.12.21.23.31.34.23.26.46.52.7.79 6.5-1.72 15.53-8.62 17.68-12.62 0-.01 0-.01 0-.01s0-.01 0-.01c0-4.29-3.47-7.76-7.76-7.76z'/><ellipse cx='28' cy='84' rx='14' ry='4' fill='white'/><ellipse cx='28' cy='95' rx='14' ry='4' fill='white'/><ellipse cx='28' cy='106' rx='14' ry='4' fill='white'/><rect x='80' y='90' width='30' height='5' rx='2.5' fill='white'/><rect x='92.5' y='77' width='5' height='30' rx='2.5' fill='white'/></g></svg>");
+    }
+    .v8 .cloud-cover.multi-tri {
+      background: linear-gradient(120deg, #1B96FF 0%, #4A154B 50%, #ff5d2c 100%);
+      --logo-bg: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 64'><g fill='white'><path d='M14 56c.18 0 .37-.02.55-.05 3.92-.68 7.95-1.04 12.07-1.04s8.14.36 12.06 1.04c.1.02.2.03.3.03.94 0 1.71-.77 1.71-1.72V8.14c0-1.33-1.22-2.33-2.53-2.11-3.75.62-7.6.95-11.54.95-3.88 0-7.7-.32-11.41-.93-1.31-.22-2.52.78-2.52 2.11v24.24c0 .88.71 1.6 1.59 1.6z' transform='translate(0 0)'/><rect x='72' y='28' width='48' height='8' rx='4' transform='translate(0 0)'/><rect x='92' y='8' width='8' height='48' rx='4' transform='translate(0 0)'/><path d='M156.5 6.27c-4.29 0-7.76 3.47-7.76 7.76 0 2.38 1.07 4.51 2.76 5.93.67.62 1.33 1.26 1.98 1.91.65.64 1.3 1.3 1.93 1.97.1.12.21.23.31.34.23.26.46.52.7.79 6.5-1.72 15.53-8.62 17.68-12.62 0-.01 0-.01 0-.01s0-.01 0-.01c0-4.29-3.47-7.76-7.76-7.76z'/></g></svg>");
+    }
+
+    .v8 .cloud-cover .play {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.20);
+      position: relative; z-index: 2;
+    }
+    .v8 .cloud-cover .play svg {
+      width: 22px; height: 22px;
+      color: #0f172a;
+      margin-left: 3px;
+    }
+    .v8 .cloud-cover .duration {
+      position: absolute; bottom: 10px; right: 10px;
+      background: rgba(0,0,0,0.65);
+      color: white;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+    .v8 .alt-row {
+      display: flex; gap: 10px;
+      margin-top: 14px;
+    }
+    .v8 .alt-row .mini {
+      flex: 1;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .v8 .alt-row .mini.cloud-cover::before {
+      background-size: 56px;
+      opacity: 0.12;
+    }
+    .v8 .alt-row .mini.cloud-cover.multi-quad::before,
+    .v8 .alt-row .mini.cloud-cover.multi-tri::before,
+    .v8 .alt-row .mini.cloud-cover.multi-sales-service::before {
+      background-size: 110px;
+    }
+    .v8 .alt-row .mini .play {
+      width: 32px; height: 32px;
+    }
+    .v8 .alt-row .mini .play svg { width: 12px; height: 12px; }
+    .v8 .alt-caption {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 6px; text-align: center;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      font-weight: 600;
+    }
+    .v8 .opacity-row {
+      display: flex; gap: 10px;
+      margin-top: 14px;
+    }
+    .v8 .opacity-row .mini {
+      flex: 1;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      position: relative;
+      overflow: hidden;
+      background: #1B96FF;
+    }
+    .v8 .opacity-row .mini::before {
+      content: "";
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M7 60c.18 0 .37-.02.55-.05 7.84-1.37 15.9-2.08 24.14-2.08s16.28.71 24.12 2.08c.2.03.4.05.59.05 1.89 0 3.42-1.54 3.42-3.43V8.28c0-2.66-2.44-4.66-5.06-4.22-7.5 1.25-15.21 1.9-23.07 1.9-7.77 0-15.4-.64-22.82-1.86-2.62-.43-5.05 1.56-5.05 4.22v48.48c0 1.76 1.43 3.19 3.18 3.19z' fill='white'/></svg>");
+      background-size: 56px;
+      background-repeat: repeat;
+      mix-blend-mode: soft-light;
+    }
+    .v8 .opacity-row .mini.op-05::before { opacity: 0.05; }
+    .v8 .opacity-row .mini.op-10::before { opacity: 0.10; }
+    .v8 .opacity-row .mini.op-15::before { opacity: 0.15; }
+    .v8 .opacity-row .mini.op-22::before { opacity: 0.22; }
+    .v8 .opacity-row .mini .play {
+      width: 32px; height: 32px;
+      z-index: 2;
+    }
+    .v8 .opacity-row .mini .play svg { width: 12px; height: 12px; }
+
+    /* ============= V6: synthetic cover from metadata ============= */
+    .v6 .synth-cover {
+      background:
+        radial-gradient(70% 100% at 30% 30%, rgba(176,124,255,0.45) 0%, transparent 70%),
+        radial-gradient(55% 90% at 75% 75%, rgba(255,109,138,0.40) 0%, transparent 70%),
+        radial-gradient(50% 100% at 50% 100%, rgba(77,97,199,0.55) 0%, transparent 80%),
+        linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%);
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    .v6 .synth-cover .synth-icon {
+      position: absolute; top: 12px; left: 12px;
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.16);
+      display: inline-flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px);
+      font-size: 14px;
+    }
+    .v6 .synth-cover .synth-cloud {
+      position: absolute; top: 16px; left: 50px;
+      font-size: 10px; font-weight: 700;
+      color: rgba(255,255,255,0.75);
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+    .v6 .synth-cover .synth-title {
+      color: white;
+      font-size: 17px; font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      text-align: center;
+      max-width: 80%;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.30);
+    }
+
+    /* annotation chips */
+    .anno {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .anno.broken { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+    .anno.fix { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+
+    .label-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* ============ JUMP NAV ============ */
+    .jumpnav {
+      position: sticky; top: 16px; z-index: 50;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 4px 10px;
+      margin-bottom: 32px;
+      font-size: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .jumpnav a {
+      color: var(--text-soft); text-decoration: none;
+      padding: 3px 7px; border-radius: 4px;
+    }
+    .jumpnav a:hover { background: var(--bg-page); color: var(--text); }
+
+    .closing {
+      margin-top: 60px; padding: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .closing h3 { font-size: 17px; margin: 0 0 14px; }
+    .closing table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .closing th, .closing td {
+      text-align: left; padding: 10px 12px; vertical-align: top;
+    }
+    .closing th {
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .closing td {
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text-soft);
+    }
+    .closing td strong { color: var(--text); }
+    .closing tr:last-child td { border-bottom: none; }
+    .closing .yes { color: #15803d; font-weight: 600; }
+    .closing .no  { color: #b91c1c; font-weight: 600; }
+    .closing .meh { color: #c2410c; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <a class="back-link" href="index.html">← All mockups</a>
+
+  <div class="page">
+
+    <div class="intro">
+      <h1>Gallery card — when there's no image</h1>
+      <p class="lead">
+        Today, when someone publishes a project with only a video upload (or no media at all),
+        the gallery card shows a pale, almost-loading-state cover that sits awkwardly between
+        the surrounding image-rich cards. The "Unified Monitoring" card in the live screenshot
+        is the canonical example. Six directions, ranked from most ambitious (real video frame) to most
+        decorative (synthetic cover). Each variant pictured next to the broken state for comparison.
+      </p>
+      <div class="meta">2026-06-16 · 6 variants · same broken card across all</div>
+    </div>
+
+    <nav class="jumpnav" aria-label="Jump to variant">
+      <a href="#v1">1 Server-side video frame</a>
+      <a href="#v2">2 Client-side frame grab</a>
+      <a href="#v3">3 Live looping video</a>
+      <a href="#v4">4 Video placeholder card</a>
+      <a href="#v5">5 Prefer first image</a>
+      <a href="#v6">6 Synthetic cover</a>
+      <a href="#v7">7 Cloud color + play icon</a>
+      <a href="#v8">8 Cloud color + logo pattern</a>
+    </nav>
+
+    <!-- ============================================ -->
+    <!-- V1 — server-side video frame -->
+    <!-- ============================================ -->
+    <section class="treatment v1" id="v1">
+      <div class="treatment-header">
+        <div class="treatment-num">1 — UPLOAD-TIME FIX</div>
+        <div class="treatment-title">Server-side video frame on upload</div>
+        <span class="treatment-tag">backend change</span>
+      </div>
+      <p class="treatment-idea">
+        When the upload route receives a video, it pulls a frame at ~10% of the duration
+        (avoids the dark intro frame), saves it as a sibling JPEG, and stores both URLs on
+        the media record. The card uses the JPEG as cover; clicking opens the video.
+        Real content, captured once at upload, paid for forever.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V1 fix</span><span>Captured frame</span></div>
+          <div class="card">
+            <div class="cover frame-cover">
+              <div class="mock-content">
+                <div class="mock-row tall"></div>
+                <div class="mock-row med"></div>
+                <div class="mock-row short"></div>
+                <div class="mock-row med"></div>
+                <div class="mock-row tall"></div>
+              </div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Best long-term answer. Card visually matches image-led cards.
+        Cost: requires `ffmpeg` in the upload pipeline (Heroku has it via the Apt buildpack
+        or `@ffmpeg-installer/ffmpeg` npm package), plus ~30 lines of upload-route code to grab
+        a frame at 10% duration and store alongside the original. Only paid once per video.
+        Existing video-only projects need a one-time backfill script.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V2 — client-side frame grab -->
+    <!-- ============================================ -->
+    <section class="treatment v2" id="v2">
+      <div class="treatment-header">
+        <div class="treatment-num">2 — RENDER-TIME GRAB</div>
+        <div class="treatment-title">Client-side frame grab via &lt;canvas&gt;</div>
+        <span class="treatment-tag">frontend only</span>
+      </div>
+      <p class="treatment-idea">
+        Card renders a hidden &lt;video&gt; element with the upload URL, seeks to 0.1s, paints
+        the current frame onto a &lt;canvas&gt;, and uses that as the cover. No backend change.
+        Same visual end result as V1 but the work happens every page render.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V2 fix</span><span>Frame at 0.1s</span></div>
+          <div class="card">
+            <div class="cover frame-cover">
+              <div class="frame-tag">Frame · 0:00</div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Zero backend work. Card visually matches V1. Cost: every gallery
+        page render downloads enough video bytes to paint the first frame (could be MBs per card
+        — ten video-only cards = 10× the request cost). Some browsers require user gesture or
+        `crossorigin` on the video. `.mov` may not frame-grab. CORS from S3/Bucketeer needs
+        `crossorigin="anonymous"` headers. Avoid for production — this is fine for ~5 cards
+        but doesn't scale.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V3 — live looping video -->
+    <!-- ============================================ -->
+    <section class="treatment v3" id="v3">
+      <div class="treatment-header">
+        <div class="treatment-num">3 — VIDEO IS THE COVER</div>
+        <div class="treatment-title">Autoplay muted, loop, no controls</div>
+        <span class="treatment-tag">expressive</span>
+      </div>
+      <p class="treatment-idea">
+        Treat video uploads as the cover by default. Render &lt;video autoplay muted loop
+        playsinline&gt; in the cover slot. Like Vimeo's grid. Most expressive for video-led
+        projects, but data-heavy and accessibility-sensitive.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V3 fix</span><span>Live loop</span></div>
+          <div class="card">
+            <div class="cover video-cover">
+              <span class="live-dot">Live</span>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Maximum visual impact for projects with hero-video work. Cost:
+        autoplay rules (Safari needs `playsinline`, Chrome may require interaction in low-power
+        mode), data usage on the gallery (every card auto-loads & loops), accessibility
+        concerns (motion preferences should disable autoplay), battery drain on mobile, and
+        a totally different visual feel from image-led cards. Best as an opt-in card variant,
+        not a default.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V4 — Video placeholder card -->
+    <!-- ============================================ -->
+    <section class="treatment v4" id="v4">
+      <div class="treatment-header">
+        <div class="treatment-num">4 — DESIGNED PLACEHOLDER</div>
+        <div class="treatment-title">"Watch the video" card</div>
+        <span class="treatment-tag">honest, cheap</span>
+      </div>
+      <p class="treatment-idea">
+        Designed empty-state cover: dark background, big play-icon glyph, video duration chip.
+        Doesn't pretend to show the video, but visually signals "this is a video, not a missing
+        image." Cheap, accessible, predictable. Doesn't leak content for Vision projects.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V4 fix</span><span>Placeholder</span></div>
+          <div class="card">
+            <div class="cover video-cover">
+              <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+              <div class="video-label">Video · 1 file</div>
+              <div class="duration">2:14</div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Most predictable. Looks intentional, never misleading. Doesn't
+        require backend changes, accessibility-friendly, no data usage. Cost: doesn't show
+        the actual content — every video-only project looks identical. Best paired with V1
+        (use V1 if a frame is available, fall back to V4 if not).
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V5 — prefer first image among project's media -->
+    <!-- ============================================ -->
+    <section class="treatment v5" id="v5">
+      <div class="treatment-header">
+        <div class="treatment-num">5 — MEDIA PREFERENCE</div>
+        <div class="treatment-title">Prefer first image; fall back to placeholder if none</div>
+        <span class="treatment-tag">data-driven</span>
+      </div>
+      <p class="treatment-idea">
+        If a project has any image among its media, use the first image as cover (today the
+        cover is just whichever upload happened first). Falls back to V4's placeholder for
+        truly video-only projects. Costs nothing if creators already mix image + video.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Mixed media, video first</span><span>Broken default</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V5 fix</span><span>Prefer first image</span></div>
+          <div class="card">
+            <div class="cover frame-cover">
+              <div class="figma-mock">
+                <div class="figma-row heading"></div>
+                <div class="figma-row med"></div>
+                <div class="figma-row short"></div>
+                <div class="figma-row med"></div>
+              </div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Cheapest fix. ~3 lines in <code>findCoverImage()</code>: filter
+        media to type=image first, then fall back to original behavior. Still leaves the case
+        where projects have only videos (then we want V4 as fallback). Most projects probably
+        already have at least one image (Figma export, screenshot, etc.) so this might fix
+        80% of cases for ~zero work.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V6 — synthetic cover from metadata -->
+    <!-- ============================================ -->
+    <section class="treatment v6" id="v6">
+      <div class="treatment-header">
+        <div class="treatment-num">6 — PROCEDURAL</div>
+        <div class="treatment-title">Synthetic cover from project metadata</div>
+        <span class="treatment-tag">always unique</span>
+      </div>
+      <p class="treatment-idea">
+        For projects with no usable cover, generate one on the fly: cloud color gradient as
+        background, cloud icon + project title rendered as text. Like a procedural OG image but
+        for the gallery card. Every project ends up with a unique-looking, on-brand card —
+        even with zero media.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V6 fix</span><span>Synthetic</span></div>
+          <div class="card">
+            <div class="cover synth-cover">
+              <span class="synth-icon">✦</span>
+              <span class="synth-cloud">Cross Cloud</span>
+              <div class="synth-title">Unified Monitoring · Sales and Service</div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Card always looks intentional, never empty. Works for any project
+        regardless of media. Cost: introduces a new visual genre (synthetic vs photo) — at scale
+        the gallery becomes a mix of "real" and "generated" cards, which can be visually
+        inconsistent. Title text needs auto-sizing to handle long names. Cross-cloud projects
+        especially benefit because the synth backdrop carries cloud personality.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V7 — cloud color background + play icon -->
+    <!-- ============================================ -->
+    <section class="treatment v7" id="v7">
+      <div class="treatment-header">
+        <div class="treatment-num">7 — CLOUD-AWARE PLACEHOLDER</div>
+        <div class="treatment-title">Cloud color background + play icon</div>
+        <span class="treatment-tag">on-brand, cheap</span>
+      </div>
+      <p class="treatment-idea">
+        Same idea as V4 (designed placeholder), but the dark slate background is replaced with
+        the project's primary cloud color. Each video-only card carries cloud personality
+        without a photo. The play icon signals "this is a video"; the cloud icon shows up on
+        hover (existing behavior). No duration chip, no "Video · 1 file" label — keep it
+        minimal so the card reads as intentional, not informational.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno broken">Today (video only)</span><span>Broken</span></div>
+          <div class="card">
+            <div class="cover empty-cover">
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V7 fix</span><span>Cross-cloud gradient</span></div>
+          <div class="card">
+            <div class="cover cloud-cover cross">
+              <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alt-row">
+        <div>
+          <div class="mini cloud-cover sales">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Sales</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover service">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Service</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover data">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Data</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover cross">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Cross Cloud</div>
+        </div>
+      </div>
+
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Same trade-offs as V4 (designed placeholder, no real content
+        shown, every video-only project visually similar) — but cloud personality differentiates
+        cards across clouds, and the gallery feels on-brand rather than merely "designed empty
+        state." Pairs cleanly with V5 (prefer first image) as the fallback when truly no image
+        exists. Cost: ~30 lines of CSS + a cloud-to-gradient lookup. No backend change. Cloud
+        icon already appears on hover, so no extra signal needed in the resting state.
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- V8 — cloud color + cloud-logo pattern + play icon -->
+    <!-- ============================================ -->
+    <section class="treatment v8" id="v8">
+      <div class="treatment-header">
+        <div class="treatment-num">8 — V7 + LOGO PATTERN</div>
+        <div class="treatment-title">Cloud color background with oversized cloud-logo pattern</div>
+        <span class="treatment-tag">on-brand, textured</span>
+      </div>
+      <p class="treatment-idea">
+        Same shape as V7 but with the cloud's logo tiled densely at low opacity over the
+        gradient. Multi-cloud projects compose all included logos into the tile so the texture
+        itself advertises which clouds are involved. Adds brand association and visual texture
+        without competing with the play button.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="label-row"><span class="anno">Image upload</span><span>Control</span></div>
+          <div class="card">
+            <div class="cover control-cover">
+              <div class="mock">Sales Cloud Initial<br>Setup · Day One</div>
+              <div class="badge">Release</div>
+            </div>
+            <div class="body">
+              <div class="date">6/16/2026</div>
+              <div class="title">Sales Cloud Initial Setup · Day One</div>
+              <div class="pills"><span class="pill" style="background:rgba(27,150,255,0.10);color:#0a4f8a">Sales Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno">V7 (no pattern)</span><span>Solid gradient</span></div>
+          <div class="card">
+            <div class="cover" style="position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg, #1B96FF 0%, #ff5d2c 100%);">
+              <span style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.95);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.2);position:relative;z-index:2;">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="width:22px;height:22px;color:#0f172a;margin-left:3px"><path d="M8 5v14l11-7z"/></svg>
+              </span>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="label-row"><span class="anno fix">V8 fix</span><span>Sales + Service pattern</span></div>
+          <div class="card">
+            <div class="cover cloud-cover multi-sales-service">
+              <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+              <div class="duration">2:14</div>
+              <div class="badge">Vision</div>
+            </div>
+            <div class="body">
+              <div class="date">6/15/2026</div>
+              <div class="title">Unified Monitoring · Sales and Service</div>
+              <div class="pills"><span class="pill pill-cross">Cross Cloud</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top: 24px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);">Single-cloud projects</p>
+      <div class="alt-row">
+        <div>
+          <div class="mini cloud-cover sales">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Sales</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover service">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Service</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover data">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Data</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover slack">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Slack</div>
+        </div>
+      </div>
+
+      <p style="margin-top: 24px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);">Multi-cloud projects · pattern composes all included clouds</p>
+      <div class="alt-row">
+        <div>
+          <div class="mini cloud-cover multi-sales-service">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Sales + Service</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover multi-tri">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Sales + Slack + Service</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover multi-quad">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Sales + Service + Data + Slack</div>
+        </div>
+        <div>
+          <div class="mini cloud-cover sales">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">Single (for ref)</div>
+        </div>
+      </div>
+
+      <p style="margin-top: 24px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);">Pattern opacity comparison</p>
+      <div class="opacity-row">
+        <div>
+          <div class="mini op-05">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">5%</div>
+        </div>
+        <div>
+          <div class="mini op-10">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">10% · pick</div>
+        </div>
+        <div>
+          <div class="mini op-15">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">15%</div>
+        </div>
+        <div>
+          <div class="mini op-22">
+            <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          </div>
+          <div class="alt-caption">22%</div>
+        </div>
+      </div>
+
+      <p class="treatment-rationale">
+        <strong>Trade:</strong> Adds texture/brand without backend cost. Logo tiles use
+        <code>mix-blend-mode: soft-light</code> so the pattern emerges from the gradient
+        rather than sitting on top — feels native to the surface. Cross Cloud uses a generic
+        circle since there's no single cloud logo. Cost: per-cloud SVG mappings (~12 entries),
+        and the SVG patterns need to be inlined or imported as CSS-loadable strings.
+        <strong>Note on the mockup:</strong> these are placeholder shapes (circle, abstract
+        rectangle, ellipses) standing in for the actual cloud logos. The real implementation
+        would use the existing SVGs in <code>src/assets/icons/clouds/</code>. Pick the opacity
+        that hits the target balance between "intentional texture" and "noise."
+      </p>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- COMPARISON -->
+    <!-- ============================================ -->
+    <div class="closing">
+      <h3>How they compare</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Approach</th>
+            <th>Backend?</th>
+            <th>Frontend?</th>
+            <th>Show real content?</th>
+            <th>Effort</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1</strong></td>
+            <td>Server-side frame on upload</td>
+            <td class="yes">Yes</td>
+            <td class="meh">Tiny (use new field)</td>
+            <td class="yes">Yes — captured frame</td>
+            <td>~1 day + ffmpeg</td>
+            <td>Low (one-time pain)</td>
+          </tr>
+          <tr>
+            <td><strong>2</strong></td>
+            <td>Client-side &lt;canvas&gt; grab</td>
+            <td class="meh">Maybe CORS</td>
+            <td class="meh">Yes</td>
+            <td class="yes">Yes — but every render</td>
+            <td>~30 min</td>
+            <td class="meh">High (data, format support)</td>
+          </tr>
+          <tr>
+            <td><strong>3</strong></td>
+            <td>Live looping video</td>
+            <td class="no">No</td>
+            <td class="meh">Yes</td>
+            <td class="yes">Yes — animated</td>
+            <td>~30 min</td>
+            <td class="meh">High (data, motion, battery)</td>
+          </tr>
+          <tr>
+            <td><strong>4</strong></td>
+            <td>Designed placeholder</td>
+            <td class="no">No</td>
+            <td class="yes">Yes</td>
+            <td class="no">No</td>
+            <td>~1 hour</td>
+            <td class="yes">None</td>
+          </tr>
+          <tr>
+            <td><strong>5</strong></td>
+            <td>Prefer first image; placeholder fallback</td>
+            <td class="no">No</td>
+            <td class="yes">Tiny</td>
+            <td class="meh">When image exists</td>
+            <td>~15 min</td>
+            <td class="yes">None</td>
+          </tr>
+          <tr>
+            <td><strong>6</strong></td>
+            <td>Synthetic cover</td>
+            <td class="no">No</td>
+            <td class="yes">Yes</td>
+            <td class="no">No (procedural)</td>
+            <td>~3 hours</td>
+            <td class="meh">Visual inconsistency</td>
+          </tr>
+          <tr>
+            <td><strong>7</strong></td>
+            <td>Cloud color + play icon</td>
+            <td class="no">No</td>
+            <td class="yes">Tiny</td>
+            <td class="no">No</td>
+            <td>~30 min</td>
+            <td class="yes">None</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size: 13px; color: var(--text-soft); line-height: 1.6; margin: 18px 0 0;">
+        <strong>Cheapest immediate win:</strong> 5 (Prefer first image) — 3 lines, fixes 80% of
+        cases.<br>
+        <strong>Best paired fix:</strong> 5 + 7 — image when available, cloud-aware placeholder
+        when truly video-only. Inherits V4's "designed, never misleading" properties but adds
+        cloud personality so cards across clouds don't all look identical.<br>
+        <strong>Best long-term answer:</strong> 1 (Server-side frame on upload) — real content,
+        captured once, scales to any video.<br>
+        <strong>Don't pick:</strong> 2 (client-side grab) — too costly per render. 3 (live
+        loop) — too aggressive as default behavior.
+      </p>
+    </div>
+
+  </div>
+
+</body>
+</html>

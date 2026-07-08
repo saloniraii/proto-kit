@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Forks strip — rendering options on source detail page</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --bg-card: #ffffff;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --text: #1a1a1a;
+    --text-muted: #5b5b65;
+    --text-soft: #9b9ba3;
+    --accent: #1B96FF;
+    --green: #16a34a;
+    --green-tint: #dcfce7;
+    --emerald: #059669;
+    --font-serif: "Libre Baskerville", Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 48px 32px 80px; }
+  h1.page-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 28px; letter-spacing: -.01em; margin-bottom: 8px;
+  }
+  .lead {
+    font-size: 14px; color: var(--text-muted);
+    max-width: 740px; line-height: 1.6; margin-bottom: 32px;
+  }
+  .lead em { color: var(--text); font-style: normal; font-weight: 600; }
+
+  .variant {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 36px 36px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .variant-head {
+    display: flex; align-items: baseline; gap: 12px;
+    margin-bottom: 4px;
+  }
+  .variant-tag {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .14em; color: var(--accent);
+  }
+  .variant-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 17px; letter-spacing: -.005em;
+  }
+  .variant-blurb {
+    font-size: 13px; color: var(--text-muted);
+    line-height: 1.55; margin-bottom: 24px; max-width: 720px;
+  }
+
+  /* page section heading mimicking real page */
+  .section-heading {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 22px; letter-spacing: -.01em;
+    margin: 0 0 18px;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .section-heading .count {
+    font-family: var(--font-ui); font-weight: 500;
+    font-size: 13px; color: var(--text-soft);
+    letter-spacing: 0;
+  }
+
+  /* card primitives */
+  .card-mini {
+    background: white; border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+    text-decoration: none; color: inherit;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .card-mini:hover { border-color: var(--text-soft); }
+  .card-mini .thumb {
+    height: 80px; border-radius: 7px;
+    background: linear-gradient(135deg, #c7d2fe, #ddd6fe, #fbcfe8);
+    position: relative;
+  }
+  .card-mini .thumb.b {
+    background: linear-gradient(135deg, #fde68a, #fbbf24, #f97316);
+  }
+  .card-mini .thumb.c {
+    background: linear-gradient(135deg, #a7f3d0, #6ee7b7, #34d399);
+  }
+  .card-mini .fork-tag {
+    position: absolute; bottom: 6px; left: 6px;
+    background: var(--green); color: white;
+    font-size: 9px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; padding: 2px 6px; border-radius: 3px;
+    line-height: 1;
+  }
+  .card-mini .meta-eyebrow {
+    font-size: 11px; color: var(--text-soft);
+    letter-spacing: .005em;
+  }
+  .card-mini .title {
+    font-size: 14px; font-weight: 600; line-height: 1.3;
+    color: var(--text);
+  }
+  .card-mini .meta-foot {
+    font-size: 11px; color: var(--text-muted);
+    display: flex; gap: 6px; align-items: center;
+  }
+  .card-mini .avatar {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    display: inline-block;
+  }
+
+  /* row-list option */
+  .row-list { display: flex; flex-direction: column; gap: 0; }
+  .row-list .row-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+    text-decoration: none; color: inherit;
+  }
+  .row-list .row-item:last-child { border-bottom: none; }
+  .row-list .row-item:hover .title { color: var(--accent); }
+  .row-list .thumb-sm {
+    width: 56px; height: 40px; border-radius: 6px;
+    background: linear-gradient(135deg, #c7d2fe, #fbcfe8);
+    flex-shrink: 0; position: relative;
+  }
+  .row-list .thumb-sm.b {
+    background: linear-gradient(135deg, #fde68a, #f97316);
+  }
+  .row-list .thumb-sm.c {
+    background: linear-gradient(135deg, #a7f3d0, #34d399);
+  }
+  .row-list .row-main { flex: 1; min-width: 0; }
+  .row-list .row-main .title {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    transition: color .12s ease;
+  }
+  .row-list .row-main .meta {
+    font-size: 12px; color: var(--text-muted); margin-top: 3px;
+  }
+  .row-list .row-arrow {
+    color: var(--text-soft); font-size: 14px;
+  }
+
+  /* count-only badge inline option */
+  .count-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green-tint); color: #166534;
+    border: 1px solid #bbf7d0;
+    padding: 6px 12px; border-radius: 6px;
+    font-size: 13px; font-weight: 600;
+    text-decoration: none;
+  }
+  .count-link:hover { background: #bbf7d0; }
+  .count-link .glyph { font-size: 14px; color: var(--emerald); }
+
+  /* avatar stack */
+  .avatar-stack {
+    display: inline-flex; align-items: center;
+  }
+  .avatar-stack .av {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: linear-gradient(135deg, #94a3b8, #64748b);
+    margin-right: -8px;
+  }
+  .avatar-stack .av:nth-child(2) {
+    background: linear-gradient(135deg, #fb7185, #e11d48);
+  }
+  .avatar-stack .av:nth-child(3) {
+    background: linear-gradient(135deg, #34d399, #047857);
+  }
+  .avatar-stack .av-more {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid white;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 10px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-right: 0;
+  }
+
+  /* grids */
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+  .tradeoffs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    font-size: 12.5px; color: var(--text-muted);
+    margin-top: 18px; line-height: 1.55;
+  }
+  .tradeoffs > div {
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .tradeoffs strong {
+    display: block; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .tradeoffs .pros strong { color: #166534; }
+  .tradeoffs .cons strong { color: #991b1b; }
+
+  .scenario-tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    background: #f4f4f5; color: #52525b;
+    border: 1px solid #d4d4d8;
+    padding: 3px 9px; border-radius: 4px;
+    margin-left: 8px;
+  }
+
+  /* sub-section context */
+  .page-context {
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 18px; margin-bottom: 18px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-soft); font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<a href="index.html" id="mockup-back-to-index" style="position:fixed;top:16px;left:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border:1px solid #ddd;border-radius:100px;padding:8px 14px;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;color:#0f0f10;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 150ms ease,box-shadow 150ms ease;" onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 4px 14px rgba(0,0,0,.12)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 2px 8px rgba(0,0,0,.08)'">← All mockups</a>
+
+
+<div class="wrap">
+  <h1 class="page-title">Forks strip — rendering on source detail page</h1>
+  <p class="lead">
+    On a source project's detail page, after someone has forked it, we need to surface "this work has spawned forks" somewhere viewable. Five rendering options below, ordered roughly by visual weight. Context: this lives <em>below the hero</em>, after Overview / pills, somewhere near Related projects. The fork count is already on the source's gallery card; this strip is what users see after they click in.
+  </p>
+
+  <!-- A — count-only badge inline -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant A</span>
+      <span class="variant-title">Count-only badge — inline in metadata pills</span>
+    </div>
+    <p class="variant-blurb">No section, no list. Just a tappable pill in the existing pills row that says "↰ 3 forks". Click → scrolls down or routes to a dedicated forks index. Lowest possible weight; trusts the user to follow the breadcrumb.</p>
+    <div class="page-context">▼ inline in the existing metadata pills row, below the hero</div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0;">
+      <span style="background: white; border: 1px solid var(--border); border-radius: 18px; padding: 6px 12px; font-size: 12px; color: var(--text-muted);">Field Service</span>
+      <span style="background: white; border: 1px solid var(--border); border-radius: 18px; padding: 6px 12px; font-size: 12px; color: var(--text-muted);">Release 262</span>
+      <span style="background: white; border: 1px solid var(--border); border-radius: 18px; padding: 6px 12px; font-size: 12px; color: var(--text-muted);">Confidence: 4 / 5</span>
+      <a href="#" class="count-link"><span class="glyph">↰</span> 3 forks</a>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Zero new structural elements. Pairs with existing pills row. Tells you the count without committing screen real estate.</div>
+      <div class="cons"><strong>Cons</strong>Doesn't show <em>what</em> the forks are. Users have to click to learn anything. Pills row is already growing.</div>
+    </div>
+  </div>
+
+  <!-- B — section header with count + avatar stack -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant B</span>
+      <span class="variant-title">Section header with count + contributor avatars</span>
+    </div>
+    <p class="variant-blurb">Heading announces the section. Avatars hint at <em>who</em> has been forking, count quantifies it, "View all" routes to the dedicated index. No card grid — keeps the page lean. Good when forks are many but you don't want to dominate the layout.</p>
+    <div class="page-context">▼ as a small section, below Overview / above Related</div>
+    <h2 class="section-heading">
+      Forks
+      <span class="count">3</span>
+      <div class="avatar-stack" style="margin-left: 8px;">
+        <span class="av"></span>
+        <span class="av"></span>
+        <span class="av"></span>
+      </div>
+      <a href="#" style="margin-left: auto; font-family: var(--font-ui); font-weight: 500; font-size: 13px; color: var(--accent); text-decoration: none;">View all →</a>
+    </h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin: 0;">3 designers have forked this work to explore variations.</p>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Communicates volume + cast. Compact. Works the same whether there are 1 or 50 forks.</div>
+      <div class="cons"><strong>Cons</strong>No glimpse of fork content. Users still need to click "View all" to evaluate the forks themselves.</div>
+    </div>
+  </div>
+
+  <!-- C — row list -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant C</span>
+      <span class="variant-title">Row list with thumbnail, title, contributor</span>
+    </div>
+    <p class="variant-blurb">Each fork gets a row: small thumbnail, title, contributor, recency. Information-dense; users can scan all the forks at once without leaving the page. "View all" if it grows past, say, 5.</p>
+    <div class="page-context">▼ as a section, below Overview / above Related</div>
+    <h2 class="section-heading">Forks <span class="count">3</span></h2>
+    <div class="row-list">
+      <a href="#" class="row-item">
+        <div class="thumb-sm"></div>
+        <div class="row-main">
+          <div class="title">Support for Generic Visits</div>
+          <div class="meta">by Sarah Kim · forked 4 days ago</div>
+        </div>
+        <span class="row-arrow">→</span>
+      </a>
+      <a href="#" class="row-item">
+        <div class="thumb-sm b"></div>
+        <div class="row-main">
+          <div class="title">Support for Generic Visits</div>
+          <div class="meta">by James Chen · forked 12 days ago</div>
+        </div>
+        <span class="row-arrow">→</span>
+      </a>
+      <a href="#" class="row-item">
+        <div class="thumb-sm c"></div>
+        <div class="row-main">
+          <div class="title">Support for Generic Visits</div>
+          <div class="meta">by Priya Patel · forked 28 days ago</div>
+        </div>
+        <span class="row-arrow">→</span>
+      </a>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Scannable. Users can evaluate forks without clicking through. Each row is independently actionable.</div>
+      <div class="cons"><strong>Cons</strong>Adds vertical real estate. Titles often identical (forks share source title) — meta becomes the differentiator.</div>
+    </div>
+  </div>
+
+  <!-- D — card grid -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant D</span>
+      <span class="variant-title">Card grid — same shape as Related projects</span>
+    </div>
+    <p class="variant-blurb">Mini gallery cards, three-up. Same visual language as the Related section, but each card is a fork (with the green ↰ FORK pill). Users can compare forks at a glance; richest preview.</p>
+    <div class="page-context">▼ as a section, below Overview / above Related</div>
+    <h2 class="section-heading">Forks <span class="count">3</span></h2>
+    <div class="grid-3">
+      <a href="#" class="card-mini">
+        <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v3</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+      </a>
+      <a href="#" class="card-mini">
+        <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v2</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> James Chen · 12d ago</div>
+      </a>
+      <a href="#" class="card-mini">
+        <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v1</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> Priya Patel · 28d ago</div>
+      </a>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Strong visual parity with the gallery. Users get a real preview of each fork's hero, not just metadata. Echoes Related Projects.</div>
+      <div class="cons"><strong>Cons</strong>Heavy. With 5+ forks, page balloons (or needs pagination). Cards may feel redundant when titles are identical.</div>
+    </div>
+  </div>
+
+  <!-- E — horizontal scroll strip -->
+  <div class="variant">
+    <div class="variant-head">
+      <span class="variant-tag">Variant E</span>
+      <span class="variant-title">Horizontal scroll strip — fixed-height row of cards</span>
+    </div>
+    <p class="variant-blurb">Same cards as D but in a horizontal scrolling row. Scales gracefully — 3 forks or 50, the section is always the same height. Users swipe/scroll to see more.</p>
+    <div class="page-context">▼ as a section, below Overview / above Related</div>
+    <h2 class="section-heading">
+      Forks
+      <span class="count">3</span>
+      <a href="#" style="margin-left: auto; font-family: var(--font-ui); font-weight: 500; font-size: 13px; color: var(--accent); text-decoration: none;">View all →</a>
+    </h2>
+    <div style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px;">
+      <a href="#" class="card-mini" style="flex: 0 0 240px;">
+        <div class="thumb"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v3</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> Sarah Kim · 4d ago</div>
+      </a>
+      <a href="#" class="card-mini" style="flex: 0 0 240px;">
+        <div class="thumb b"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v2</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> James Chen · 12d ago</div>
+      </a>
+      <a href="#" class="card-mini" style="flex: 0 0 240px;">
+        <div class="thumb c"><span class="fork-tag">↰ Fork</span></div>
+        <div class="meta-eyebrow">Field Service · v1</div>
+        <div class="title">Support for Generic Visits</div>
+        <div class="meta-foot"><span class="avatar"></span> Priya Patel · 28d ago</div>
+      </a>
+    </div>
+    <div class="tradeoffs">
+      <div class="pros"><strong>Pros</strong>Constant-height. Scales to 50 forks without page bloat. Hint of "there's more →" via clipped card.</div>
+      <div class="cons"><strong>Cons</strong>Horizontal scrolling is easy to miss. On wide screens with only 2-3 forks, the strip looks under-filled.</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
