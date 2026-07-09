@@ -10,6 +10,7 @@ import {
 } from '../../../apps.config';
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
+import { isHighlightMode, highlightReleases, hiddenVersions } from '../../data/uxContext/uxContext';
 import Home from 'page/home';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
@@ -173,6 +174,7 @@ export default class App extends LightningElement {
         this._sldsVersion = activeSLDSVersion();
         setCurrentAppForLinks(this._currentApp);
         setEditionFromApp(this._currentApp);
+        this._injectVersionStyles();
         this.unsubscribe = subscribe((route) => {
             this.route = route;
             const newApp = route?.app;
@@ -329,5 +331,45 @@ export default class App extends LightningElement {
 
     handleNavigateBack() {
         history.back();
+    }
+
+    _injectVersionStyles() {
+        const rules = [];
+
+        // Hide elements tagged with versions above the active version.
+        for (const version of hiddenVersions) {
+            rules.push(`[data-ux-version="${version}"] { display: none !important; }`);
+        }
+
+        // Highlight elements tagged with the requested version(s).
+        for (const { version, label, color } of highlightReleases) {
+            rules.push(
+                `[data-ux-version="${version}"] {
+                    outline: 2px solid ${color} !important;
+                    outline-offset: 2px;
+                    position: relative;
+                }`,
+                `[data-ux-version="${version}"]::before {
+                    content: "${label}";
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    z-index: 9999;
+                    background: ${color};
+                    color: #fff;
+                    font: 600 10px/1 system-ui, sans-serif;
+                    padding: 2px 5px;
+                    border-radius: 0 0 4px 0;
+                    pointer-events: none;
+                    white-space: nowrap;
+                }`
+            );
+        }
+
+        if (!rules.length) return;
+        const style = document.createElement('style');
+        style.id = 'ux-version-styles';
+        style.textContent = rules.join('\n');
+        document.head.appendChild(style);
     }
 }

@@ -23,6 +23,7 @@ export const RELEASES = [
     {
         version: '266.7.0',
         label: 'July 2026',
+        color: '#8B5CF6',
         surface: 'sales-command-center',
         features: [
             'scc.overview.campaign-performance',
@@ -31,11 +32,14 @@ export const RELEASES = [
             'scc.monitor.lead-nurturing-july-kpis',
         ],
     },
-    // Future releases go here, e.g.:
-    // {
-    //     version: '267.0.0',
-    //     label: 'August 2026',
-    //     surface: 'sales-command-center',
-    //     features: ['scc.monitor.new-agent-type'],
-    // },
+    {
+        version: '266.8.0',
+        label: 'August 2026',
+        color: '#F59E0B',
+        surface: 'sales-command-center',
+        features: [
+            'scc.optimize',
+            'scc.workmode',
+        ],
+    },
 ];
