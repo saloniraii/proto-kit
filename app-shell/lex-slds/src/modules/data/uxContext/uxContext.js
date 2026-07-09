@@ -92,9 +92,16 @@ export function hasFeature(key) {
 
 // ─── Highlight mode ───────────────────────────────────────────────────────────
 
+function getHashQuery() {
+    const hash = window.location.hash;
+    return hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '';
+}
+
 function getHighlightParam() {
     try {
-        return new URLSearchParams(window.location.search).get('ux-highlight') || null;
+        const fromSearch = new URLSearchParams(window.location.search).get('ux-highlight');
+        if (fromSearch) return fromSearch;
+        return new URLSearchParams(getHashQuery()).get('ux-highlight') || null;
     } catch {
         return null;
     }
