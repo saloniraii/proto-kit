@@ -754,6 +754,21 @@ export default class Coworker extends LightningElement {
         }));
     }
 
+    // ─── IA Options panel ────────────────────────────────────────────
+    _isIaOptionsOpen = false;
+
+    get isIaOptionsOpen() {
+        return this._isIaOptionsOpen;
+    }
+
+    handleIaOptionsToggle() {
+        this._isIaOptionsOpen = !this._isIaOptionsOpen;
+    }
+
+    handleIaOptionsClose() {
+        this._isIaOptionsOpen = false;
+    }
+
     _handleDocClick(event) {
         if (!this.isFindOpen && !this.isCatchUpOpen && !this.isPlanOpen) return;
         const path = event.composedPath ? event.composedPath() : [];

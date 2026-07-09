@@ -74,6 +74,8 @@ const NAV_PAGE_TO_ROUTE = Object.fromEntries(
 );
 
 const STORAGE_KEY_DARK_MODE = 'slds-ui-dark-mode';
+const IA_MODE_KEY = 'proto-kit-ia-mode';
+const IA_MODE_EVENT = 'ia-mode-change';
 
 export default class App extends LightningElement {
     route;
@@ -92,6 +94,8 @@ export default class App extends LightningElement {
      */
     isPanelPinned = false;
     isAppLauncherOpen = false;
+    /** IA mode state — drives nav rail label/icon overrides. Shape: { defaultTab, showHome, appName } */
+    _iaState = null;
 
     get componentCtor() {
         if (!this.route) return NotFound;
@@ -131,15 +135,23 @@ export default class App extends LightningElement {
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
         const current = this.currentNavPage;
+        const useCoworkerBranding = this._iaState?.appName === 'coworker';
         return app.pages
             .map((pageId) => NAV_PAGE_TO_ROUTE[pageId])
             .filter(Boolean)
             .map((r) => {
                 const path = r.navPath ?? r.path;
+                // When app name is "Coworker": override the Home rail item
+                let label = r.navLabel;
+                let icon = r.navIcon;
+                if (useCoworkerBranding && r.navPage === 'home') {
+                    label = 'Coworker';
+                    icon = 'utility:einstein';
+                }
                 return {
                     page: r.navPage,
-                    label: r.navLabel,
-                    icon: r.navIcon,
+                    label,
+                    icon,
                     path,
                     href: linkHref(path),
                     isCurrent: r.navPage === current,
@@ -186,6 +198,14 @@ export default class App extends LightningElement {
                 setEditionFromApp(newApp);
             }
         });
+
+        // IA mode: restore from localStorage and listen for changes
+        const savedIa = localStorage.getItem(IA_MODE_KEY);
+        if (savedIa) {
+            try { this._iaState = JSON.parse(savedIa); } catch (e) { /* ignore */ }
+        }
+        this._handleIaModeBound = this._handleIaModeChange.bind(this);
+        window.addEventListener(IA_MODE_EVENT, this._handleIaModeBound);
     }
 
     _restorePreferences() {
@@ -203,6 +223,11 @@ export default class App extends LightningElement {
 
     disconnectedCallback() {
         this.unsubscribe?.();
+        window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+    }
+
+    _handleIaModeChange(event) {
+        this._iaState = event.detail || null;
     }
 
     async handleToggleSLDS() {
