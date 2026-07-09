@@ -178,7 +178,63 @@ can never drift from what is actually deployed. After the rsync:
 - Ensure `_assets/`, `.nojekyll`, and `404.html` exist at the root (copy from
   `_template/gh-pages-wrapper/` if missing — keeps old gh-pages branches self-healing).
 
-### 8. Commit + push (rebase, retry once)
+**Write the exact field names in the schemas below.** The landing pages are client-rendered
+and read these keys directly; a renamed key (e.g. `project` instead of `name`, or `revisions`
+instead of `revs`) renders a blank card whose "Open" link resolves to `href="/"` — a 404. The
+templates tolerate the legacy aliases for already-deployed sites, but **new writes MUST use the
+canonical keys**, and the step-7.5 gate warns on aliases to keep drift from spreading.
+
+### 7.5. Pre-publish validation gate (automatic — the user need not ask)
+
+**Always run this. Never skip it, never ask permission — it is part of publishing.**
+It is offline, dependency-free, and sub-second, so it adds no meaningful latency.
+
+The landing pages are client-rendered from the manifests, and step 7 writes those
+manifests by hand — so nothing else verifies that what you just wrote satisfies the
+field contract the committed templates read. This gate is that verification. (It exists
+because a `name`/`project` field-drift once shipped a site where every "Open" link
+resolved to `href="/"` — the git.soma root, a 404.)
+
+Run it against the **staged worktree** (never the live site):
+
+```
+node _template/gh-pages-wrapper/validate-site.mjs .cache/proto-kit-pages --json
+```
+
+- **Exit 0** → the site is internally consistent. Warnings (if any) are non-blocking;
+  mention canonical-schema warnings only if you also had to heal something. **Proceed to step 8.**
+- **Exit 1** → **do not push.** The staged tree would render a broken site. Enter the
+  **self-heal loop** below. The user did not ask for this and should not have to
+  understand it — heal silently, then re-run the gate. Only surface it to the user if a
+  heal needs a decision you cannot make, or if two heal attempts do not clear the errors.
+
+If `node` is unavailable (`command -v node` fails), do **not** silently skip: tell the
+user "I couldn't run the pre-publish safety check because Node isn't installed, so I'm
+holding the publish. Install Node (v18+) or say 'publish anyway' to override." Never push
+past a gate you couldn't run without saying so.
+
+#### Self-heal loop (max 2 automated passes, then escalate)
+
+The validator prints one object per problem as `{ "code", "msg" }`. The `msg` is written
+for you and already names the fix. Heal by **regenerating from the filesystem** (step 7's
+own logic) — never by hand-patching a single field, which just moves the drift. Map each
+`code` to an action:
+
+| `code` | What it means | Heal |
+|---|---|---|
+| `project-no-name` / `rev-no-name` | A manifest entry has no usable name/rev → its card link becomes `href="/"` (the original bug). | Rewrite the **canonical** field: root projects use `name`, project revs use `name`. Regenerate that manifest from the dirs on disk (step 7), not by editing one key. |
+| `orphan-dir` | A `<project>/` (or `<project>/<rev>/`) dir exists but no manifest lists it → unreachable from the index. | If it's a real preview, regenerate the parent manifest so it's included. If it's malformed (a shell `dist/` dumped straight into `<project>/` with no `<rev>/` layer and no `manifest.json`), it predates the current layout — ask the user whether to prune it (`rm -rf` that dir in the worktree) or leave it. Never auto-`rm` (hard rule #5/#6 spirit). |
+| `project-dir-missing` / `rev-dir-missing` / `shell-dir-missing` | A manifest points at a path that isn't staged → "Open" 404s. | You listed something you didn't stage. Re-run steps 4 + 6 for that rev, or drop the phantom entry and regenerate the manifest from what's actually on disk. |
+| `project-manifest-missing` / `rev-manifest-missing` | A dir has an `index.html` but no sibling `manifest.json` → the page shows its "didn't load" fallback. | Regenerate the missing manifest (step 7) from the dirs beneath it. |
+| `root-manifest-shape` / `*-unparseable` | Malformed or invalid JSON. | Re-emit that manifest from step 7's logic. Validate your JSON before writing. |
+| `shell-no-path` / `shell-no-index` | An `ok:true` shell has no `path`, or the built dir has no `index.html`. | The shell build produced no entry point. Re-check step 3's build output for that shell; if it genuinely didn't build, mark it `ok:false` with a `reason` instead of `ok:true`. |
+| `missing-scaffold` | `_assets/`, `.nojekyll`, or `404.html` absent at the site root. | Copy from `_template/gh-pages-wrapper/` (step 7's last bullet — the self-healing copy). |
+| `template-drift` (warning) | A deployed `index.html` differs from the current template — usually just predates a template update. | Non-blocking. To refresh an older project's chrome, re-copy the matching template over its `index.html`. Skip if the user only asked to publish their own rev. |
+
+After healing, **re-run the gate**. Clear → proceed to step 8. If still failing after **two**
+automated passes, stop and show the user the remaining `msg` lines plainly, with what you
+tried — this is the systematic-debugging "3+ attempts = question the architecture" backstop.
+Do not push a site the gate rejects.
 
 - `git -C .cache/proto-kit-pages add -A`
 - `git -C .cache/proto-kit-pages commit -m "Publish <project>/<rev> from <git_sha>"`
@@ -217,6 +273,52 @@ can never drift from what is actually deployed. After the rsync:
 ```
 
 Project- and root-level manifests are derived from these (see step 7).
+
+## Derived `manifest.json` schemas — write these keys exactly
+
+These are the contract the landing-page templates read. The step-7.5 gate enforces them.
+**Canonical keys are required for new writes; the parenthesised aliases are tolerated only so
+already-deployed sites still render.**
+
+### Root `manifest.json` (site root — read by `root-index.html`)
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": "2026-05-29T18:42:00Z",
+  "projects": [
+    {
+      "name": "acme",                                    // REQUIRED. (alias: project) — the card title AND the link href; if absent the link is href="/" → 404
+      "status": "in_progress",                           // draft | in_progress | ready_for_review | archived
+      "owner": "sbutterfield@salesforce.com",
+      "rev_count": 2,                                     // integer; the template also derives this from revs.length if omitted
+      "last_published_at": "2026-05-29T18:42:00Z"         // ISO-8601; newest rev's build time
+    }
+  ]
+}
+```
+
+### Project `manifest.json` (`<project>/manifest.json` — read by `project-index.html`)
+
+```json
+{
+  "schema_version": 1,
+  "project": "acme",
+  "status": "in_progress",
+  "description": "One-paragraph project description (from project.yaml).",
+  "owner": "sbutterfield@salesforce.com",
+  "last_published_at": "2026-05-29T18:42:00Z",
+  "revs": [                                              // REQUIRED array. (alias: revisions)
+    {
+      "name": "base",                                    // REQUIRED. (alias: rev) — the card title AND the link href; "base" sorts first
+      "branch": "p/acme",
+      "last_built_at": "2026-05-29T18:42:00Z",           // (alias: built_at)
+      "author": { "handle": "sbutterfield", "name": "Shawn Butterfield", "email": "..." },  // omit/null for base
+      "shells": [ { "id": "lex-slds", "label": "Lex (LWC + SLDS)", "path": "lex-slds/", "ok": true } ]
+    }
+  ]
+}
+```
 
 ## Post-deploy report
 
@@ -265,6 +367,8 @@ message that matches **what was actually observed** — never guess "are you on 
 | `npm install` 401s | (auto-route to setup-nexus-npm.md) "Your Nexus npm credentials need refreshing — let me set those up first, then I'll resume." |
 | Shell build fails | "The `<shell>` build failed — looks like an error in the prototype. I'm publishing nothing this run. Here's the tail: `<…>`. Fix it and say 'publish preview' again." |
 | Push rejected after retry | "Two people published at the same instant and my retry didn't land. Try once more — say 'publish preview'." |
+| Pre-publish gate failed (step 7.5) | (heal silently per the self-heal loop; don't push) If it can't be cleared in 2 passes: "I ran the pre-publish safety check and it found something that would render a broken preview: `<msg>`. I tried to fix it automatically but couldn't fully — here's what I attempted. Want me to try `<X>`?" |
+| `node` not installed (gate can't run) | "I couldn't run the pre-publish safety check because Node isn't installed, so I'm holding the publish rather than shipping something I can't verify. Install Node (v18+), or say 'publish anyway' to override." |
 
 ## Hard NOTs
 
@@ -277,12 +381,16 @@ message that matches **what was actually observed** — never guess "are you on 
 - Never `rm -rf` a project directory whose `project.yaml` status is not `archived`.
 - Never commit to the user's `p/<project>` or `rev/...` branch (artifacts live only in the
   `.cache/proto-kit-pages/` worktree on `gh-pages`).
+- Never push to `gh-pages` without the step-7.5 gate passing (exit 0). A push is the one
+  irreversible-ish step (it's what users see); the gate is cheap insurance against shipping a
+  broken index. If you couldn't run the gate, say so — don't push silently past it.
 
 ## Success criteria
 
 - A `<project>/<rev>/` tree exists on `gh-pages` with each preview-ready shell's `dist/`
   contents and a regenerated `index.html` + `manifest.json`.
 - Root and project landing pages list the new rev; manifests match the filesystem exactly.
+- **The step-7.5 validation gate passed (exit 0) against the staged worktree before the push.**
 - The rev URL is printed and on the clipboard; nothing was force-pushed; no PR was opened; the
   user's source branch has no new commits from this flow.
 
