@@ -122,8 +122,8 @@ export function Admin() {
   }, [activeSection, activeSubSection, detailId]);
 
   const workspaceName = 'Acme Inc';
-  const workspaceIcon = '/pages/a-rice/slackcrm-hg/images/workspaces/workspace-04.png';
-  const userAvatar = '/pages/a-rice/slackcrm-hg/images/avatar-photo/Carmen Vega.png';
+  const workspaceIcon = 'images/workspaces/workspace-04.png';
+  const userAvatar = 'images/avatar-photo/Carmen Vega.png';
   const userName = 'Carmen Vega';
 
   function handleTileClick(id: string) {
@@ -170,6 +170,19 @@ export function Admin() {
 
         {activeSubSection === 'settings-billing' && <BillingPage />}
 
+        {activeSubSection === 'sf-subscription' && (
+          <PricingPage
+            onPurchase={(planId, users) => {
+              const params = new URLSearchParams({
+                plan: planId,
+                users: String(users),
+                org: 'acmeinc',
+              });
+              window.location.href = `./checkout.html?${params.toString()}`;
+            }}
+          />
+        )}
+
         {activeSubSection === 'sf-organizations' &&
           (() => {
             const [orgId, subRoute] = (detailId ?? '').split('/');
@@ -208,6 +221,7 @@ export function Admin() {
 
         {activeSection !== 'home' &&
           activeSubSection !== 'settings-billing' &&
+          activeSubSection !== 'sf-subscription' &&
           activeSubSection !== 'sf-organizations' && (
           <div style={{ padding: '32px 40px' }}>
             <h1

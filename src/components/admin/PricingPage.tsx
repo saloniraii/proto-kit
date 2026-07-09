@@ -108,14 +108,24 @@ export function PricingPage({ orgId, onBack, onPurchase }: PricingPageProps) {
 
   return (
     <div className={styles.page}>
-      <UnstyledButton className={styles.breadcrumb} onClick={onBack}>
-        <Caption weight="bold">{orgId ?? 'acmeinc'} settings</Caption>
-        <SvgIcon name="caret-right" size={12} />
-      </UnstyledButton>
+      {onBack && (
+        <UnstyledButton className={styles.breadcrumb} onClick={onBack}>
+          <Caption weight="bold">{orgId ?? 'acmeinc'} settings</Caption>
+          <SvgIcon name="caret-right" size={12} />
+        </UnstyledButton>
+      )}
 
-      <Headline className={styles.title}>
-        Choose the Salesforce plan that&rsquo;s right for your team
-      </Headline>
+      <div className={styles.titleRow}>
+        <img
+          src="images/salesforce.svg"
+          alt=""
+          aria-hidden="true"
+          className={styles.titleLogo}
+        />
+        <Headline className={styles.title}>
+          Choose the Salesforce plan that&rsquo;s right for your team
+        </Headline>
+      </div>
 
       <div className={styles.gridWrap}>
         <div className={styles.grid}>
