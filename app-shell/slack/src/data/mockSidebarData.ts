@@ -30,6 +30,8 @@ export const mockMultiPersonDMs = [
 ];
 
 export const mockApps = [
+  // TEMPORARY entry point for the Marketing Message builder (final placement TBD).
+  { id: 'marketing', name: 'Create Marketing Message' },
   { id: 'polly', name: 'Polly' },
   { id: 'jelly', name: 'Jelly' },
 ];

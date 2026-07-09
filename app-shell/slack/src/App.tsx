@@ -4,6 +4,7 @@ import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
 import { TodayView } from './components/organisms/TodayView'
 import { LandingPageBuilder } from './components/organisms/LandingPageBuilder'
+import { MarketingMessageBuilder } from './components/organisms/MarketingMessageBuilder'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
 import { useState } from 'react'
 import {
@@ -77,6 +78,9 @@ function App() {
           <div style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden' }}>
             {builderOpen ? (
               <LandingPageBuilder onExit={() => setBuilderOpen(false)} />
+            ) : /* TEMPORARY entry point — final placement TBD */
+            activeTab === 'home' && activePage === 'marketing' ? (
+              <MarketingMessageBuilder onExit={() => setActivePage('today')} />
             ) : activeTab === 'home' && activePage === 'today' ? (
               <TodayView userName="Carmen" onCreateLandingPage={() => setBuilderOpen(true)} />
             ) : activeTab === 'home' && activePage === 'slackbot' ? (
