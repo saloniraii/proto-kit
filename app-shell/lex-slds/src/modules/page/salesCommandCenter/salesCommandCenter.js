@@ -3,6 +3,7 @@ import { getAllOpportunities } from 'data/opportunities';
 import { getAllAccounts } from 'data/accounts';
 import { getAllLeads } from 'data/leads';
 import { S2 } from 'ui/chartTheme';
+import { hiddenVersions } from 'data/uxContext';
 
 const COLUMNS = [
     {
@@ -763,7 +764,15 @@ export default class SalesCommandCenter extends LightningElement {
   }
 
   renderedCallback() {
+      this._applyUxVersionVisibility();
       this._syncEngagementChartHeight();
+  }
+
+  _applyUxVersionVisibility() {
+      this.template.querySelectorAll('[data-ux-version]').forEach((el) => {
+          const version = el.dataset.uxVersion;
+          el.style.display = hiddenVersions.includes(version) ? 'none' : '';
+      });
   }
 
   disconnectedCallback() {
