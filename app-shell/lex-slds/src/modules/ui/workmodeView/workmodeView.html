@@ -42,30 +42,36 @@
                                 </lightning-icon>
                                 <span class="wm-signal-card__title">{signal.title}</span>
                             </span>
-                            <span class="wm-signal-card__kpi">{signal.kpiValue}</span>
-                            <span class="wm-signal-card__summary">{signal.summary}</span>
+                            <span class="wm-signal-card__meta">
+                                <span class="wm-signal-card__kpi">{signal.kpiValue}</span>
+                                <span class="wm-signal-card__summary">{signal.summary}</span>
+                            </span>
                         </button>
                     </li>
                 </template>
             </ul>
         </aside>
 
+        <!-- Detail header — lifted out of .wm-main so it can span both the
+             middle content column and the right actions rail (col 2 + 3
+             of the .wm grid). Placement is driven by CSS grid-column /
+             grid-row on .wm-detail-header. -->
+        <header class="wm-detail-header">
+            <span class="wm-detail-header__icon">
+                <lightning-icon
+                    icon-name="standard:lead"
+                    size="medium"
+                    alternative-text="">
+                </lightning-icon>
+            </span>
+            <div class="wm-detail-header__text">
+                <h2 class="wm-detail-header__title">{selected.title}</h2>
+                <p class="wm-detail-header__sub">{selected.subtitle}</p>
+            </div>
+        </header>
+
         <!-- Middle — signal detail -->
         <main class="wm-main">
-            <header class="wm-detail-header">
-                <span class="wm-detail-header__icon">
-                    <lightning-icon
-                        icon-name="standard:lead"
-                        size="medium"
-                        alternative-text="">
-                    </lightning-icon>
-                </span>
-                <div class="wm-detail-header__text">
-                    <h2 class="wm-detail-header__title">{selected.title}</h2>
-                    <p class="wm-detail-header__sub">{selected.subtitle}</p>
-                </div>
-            </header>
-
             <!-- Metrics grid -->
             <div class="wm-metrics-grid">
                 <template for:each={selectedMetrics} for:item="metric">
@@ -195,6 +201,36 @@
                             <div class="wm-actions-kpi__label">{kpi.label}</div>
                         </div>
                     </template>
+                </div>
+
+                <!-- Mitigating actions progress — SLDS Progress Indicator
+                     blueprint (`slds-progress`). One marker per action in
+                     selected.actions. Marker state (upcoming / active /
+                     completed) is driven by _activeActionIndex in the
+                     controller; the progress bar underneath fills to match. -->
+                <div class="slds-progress wm-actions-progress">
+                    <ol class="slds-progress__list">
+                        <template for:each={selectedActionSteps} for:item="step">
+                            <li key={step.key} class={step.itemClass}>
+                                <div class="slds-progress__marker" tabindex="0">
+                                    <span class="slds-assistive-text">{step.assistiveText}</span>
+                                </div>
+                            </li>
+                        </template>
+                    </ol>
+                    <div
+                        class="slds-progress-bar slds-progress-bar_x-small"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={selectedActionProgress.value}
+                        aria-label="Mitigating actions progress"
+                        role="progressbar">
+                        <span
+                            class="slds-progress-bar__value"
+                            style={selectedActionProgress.style}>
+                            <span class="slds-assistive-text">{selectedActionProgress.assistiveText}</span>
+                        </span>
+                    </div>
                 </div>
 
                 <div class="wm-actions__meta">

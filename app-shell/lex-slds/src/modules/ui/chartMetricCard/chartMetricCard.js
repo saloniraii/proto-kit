@@ -221,7 +221,7 @@ export default class ChartMetricCard extends LightningElement {
             });
         }
 
-        const plugins = [];
+        const plugins = [this.buildZeroLabelPlugin()];
         if (this.chartHighlightPeak) {
             plugins.push(this.buildPeakLabelPlugin());
         }
@@ -262,9 +262,10 @@ export default class ChartMetricCard extends LightningElement {
                             grid: { display: false },
                             ticks: {
                                 color: S2.onSurface1,
-                                font: { size: 10 },
+                                font: { size: 10, family: 'var(--slds-g-font-family-base, system-ui, sans-serif)' },
                                 maxRotation: 0,
-                                autoSkip: false
+                                autoSkip: false,
+                                align: 'inner'
                             },
                             afterBuildTicks: (axis) => {
                                 if (axis.ticks.length > 2) {
@@ -282,23 +283,29 @@ export default class ChartMetricCard extends LightningElement {
                             },
                             ticks: {
                                 color: S2.onSurface1,
-                                font: { size: 10 },
-                                maxTicksLimit: 5,
+                                font: { size: 10, family: 'var(--slds-g-font-family-base, system-ui, sans-serif)' },
                                 padding: 4,
+                                align: 'start',
                                 callback: (val) => {
                                     if (this.chartYFormat === 'k') return `${Math.round(val / 1000)}k`;
                                     if (this.chartYFormat === 'number') return Number(val).toLocaleString();
                                     return `${Math.round(val)}%`;
                                 }
                             },
-                            afterBuildTicks: this.chartYMaxOnly
-                                ? (axis) => { axis.ticks = axis.ticks.length ? [axis.ticks[axis.ticks.length - 1]] : axis.ticks; }
-                                : undefined,
+                            afterBuildTicks: (axis) => {
+                                if (!axis.ticks.length) return;
+                                if (this.chartYMaxOnly) {
+                                    axis.ticks = [axis.ticks[axis.ticks.length - 1]];
+                                } else {
+                                    const top = axis.ticks[axis.ticks.length - 1];
+                                    axis.ticks = [top];
+                                }
+                            },
                             afterFit: (axis) => { axis.width = Math.max(axis.width, 36); },
-                            beginAtZero: true
+                            min: 0
                         }
                     },
-                    layout: { padding: { top: this.chartYMaxOnly ? 16 : 8, right: 16, bottom: 4, left: 0 } }
+                    layout: { padding: { top: this.chartYMaxOnly ? 16 : 8, right: 16, bottom: 16, left: 6 } }
                 },
                 plugins
             });
@@ -389,6 +396,27 @@ export default class ChartMetricCard extends LightningElement {
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`${lastValue}%`, lastPoint.x + 10, lastPoint.y);
+                ctx.restore();
+            }
+        };
+    }
+
+    buildZeroLabelPlugin() {
+        return {
+            id: 'zeroLabel',
+            afterDraw: (chart) => {
+                const yAxis = chart.scales.y;
+                if (!yAxis) return;
+                const xAxis = chart.scales.x;
+                const y = yAxis.getPixelForValue(0) - 2;
+                const x = xAxis ? xAxis.left : chart.chartArea.left;
+                const ctx = chart.ctx;
+                ctx.save();
+                ctx.fillStyle = S2.onSurface1;
+                ctx.font = `10px var(--slds-g-font-family-base, "Salesforce Sans", system-ui, sans-serif)`;
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('0', x - 4, y);
                 ctx.restore();
             }
         };

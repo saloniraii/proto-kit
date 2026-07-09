@@ -141,8 +141,8 @@ const CHANNEL_DATA = {
         health: {
             title: 'Web Health',
             segments: [
-                { key: 'pounce', label: 'Pounce shown but not engaged rate', value: 4.7, color: '#2e844a' },
-                { key: 'abandon', label: 'Abandon mid-conversation rate', value: 2.9, color: '#ba0517' }
+                { key: 'pounce', label: 'Pounce shown but not engaged rate', value: 4.7, color: '#1b96ff' },
+                { key: 'abandon', label: 'Abandon mid-conversation rate', value: 2.9, color: '#9050e9' }
             ]
         }
     },
@@ -359,12 +359,18 @@ export default class SalesCommandCenter extends LightningElement {
       { label: 'Last 90 days', value: '90d' }
   ];
 
-  recordsAssignedKTrend = [305000, 322000, 335000, 341000, 345800];
+  // Volatile day-over-day sparkline: alternates up/down while trending net-up
+  // to the current-day value shown on the card (345.8k). Daily deltas:
+  // +35k, -20k, +40k, -14.2k.
+  recordsAssignedKTrend = [305000, 340000, 320000, 360000, 345800];
   leadsEngagedTrend = [2, 3.5, 3, 2.8, 4, 3.5, 3.8, 4.5, 4.2, 5, 5.5, 6.5, 5.8, 6, 7, 8.5];
   leadsEngagedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
   meetingsBookedTrend = [3.0, 2.6, 2.8, 2.2, 2.5, 1.9, 2.1, 1.6, 1.8, 1.4, 1.6, 1.2];
-  meetingsBookedKTrend = [98000, 94000, 90000, 87500, 86300];
+  // Volatile day-over-day sparkline: alternates down/up while trending net-down
+  // to the current-day value shown on the card (86.3k). Daily deltas:
+  // -14k, +10k, -16k, +8.3k.
+  meetingsBookedKTrend = [98000, 84000, 94000, 78000, 86300];
   meetingsBookedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
   recordsAssignedTrend = [

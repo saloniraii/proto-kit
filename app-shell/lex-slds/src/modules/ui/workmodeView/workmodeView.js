@@ -562,6 +562,53 @@ export default class WorkmodeView extends LightningElement {
         }));
     }
 
+    // Shape signal.actions into items for the SLDS Progress Indicator
+    // blueprint (`slds-progress`). First step is 'active', the rest are
+    // upcoming. When real progress is wired, flipping `_activeActionIndex`
+    // (currently hard-coded to 0) automatically updates the item classes
+    // and the progress-bar width.
+    _activeActionIndex = 0;
+
+    get selectedActionSteps() {
+        const actions = this.selected.actions ?? [];
+        const activeIndex = this._activeActionIndex;
+        return actions.map((action, i) => {
+            const isCompleted = i < activeIndex;
+            const isActive = i === activeIndex;
+            const stateClass = isCompleted
+                ? ' slds-is-completed'
+                : isActive
+                    ? ' slds-is-active'
+                    : '';
+            const suffix = isCompleted
+                ? ' - Completed'
+                : isActive
+                    ? ' - Active'
+                    : '';
+            return {
+                key: action.key,
+                itemClass: `slds-progress__item${stateClass}`,
+                assistiveText: `Step ${i + 1}${suffix}`
+            };
+        });
+    }
+
+    // Progress-bar width for the SLDS Progress Indicator. With N steps and
+    // the k-th step active (0-based), k steps are completed → k / (N - 1)
+    // of the bar is filled.
+    get selectedActionProgress() {
+        const total = (this.selected.actions ?? []).length;
+        const completed = this._activeActionIndex;
+        const value = total > 1
+            ? Math.round((completed / (total - 1)) * 100)
+            : 0;
+        return {
+            value,
+            style: `width: ${value}%;`,
+            assistiveText: `Progress: ${value}%`
+        };
+    }
+
     handleSelectSignal(event) {
         const id = event.currentTarget.dataset.id;
         if (!id) return;
