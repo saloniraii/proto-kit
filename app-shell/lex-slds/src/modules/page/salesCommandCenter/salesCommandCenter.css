@@ -1,19 +1,69 @@
+/* Host wraps .cc-root — needs to fill .app-main__inner so its 100% height
+ * children have a bounded parent. Without this, .cc-root's height: 100%
+ * would resolve to natural content height and .app-main (the shell's
+ * default scroll container) would scroll the whole page. */
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
 .cc-root {
-    min-height: 100%;
+    /* Fill the shell's route slot so only inner regions scroll — the page nav,
+       tabs, and header stay pinned; the datatable inside cc-monitor-main
+       handles its own overflow. */
+    height: 100%;
     padding: var(--slds-g-spacing-4, 1rem);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .cc-tabs {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 0;
 }
+
+.cc-tabs .slds-tabs_default {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Active tab panel fills remaining vertical space; scrolling happens deeper
+   in for the monitor tab (inside cc-monitor-main) and via cc-overview for
+   the overview tab. */
+.cc-tabs .slds-tabs_default__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-tabs .slds-tabs_default__content > .slds-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-tabs .slds-tabs_default__content > .slds-card > .slds-card__header {
+    flex: 0 0 auto;
+}
+
 .cc-tabs__nav-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    flex: 0 0 auto;
     /* border-bottom: 1px solid var(--slds-g-color-border-1, #c9c9c9); */
 }
 
@@ -43,22 +93,83 @@
     padding: 0;
     margin-top: 0;
     border-top: 1px solid light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
-    overflow: visible;
     position: relative;
     z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cc-filter-chips {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-4, 1rem);
+}
+
+/* Lead Nurturing sub-chips shown below the visual picker for that agent.
+ * "filled" is a solid brand pill; "outline" is a bordered pill. Both are
+ * pill-shaped (fully rounded) and display "Label • Value". */
+.lead-nurturing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: 0.125rem var(--slds-g-spacing-3, 0.75rem);
+    border-radius: 999px;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+
+.lead-nurturing-chip__value::before {
+    content: '• ';
+}
+
+.lead-nurturing-chip_filled {
+    background-color: var(--slds-g-color-palette-cloud-blue-50, #1b96ff);
+    color: var(--slds-g-color-neutral-base-100, #ffffff);
+    border: 1px solid var(--slds-g-color-palette-cloud-blue-50, #1b96ff);
+}
+
+.lead-nurturing-chip_outline {
+    background-color: transparent;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    border: 1px solid var(--slds-g-color-border-base-2, #c9c9c9);
+}
+
+.cc-visual-picker-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
 }
 
 .cc-monitor-row {
     position: relative;
     display: flex;
     align-items: stretch;
+    flex: 1 1 auto;
     min-height: 0;
 }
 
+/* No overflow here — the datatable itself is the scroll region and it uses
+ * lightning-datatable's built-in sticky header. Setting overflow: auto here
+ * would create a competing scroll container above the datatable and defeat
+ * the sticky-th behavior. */
 .cc-monitor-main {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: visible;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-monitor-main > * {
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .cc-root .slds-card {
@@ -74,6 +185,9 @@
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 1rem);
     padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .cc-overview__section-header {
@@ -170,7 +284,28 @@
 }
 
 .cc-overview__engagement-chart {
+    /* Height is set inline by salesCommandCenter.js to match .cc-overview__engagement-stack. */
     min-height: 0;
+}
+
+.cc-campaign-table {
+    flex-shrink: 0;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-s-container-radius-border, 0.75rem);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    overflow: hidden;
+}
+
+.cc-campaign-table__scroll {
+    overflow-x: auto;
+}
+
+.cc-campaign-table .slds-table {
+    width: 100%;
+}
+
+.cc-campaign-table__table {
+    border: none;
 }
 
 @media (max-width: 900px) {
@@ -189,5 +324,11 @@
     }
     .cc-overview__engagement-grid {
         grid-template-columns: 1fr;
+    }
+    /* Inline height set by JS only makes sense in multi-column layout.
+       In single-column the cards stack naturally, so give charts a
+       sensible fixed height instead. */
+    .cc-overview__engagement-chart {
+        height: 280px !important;
     }
 }

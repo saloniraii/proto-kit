@@ -198,6 +198,7 @@ export default class PageHeader extends LightningElement {
             inputId: `visual-picker-${option.value || index}`,
             label: option.label || '',
             metric: option.metric || '',
+            hasInfo: !!option.hasInfo,
             isSelected: (option.value || `visual-picker-${index}`) === this._visualPickerValue
         }));
     }

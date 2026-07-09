@@ -1,4 +1,11 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
+
+// Maps ui-page-header visual-picker values (from salesCommandCenter.js
+// HUNTER_VISUAL_PICKER_OPTIONS) to the row.statusLabel we want to keep.
+// Left empty for now because Hunter KPIs (Qualified/Disqualified/Flex Credits)
+// don't correspond to statusLabel values (Working Well / Needs Tuning /
+// Critical). Add mappings here once the data model exposes matching statuses.
+const PICKER_TO_STATUS = {};
 
 const COLUMNS = [
     {
@@ -248,8 +255,15 @@ const ROWS = [
 ];
 
 export default class HunterAgentView extends LightningElement {
+    @api statusFilter;
+
     columns = COLUMNS;
-    rows = ROWS;
+
+    get rows() {
+        const targetStatus = PICKER_TO_STATUS[this.statusFilter];
+        if (!targetStatus) return ROWS;
+        return ROWS.filter((row) => row.statusLabel === targetStatus);
+    }
 
     handleRowAction(event) {
         event.stopPropagation();
@@ -258,7 +272,7 @@ export default class HunterAgentView extends LightningElement {
     handlePreview(event) {
         event.stopPropagation();
         const recordId = event.detail?.recordId;
-        const row = this.rows.find((r) => r.id === recordId);
+        const row = ROWS.find((r) => r.id === recordId);
         if (!row) return;
         this.dispatchEvent(
             new CustomEvent('preview', {

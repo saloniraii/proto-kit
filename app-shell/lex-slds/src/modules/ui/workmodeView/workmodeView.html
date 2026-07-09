@@ -1,0 +1,223 @@
+<template>
+    <section class="wm">
+        <!-- Left rail — search + list of signal cards -->
+        <aside class="wm-rail">
+            <div class="wm-rail__search">
+                <lightning-input
+                    type="search"
+                    label="Search signals"
+                    variant="label-hidden"
+                    placeholder="Search..."
+                    value={_searchTerm}
+                    onchange={handleSearchInput}
+                    oninput={handleSearchInput}>
+                </lightning-input>
+                <button
+                    class="slds-button slds-button_icon slds-button_icon-border wm-rail__filter"
+                    type="button"
+                    title="Filter signals">
+                    <lightning-icon
+                        icon-name="utility:filterList"
+                        size="x-small"
+                        alternative-text="Filter">
+                    </lightning-icon>
+                </button>
+            </div>
+
+            <ul class="wm-signal-list" role="list">
+                <template for:each={filteredSignals} for:item="signal">
+                    <li key={signal.id} class="wm-signal-list__item">
+                        <button
+                            type="button"
+                            data-id={signal.id}
+                            class={signal.itemClass}
+                            onclick={handleSelectSignal}>
+                            <span class="wm-signal-card__title-row">
+                                <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="wm-signal-card__icon"
+                                    style={signal.iconStyle}>
+                                </lightning-icon>
+                                <span class="wm-signal-card__title">{signal.title}</span>
+                            </span>
+                            <span class="wm-signal-card__kpi">{signal.kpiValue}</span>
+                            <span class="wm-signal-card__summary">{signal.summary}</span>
+                        </button>
+                    </li>
+                </template>
+            </ul>
+        </aside>
+
+        <!-- Middle — signal detail -->
+        <main class="wm-main">
+            <header class="wm-detail-header">
+                <span class="wm-detail-header__icon">
+                    <lightning-icon
+                        icon-name="standard:lead"
+                        size="medium"
+                        alternative-text="">
+                    </lightning-icon>
+                </span>
+                <div class="wm-detail-header__text">
+                    <h2 class="wm-detail-header__title">{selected.title}</h2>
+                    <p class="wm-detail-header__sub">{selected.subtitle}</p>
+                </div>
+            </header>
+
+            <!-- Metrics grid -->
+            <div class="wm-metrics-grid">
+                <template for:each={selectedMetrics} for:item="metric">
+                    <div key={metric.key} class="wm-metric">
+                        <span class="wm-metric__label">{metric.label}</span>
+                        <template lwc:if={metric.hasBadge}>
+                            <span class={metric.badgeClass}>
+                                {metric.value}
+                                <template lwc:if={metric.suffix}>
+                                    <span class="wm-metric__suffix" aria-hidden="true">{metric.suffix}</span>
+                                </template>
+                            </span>
+                        </template>
+                        <template lwc:else>
+                            <span class="slds-badge slds-badge_lightest wm-metric__badge">{metric.value}</span>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Conversation Outcomes viz -->
+            <section class="wm-card wm-viz-card">
+                <header class="wm-card__header">
+                    <span class="wm-card__title">Conversation Outcomes</span>
+                    <button
+                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
+                        type="button"
+                        title="Expand"
+                        onclick={handleExpandSankey}>
+                        <lightning-icon
+                            icon-name="utility:expand_alt"
+                            size="x-small"
+                            alternative-text="Expand">
+                        </lightning-icon>
+                    </button>
+                </header>
+                <div class="wm-card__body">
+                    <!--
+                      SVG container — populated by d3-sankey in
+                      workmodeView.js#_renderSankey after each render.
+                      preserveAspectRatio keeps the layout stable when the
+                      card grows/shrinks; d3 measures svgEl.clientWidth on
+                      each render so nodes reflow to fit.
+                    -->
+                    <svg
+                        class="wm-sankey"
+                        preserveAspectRatio="xMidYMid meet"
+                        role="img"
+                        aria-label="Sankey diagram of conversation outcomes">
+                    </svg>
+                    <p class="wm-sankey__hint">
+                        Paths leading to lost, stalled, or objection outcomes.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Word cloud — Tags and Themes -->
+            <section class="wm-card wm-viz-card">
+                <header class="wm-card__header">
+                    <span class="wm-card__title">Tags and Themes</span>
+                    <button
+                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
+                        type="button"
+                        title="Expand">
+                        <lightning-icon
+                            icon-name="utility:expand_alt"
+                            size="x-small"
+                            alternative-text="Expand">
+                        </lightning-icon>
+                    </button>
+                </header>
+                <div class="wm-card__body">
+                    <svg
+                        class="wm-wordcloud"
+                        preserveAspectRatio="xMidYMid meet"
+                        role="img"
+                        aria-label="Word cloud of conversation themes">
+                    </svg>
+                    <p class="wm-sankey__hint">
+                        <strong>Top themes:</strong> Word size reflects how
+                        often each theme appears across sampled conversations.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Conversations carousel -->
+            <section class="wm-card wm-conv-card">
+                <header class="wm-card__header">
+                    <span class="wm-card__title">Conversations</span>
+                    <button
+                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
+                        type="button"
+                        title="Expand">
+                        <lightning-icon
+                            icon-name="utility:expand_alt"
+                            size="x-small"
+                            alternative-text="Expand">
+                        </lightning-icon>
+                    </button>
+                </header>
+                <div class="wm-conv-grid">
+                    <template for:each={selected.conversations} for:item="conv">
+                        <article key={conv.key} class="wm-conv">
+                            <div class="wm-conv__name">{conv.name}</div>
+                            <div class="wm-conv__meta">{conv.meta}</div>
+                            <div class="wm-conv__preview">{conv.preview}</div>
+                        </article>
+                    </template>
+                </div>
+            </section>
+        </main>
+
+        <!-- Right rail — actions -->
+        <aside class="wm-actions">
+            <header class="wm-actions__top">
+                <div class="wm-actions__title">{selected.actionsHeader}</div>
+                <p class="wm-actions__body-text">{selected.actionsSubtext}</p>
+
+                <div class="wm-actions-kpis">
+                    <template for:each={selected.actionKpis} for:item="kpi">
+                        <div key={kpi.key} class="wm-actions-kpi">
+                            <div class="wm-actions-kpi__row">
+                                <span class="wm-actions-kpi__current">{kpi.current}</span>
+                                <span class="wm-actions-kpi__arrow" aria-hidden="true">→</span>
+                                <span class="wm-actions-kpi__projected">{kpi.projected}</span>
+                            </div>
+                            <div class="wm-actions-kpi__label">{kpi.label}</div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="wm-actions__meta">
+                    <span class="wm-actions__meta-time">Updated 1 hour ago</span>
+                    <span class="wm-actions__meta-priority">High Priority</span>
+                </div>
+            </header>
+
+            <div class="wm-action-cards">
+                <template for:each={selected.actions} for:item="action">
+                    <article key={action.key} class="wm-action-card">
+                        <div class="wm-action-card__title">{action.title}</div>
+                        <div class="wm-action-card__body">{action.body}</div>
+                        <button class="slds-button slds-button_neutral wm-action-card__btn" type="button">
+                            {action.buttonLabel}
+                        </button>
+                    </article>
+                </template>
+            </div>
+
+            <footer class="wm-actions__footer">
+                <button class="slds-button slds-button_brand" type="button">Apply All</button>
+            </footer>
+        </aside>
+    </section>
+</template>

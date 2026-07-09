@@ -36,6 +36,8 @@ export default class ChartMetricCard extends LightningElement {
     @api chartHighlightPeak = false;
     @api chartHighlightLast = false;
     @api hideChart = false;
+    @api chartYFormat = 'percent';
+    @api chartYMaxOnly = false;
 
     _chartData = null;
     _chartLabels = null;
@@ -274,7 +276,7 @@ export default class ChartMetricCard extends LightningElement {
                         y: {
                             display: true,
                             grid: {
-                                display: true,
+                                display: !this.chartYMaxOnly,
                                 color: 'rgba(0,0,0,0.06)',
                                 drawTicks: false
                             },
@@ -283,13 +285,20 @@ export default class ChartMetricCard extends LightningElement {
                                 font: { size: 10 },
                                 maxTicksLimit: 5,
                                 padding: 4,
-                                callback: (val) => `${Math.round(val)}%`
+                                callback: (val) => {
+                                    if (this.chartYFormat === 'k') return `${Math.round(val / 1000)}k`;
+                                    if (this.chartYFormat === 'number') return Number(val).toLocaleString();
+                                    return `${Math.round(val)}%`;
+                                }
                             },
+                            afterBuildTicks: this.chartYMaxOnly
+                                ? (axis) => { axis.ticks = axis.ticks.length ? [axis.ticks[axis.ticks.length - 1]] : axis.ticks; }
+                                : undefined,
                             afterFit: (axis) => { axis.width = Math.max(axis.width, 36); },
                             beginAtZero: true
                         }
                     },
-                    layout: { padding: { top: 8, right: 16, bottom: 4, left: 0 } }
+                    layout: { padding: { top: this.chartYMaxOnly ? 16 : 8, right: 16, bottom: 4, left: 0 } }
                 },
                 plugins
             });

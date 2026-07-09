@@ -1,16 +1,203 @@
-.agent-view {
-    padding: 0;
-    overflow: visible;
-    position: relative;
-    z-index: 2;
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
 }
 
-.optimize-themes-table {
-    --slds-c-datatable-radius-border: 0;
-    --slds-c-table-radius-border: 0;
-    --slds-c-table-header-radius-border: 0;
-    --_slds-c-datatable-radius-border: 0;
-    --_slds-c-datatable-color-border: transparent;
-    --slds-s-table-header-color-background: transparent;
-    box-shadow: inset 0 1px 0 var(--slds-g-color-border-base-1, #d8dde6);
+.agent-view {
+    padding: 0;
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Scroll region — the table body scrolls inside this. */
+.opt-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.opt-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+
+/* Column widths — reserved so the layout is stable when a row expands. */
+.opt-col-index    { width: 3rem; }
+.opt-col-theme    { width: 18rem; }
+.opt-col-mentions { width: 14rem; }
+.opt-col-skill    { width: 9rem; }
+.opt-col-status   { width: 8rem; }
+.opt-col-summary,
+.opt-col-tuning   { min-width: 14rem; }
+.opt-col-action   { width: 10rem; }
+
+/* Sticky header row. */
+.opt-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    text-align: left;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    z-index: 3;
+    white-space: nowrap;
+}
+
+/* Body cells. */
+.opt-table tbody td {
+    vertical-align: top;
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    line-height: 1.35;
+}
+
+.opt-cell-index {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-variant-numeric: tabular-nums;
+}
+
+.opt-cell-summary,
+.opt-cell-tuning {
+    white-space: normal;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.opt-cell-action {
+    text-align: right;
+    vertical-align: middle;
+}
+
+/* ── Theme cell (chevron + label as a button) ────────────────────────── */
+.opt-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font: inherit;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-align: left;
+}
+.opt-theme-btn:hover .opt-theme-label {
+    text-decoration: underline;
+}
+.opt-theme-btn:focus-visible {
+    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: 2px;
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+}
+.opt-theme-chevron {
+    --sds-c-icon-color-foreground: var(--slds-g-color-on-surface-2, #2e2e2e);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* ── Action button — pill-shaped outline, matches screenshot 2 ───────── */
+.opt-action-btn {
+    border-radius: 999px;
+    padding-inline: var(--slds-g-spacing-3, 0.75rem);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    border-color: var(--slds-g-color-accent-2, #0250d9);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    white-space: nowrap;
+}
+
+/* ── Expanded row highlight + nested feedback table ──────────────────── */
+.opt-row_expanded > td {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
+    border-top-color: var(--slds-g-color-palette-cloud-blue-80, #90d0fe);
+}
+
+.opt-expanded-row > td {
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    padding: 0;
+    border-top: 0;
+}
+
+.opt-feedback-panel {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    margin: var(--slds-g-spacing-2, 0.5rem)
+            var(--slds-g-spacing-4, 1rem)
+            var(--slds-g-spacing-3, 0.75rem)
+            var(--slds-g-spacing-4, 1rem);
+    overflow: hidden;
+}
+
+.opt-feedback-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.opt-feedback-table thead th {
+    text-align: left;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    white-space: nowrap;
+}
+
+.opt-feedback-table tbody td {
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    vertical-align: middle;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.opt-feedback-table tbody tr:first-child td { border-top: 0; }
+
+.opt-feedback-rep {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.opt-feedback-link {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+.opt-feedback-link:hover { text-decoration: underline; }
+
+/* Placeholder avatar — flat circle with SLDS neutral swatch. */
+.opt-avatar {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: linear-gradient(
+        135deg,
+        var(--slds-g-color-palette-cloud-blue-70, #57c1fd),
+        var(--slds-g-color-palette-cloud-blue-50, #1b96ff)
+    );
+    flex-shrink: 0;
+}
+
+.opt-feedback-quote {
+    font-style: italic;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    max-width: 32rem;
+}
+
+.opt-feedback-date {
+    white-space: nowrap;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }

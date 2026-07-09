@@ -1,4 +1,4 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, track } from 'lwc';
 import { getAllOpportunities } from 'data/opportunities';
 import { getAllAccounts } from 'data/accounts';
 import { getAllLeads } from 'data/leads';
@@ -95,10 +95,17 @@ const HUNTER_VISUAL_PICKER_OPTIONS = [
 ];
 
 const LEAD_NURTURING_VISUAL_PICKER_OPTIONS = [
-    { value: 'nurturing-leads', metric: '8.5k', label: 'Nurturing Leads' },
-    { value: 'conversion-rate', metric: '34.2%', label: 'Conversion Rate' },
-    { value: 'avg-engagement', metric: '4.8', label: 'Avg Engagement Score' },
-    { value: 'hot-leads', metric: '156', label: 'Hot Leads' }
+    { value: 'records-assigned', metric: '800', label: 'Records Assigned', hasInfo: true },
+    { value: 'active-outreach', metric: '1,000', label: 'Active Outreach', hasInfo: true },
+    { value: 'completed-outreach', metric: '200', label: 'Completed Outreach', hasInfo: true },
+    { value: 'incomplete-outreach', metric: '200', label: 'Incomplete Outreach', hasInfo: true }
+];
+
+// Sub-chips rendered under the visual picker for the Lead Nurturing agent.
+// Two variants: 'filled' (solid brand fill) and 'outline'.
+const LEAD_NURTURING_SUB_CHIPS = [
+    { key: 'terminal', label: 'Terminal', value: '150', variant: 'filled' },
+    { key: 'errors', label: 'Errors', value: '50', variant: 'outline' }
 ];
 
 // -----------------------------------------------------------------------------
@@ -261,6 +268,79 @@ export default class SalesCommandCenter extends LightningElement {
       { label: 'Critical', value: 'critical' }
   ];
 
+  // Applied filters shared with <ui-filter-panel> and the agent-view datatables.
+  // Shape: { [facetId]: string[] } — same shape ui-filter-panel emits.
+  @track appliedFilters = {};
+
+  // Modular facet config for <ui-filter-panel>. Kept static here for the
+  // buyer-engagement Monitor tab; if we add per-agent facets later, this
+  // getter can branch on currentAgentId.
+  filterFacets = [
+      {
+          id: 'status',
+          label: 'Status',
+          emptyLabel: 'All statuses',
+          options: [
+              { value: 'Active', label: 'Active' },
+              { value: 'Blocked', label: 'Blocked' },
+              { value: 'Flagged', label: 'Flagged' },
+              { value: 'Escalated', label: 'Escalated' },
+              { value: 'Error', label: 'Error' }
+          ]
+      },
+      {
+          id: 'channel',
+          label: 'Channel',
+          emptyLabel: 'All channels',
+          options: [
+              { value: 'Email', label: 'Email' },
+              { value: 'Chat', label: 'Chat' }
+          ]
+      },
+      {
+          id: 'sentiment',
+          label: 'Sentiment',
+          emptyLabel: 'All sentiments',
+          options: [
+              { value: 'Excellent', label: 'Excellent' },
+              { value: 'Good', label: 'Good' },
+              { value: 'Bad', label: 'Bad' }
+          ]
+      },
+      {
+          id: 'qualification',
+          label: 'Qualification',
+          emptyLabel: 'All qualifications',
+          options: [
+              { value: 'Hot', label: 'Hot' },
+              { value: 'Warm', label: 'Warm' },
+              { value: 'Not Rated', label: 'Not Rated' }
+          ]
+      },
+      {
+          id: 'source',
+          label: 'Source',
+          emptyLabel: 'All sources',
+          options: [
+              { value: 'Web', label: 'Web' },
+              { value: 'Referral', label: 'Referral' },
+              { value: 'Event', label: 'Event' },
+              { value: 'Webinar', label: 'Webinar' },
+              { value: 'Partner', label: 'Partner' }
+          ]
+      },
+      {
+          id: 'assignedTo',
+          label: 'Assigned To',
+          emptyLabel: 'All agents',
+          options: [
+              { value: 'Buyer Engagement Agent', label: 'Buyer Engagement Agent' },
+              { value: 'Hunter Agent', label: 'Hunter Agent' },
+              { value: 'Pipeline Management Agent', label: 'Pipeline Management Agent' }
+          ]
+      }
+  ];
+
   overviewChannel = 'email';
   overviewActivityDate = '7d';
 
@@ -278,11 +358,13 @@ export default class SalesCommandCenter extends LightningElement {
       { label: 'Last 90 days', value: '90d' }
   ];
 
+  recordsAssignedKTrend = [305000, 322000, 335000, 341000, 345800];
   leadsEngagedTrend = [2, 3.5, 3, 2.8, 4, 3.5, 3.8, 4.5, 4.2, 5, 5.5, 6.5, 5.8, 6, 7, 8.5];
-  leadsEngagedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
+  leadsEngagedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
   meetingsBookedTrend = [3.0, 2.6, 2.8, 2.2, 2.5, 1.9, 2.1, 1.6, 1.8, 1.4, 1.6, 1.2];
-  meetingsBookedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '25 Apr', '30 Apr'];
+  meetingsBookedKTrend = [98000, 94000, 90000, 87500, 86300];
+  meetingsBookedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
   recordsAssignedTrend = [
       110, 118, 122, 128, 132, 136, 140, 144, 149, 152, 156, 160, 165, 168, 172, 152.8
@@ -339,6 +421,10 @@ export default class SalesCommandCenter extends LightningElement {
     return this.activeTab === 'optimize';
   }
 
+  get isWorkmodeActive() {
+    return this.activeTab === 'workmode';
+  }
+
   get overviewTabItemClass() {
     return `slds-tabs_default__item ${this.isOverviewActive ? 'slds-is-active' : ''}`;
   }
@@ -351,6 +437,10 @@ export default class SalesCommandCenter extends LightningElement {
     return `slds-tabs_default__item ${this.isOptimizeActive ? 'slds-is-active' : ''}`;
   }
 
+  get workmodeTabItemClass() {
+    return `slds-tabs_default__item ${this.isWorkmodeActive ? 'slds-is-active' : ''}`;
+  }
+
   get overviewTabIndex() {
     return this.isOverviewActive ? '0' : '-1';
   }
@@ -361,6 +451,10 @@ export default class SalesCommandCenter extends LightningElement {
 
   get optimizeTabIndex() {
     return this.isOptimizeActive ? '0' : '-1';
+  }
+
+  get workmodeTabIndex() {
+    return this.isWorkmodeActive ? '0' : '-1';
   }
 
   get currentAgentTitle() {
@@ -395,6 +489,30 @@ export default class SalesCommandCenter extends LightningElement {
 
   get isLeadNurturingAgentActive() {
       return this.currentAgentId === 'lead-nurturing-agent';
+  }
+
+  get leadNurturingSubChips() {
+      return LEAD_NURTURING_SUB_CHIPS.map((chip) => ({
+          ...chip,
+          className: `lead-nurturing-chip lead-nurturing-chip_${chip.variant}`
+      }));
+  }
+
+  // Metric-scope toggle in the Lead Nurturing page header. Backs the
+  // "Showing Contacts Metrics" / "Showing Leads Metrics" button-menu.
+  metricScope = 'contacts';
+
+  get metricScopeLabel() {
+      return this.metricScope === 'leads'
+          ? 'Showing Leads Metrics'
+          : 'Showing Contacts Metrics';
+  }
+
+  handleMetricScopeSelect(event) {
+      const value = event.detail?.value;
+      if (value === 'contacts' || value === 'leads') {
+          this.metricScope = value;
+      }
   }
 
   get filteredRows() {
@@ -476,6 +594,42 @@ export default class SalesCommandCenter extends LightningElement {
       }, 200);
   }
 
+  /* ── Filter panel wiring ─────────────────────────────────────────────── */
+
+  handleFiltersApply(event) {
+      this.appliedFilters = event.detail?.filters ?? {};
+  }
+
+  handleFilterChipRemove(event) {
+      const id = event.currentTarget.dataset.facet;
+      if (!id) return;
+      this.appliedFilters = { ...this.appliedFilters, [id]: [] };
+  }
+
+  get hasFilterChips() {
+      return this.filterChips.length > 0;
+  }
+
+  // Derive display chips from appliedFilters. One chip per facet with a
+  // "Label: value +N more" string; parent renders them as <lightning-pill>.
+  get filterChips() {
+      const chips = [];
+      for (const facet of this.filterFacets) {
+          const values = this.appliedFilters?.[facet.id] ?? [];
+          if (!values.length) continue;
+          const labelByValue = Object.fromEntries(
+              (facet.options ?? []).map((o) => [o.value, o.label]),
+          );
+          const first = labelByValue[values[0]] ?? values[0];
+          const tail = values.length > 1 ? ` +${values.length - 1}` : '';
+          chips.push({
+              id: facet.id,
+              label: `${facet.label}: ${first}${tail}`
+          });
+      }
+      return chips;
+  }
+
   handleOverviewClick(event) {
     event.preventDefault();
     this.activeTab = 'overview';
@@ -489,6 +643,11 @@ export default class SalesCommandCenter extends LightningElement {
   handleOptimizeClick(event) {
     event.preventDefault();
     this.activeTab = 'optimize';
+  }
+
+  handleWorkmodeClick(event) {
+    event.preventDefault();
+    this.activeTab = 'workmode';
   }
 
   handleOverviewChannelChange(event) {
@@ -601,6 +760,53 @@ export default class SalesCommandCenter extends LightningElement {
           probability: (o.probability ?? 0) / 100,
       }));
       this._localLeadRows = getAllLeads();
+  }
+
+  renderedCallback() {
+      this._syncEngagementChartHeight();
+  }
+
+  disconnectedCallback() {
+      this._teardownEngagementStackObserver();
+  }
+
+  _syncEngagementChartHeight() {
+      const stack = this.template.querySelector('.cc-overview__engagement-stack');
+      if (!stack) {
+          // Overview tab not mounted (or engagement grid not rendered). Detach any prior observer.
+          this._teardownEngagementStackObserver();
+          return;
+      }
+
+      if (this._observedStack !== stack) {
+          this._teardownEngagementStackObserver();
+          this._observedStack = stack;
+          if (typeof ResizeObserver !== 'undefined') {
+              this._stackObserver = new ResizeObserver(() => this._applyEngagementChartHeight());
+              this._stackObserver.observe(stack);
+          }
+      }
+
+      this._applyEngagementChartHeight();
+  }
+
+  _applyEngagementChartHeight() {
+      const stack = this._observedStack;
+      if (!stack) return;
+      const height = stack.getBoundingClientRect().height;
+      if (!height) return;
+      const chartHosts = this.template.querySelectorAll('.cc-overview__engagement-chart');
+      chartHosts.forEach((host) => {
+          host.style.height = `${height}px`;
+      });
+  }
+
+  _teardownEngagementStackObserver() {
+      if (this._stackObserver) {
+          this._stackObserver.disconnect();
+          this._stackObserver = null;
+      }
+      this._observedStack = null;
   }
 
 }
