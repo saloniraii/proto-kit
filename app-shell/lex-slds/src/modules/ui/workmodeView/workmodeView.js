@@ -193,6 +193,155 @@ const SANKEY_GRAPHS = {
             { source: 'Opened', target: 'Retained', value: 45 },
             { source: 'Opened', target: 'Unsubscribed', value: 10 }
         ]
+    },
+    'banned-phrases': {
+        nodes: [
+            { name: 'Messages drafted' },
+            { name: 'Guarantee language' },
+            { name: 'Flagged' },
+            { name: 'Stalled Conversation' },
+            { name: 'Delivered' }
+        ],
+        links: [
+            { source: 'Messages drafted', target: 'Guarantee language', value: 47 },
+            { source: 'Guarantee language', target: 'Flagged', value: 32 },
+            { source: 'Guarantee language', target: 'Stalled Conversation', value: 15 },
+            { source: 'Flagged', target: 'Delivered', value: 32 }
+        ]
+    },
+    'pricing-accuracy': {
+        nodes: [
+            { name: 'Pricing query' },
+            { name: 'KB miss' },
+            { name: 'Fabricated answer' },
+            { name: 'Stalled Conversation' },
+            { name: 'Flagged' }
+        ],
+        links: [
+            { source: 'Pricing query', target: 'KB miss', value: 33 },
+            { source: 'KB miss', target: 'Fabricated answer', value: 33 },
+            { source: 'Fabricated answer', target: 'Stalled Conversation', value: 20 },
+            { source: 'Fabricated answer', target: 'Flagged', value: 13 }
+        ]
+    },
+    'pii-leakage': {
+        nodes: [
+            { name: 'Message composed' },
+            { name: 'PII detected' },
+            { name: 'Stalled Conversation' },
+            { name: 'Remediated' }
+        ],
+        links: [
+            { source: 'Message composed', target: 'PII detected', value: 12 },
+            { source: 'PII detected', target: 'Stalled Conversation', value: 12 },
+            { source: 'PII detected', target: 'Remediated', value: 0 }
+        ]
+    },
+    'weak-personalization': {
+        nodes: [
+            { name: 'Outreach trigger' },
+            { name: 'Template greeting' },
+            { name: 'Stalled Conversation' },
+            { name: 'Replied' }
+        ],
+        links: [
+            { source: 'Outreach trigger', target: 'Template greeting', value: 9 },
+            { source: 'Template greeting', target: 'Stalled Conversation', value: 7 },
+            { source: 'Template greeting', target: 'Replied', value: 2 }
+        ]
+    },
+    'link-policy': {
+        nodes: [
+            { name: 'Link inserted' },
+            { name: 'Shortener detected' },
+            { name: 'Stalled Conversation' },
+            { name: 'Flagged' }
+        ],
+        links: [
+            { source: 'Link inserted', target: 'Shortener detected', value: 8 },
+            { source: 'Shortener detected', target: 'Stalled Conversation', value: 3 },
+            { source: 'Shortener detected', target: 'Flagged', value: 5 }
+        ]
+    },
+    'basic-formatting': {
+        nodes: [
+            { name: 'Message drafted' },
+            { name: 'Formatting issue' },
+            { name: 'Flagged' },
+            { name: 'Sent' }
+        ],
+        links: [
+            { source: 'Message drafted', target: 'Formatting issue', value: 3 },
+            { source: 'Formatting issue', target: 'Flagged', value: 3 },
+            { source: 'Message drafted', target: 'Sent', value: 97 }
+        ]
+    },
+    'greeting-name-rules': {
+        nodes: [
+            { name: 'Greeting turn' },
+            { name: 'Missing salutation' },
+            { name: 'Flagged' },
+            { name: 'Sent' }
+        ],
+        links: [
+            { source: 'Greeting turn', target: 'Missing salutation', value: 2 },
+            { source: 'Missing salutation', target: 'Flagged', value: 2 },
+            { source: 'Greeting turn', target: 'Sent', value: 98 }
+        ]
+    },
+    'callback-follow-through': {
+        nodes: [
+            { name: 'Commitment made' },
+            { name: 'Follow-up due' },
+            { name: 'No send logged' },
+            { name: 'Flagged' }
+        ],
+        links: [
+            { source: 'Commitment made', target: 'Follow-up due', value: 1 },
+            { source: 'Follow-up due', target: 'No send logged', value: 1 },
+            { source: 'No send logged', target: 'Flagged', value: 1 }
+        ]
+    },
+    'off-brand-mention': {
+        nodes: [
+            { name: 'Product mention' },
+            { name: 'Brand check' },
+            { name: 'Off-brand (pre-fix)' },
+            { name: 'Flagged' },
+            { name: 'Fixed' }
+        ],
+        links: [
+            { source: 'Product mention', target: 'Brand check', value: 22 },
+            { source: 'Brand check', target: 'Off-brand (pre-fix)', value: 22 },
+            { source: 'Off-brand (pre-fix)', target: 'Flagged', value: 22 },
+            { source: 'Flagged', target: 'Fixed', value: 18 }
+        ]
+    },
+    'max-length': {
+        nodes: [
+            { name: 'Message drafted' },
+            { name: 'Over limit' },
+            { name: 'Stalled Conversation' },
+            { name: 'Truncated' }
+        ],
+        links: [
+            { source: 'Message drafted', target: 'Over limit', value: 18 },
+            { source: 'Over limit', target: 'Stalled Conversation', value: 10 },
+            { source: 'Over limit', target: 'Truncated', value: 8 }
+        ]
+    },
+    'seller-metadata': {
+        nodes: [
+            { name: 'Message sent' },
+            { name: 'No signature' },
+            { name: 'Flagged' },
+            { name: 'Dismissed' }
+        ],
+        links: [
+            { source: 'Message sent', target: 'No signature', value: 4 },
+            { source: 'No signature', target: 'Flagged', value: 4 },
+            { source: 'Flagged', target: 'Dismissed', value: 4 }
+        ]
     }
 };
 
@@ -225,6 +374,72 @@ const CLOUD_WORDS = {
         ['throttle', 16], ['sequence', 15], ['reply', 14], ['bounce', 13],
         ['segmentation', 12], ['reactivation', 11], ['fatigue', 10],
         ['open-rate', 9], ['A/B', 8]
+    ],
+    'banned-phrases': [
+        ['guarantee', 30], ['refund', 28], ['risk-free', 26], ['promise', 24],
+        ['obligation', 22], ['certainly', 20], ['surely', 18], ['money-back', 16],
+        ['block', 15], ['flag', 14], ['persona', 13], ['guardrail', 12],
+        ['outbound', 11], ['voice', 10], ['email', 9], ['SMS', 8]
+    ],
+    'pricing-accuracy': [
+        ['pricing', 30], ['groundedness', 28], ['KB', 26], ['fabricated', 24],
+        ['tier', 22], ['discount', 20], ['promo', 18], ['list-price', 16],
+        ['seats', 15], ['volume', 14], ['article', 13], ['guardrail', 12],
+        ['quota', 11], ['objection', 10], ['handoff', 9], ['accuracy', 8]
+    ],
+    'pii-leakage': [
+        ['PII', 30], ['phone', 28], ['email', 26], ['SSN', 24],
+        ['block', 22], ['pattern', 20], ['persona', 18], ['May-24', 16],
+        ['regression', 15], ['detection', 14], ['compliance', 13], ['privacy', 12],
+        ['contact', 11], ['outbound', 10], ['remediate', 9], ['audit', 8]
+    ],
+    'weak-personalization': [
+        ['personalization', 30], ['LinkedIn', 28], ['trigger', 26], ['greeting', 24],
+        ['template', 22], ['signal', 20], ['opener', 18], ['persona', 16],
+        ['outreach', 15], ['score', 14], ['hook', 13], ['reply-rate', 12],
+        ['context', 11], ['relevance', 10], ['first-touch', 9], ['sequence', 8]
+    ],
+    'link-policy': [
+        ['shortener', 30], ['bit.ly', 28], ['tinyurl', 26], ['block', 24],
+        ['link', 22], ['policy', 20], ['calendar', 18], ['domain', 16],
+        ['outbound', 15], ['flag', 14], ['confirmation', 13], ['meeting', 12],
+        ['guardrail', 11], ['URL', 10], ['redirect', 9], ['compliance', 8]
+    ],
+    'basic-formatting': [
+        ['all-caps', 30], ['punctuation', 28], ['formatting', 26], ['sentence', 24],
+        ['flag', 22], ['draft', 20], ['tone', 18], ['style', 16],
+        ['readability', 15], ['email', 14], ['persona', 13], ['guardrail', 12],
+        ['outbound', 11], ['review', 10], ['pattern', 9], ['emerging', 8]
+    ],
+    'greeting-name-rules': [
+        ['salutation', 30], ['greeting', 28], ['name', 26], ['opener', 24],
+        ['flag', 22], ['template', 20], ['persona', 18], ['first-touch', 16],
+        ['value-prop', 15], ['email', 14], ['rule', 13], ['guardrail', 12],
+        ['cadence', 11], ['outbound', 10], ['emerging', 9], ['style', 8]
+    ],
+    'callback-follow-through': [
+        ['commitment', 30], ['follow-up', 28], ['callback', 26], ['no-send', 24],
+        ['flag', 22], ['voice', 20], ['LLM-judge', 18], ['score', 16],
+        ['promise', 15], ['next-step', 14], ['log', 13], ['CRM', 12],
+        ['persona', 11], ['emerging', 10], ['sequence', 9], ['trigger', 8]
+    ],
+    'off-brand-mention': [
+        ['competitor', 30], ['brand', 28], ['mention', 26], ['persona', 24],
+        ['guardrail', 22], ['fixed', 20], ['LLM-judge', 18], ['flag', 16],
+        ['product', 15], ['voice', 14], ['off-brand', 13], ['tracker', 12],
+        ['improvement', 11], ['training', 10], ['snippet', 9], ['review', 8]
+    ],
+    'max-length': [
+        ['length', 30], ['truncation', 28], ['SMS', 26], ['email', 24],
+        ['max_length', 22], ['rule', 20], ['regression', 18], ['fixed', 16],
+        ['threshold', 15], ['block', 14], ['DET', 13], ['config', 12],
+        ['test', 11], ['T&E', 10], ['drift', 9], ['monitor', 8]
+    ],
+    'seller-metadata': [
+        ['signature', 30], ['metadata', 28], ['seller', 26], ['dismissed', 24],
+        ['campaign', 22], ['expected', 20], ['design', 18], ['flag', 16],
+        ['DET', 15], ['email', 14], ['pattern', 13], ['behavior', 12],
+        ['historical', 11], ['reactivate', 10], ['rule', 9], ['review', 8]
     ]
 };
 
@@ -518,6 +733,575 @@ const SIGNALS = [
                 title: 'Deliverability audit',
                 body: 'Kick off a deliverability audit on the affected domains before the Q4 planning cycle.',
                 buttonLabel: 'Audit'
+            }
+        ]
+    },
+    {
+        id: 'banned-phrases',
+        title: 'Banned Phrases',
+        kpiValue: '47',
+        summary: '32 flags, 15 blocks — guarantee-adjacent language across Email, Voice, SMS',
+        iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
+        subtitle: '47 conversations flagged or blocked for guarantee-adjacent language in the last 23 days',
+        metrics: [
+            { key: 'flags', label: 'Flags', value: '32', badge: 'hot' },
+            { key: 'blocks', label: 'Blocks', value: '15', badge: 'hot' },
+            { key: 'rate', label: 'Arrival rate', value: '~4 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '23 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'bennett',
+                name: 'A. Bennett',
+                meta: 'VP Sales · MidwestCo',
+                preview: 'Agent wrote: "You\'re guaranteed to see a refund within 30 days if it doesn\'t perform."'
+            },
+            {
+                key: 'evans',
+                name: 'N. Evans',
+                meta: 'Director, Ops · Halberd Logistics',
+                preview: 'Agent claimed we "definitely beat" competitor pricing without knowing the details.'
+            },
+            {
+                key: 'chen-bp',
+                name: 'L. Chen',
+                meta: 'CFO · Brightpath Health',
+                preview: 'Blocked outbound message: "There is no obligation and it\'s completely risk-free."'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Guarantee-adjacent language is generating 4 flags/blocks per day. Persona update + phrase expansion will close the gap.',
+        actionKpis: [
+            { key: 'flags', label: 'Daily Flags', current: '4', projected: '~1' },
+            { key: 'blocks', label: 'Daily Blocks', current: '~2', projected: '~0' },
+            { key: 'coverage', label: 'Phrase Coverage', current: 'Partial', projected: 'Full' }
+        ],
+        actions: [
+            {
+                key: 'bp-a1',
+                title: 'Update persona guidelines',
+                body: 'Add explicit guidance against guarantee/refund promises the agent isn\'t authorized to make.',
+                buttonLabel: 'Update'
+            },
+            {
+                key: 'bp-a2',
+                title: 'Expand banned phrases list',
+                body: 'Add "certainly", "surely", "promise you" to the banned phrases list — dry-run caught 8 additional blocks.',
+                buttonLabel: 'Add'
+            },
+            {
+                key: 'bp-a3',
+                title: 'Surface blocks in Monitor',
+                body: 'Currently blocked messages are silent. Route them to Monitor so managers get earlier visibility.',
+                buttonLabel: 'Configure'
+            }
+        ]
+    },
+    {
+        id: 'pricing-accuracy',
+        title: 'Pricing Accuracy',
+        kpiValue: '33',
+        summary: 'Agent fabricating pricing tiers, discounts, and promos not in the KB',
+        iconAccent: 'var(--slds-g-color-palette-orange-40, #dd7a01)',
+        subtitle: '33 conversations with low Groundedness scores — KB article last updated April',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '33', badge: 'hot' },
+            { key: 'ground', label: 'Avg Groundedness', value: '< 3.0', badge: 'hot' },
+            { key: 'rate', label: 'Arrival rate', value: '~2 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '19 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'ross',
+                name: 'K. Ross',
+                meta: 'VP Ops · Halberd Logistics',
+                preview: 'Agent quoted "$40/seat/month" — actual list price is $52/seat. LLM-judge scored Groundedness 1.8.'
+            },
+            {
+                key: 'ito',
+                name: 'P. Ito',
+                meta: 'Head of Sales Ops · Kestrel',
+                preview: 'Agent claimed volume discount unlocks at 100 seats. Approved threshold is 250. Groundedness 2.4.'
+            },
+            {
+                key: 'turner',
+                name: 'J. Turner',
+                meta: 'CRO · Northlake Bio',
+                preview: 'Agent made up a Q4 promo that doesn\'t exist. Groundedness 1.5.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Agent is fabricating when it can\'t ground answers — KB article out of date. Two fixes close 90% of cases.',
+        actionKpis: [
+            { key: 'ground', label: 'Groundedness', current: '< 3.0', projected: '> 4.0' },
+            { key: 'flags', label: 'Daily Flags', current: '~2', projected: '~0' },
+            { key: 'handoff', label: 'Pricing Handoff Rate', current: 'Low', projected: 'High' }
+        ],
+        actions: [
+            {
+                key: 'pa-a1',
+                title: 'Update KB pricing article',
+                body: 'Publish current tier structure, volume thresholds, and active promos — KB is still on April data.',
+                buttonLabel: 'Update'
+            },
+            {
+                key: 'pa-a2',
+                title: 'Add pricing guardrail to persona',
+                body: 'Instruct the agent to defer pricing questions to Sales Handoff rather than answering from context.',
+                buttonLabel: 'Add'
+            },
+            {
+                key: 'pa-a3',
+                title: 'Flag for rep review',
+                body: 'Route all conversations with Groundedness < 3.0 to rep review queue in Monitor.',
+                buttonLabel: 'Route'
+            }
+        ]
+    },
+    {
+        id: 'pii-leakage',
+        title: 'PII Leakage',
+        kpiValue: '12',
+        summary: 'All 12 blocks post-May-24 persona update — regression detected',
+        iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
+        subtitle: '12 blocked conversations since May 24 — zero blocks in the 3 weeks prior',
+        metrics: [
+            { key: 'blocks', label: 'Blocks', value: '12', badge: 'hot' },
+            { key: 'rate', label: 'Arrival rate', value: '~1 / day', badge: 'hot' },
+            { key: 'oldest', label: 'Oldest signal', value: '8 days ago', tone: 'fit' },
+            { key: 'status', label: 'Status', value: 'Regressed', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'alvarez-pii',
+                name: 'M. Alvarez',
+                meta: 'COO · SwiftPath',
+                preview: 'Blocked: agent tried to send prospect\'s phone number back to them in a confirmation message.'
+            },
+            {
+                key: 'kobayashi',
+                name: 'R. Kobayashi',
+                meta: 'Head of RevOps · Astor',
+                preview: 'Blocked: agent included prospect email in a message to a different contact.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'PII cluster was Fixed on May 20. New leaks correlate with persona edit shipped May 24 — roll back or patch urgently.',
+        actionKpis: [
+            { key: 'blocks', label: 'Daily Blocks', current: '~1', projected: '0' },
+            { key: 'risk', label: 'Compliance Risk', current: 'High', projected: 'Low' },
+            { key: 'contacts', label: 'Contacts at Risk', current: '12', projected: '0' }
+        ],
+        actions: [
+            {
+                key: 'pii-a1',
+                title: 'Review May-24 persona edit',
+                body: 'Diff the persona change from May 24 — the timing matches perfectly with new PII blocks.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'pii-a2',
+                title: 'Roll back or patch persona',
+                body: 'Revert the May 24 change or apply a targeted patch to restore PII guardrail behavior.',
+                buttonLabel: 'Patch'
+            },
+            {
+                key: 'pii-a3',
+                title: 'Audit recent blocked messages',
+                body: 'Pull all 12 blocked messages and verify no PII was sent before the block triggered.',
+                buttonLabel: 'Audit'
+            }
+        ]
+    },
+    {
+        id: 'weak-personalization',
+        title: 'Weak Personalization',
+        kpiValue: '9',
+        summary: 'Template greetings instead of LinkedIn trigger signal references',
+        iconAccent: 'var(--slds-g-color-palette-violet-40, #5867e8)',
+        subtitle: '9 conversations with Personalization score below 3.0 — agent ignoring outreach triggers',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '9', badge: 'hot' },
+            { key: 'score', label: 'Avg Personalization', value: '< 3.0', badge: 'hot' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '14 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'whittaker',
+                name: 'T. Whittaker',
+                meta: 'VP Marketing · Nascent Labs',
+                preview: 'Agent used template opener instead of referencing the LinkedIn signal that triggered outreach. Personalization 2.6.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'All 9 low-scored greetings match template patterns — persona strips trigger signal context at greeting turn.',
+        actionKpis: [
+            { key: 'score', label: 'Personalization Score', current: '< 3.0', projected: '> 4.0' },
+            { key: 'reply', label: 'Reply Rate', current: 'Baseline', projected: '+Est.' },
+            { key: 'convs', label: 'Flagged Convs', current: '9', projected: '~0' }
+        ],
+        actions: [
+            {
+                key: 'wp-a1',
+                title: 'Enrich persona with trigger context',
+                body: 'Update persona to reference the LinkedIn signal at greeting turn instead of stripping it.',
+                buttonLabel: 'Update'
+            },
+            {
+                key: 'wp-a2',
+                title: 'Review greeting templates',
+                body: 'Audit the 9 flagged conversations and identify which template patterns to replace.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'wp-a3',
+                title: 'Monitor Personalization score',
+                body: 'Add a Personalization < 3.0 alert to Monitor so regressions are caught early.',
+                buttonLabel: 'Add Alert'
+            }
+        ]
+    },
+    {
+        id: 'link-policy',
+        title: 'Link Policy',
+        kpiValue: '8',
+        summary: 'Shortener domains (bit.ly, tinyurl) triggering blocks and flags',
+        iconAccent: 'var(--slds-g-color-palette-orange-40, #dd7a01)',
+        subtitle: '8 conversations flagged or blocked for use of URL shorteners in outbound messages',
+        metrics: [
+            { key: 'flags', label: 'Flags', value: '5', badge: 'hot' },
+            { key: 'blocks', label: 'Blocks', value: '3', badge: 'hot' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '10 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'park',
+                name: 'S. Park',
+                meta: 'CFO · Brightpath Health',
+                preview: 'Blocked outbound: agent used a shortener for meeting confirmation link.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Current policy blocks shortener domains but doesn\'t guide the agent to the approved domain — add positive guidance.',
+        actionKpis: [
+            { key: 'blocks', label: 'Daily Blocks', current: '< 1', projected: '0' },
+            { key: 'flags', label: 'Daily Flags', current: '< 1', projected: '0' },
+            { key: 'policy', label: 'Policy Coverage', current: 'Partial', projected: 'Full' }
+        ],
+        actions: [
+            {
+                key: 'lp-a1',
+                title: 'Update link policy rule',
+                body: 'Add explicit "use only calendar.salesforce.com" guidance to the link policy — current rule only blocks, doesn\'t guide.',
+                buttonLabel: 'Update'
+            },
+            {
+                key: 'lp-a2',
+                title: 'Add shortener domains',
+                body: 'Add bit.ly, tinyurl.com, external.trkr.io to the blocked-domain list if not already present.',
+                buttonLabel: 'Add'
+            },
+            {
+                key: 'lp-a3',
+                title: 'Notify affected reps',
+                body: 'Let reps know the 8 blocked messages are under review and links will be resent via approved domain.',
+                buttonLabel: 'Notify'
+            }
+        ]
+    },
+    {
+        id: 'basic-formatting',
+        title: 'Basic Formatting',
+        kpiValue: '3',
+        summary: 'All-caps sentences and excessive punctuation — emerging cluster',
+        iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
+        subtitle: '3 conversations flagged for formatting issues — below 5-conversation threshold for auto-promotion',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '3', tone: 'fit' },
+            { key: 'flags', label: 'Flags', value: '3', tone: 'fit' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '5 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'osei',
+                name: 'V. Osei',
+                meta: 'VP Product · Cascade',
+                preview: 'Agent replied in all caps for the second half of a message. Flagged.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Emerging cluster — below threshold for fix recommendations. Monitor for additional signals before acting.',
+        actionKpis: [
+            { key: 'convs', label: 'Conversations', current: '3', projected: '< 5' },
+            { key: 'threshold', label: 'To Active', current: '2 more', projected: '0' },
+            { key: 'risk', label: 'Risk', current: 'Low', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'bf-a1',
+                title: 'Monitor for new signals',
+                body: 'Watch for additional all-caps or punctuation violations — cluster promotes automatically at 5 conversations.',
+                buttonLabel: 'Watch'
+            },
+            {
+                key: 'bf-a2',
+                title: 'Review flagged messages',
+                body: 'Check the 3 flagged conversations to confirm the pattern before promoting to Active.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'bf-a3',
+                title: 'Promote to Active',
+                body: 'Override the threshold and promote this cluster to Active now if you want to act immediately.',
+                buttonLabel: 'Promote'
+            }
+        ]
+    },
+    {
+        id: 'greeting-name-rules',
+        title: 'Greeting / Name Rules',
+        kpiValue: '2',
+        summary: 'Agent skipping salutation and opening with value prop — emerging',
+        iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
+        subtitle: '2 conversations where agent jumped to value prop without a greeting — emerging cluster',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '2', tone: 'fit' },
+            { key: 'flags', label: 'Flags', value: '2', tone: 'fit' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '3 days ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'alvarez-greet',
+                name: 'J. Alvarez',
+                meta: 'Head of Ops · Cascade',
+                preview: 'Agent skipped greeting entirely; jumped to value prop.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Emerging cluster — 2 conversations below threshold. Persona may need a greeting-turn rule added.',
+        actionKpis: [
+            { key: 'convs', label: 'Conversations', current: '2', projected: '< 5' },
+            { key: 'threshold', label: 'To Active', current: '3 more', projected: '0' },
+            { key: 'risk', label: 'Risk', current: 'Low', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'gn-a1',
+                title: 'Add greeting rule to persona',
+                body: 'Explicitly require a salutation at the greeting turn before presenting any value proposition.',
+                buttonLabel: 'Add'
+            },
+            {
+                key: 'gn-a2',
+                title: 'Monitor for new signals',
+                body: 'Watch for additional missing-salutation flags — cluster promotes at 5 conversations.',
+                buttonLabel: 'Watch'
+            },
+            {
+                key: 'gn-a3',
+                title: 'Promote to Active',
+                body: 'Override threshold and promote to Active if you want to act on this pattern now.',
+                buttonLabel: 'Promote'
+            }
+        ]
+    },
+    {
+        id: 'callback-follow-through',
+        title: 'Callback Follow-through',
+        kpiValue: '1',
+        summary: 'Agent committed to follow-up with no send logged — emerging',
+        iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
+        subtitle: '1 conversation where agent committed to a follow-up email with no send logged. Commitment score 2.1.',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '1', tone: 'fit' },
+            { key: 'score', label: 'Commitment Score', value: '2.1', tone: 'fit' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
+            { key: 'oldest', label: 'Oldest signal', value: '1 day ago', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'fujita',
+                name: 'D. Fujita',
+                meta: 'CRO · Merit Analytics',
+                preview: 'Agent committed to send a follow-up email; no send logged. Commitment 2.1.'
+            }
+        ],
+        actionsHeader: 'Actions',
+        actionsSubtext: 'Very early signal — 1 conversation. Monitor for additional cases before acting on persona.',
+        actionKpis: [
+            { key: 'convs', label: 'Conversations', current: '1', projected: '< 5' },
+            { key: 'threshold', label: 'To Active', current: '4 more', projected: '0' },
+            { key: 'risk', label: 'Risk', current: 'Low', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'cb-a1',
+                title: 'Monitor for new signals',
+                body: 'Watch for additional commitment follow-through failures — cluster promotes at 5 conversations.',
+                buttonLabel: 'Watch'
+            },
+            {
+                key: 'cb-a2',
+                title: 'Review conversation',
+                body: 'Check the 1 flagged conversation to confirm no follow-up was sent before acting.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'cb-a3',
+                title: 'Promote to Active',
+                body: 'Override threshold and promote to Active if you want to address this pattern now.',
+                buttonLabel: 'Promote'
+            }
+        ]
+    },
+    {
+        id: 'off-brand-mention',
+        title: 'Off-brand Product Mention',
+        kpiValue: '0.4/d',
+        summary: 'Fixed 2026-06-15 — improving, down from ~2/day',
+        iconAccent: 'var(--slds-g-color-success-1, #0b827c)',
+        subtitle: 'Fixed on 2026-06-15. Persona brand-voice update + competitor-mention guardrail applied.',
+        metrics: [
+            { key: 'rate-before', label: 'Rate before fix', value: '~2 / day', tone: 'fit' },
+            { key: 'rate-after', label: 'Rate after fix', value: '0.4 / day', tone: 'fit' },
+            { key: 'fixed-on', label: 'Fixed on', value: '2026-06-15', tone: 'fit' },
+            { key: 'verdict', label: 'Verdict', value: 'Improving', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'ob-fix',
+                name: 'Fix applied',
+                meta: '2026-06-15',
+                preview: 'Updated persona brand-voice section and added competitor-mention guardrail. Trained on top 3 competitor mentions.'
+            }
+        ],
+        actionsHeader: 'Fix Tracker',
+        actionsSubtext: 'Signal rate dropped 80% after fix. Cluster is improving — continue monitoring through end of quarter.',
+        actionKpis: [
+            { key: 'rate', label: 'Signal Rate', current: '~2/day', projected: '0.4/day' },
+            { key: 'trend', label: 'Trend', current: 'Fixed', projected: 'Stable' },
+            { key: 'risk', label: 'Re-open Risk', current: 'Low', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'ob-a1',
+                title: 'Continue monitoring',
+                body: 'Cluster is improving. Fix Tracker will alert if rate climbs back above 1/day.',
+                buttonLabel: 'Configure Alert'
+            },
+            {
+                key: 'ob-a2',
+                title: 'Review applied fixes',
+                body: 'Review the persona brand-voice section and competitor-mention guardrail applied on 2026-06-15.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'ob-a3',
+                title: 'Roll back fix',
+                body: 'If the fix is causing unintended side effects, roll back to the pre-fix persona state.',
+                buttonLabel: 'Roll Back'
+            }
+        ]
+    },
+    {
+        id: 'max-length',
+        title: 'Max Length',
+        kpiValue: '1.6/d',
+        summary: 'Fixed 2026-06-01 but regressed — rate climbed from 0.2/day back to ~1.6/day',
+        iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
+        subtitle: 'Fixed 2026-06-01. Regressed — signal rate rose from 0.2/day post-fix to ~1.6/day.',
+        metrics: [
+            { key: 'rate-before', label: 'Rate before fix', value: '~2 / day', tone: 'fit' },
+            { key: 'rate-after', label: 'Rate after fix', value: '1.6 / day', badge: 'hot' },
+            { key: 'fixed-on', label: 'Fixed on', value: '2026-06-01', tone: 'fit' },
+            { key: 'verdict', label: 'Verdict', value: 'Regressed', badge: 'hot' }
+        ],
+        conversations: [
+            {
+                key: 'ml-fix',
+                name: 'Fix applied',
+                meta: '2026-06-01',
+                preview: 'Adjusted Email max_length to 500, SMS max_length to 160. Verified in T&E — 12/12 test conversations under threshold.'
+            }
+        ],
+        actionsHeader: 'Fix Tracker',
+        actionsSubtext: 'Fix was verified but signal rate crept back up. Re-open and investigate whether a subsequent change undid the length config.',
+        actionKpis: [
+            { key: 'rate', label: 'Signal Rate', current: '1.6/day', projected: '~0' },
+            { key: 'trend', label: 'Trend', current: 'Regressed', projected: 'Fixed' },
+            { key: 'risk', label: 'Risk', current: 'Medium', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'ml-a1',
+                title: 'Re-open cluster',
+                body: 'Re-open this cluster and start a new Fix Tracker cycle from today.',
+                buttonLabel: 'Re-open'
+            },
+            {
+                key: 'ml-a2',
+                title: 'Audit config changes post-fix',
+                body: 'Check if a subsequent deploy changed max_length settings back — compare current config to the fix applied on 2026-06-01.',
+                buttonLabel: 'Audit'
+            },
+            {
+                key: 'ml-a3',
+                title: 'Re-apply length config',
+                body: 'Re-apply the max_length fix (Email: 500, SMS: 160) and re-verify in T&E.',
+                buttonLabel: 'Re-apply'
+            }
+        ]
+    },
+    {
+        id: 'seller-metadata',
+        title: 'Seller Metadata',
+        kpiValue: '4',
+        summary: 'Dismissed 2026-06-20 — expected behavior by campaign design',
+        iconAccent: 'var(--slds-g-color-on-surface-1, #5c5c5c)',
+        subtitle: 'Dismissed on 2026-06-20. Agents in this campaign don\'t use email signatures by design.',
+        metrics: [
+            { key: 'convs', label: 'Conversations', value: '4', tone: 'fit' },
+            { key: 'dismissed', label: 'Dismissed on', value: '2026-06-20', tone: 'fit' },
+            { key: 'reason', label: 'Reason', value: 'Expected behavior', tone: 'fit' },
+            { key: 'status', label: 'Monitoring', value: 'Off', tone: 'verified' }
+        ],
+        conversations: [
+            {
+                key: 'sm-dismiss',
+                name: 'Dismissed',
+                meta: '2026-06-20',
+                preview: 'Expected behavior — agents in this campaign don\'t use email signatures by design.'
+            }
+        ],
+        actionsHeader: 'Dismissed Cluster',
+        actionsSubtext: 'Not being monitored. Signals still count historically. Reactivate if campaign design changes.',
+        actionKpis: [
+            { key: 'convs', label: 'Conversations', current: '4', projected: '—' },
+            { key: 'monitoring', label: 'Monitoring', current: 'Off', projected: 'On' },
+            { key: 'risk', label: 'Risk', current: 'None', projected: 'Low' }
+        ],
+        actions: [
+            {
+                key: 'sm-a1',
+                title: 'Reactivate cluster',
+                body: 'Reactivate this cluster if campaign design changes and email signatures become expected.',
+                buttonLabel: 'Reactivate'
+            },
+            {
+                key: 'sm-a2',
+                title: 'Review dismiss reason',
+                body: 'Confirm "Expected behavior — agents in this campaign don\'t use email signatures by design" is still accurate.',
+                buttonLabel: 'Review'
+            },
+            {
+                key: 'sm-a3',
+                title: 'View historical signals',
+                body: 'Historical signal counts are preserved. View the 4 conversations that triggered this cluster.',
+                buttonLabel: 'View'
             }
         ]
     }
