@@ -55,15 +55,23 @@ export function PricingCalculator({
     >
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3
-            style={{
-              margin: 0,
-              fontSize: 'var(--text-subtitle)',
-              fontWeight: 'var(--weight-bold)',
-            }}
-          >
-            {plan.name}
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <img
+              src="images/salesforce.svg"
+              alt=""
+              aria-hidden="true"
+              style={{ width: '20px', height: '20px', flexShrink: 0 }}
+            />
+            <h3
+              style={{
+                margin: 0,
+                fontSize: 'var(--text-subtitle)',
+                fontWeight: 'var(--weight-bold)',
+              }}
+            >
+              {plan.name}
+            </h3>
+          </div>
         </div>
         <select
           value={billingTerm}
