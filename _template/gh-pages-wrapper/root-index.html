@@ -80,14 +80,39 @@
       return Math.round(mo / 12) + " years ago";
     }
 
+    // --- Manifest field accessors (tolerant reader) ---------------------------
+    // The canonical root-manifest project schema is { name, owner, status,
+    // rev_count, last_published_at }. Older publish runs emitted `project`
+    // instead of `name`, and a `revs`/`revisions` array instead of `rev_count`.
+    // Read canonical-first, then fall back, so drifted manifests still render.
+    function projName(p) { return p.name != null ? p.name : p.project; }
+    function projRevCount(p) {
+      if (typeof p.rev_count === "number") return p.rev_count;
+      var revs = p.revs || p.revisions;
+      return Array.isArray(revs) ? revs.length : 0;
+    }
+    function projPublishedAt(p) {
+      if (p.last_published_at) return p.last_published_at;
+      // Derive from the newest rev if the top-level field is absent.
+      var revs = p.revs || p.revisions || [];
+      var best = 0;
+      revs.forEach(function (r) {
+        var t = Date.parse(r.last_built_at || r.built_at || 0);
+        if (!isNaN(t) && t > best) best = t;
+      });
+      return best ? new Date(best).toISOString() : "";
+    }
+
     function card(p) {
+      var name = projName(p);
       var meta = [];
       if (p.owner) meta.push('<span class="who"><span class="avatar">' + esc(initials(p.owner)) + "</span>" + esc(p.owner) + "</span>");
-      var n = p.rev_count || 0;
+      var n = projRevCount(p);
       meta.push("<span>" + n + (n === 1 ? " rev" : " revs") + "</span>");
-      if (p.last_published_at) meta.push("<span>" + esc(relTime(p.last_published_at)) + "</span>");
-      return '<a class="card row" href="' + esc(p.name) + '/">' +
-        '<div><div class="title">' + esc(p.name) +
+      var pub = projPublishedAt(p);
+      if (pub) meta.push("<span>" + esc(relTime(pub)) + "</span>");
+      return '<a class="card row" href="' + esc(name) + '/">' +
+        '<div><div class="title">' + esc(name) +
         (p.status ? ' <span class="status ' + esc(p.status) + '">' + esc((STATUS_LABEL[p.status] || p.status).toLowerCase()) + "</span>" : "") +
         "</div><div class=\"meta\">" + meta.join("") + "</div></div>" +
         '<div class="right"><span class="btn ghost sm">Open →</span></div></a>';
@@ -104,7 +129,7 @@
       var q = ($("q").value || "").toLowerCase().trim();
       var rows = ALL.filter(passesFilter).filter(function (p) {
         if (!q) return true;
-        return (p.name + " " + (p.owner || "")).toLowerCase().indexOf(q) !== -1;
+        return (projName(p) + " " + (p.owner || "")).toLowerCase().indexOf(q) !== -1;
       });
 
       var list = $("list");
@@ -112,14 +137,14 @@
       $("empty").classList.add("hidden");
 
       if (SORT === "alpha") {
-        rows.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        rows.sort(function (a, b) { return String(projName(a)).localeCompare(String(projName(b))); });
         list.innerHTML = '<div class="card-grid">' + rows.map(card).join("") + "</div>";
         return;
       }
       if (SORT === "status") {
         rows.sort(function (a, b) {
           var d = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
-          return d || Date.parse(b.last_published_at || 0) - Date.parse(a.last_published_at || 0);
+          return d || Date.parse(projPublishedAt(b) || 0) - Date.parse(projPublishedAt(a) || 0);
         });
         var groups = {};
         rows.forEach(function (p) { (groups[p.status] || (groups[p.status] = [])).push(p); });
@@ -134,7 +159,7 @@
         return;
       }
       // recent (default)
-      rows.sort(function (a, b) { return Date.parse(b.last_published_at || 0) - Date.parse(a.last_published_at || 0); });
+      rows.sort(function (a, b) { return Date.parse(projPublishedAt(b) || 0) - Date.parse(projPublishedAt(a) || 0); });
       list.innerHTML = '<div class="card-grid">' + rows.map(card).join("") + "</div>";
     }
 

@@ -75,33 +75,46 @@ No commit here — this is all `.git/config` level, not tracked content.
 > `gh-pages` branch happens through [publish-preview.md](publish-preview.md), so there is
 > nothing to neutralize in the vendored subtree at add-time.
 
-### 5. Route app-shell npm installs through Salesforce nexus
+### 5. Clear stale lockfiles so npm resolves against the user's registry
 
-**Pre-gate: Nexus credentials.** Before writing the per-subtree `.npmrc` files, check `.claude/execute-state.yaml` `machine_ready.npm_nexus.status`. If it is anything other than `ready`, **stop this step** and route to [setup-nexus-npm.md](setup-nexus-npm.md). When that flow returns successfully (`npm_nexus.status == ready`), resume here. Without working Nexus credentials, the `.npmrc` we write below will be syntactically correct but `npm install` will still 401 — which is a confusing two-failure-modes state for users to debug.
+> **proto-kit is public-npm-first.** We do **not** commit a registry-pinning
+> `.npmrc` into the app-shells. The shells depend only on public-scope packages
+> (`@salesforce-ux/*`, `@lwc/*`), all dual-published to public npm, so npm's
+> built-in default registry works out of the box — and a user who has a working
+> Salesforce Nexus setup keeps it transparently. Pinning a registry in-tree would
+> override both. See [engineering-reference.md § npm registry policy](../engineering-reference.md#npm-registry-policy) for the full rationale and the trigger that would flip proto-kit back to Nexus-required.
 
-The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net, so we write a per-subtree `.npmrc` pointing npm at the Salesforce nexus mirror. A committed `package-lock.json` would also hardcode `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree.
+**Pre-gate: can npm resolve packages at all?** Check `.claude/execute-state.yaml` `machine_ready.npm_packages.status`.
 
-The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older app-shell snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so we remove any imported lockfile defensively.
+- `ready` → proceed; nothing to set up.
+- `nexus_broken` → the user has a Nexus `~/.npmrc` whose token was rejected. proto-kit needs only public packages, so the fix is a **project-scoped public fallback** — write `app-shell/<shell>/.npmrc` pointing at public npm (see below), which overrides their broken global config **without touching `~/.npmrc`** and without re-minting a token. (Offer this; it's the lightest unblock. If they'd rather repair Nexus globally, route to [setup-nexus-npm.md](setup-nexus-npm.md) `--nexus`.)
+- `unreachable` / `probe_failed` / `missing` → **stop** and route to [setup-nexus-npm.md](setup-nexus-npm.md); these are environment problems a `.npmrc` won't fix.
+
+**Lockfiles (always, regardless of registry).** A committed `package-lock.json` hardcodes `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree, or it will pin whatever registry the upstream maintainer used. The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so remove any imported lockfile defensively.
 
 For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
 
-1. Write `app-shell/<shell>/.npmrc` with exactly:
-   ```
-   registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
-   ```
-2. Remove any upstream-imported `app-shell/<shell>/package-lock.json` (a no-op when the
-   source shell already omits it):
-   ```
-   git rm --ignore-unmatch app-shell/<shell>/package-lock.json
-   ```
+```
+git rm --ignore-unmatch app-shell/<shell>/package-lock.json
+```
 
-Then commit the two changes as one:
+If any lockfile was actually removed, commit it:
+```
+git add -A app-shell/lex-slds app-shell/slack
+git commit -m "p/<name>: drop upstream lockfiles (npm resolves against local registry)"
+```
+If `git status` shows nothing staged (no lockfiles were imported), there is nothing to commit — skip the commit.
+
+**Only in the `nexus_broken` fallback case**, additionally write a project-scoped public `.npmrc` for each shell and commit it:
+```
+# app-shell/<shell>/.npmrc
+registry=https://registry.npmjs.org/
+```
 ```
 git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc
-git commit -m "p/<name>: route app-shell npm through salesforce nexus"
+git commit -m "p/<name>: pin app-shells to public npm (project-scoped fallback)"
 ```
-
-Skip this step if root-cause PRs against the upstream repos have already landed and propagated via `subtree pull` — check whether upstream already ships a `.npmrc` with the nexus URL and no lockfile. If so, nothing to do.
+Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `app-shell/*/.npmrc`), so committing them requires `git add` of the explicit paths. Most projects will never need this — only commit it when a contributor's machine is in the `nexus_broken` state and you've chosen the fallback over a global Nexus repair.
 
 ### 6. Seed scaffolding from `_template/`
 

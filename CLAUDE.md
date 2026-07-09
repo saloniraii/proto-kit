@@ -53,7 +53,7 @@ When a user's message matches one of these patterns, read the corresponding work
 
 - **Layer 2 clone readiness** — [docs/workflows/layer-2-clone-readiness.md](docs/workflows/layer-2-clone-readiness.md). Minimal "are we in a proto-kit clone" check. Does NOT initialize submodules or add remotes — that work happens inside `create-new-project.md`, on the project branch. `main` stays untouched on the user's clone.
 - **Remediation** — [docs/workflows/remediation.md](docs/workflows/remediation.md). Layer 1 failure handling; cites canonical Salesforce setup canvases.
-- **Set up Nexus npm** — [docs/workflows/setup-nexus-npm.md](docs/workflows/setup-nexus-npm.md). One-time interactive credential setup so `npm install` works inside the app-shells. Auto-invoked when `machine_ready.npm_nexus.status` is not `ready`; also invokable when a user says "npm install isn't working" or "set up nexus."
+- **Set up npm** — [docs/workflows/setup-nexus-npm.md](docs/workflows/setup-nexus-npm.md). proto-kit is **public-npm-first** (app-shells use only public-scope packages). The default path needs no credentials, SSO, or VPN. Auto-invoked when `machine_ready.npm_packages.status` is not `ready`; also invokable when a user says "npm install isn't working." The script's `--nexus` opt-in retains the full Salesforce Nexus token-mint flow for the future case where an app-shell needs an internal-only `@sfdc-internal/*` package — see [docs/engineering-reference.md § npm registry policy](docs/engineering-reference.md#npm-registry-policy).
 
 ### Not yet specified (awaiting full spec)
 
