@@ -81,8 +81,8 @@ Two adjacent requests are **different flows** — do not run this one for them:
   3. `git -C .cache/proto-kit-pages rm -rf . >/dev/null 2>&1 || true` (empty the tree)
   4. Create `.cache/proto-kit-pages/.nojekyll` (empty — stops Pages running Jekyll, so
      `_assets/` and dot-prefixed files are served verbatim).
-  5. Copy `_template/gh-pages-wrapper/{styles.css,proto-kit-mark.svg}` into
-     `.cache/proto-kit-pages/_assets/`; copy `404.html`; write a placeholder root
+  5. Copy `_template/gh-pages-wrapper/{styles.css,proto-kit-mark.svg,proto-kit-banner.js}`
+     into `.cache/proto-kit-pages/_assets/`; copy `404.html`; write a placeholder root
      `index.html` + `manifest.json` (zero projects).
   6. `git -C .cache/proto-kit-pages add -A`
      `git -C .cache/proto-kit-pages commit -m "Initialize gh-pages"`
@@ -139,6 +139,20 @@ For each enabled shell:
 For each shell that built OK:
 
 - `rsync -a --delete app-shell/<shell>/dist/ .cache/publish-preview/staging/<project>/<rev>/<shell>/`
+- **Inject the proto-kit nav banner** into that shell's entry page. The banner is a
+  hover-reveal top bar (breadcrumb back to project + rev version-swapper) that overlays the
+  live shell without an iframe, so deep links keep working. Append this one line just before
+  `</body>` in the shell's `index.html`
+  (`.cache/publish-preview/staging/<project>/<rev>/<shell>/index.html`):
+  ```html
+  <script src="../../../_assets/proto-kit-banner.js"></script>
+  ```
+  The `../../../` is exact: a shell sits at depth 3 (`<project>/<rev>/<shell>/`), so three
+  hops reach the site-root `_assets/`. The script is self-guarding (`window.__protoKitBanner`)
+  and derives its context from its own URL, so a double-inject or an odd SPA route is
+  harmless. If a shell's built `index.html` somehow already contains the line (re-publish of a
+  hand-touched tree), do not add a second copy. This is the **only** proto-kit-owned code that
+  enters a shell's `dist/`; it changes nothing about how the shell itself was built.
 
 Then:
 
@@ -175,8 +189,12 @@ can never drift from what is actually deployed. After the rsync:
   for it (the current branch's, or `git show origin/p/<x>:project.yaml`).
 - **Root:** list all `<project>/` dirs, read each `<project>/manifest.json`, write root
   `manifest.json` and root `index.html` (from `root-index.html`).
-- Ensure `_assets/`, `.nojekyll`, and `404.html` exist at the root (copy from
-  `_template/gh-pages-wrapper/` if missing — keeps old gh-pages branches self-healing).
+- Ensure the site-root `_assets/` carries every shared asset the templates and the injected
+  banner load: `styles.css`, `proto-kit-mark.svg`, and **`proto-kit-banner.js`**. Copy any
+  that are missing **or older than** the `_template/gh-pages-wrapper/` source (a stale
+  `proto-kit-banner.js` on `gh-pages` would serve old bar chrome to every shell) — this
+  self-heals older gh-pages branches. Also ensure `.nojekyll` and `404.html` exist at the root
+  (copy from `_template/gh-pages-wrapper/` if missing).
 
 **Write the exact field names in the schemas below.** The landing pages are client-rendered
 and read these keys directly; a renamed key (e.g. `project` instead of `name`, or `revisions`
@@ -228,7 +246,8 @@ own logic) — never by hand-patching a single field, which just moves the drift
 | `project-manifest-missing` / `rev-manifest-missing` | A dir has an `index.html` but no sibling `manifest.json` → the page shows its "didn't load" fallback. | Regenerate the missing manifest (step 7) from the dirs beneath it. |
 | `root-manifest-shape` / `*-unparseable` | Malformed or invalid JSON. | Re-emit that manifest from step 7's logic. Validate your JSON before writing. |
 | `shell-no-path` / `shell-no-index` | An `ok:true` shell has no `path`, or the built dir has no `index.html`. | The shell build produced no entry point. Re-check step 3's build output for that shell; if it genuinely didn't build, mark it `ok:false` with a `reason` instead of `ok:true`. |
-| `missing-scaffold` | `_assets/`, `.nojekyll`, or `404.html` absent at the site root. | Copy from `_template/gh-pages-wrapper/` (step 7's last bullet — the self-healing copy). |
+| `missing-scaffold` | `_assets/` file (`styles.css`, `proto-kit-mark.svg`, `proto-kit-banner.js`), `.nojekyll`, or `404.html` absent at the site root. | Copy from `_template/gh-pages-wrapper/` (step 7's last bullet — the self-healing copy). A missing `proto-kit-banner.js` means every shell's nav-bar `<script>` 404s. |
+| `shell-no-banner` (warning) | An `ok` shell's `index.html` has no `proto-kit-banner.js` `<script>` — it opens fine but with no back-to-project / version chrome. | Non-blocking. Re-inject the one line from step 4 (append before `</body>` in that shell's `index.html`). Common on shells published before the banner existed; re-publishing that rev heals it. |
 | `template-drift` (warning) | A deployed `index.html` differs from the current template — usually just predates a template update. | Non-blocking. To refresh an older project's chrome, re-copy the matching template over its `index.html`. Skip if the user only asked to publish their own rev. |
 
 After healing, **re-run the gate**. Clear → proceed to step 8. If still failing after **two**
