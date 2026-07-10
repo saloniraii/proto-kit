@@ -269,7 +269,6 @@ export const FEATURES = [
         optionalLinks: SAMPLE_LINKS,
         secondaryButtons: [
             { id: 'tour', label: 'Take a Tour', icon: 'utility:tour' },
-            { id: 'configure', label: 'Manage Configuration' },
         ],
         resources: SAMPLE_RESOURCES,
     },
@@ -327,6 +326,317 @@ export const FEATURES = [
  */
 export function getDefaultResources() {
     return SAMPLE_RESOURCES;
+}
+
+/**
+ * Sample Turn-On automation steps — projected into the Turn On
+ * section's body slot via <sfg-automation-steps>. By product rule
+ * the Turn On section only accepts Automation-type steps; each row
+ * links out to a Setup destination and carries a status indicator
+ * (not-started / in-progress / complete) plus optional description
+ * and green "progress insight" metadata.
+ *
+ * Each entry maps 1:1 onto sfg-automation-step's props (see
+ * sfg/automationStep/automationStep.js for the full shape). `id`
+ * is optional but recommended so consumers can identify which step
+ * fired the stepclick / infoclick event.
+ */
+const SAMPLE_TURN_ON_STEPS = [
+    {
+        id: 'step-optimal-speaker-separation',
+        state: 'not-started',
+        title: 'Turn on Optimal Speaker Separation',
+        href: '#',
+        external: true,
+        tooltip: 'Improves transcript accuracy when multiple speakers are on the call.',
+    },
+    {
+        id: 'step-related-record-matching',
+        state: 'not-started',
+        title: 'Turn on Related Record Matching',
+        href: '#',
+        external: true,
+        tooltip: 'Associates activity with the right accounts, opportunities, and cases.',
+    },
+    {
+        id: 'step-assign-manager-access',
+        state: 'not-started',
+        title: 'Assign Manager Access',
+        href: '#',
+        external: false,
+        tooltip: 'Give managers visibility into their team\u2019s activity data.',
+    },
+];
+
+/**
+ * Resolve the Turn-On steps array for a feature. Falls back to the
+ * shared default when the feature record omits `turnOnSteps`, so
+ * every feature page renders a populated Turn On section without
+ * each record having to opt in.
+ */
+export function getFeatureTurnOnSteps(feature) {
+    if (feature && Array.isArray(feature.turnOnSteps)) {
+        return feature.turnOnSteps;
+    }
+    return SAMPLE_TURN_ON_STEPS;
+}
+
+/**
+ * Sample Steps — projected into a general section's body slot via
+ * <sfg-step>. These are the "Config / Setting" style steps from
+ * Figma node 17161-50967. Each step is a richer object than an
+ * automation step: title + description + learn-more + tinted insight
+ * row + optional Optional/Limited-Access pills + primary/secondary
+ * action buttons + a body slot for future sub-steps.
+ *
+ * Product rule (established in chat): steps of this shape live in
+ * general-type sections (PEC / Required / Advanced Functionality).
+ * They must NOT be placed inside the Turn On section — that section
+ * accepts automation-style steps only.
+ *
+ * The three sample entries below all live in the "active" state so
+ * PEC on every feature page reads as a clean, happy-path checklist:
+ *   1. active + manual  — click the checkbox to mark complete
+ *   2. active + system  — grey ring, Manage button
+ *   3. active + system  — grey ring, Manage button
+ *
+ * To demo blocked / error variants, override the `state` field on a
+ * per-step basis or supply a full `feature.steps` array on the
+ * feature record.
+ */
+const SAMPLE_STEPS = [
+    {
+        id: 'step-record-types',
+        type: 'manual',
+        state: 'active',
+        title: 'Configure record types',
+        description:
+            'Set up the record types this feature uses so the right layouts and picklists appear for each team. Check the box when this is done — we can\u2019t detect it automatically.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+        insightMessage: 'Progress Insights',
+    },
+    {
+        id: 'step-sharing-rules',
+        state: 'active',
+        title: 'Set up sharing rules',
+        description:
+            'Grant the right groups access to the records this feature manages before you turn it on.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+    },
+    {
+        id: 'step-field-level-security',
+        state: 'active',
+        title: 'Enable field-level security',
+        description:
+            'Make the fields this feature reads and writes visible on user profiles.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+    },
+];
+
+/**
+ * Resolve the general Steps array for a feature (used inside PEC,
+ * Required, and Advanced Functionality sections — never inside the
+ * Turn On section). Falls back to the shared sample so every feature
+ * page renders a populated PEC section without each record having
+ * to opt in.
+ */
+export function getFeatureSteps(feature) {
+    if (feature && Array.isArray(feature.steps)) {
+        return feature.steps;
+    }
+    return SAMPLE_STEPS;
+}
+
+/**
+ * Sample automation steps nested inside the "Turn on Voice Recorders"
+ * step in the Required section. Each sub-step is one of the three
+ * dialer integrations a voice-recorder-capable org can choose from,
+ * with an info tooltip explaining what the integration enables. Same
+ * shape as SAMPLE_TURN_ON_STEPS (see the Automation Step atom in
+ * sfg/automationStep) so the nested list renders as a proper
+ * connected timeline.
+ */
+const SAMPLE_VOICE_RECORDER_NESTED = [
+    {
+        id: 'nested-aircall',
+        state: 'not-started',
+        title: 'Turn on Aircall, Amazon Connect, Dialpad, or RingCentral',
+        href: '#',
+        external: true,
+        tooltip:
+            'Enable a supported cloud telephony provider so ECI can access call audio.',
+    },
+    {
+        id: 'nested-sales-dialer',
+        state: 'not-started',
+        title: 'Turn on Sales Dialer',
+        href: '#',
+        external: true,
+        tooltip: 'Use the built-in Sales Dialer as the recording source.',
+    },
+    {
+        id: 'nested-service-cloud-voice',
+        state: 'not-started',
+        title: 'Turn on Service Cloud Voice',
+        href: '#',
+        external: true,
+        tooltip: 'Use Service Cloud Voice as the recording source.',
+    },
+];
+
+/**
+ * Sample Required-Steps stack — projected into the Required section's
+ * body slot on every feature page. Mirrors Figma node 22239-95722 so
+ * the on-screen layout matches the reference at a glance:
+ *
+ *   1. Turn on ECI                 — system state=complete, toggle On,
+ *                                    description + learn-more
+ *   2. Turn on Voice Recorders     — system state=active, toggle Off,
+ *                                    description + learn-more, WITH
+ *                                    three nested automation steps
+ *                                    projected via the body slot
+ *   3. Manage User Access          — system state=active, Manage
+ *                                    button, description + learn-more
+ *
+ * The presence of `nestedSteps` on step 2 is a hint to the feature
+ * page template — it renders <sfg-automation-steps> in that step's
+ * body slot when the array is populated. Steps without nestedSteps
+ * render with an empty body (which sfg-step hides so no phantom gap
+ * is introduced between stacked steps).
+ */
+const SAMPLE_REQUIRED_STEPS = [
+    {
+        id: 'req-turn-on-eci',
+        type: 'system',
+        state: 'complete',
+        actionType: 'toggle',
+        toggleOn: true,
+        title: 'Turn on ECI',
+        description:
+            'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+    },
+    {
+        id: 'req-turn-on-voice-recorders',
+        type: 'system',
+        state: 'active',
+        actionType: 'toggle',
+        toggleOn: false,
+        title: 'Turn on Voice Recorders',
+        description: 'Voice recorders allow ECI to analyze call recordings.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        nestedSteps: SAMPLE_VOICE_RECORDER_NESTED,
+    },
+    {
+        id: 'req-manage-user-access',
+        type: 'system',
+        state: 'active',
+        actionType: 'button',
+        title: 'Manage User Access',
+        description: 'Manage ECI permissions for all managers and users.',
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+    },
+];
+
+/**
+ * Resolve the Required-section Steps array for a feature. Falls back
+ * to the shared sample so every feature page renders a populated
+ * Required section that mirrors Figma 22239-95722 without each record
+ * having to opt in. Consumers can override via `feature.requiredSteps`.
+ */
+export function getFeatureRequiredSteps(feature) {
+    if (feature && Array.isArray(feature.requiredSteps)) {
+        return feature.requiredSteps;
+    }
+    return SAMPLE_REQUIRED_STEPS;
+}
+
+/**
+ * Sample Advanced-Functionality Steps — projected into the Advanced
+ * section's body slot on every feature page. Everything here is
+ * optional (the section already carries the "Optional" pill in its
+ * header), so the step content leans into nice-to-have integrations
+ * and settings. Mixes toggle and button actions plus one Limited
+ * Access pill so the section demoes multiple sfg-step variants:
+ *
+ *   1. Enable advanced analytics reporting — toggle Off (opt-in)
+ *   2. Configure custom API integrations   — Manage button,
+ *                                            Limited Access pill
+ *   3. Set up webhook notifications        — Manage button
+ */
+const SAMPLE_ADVANCED_STEPS = [
+    {
+        id: 'adv-analytics',
+        type: 'system',
+        state: 'active',
+        actionType: 'toggle',
+        toggleOn: false,
+        title: 'Enable advanced analytics reporting',
+        description:
+            'Turn on detailed usage analytics so admins can see how the feature is being adopted across teams.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+    },
+    {
+        id: 'adv-custom-integrations',
+        type: 'system',
+        state: 'active',
+        actionType: 'button',
+        title: 'Configure custom API integrations',
+        description:
+            'Connect this feature to your existing tooling via custom REST or GraphQL endpoints.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+        showLimitedAccessBadge: true,
+    },
+    {
+        id: 'adv-webhooks',
+        type: 'system',
+        state: 'active',
+        actionType: 'button',
+        title: 'Set up webhook notifications',
+        description:
+            'Push real-time events to your own systems whenever key actions happen inside this feature.',
+        learnMoreLabel: 'Learn More in Help',
+        learnMoreHref: '#',
+        learnMoreExternal: true,
+        primaryActionLabel: 'Manage',
+        primaryActionHref: '#',
+    },
+];
+
+/**
+ * Resolve the Advanced-Functionality Steps array for a feature.
+ * Falls back to the shared sample so every feature page renders a
+ * populated Advanced section without each record having to opt in.
+ * Consumers can override via `feature.advancedSteps`.
+ */
+export function getFeatureAdvancedSteps(feature) {
+    if (feature && Array.isArray(feature.advancedSteps)) {
+        return feature.advancedSteps;
+    }
+    return SAMPLE_ADVANCED_STEPS;
 }
 
 /**

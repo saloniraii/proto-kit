@@ -1,0 +1,282 @@
+<template>
+    <section class={rootClass}>
+        <div class="sfg-step__row">
+            <!-- Rail: 4px transparent top spacer + 24px indicator.
+                 Per Figma (nodes 17161-50968 and 18804-61648) the
+                 step's progress indicator does NOT render vertical
+                 connector lines — those live on sfg-automation-step's
+                 timeline only. The 4px top spacer remains so the
+                 indicator's optical center aligns with the title
+                 text's 4px top padding. -->
+            <div class="sfg-step__rail">
+                <div class="sfg-step__top-spacer" aria-hidden="true"></div>
+                <div class="sfg-step__indicator">
+                    <!-- Manual variant: the user clicks the checkbox
+                         to mark the step complete because the system
+                         can't detect it. Blocked/error states still
+                         disable the checkbox — you can't check off
+                         work that hasn't been unblocked. -->
+                    <template lwc:if={isManual}>
+                        <button
+                            type="button"
+                            class={checkboxClass}
+                            role="checkbox"
+                            aria-checked={checkboxAriaChecked}
+                            aria-disabled={checkboxAriaDisabled}
+                            aria-label={checkboxLabel}
+                            onclick={handleToggleComplete}>
+                            <template lwc:if={isCompleted}>
+                                <!-- White checkmark rendered inside the
+                                     filled square. Inline SVG so the
+                                     glyph sits pixel-perfect on the
+                                     22px control. -->
+                                <svg
+                                    class="sfg-step__checkbox-check"
+                                    viewBox="0 0 12 12"
+                                    width="12"
+                                    height="12"
+                                    focusable="false"
+                                    aria-hidden="true">
+                                    <path
+                                        fill="none"
+                                        stroke="#ffffff"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="M2 6.4 L4.7 9 L10 3.4"></path>
+                                </svg>
+                            </template>
+                        </button>
+                    </template>
+
+                    <!-- System-validated variant: indicator is
+                         decorative; the state axis controls the glyph
+                         (ring / warning / error) but the user does
+                         not interact with it directly. -->
+                    <template lwc:else>
+                        <span class="sfg-step__system-indicator" aria-hidden="true">
+                            <template lwc:if={isActive}>
+                                <span class="sfg-step__ring"></span>
+                            </template>
+                            <template lwc:elseif={isComplete}>
+                                <!-- Filled blue circle with white
+                                     checkmark. Signals a system-
+                                     validated step that's done.
+                                     Inline SVG so the disc + check
+                                     ship as one atomic 16×16 shape
+                                     aligned with the title. -->
+                                <svg
+                                    class="sfg-step__status-svg"
+                                    viewBox="0 0 16 16"
+                                    width="16"
+                                    height="16"
+                                    focusable="false">
+                                    <circle cx="8" cy="8" r="8" fill="#0176d3"></circle>
+                                    <path
+                                        fill="none"
+                                        stroke="#ffffff"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="M4.5 8.2 L7 10.7 L11.7 5.6"></path>
+                                </svg>
+                            </template>
+                            <template lwc:elseif={isBlocked}>
+                                <!-- Amber warning triangle with white
+                                     "!" glyph. Inline SVG (not
+                                     lightning-icon) so the disc +
+                                     glyph ship as one atomic 16×16
+                                     shape and align predictably with
+                                     the title. -->
+                                <svg
+                                    class="sfg-step__status-svg"
+                                    viewBox="0 0 16 16"
+                                    width="16"
+                                    height="16"
+                                    focusable="false">
+                                    <path
+                                        fill="#dd7a01"
+                                        d="M8.7 1.2c-.3-.5-1.1-.5-1.4 0L.4 13.4c-.3.5.1 1.2.7 1.2h13.8c.6 0 1-.6.7-1.2L8.7 1.2z"></path>
+                                    <rect x="7.1" y="5.5" width="1.8" height="4.6" rx="0.4" fill="#ffffff"></rect>
+                                    <circle cx="8" cy="11.9" r="1" fill="#ffffff"></circle>
+                                </svg>
+                            </template>
+                            <template lwc:elseif={isError}>
+                                <!-- Red filled circle with white slash.
+                                     Inline SVG for the same alignment
+                                     reasons as the blocked indicator
+                                     above. -->
+                                <svg
+                                    class="sfg-step__status-svg"
+                                    viewBox="0 0 16 16"
+                                    width="16"
+                                    height="16"
+                                    focusable="false">
+                                    <circle cx="8" cy="8" r="8" fill="#ba0517"></circle>
+                                    <path
+                                        d="M4.2 4.2 L11.8 11.8"
+                                        stroke="#ffffff"
+                                        stroke-width="2"
+                                        stroke-linecap="round"></path>
+                                </svg>
+                            </template>
+                        </span>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Content column: header row (title + badges + actions),
+                 description, learn-more link, insight row, body slot,
+                 and optional save/cancel row. -->
+            <div class="sfg-step__content">
+                <div class="sfg-step__details">
+                    <div class="sfg-step__main">
+                        <div class="sfg-step__title-block">
+                            <div class="sfg-step__title-row">
+                                <h4 class="sfg-step__title">{title}</h4>
+                                <template lwc:if={showOptionalBadge}>
+                                    <span class="sfg-step__pill">Optional</span>
+                                </template>
+                                <template lwc:if={showLimitedAccessBadge}>
+                                    <span class="sfg-step__pill">Limited Access</span>
+                                </template>
+                            </div>
+
+                            <template lwc:if={showDescription}>
+                                <p class="sfg-step__desc">{description}</p>
+                            </template>
+
+                            <template lwc:if={showLearnMore}>
+                                <a
+                                    class="sfg-step__learn-more"
+                                    href={learnMoreHref}
+                                    target={learnMoreTarget}
+                                    rel={learnMoreRel}>
+                                    <span>{learnMoreLabel}</span>
+                                    <template lwc:if={learnMoreExternal}>
+                                        <lightning-icon
+                                            class="sfg-step__external-icon"
+                                            icon-name="utility:new_window"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                    </template>
+                                </a>
+                            </template>
+                        </div>
+
+                        <template lwc:if={hasActions}>
+                            <div class="sfg-step__actions">
+                                <template lwc:if={isToggleAction}>
+                                    <!-- 48×24 toggle switch — same
+                                         visual grammar as sfg-
+                                         section's Turn On toggle so
+                                         the two surfaces read as one
+                                         system. State label ("On" /
+                                         "Off") sits below the track.
+                                         Rendered as a real
+                                         <button role="switch"> so
+                                         screen readers announce the
+                                         checked state properly. -->
+                                    <button
+                                        class={toggleClass}
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={toggleAriaChecked}
+                                        onclick={handleToggle}>
+                                        <span class="sfg-step__toggle-track" aria-hidden="true">
+                                            <span class="sfg-step__toggle-check">
+                                                <svg
+                                                    viewBox="0 0 12 12"
+                                                    width="12"
+                                                    height="12"
+                                                    focusable="false"
+                                                    aria-hidden="true">
+                                                    <path
+                                                        fill="none"
+                                                        stroke="#ffffff"
+                                                        stroke-width="1.8"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        d="M2 6.4 L4.7 9 L10 3.4"></path>
+                                                </svg>
+                                            </span>
+                                            <span class="sfg-step__toggle-thumb"></span>
+                                        </span>
+                                        <span class="sfg-step__toggle-label">{toggleStateLabel}</span>
+                                    </button>
+                                </template>
+                                <template lwc:if={showPrimaryAction}>
+                                    <a
+                                        class={primaryActionClass}
+                                        href={primaryActionHref}
+                                        target={primaryActionTarget}
+                                        rel={primaryActionRel}
+                                        aria-disabled={isPrimaryActionDisabled}
+                                        onclick={handlePrimary}>
+                                        <span>{primaryActionLabel}</span>
+                                        <template lwc:if={primaryActionExternal}>
+                                            <lightning-icon
+                                                class="sfg-step__btn-icon"
+                                                icon-name="utility:new_window"
+                                                size="xx-small"
+                                                alternative-text="">
+                                            </lightning-icon>
+                                        </template>
+                                    </a>
+                                </template>
+                                <template lwc:if={showSecondaryAction}>
+                                    <a
+                                        class={secondaryActionClass}
+                                        href={secondaryActionHref}
+                                        target={secondaryActionTarget}
+                                        rel={secondaryActionRel}
+                                        onclick={handleSecondary}>
+                                        <span>{secondaryActionLabel}</span>
+                                        <template lwc:if={secondaryActionExternal}>
+                                            <lightning-icon
+                                                class="sfg-step__btn-icon"
+                                                icon-name="utility:new_window"
+                                                size="xx-small"
+                                                alternative-text="">
+                                            </lightning-icon>
+                                        </template>
+                                    </a>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <template lwc:if={showInsight}>
+                        <div class={insightClass}>
+                            <span class="sfg-step__insight-msg">{insightMessage}</span>
+                            <template lwc:if={hasInsightLink}>
+                                <a
+                                    class="sfg-step__insight-link"
+                                    href={insightLinkHref}
+                                    onclick={handleInsightLink}>{insightLinkLabel}</a>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <div class={bodyClass}>
+                    <slot onslotchange={handleSlotChange}></slot>
+                </div>
+
+                <template lwc:if={showSaveActions}>
+                    <div class="sfg-step__save-row">
+                        <button
+                            class="sfg-step__btn sfg-step__btn_primary"
+                            type="button"
+                            onclick={handleCancel}>Cancel</button>
+                        <button
+                            class="sfg-step__btn sfg-step__btn_solid"
+                            type="button"
+                            onclick={handleSave}>Save</button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </section>
+</template>

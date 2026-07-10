@@ -20,16 +20,173 @@
                 </sfg-page-header>
 
                 <div class="feature-page__content">
-                    <section class="feature-page__body" aria-label="Feature details">
-                        <div class="feature-page__placeholder">
-                            <lightning-icon
-                                icon-name="utility:sparkles"
-                                size="small"
-                                alternative-text="">
-                            </lightning-icon>
-                            <p>Configuration and setup content for <strong>{feature.title}</strong> will live here.</p>
-                        </div>
+                    <!-- Setup stack (PEC → Turn On → Required → Advanced)
+                         is hidden entirely for upsell features. Rationale
+                         in feature.js `showSetupSections`: the user is
+                         evaluating a not-yet-owned feature so nothing is
+                         configurable — the page opens straight into
+                         Benefits → Resources → Purchase Options. -->
+                    <template lwc:if={showSetupSections}>
+                    <section class="feature-page__body" aria-label="Feature setup">
+                        <!-- 1. PEC — Pre-enablement Configuration.
+                             Section title is fixed across every
+                             feature ("Complete the Prerequisites")
+                             so the language on the page reads the
+                             same as the product spec. General type,
+                             expanded to demo the step stack. Steps
+                             use the sfg-step atom (Figma 17161-50967)
+                             — one demo step per visual state so all
+                             three variants (active / blocked / error)
+                             are visible at a glance. hideTopConnector
+                             on the first step and hideConnector on
+                             the last are applied by the `steps`
+                             getter so the timeline caps cleanly at
+                             both ends. -->
+                        <sfg-section
+                            class="feature-page__section"
+                            type="general"
+                            section-title="Complete the Prerequisites"
+                            description="Complete the org-level prerequisites required before this feature can be turned on."
+                            expanded={pecExpanded}
+                            ontoggle={handleSectionToggle}>
+                            <template for:each={steps} for:item="step">
+                                <sfg-step
+                                    key={step.id}
+                                    data-section="pec"
+                                    data-step-id={step.id}
+                                    type={step.type}
+                                    state={step.state}
+                                    completed={step.completed}
+                                    title={step.title}
+                                    description={step.description}
+                                    learn-more-label={step.learnMoreLabel}
+                                    learn-more-href={step.learnMoreHref}
+                                    learn-more-external={step.learnMoreExternal}
+                                    primary-action-label={step.primaryActionLabel}
+                                    primary-action-href={step.primaryActionHref}
+                                    insight-message={step.insightMessage}
+                                    insight-link-label={step.insightLinkLabel}
+                                    insight-link-href={step.insightLinkHref}
+                                    oncheckedchange={handleStepCheckedChange}
+                                    onprimaryaction={handleStepPrimaryAction}>
+                                </sfg-step>
+                            </template>
+                        </sfg-section>
+
+                        <!-- 2. Turn On — the primary switch. Turn-on type
+                             renders the right-side button or toggle based
+                             on the feature's card state, and surfaces
+                             warning/lock affordances when the feature has
+                             an unmet dependency or isn't owned. Starts
+                             expanded because it's the primary action. -->
+                        <sfg-section
+                            class="feature-page__section"
+                            type="turn-on"
+                            feature-name={turnOnFeatureName}
+                            description="Turn on the feature once prerequisites are complete."
+                            assets={turnOnAssets}
+                            turn-on-control={turnOnControl}
+                            turn-on-state={turnOnState}
+                            turn-on-disabled={turnOnDisabled}
+                            has-dependency={turnOnHasDependency}
+                            not-owned={turnOnNotOwned}
+                            expanded={turnOnExpanded}
+                            ontoggle={handleSectionToggle}
+                            onturnon={handleSectionTurnOn}>
+                            <!-- Turn On section only accepts Automation
+                                 steps (product rule). The container
+                                 renders the vertical timeline and caps
+                                 the connector on the last step. -->
+                            <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                        </sfg-section>
+
+                        <!-- 3. Required — mandatory post-turn-on setup.
+                             Section title is fixed across every
+                             feature ("Complete the Required Steps")
+                             per product spec, same pattern as PEC.
+                             Body slot mirrors Figma 22239-95722:
+                             three demo steps demonstrating the full
+                             range of Step variants (toggle+complete,
+                             toggle+active with nested automation
+                             steps, button+active). Description reads
+                             "Get started with the basics of this
+                             feature." per the same reference. -->
+                        <sfg-section
+                            class="feature-page__section"
+                            type="general"
+                            section-title="Complete the Required Steps"
+                            description="Get started with the basics of this feature."
+                            expanded={requiredExpanded}
+                            ontoggle={handleSectionToggle}>
+                            <template for:each={requiredSteps} for:item="step">
+                                <sfg-step
+                                    key={step.id}
+                                    type={step.type}
+                                    state={step.state}
+                                    action-type={step.actionType}
+                                    toggle-on={step.toggleOn}
+                                    completed={step.completed}
+                                    title={step.title}
+                                    description={step.description}
+                                    learn-more-label={step.learnMoreLabel}
+                                    learn-more-href={step.learnMoreHref}
+                                    learn-more-external={step.learnMoreExternal}
+                                    primary-action-label={step.primaryActionLabel}
+                                    primary-action-href={step.primaryActionHref}
+                                    oncheckedchange={handleStepCheckedChange}
+                                    ontoggle={handleStepToggle}>
+                                    <!-- Voice Recorders nests three
+                                         dialer-integration automation
+                                         steps in its body slot; other
+                                         steps leave the slot empty. -->
+                                    <template lwc:if={step.nestedSteps}>
+                                        <sfg-automation-steps steps={step.nestedSteps}></sfg-automation-steps>
+                                    </template>
+                                </sfg-step>
+                            </template>
+                        </sfg-section>
+
+                        <!-- 4. Advanced Functionality — optional deeper
+                             configuration. Section title is fixed
+                             across every feature ("Unlock Advanced
+                             Functionality") per product spec, same
+                             pattern as PEC and Required. Marked with
+                             the "Optional" pill. Body slot renders
+                             three demo steps mixing toggle + button
+                             actions plus a Limited Access pill so
+                             every sfg-step variant is visible on the
+                             page. -->
+                        <sfg-section
+                            class="feature-page__section"
+                            type="general"
+                            section-title="Unlock Advanced Functionality"
+                            description="Configure advanced settings, integrations, and edge-case behavior."
+                            show-optional-badge
+                            expanded={advancedExpanded}
+                            ontoggle={handleSectionToggle}>
+                            <template for:each={advancedSteps} for:item="step">
+                                <sfg-step
+                                    key={step.id}
+                                    type={step.type}
+                                    state={step.state}
+                                    action-type={step.actionType}
+                                    toggle-on={step.toggleOn}
+                                    completed={step.completed}
+                                    title={step.title}
+                                    description={step.description}
+                                    show-limited-access-badge={step.showLimitedAccessBadge}
+                                    learn-more-label={step.learnMoreLabel}
+                                    learn-more-href={step.learnMoreHref}
+                                    learn-more-external={step.learnMoreExternal}
+                                    primary-action-label={step.primaryActionLabel}
+                                    primary-action-href={step.primaryActionHref}
+                                    oncheckedchange={handleStepCheckedChange}
+                                    ontoggle={handleStepToggle}>
+                                </sfg-step>
+                            </template>
+                        </sfg-section>
                     </section>
+                    </template>
 
                     <!-- Stack order per product spec (n = bottom-most):
                          n-2 = Benefits
@@ -50,6 +207,7 @@
                     <sfg-purchase-options
                         class="feature-page__purchase"
                         type={purchaseType}
+                        initial-expanded
                         tiers={purchaseTiers}
                         upgrade={upgradeInfo}>
                     </sfg-purchase-options>

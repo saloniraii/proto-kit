@@ -1,0 +1,98 @@
+<template>
+    <div class={rootClass}>
+        <!-- Left column: 4px top spacer/connector, 24px status
+             indicator, then the vertical connector line filling the
+             remainder. Stretches to fill the row height so the line
+             sits under the indicator regardless of description length.
+             The top spacer is always in the DOM (aligns the indicator
+             with the title's 4px top padding); its background becomes
+             the connector line on every step except the first. -->
+        <div class="sfg-astep__rail">
+            <div class={topLineClass} aria-hidden="true"></div>
+            <div class={indicatorClass} aria-hidden="true">
+                <template lwc:if={isNotStarted}>
+                    <span class="sfg-astep__ring"></span>
+                </template>
+                <template lwc:elseif={isInProgress}>
+                    <div class="sfg-astep__spinner">
+                        <lightning-spinner
+                            size="x-small"
+                            alternative-text="In progress">
+                        </lightning-spinner>
+                    </div>
+                </template>
+                <template lwc:elseif={isComplete}>
+                    <span class="sfg-astep__disc">
+                        <lightning-icon
+                            icon-name="utility:check"
+                            size="xx-small"
+                            variant="inverse"
+                            alternative-text="Complete">
+                        </lightning-icon>
+                    </span>
+                </template>
+            </div>
+            <template lwc:if={showConnector}>
+                <div class="sfg-astep__connector" aria-hidden="true"></div>
+            </template>
+        </div>
+
+        <!-- Right column: title link + optional info icon on the same
+             row, then optional description below, then optional
+             metadata line. All wrapped so the connector line above
+             stretches to cover the full stack. -->
+        <div class="sfg-astep__body">
+            <div class="sfg-astep__title-row">
+                <a
+                    class="sfg-astep__title"
+                    href={href}
+                    target={linkTarget}
+                    rel={linkRel}
+                    onclick={handleTitleClick}>
+                    <span class="sfg-astep__title-text">{title}</span>
+                    <template lwc:if={external}>
+                        <lightning-icon
+                            class="sfg-astep__external-icon"
+                            icon-name="utility:new_window"
+                            size="xx-small"
+                            alternative-text="">
+                        </lightning-icon>
+                    </template>
+                </a>
+                <template lwc:if={showInfoIcon}>
+                    <button
+                        class="sfg-astep__info-btn"
+                        type="button"
+                        aria-label={infoTooltip}
+                        title={infoTooltip}
+                        onclick={handleInfoClick}>
+                        <!-- Inline SVG (not lightning-icon) so the disc
+                             + "i" ship as one atomic 14×14 shape with
+                             no wrapper padding — that padding was the
+                             source of the vertical misalignment vs
+                             the title text and progress indicator. -->
+                        <svg
+                            class="sfg-astep__info-svg"
+                            viewBox="0 0 16 16"
+                            width="14"
+                            height="14"
+                            aria-hidden="true"
+                            focusable="false">
+                            <circle cx="8" cy="8" r="8" fill="#747474"></circle>
+                            <circle cx="8" cy="4.6" r="1" fill="#ffffff"></circle>
+                            <rect x="7" y="6.6" width="2" height="5.4" rx="0.4" fill="#ffffff"></rect>
+                        </svg>
+                    </button>
+                </template>
+            </div>
+
+            <template lwc:if={showDescription}>
+                <p class="sfg-astep__desc">{description}</p>
+            </template>
+
+            <template lwc:if={showMetadata}>
+                <p class="sfg-astep__metadata">{metadata}</p>
+            </template>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,202 @@
+<template>
+    <section class={sectionClass}>
+        <template lwc:if={hasError}>
+            <div class="sfg-section__error" role="alert">
+                <lightning-icon
+                    class="sfg-section__error-icon"
+                    icon-name="utility:error"
+                    size="small"
+                    variant="inverse"
+                    alternative-text="Error">
+                </lightning-icon>
+                <p class="sfg-section__error-msg">{errorMessage}</p>
+                <template lwc:if={hasErrorAction}>
+                    <a
+                        class="sfg-section__error-action"
+                        href={errorActionHref}>{errorActionLabel}</a>
+                </template>
+            </div>
+        </template>
+
+        <div class="sfg-section__row">
+            <template lwc:if={showChevron}>
+                <button
+                    class="sfg-section__chevron-btn"
+                    type="button"
+                    aria-expanded={expandedString}
+                    aria-label="Toggle section"
+                    onclick={handleToggle}>
+                    <lightning-icon
+                        icon-name={chevronIcon}
+                        size="x-small"
+                        alternative-text="">
+                    </lightning-icon>
+                </button>
+            </template>
+
+            <div class="sfg-section__content">
+                <!-- Meta block: title + optional pill + description +
+                     assets + progress insight. Grouped in a single
+                     wrapper so the content column's 32px gap applies
+                     ONLY between this block and the accordion body,
+                     while children inside the block keep the tighter
+                     8px rhythm (matches Figma nodes 22239-95722 and
+                     18804-61648). -->
+                <div class="sfg-section__meta">
+                    <div class="sfg-section__title-row" onclick={handleToggle}>
+                        <template lwc:if={isTurnOn}>
+                            <h3 class="sfg-section__title">{turnOnHeadingText}</h3>
+                        </template>
+                        <template lwc:else>
+                            <h3 class="sfg-section__title">{sectionTitle}</h3>
+                        </template>
+
+                        <template lwc:if={hasDependency}>
+                            <!-- Click-toggle tooltip trigger. Wrapper is
+                                 position:relative so the absolutely-
+                                 positioned sfg-tooltip anchors under
+                                 the icon (Figma SLDS Tooltip node
+                                 2794-6214, Bottom-Left variant). -->
+                            <span class="sfg-section__dep-anchor">
+                                <button
+                                    type="button"
+                                    class="sfg-section__dep-btn"
+                                    aria-label="Dependency required — click for details"
+                                    aria-haspopup="true"
+                                    aria-expanded={dependencyBtnAriaExpanded}
+                                    onclick={handleDependencyClick}>
+                                    <lightning-icon
+                                        class="sfg-section__icon-warning"
+                                        icon-name="utility:warning"
+                                        size="x-small"
+                                        alternative-text="">
+                                    </lightning-icon>
+                                </button>
+                                <template lwc:if={showDependencyTip}>
+                                    <sfg-tooltip
+                                        position="top-middle"
+                                        label={dependencyTooltip}>
+                                    </sfg-tooltip>
+                                </template>
+                            </span>
+                        </template>
+                        <template lwc:if={notOwned}>
+                            <lightning-icon
+                                class="sfg-section__icon-lock"
+                                icon-name="utility:lock"
+                                size="x-small"
+                                alternative-text="Not owned">
+                            </lightning-icon>
+                        </template>
+                        <template lwc:if={showOptionalBadge}>
+                            <span class="sfg-section__pill">Optional</span>
+                        </template>
+                    </div>
+
+                    <template lwc:if={showProgressBadge}>
+                        <span class="sfg-section__pill sfg-section__pill_progress">{progressLabel}</span>
+                    </template>
+
+                    <template lwc:if={showDescription}>
+                        <p class="sfg-section__desc">{description}</p>
+                    </template>
+
+                    <template lwc:if={hasAssets}>
+                        <div class="sfg-section__assets">
+                            <template for:each={computedAssets} for:item="asset">
+                                <a
+                                    key={asset.key}
+                                    class="sfg-section__asset"
+                                    href={asset.href}
+                                    data-label={asset.label}
+                                    onclick={handleAssetClick}>
+                                    <span>{asset.label}</span>
+                                    <lightning-icon
+                                        icon-name="utility:new_window"
+                                        size="xx-small"
+                                        alternative-text="">
+                                    </lightning-icon>
+                                </a>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showProgressInsight}>
+                        <p class="sfg-section__progress-insight">{progressInsight}</p>
+                    </template>
+                </div>
+
+                <!-- Body (accordion content) lives inside the content
+                     column so it aligns with the title / description
+                     rather than stretching under the chevron. See
+                     Figma node 6763-12519 (Section, Lightning +
+                     Expanded variants). -->
+                <template lwc:if={isExpanded}>
+                    <div class="sfg-section__body">
+                        <slot></slot>
+                    </div>
+                </template>
+            </div>
+
+            <template lwc:if={showAction}>
+                <div class="sfg-section__action">
+                    <template lwc:if={showTurnOnLoading}>
+                        <div class="sfg-section__loading" role="status">
+                            <p class="sfg-section__loading-msg">{turnOnLoadingMessage}</p>
+                            <lightning-spinner
+                                class="sfg-section__loading-spinner"
+                                size="x-small"
+                                alternative-text="Loading">
+                            </lightning-spinner>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showTurnOnButton}>
+                        <button
+                            class={turnOnBtnClass}
+                            type="button"
+                            aria-disabled={turnOnBtnAriaDisabled}
+                            onclick={handleTurnOn}>Turn On</button>
+                    </template>
+
+                    <template lwc:if={showTurnOnOnPill}>
+                        <span class="sfg-section__on-pill" aria-label="On">On</span>
+                    </template>
+
+                    <template lwc:if={showTurnOnToggle}>
+                        <div class="sfg-section__toggle-wrap">
+                            <template lwc:if={showTurnOnToggleInfoIcon}>
+                                <lightning-icon
+                                    class="sfg-section__toggle-info"
+                                    icon-name="utility:info"
+                                    size="x-small"
+                                    alternative-text="Locked on">
+                                </lightning-icon>
+                            </template>
+                            <button
+                                class={toggleClass}
+                                type="button"
+                                role="switch"
+                                aria-checked={toggleAriaChecked}
+                                aria-disabled={toggleAriaDisabled}
+                                onclick={handleTurnOn}>
+                                <span class="sfg-section__toggle-track" aria-hidden="true">
+                                    <span class="sfg-section__toggle-check">
+                                        <lightning-icon
+                                            icon-name="utility:check"
+                                            size="xx-small"
+                                            variant="inverse"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                    </span>
+                                    <span class="sfg-section__toggle-thumb"></span>
+                                </span>
+                                <span class="sfg-section__toggle-label">{toggleStateLabel}</span>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </section>
+</template>

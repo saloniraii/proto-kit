@@ -1,0 +1,257 @@
+/* sfg-automation-step — one row inside a Turn On section's body.
+   Figma: SFGo Component Library, node 17161-51008 (Lightning theme).
+
+   Two-column layout:
+     rail  — 24px wide, houses the status indicator + connecting line.
+             Stretches to fill the full row height so the connector
+             sits directly beneath the indicator regardless of how
+             much text the body column contains.
+     body  — flex-1, title-row on top with 4px top padding + optional
+             description + optional green metadata line. 16px bottom
+             padding gives the timeline visual breathing room between
+             stacked steps. */
+
+:host {
+    display: block;
+    width: 100%;
+}
+
+.sfg-astep {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 8px);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Rail (indicator column) --------------------------------------------- */
+
+/* Column that holds the 24×24 status indicator at the top and the
+   1px vertical connecting line filling the remainder. align-self is
+   implied by the parent's align-items: stretch so this column always
+   spans the sibling body column's height. */
+.sfg-astep__rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 24px;
+    flex-shrink: 0;
+}
+
+.sfg-astep__indicator {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Not-started ring — 16×16 empty circle, 1px light-grey border,
+   centered in the 24×24 indicator slot. In Figma the 22×22 element
+   is an invisible mask around the visible 16×16 routing_offline
+   glyph; we render the visible glyph directly. Border color is
+   Icon/Light #AEAEAE per node 17161-51009. */
+.sfg-astep__ring {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid #aeaeae;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+/* Complete disc — 16×16 filled blue circle with a white check glyph
+   centered inside. Same footprint as the ring so switching between
+   states doesn't shift the indicator column. */
+.sfg-astep__disc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #0176d3;
+    color: #ffffff;
+}
+
+.sfg-astep__disc lightning-icon {
+    --sds-c-icon-color-foreground-default: #ffffff;
+    --slds-c-icon-color-foreground-default: #ffffff;
+}
+
+/* In-progress spinner — SLDS spinner sized to fit inside the 24×24
+   indicator slot. lightning-spinner is absolutely positioned by
+   default; the wrapper gives it a relative container of the right
+   size so it stays inside the rail column. */
+.sfg-astep__spinner {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+}
+
+.sfg-astep__spinner lightning-spinner {
+    position: absolute;
+    inset: 0;
+}
+
+/* Top spacer / connector stub — always in the DOM so the indicator
+   sits 4px below the rail top and its optical center aligns with
+   the title text's 4px top padding. The background becomes the
+   visible connector line on non-first steps (via the default class)
+   and turns transparent on the first step via the _hidden modifier
+   so there's no line reaching above the very first indicator. */
+.sfg-astep__top-line {
+    width: 1px;
+    height: 4px;
+    background-color: var(--slds-g-color-border-1, #e5e5e5);
+    flex-shrink: 0;
+}
+
+.sfg-astep__top-line_hidden {
+    background-color: transparent;
+}
+
+/* Vertical connector — 1px wide grey line running from below the
+   indicator to the bottom of the row, chaining this step to the
+   top-line of the next step. Hidden on the last item via
+   hideConnector so the timeline caps cleanly. */
+.sfg-astep__connector {
+    flex: 1 1 auto;
+    width: 1px;
+    min-height: 4px;
+    background-color: var(--slds-g-color-border-1, #e5e5e5);
+}
+
+/* Body (title + description + metadata) ------------------------------- */
+
+.sfg-astep__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 8px);
+    padding-top: var(--slds-g-spacing-1, 4px);
+    padding-bottom: var(--slds-g-spacing-4, 16px);
+}
+
+.sfg-astep__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+/* Title link — SF Pro Display Semibold 16/24 in Text/Link #0B5CAB
+   per Figma. The inline external-window icon renders after the text
+   when external=true. Unlike a body-copy link we intentionally do
+   NOT underline — Figma's default state has no underline; hover +
+   focus states add it for affordance. */
+.sfg-astep__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #0b5cab;
+    text-decoration: none;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    min-width: 0;
+    max-width: 100%;
+    word-break: break-word;
+}
+
+.sfg-astep__title:hover,
+.sfg-astep__title:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+.sfg-astep__title-text {
+    /* Allow the text portion to shrink so the external icon stays
+       pinned right when the title has to wrap. */
+    display: inline-block;
+    min-width: 0;
+}
+
+.sfg-astep__external-icon {
+    --sds-c-icon-color-foreground-default: #0b5cab;
+    --slds-c-icon-color-foreground-default: #0b5cab;
+    flex-shrink: 0;
+}
+
+/* Info icon — inline SVG (see automationStep.html) matching the
+   SLDS utility:info glyph from node 0-6996: a filled dark-grey disc
+   (Icon/Default #747474) with a white "i" glyph inside. Ships as one
+   atomic 14×14 shape so it aligns predictably in the title row —
+   lightning-icon added wrapper padding that offset the visual center
+   from the text baseline. Rendered as a real <button> so it's
+   keyboard-reachable; the click fires infoclick (real hover-tooltip
+   behavior is a follow-up enhancement). */
+.sfg-astep__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    border-radius: 50%; /* only for the focus-ring shape */
+    line-height: 0;     /* prevent inherited line-height from adding vertical slack */
+}
+
+.sfg-astep__info-btn:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+.sfg-astep__info-svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+/* Description — SF Pro Display Regular 14/21 in #444, full-width
+   below the title row. Only renders when a description is supplied. */
+.sfg-astep__desc {
+    margin: 0;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 21px;
+    font-weight: 400;
+    color: var(--slds-g-color-on-surface-2, #444);
+    max-width: 62ch;
+}
+
+/* Progress Insight — small green "Completed X ago" / "Ran Y ago"
+   line under the description. Figma uses Foundation/Green #2E844A
+   at 12/18 SF Pro Display Regular. */
+.sfg-astep__metadata {
+    margin: 0;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 400;
+    color: #2e844a;
+}
+
+/* Responsive ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+    .sfg-astep__title {
+        font-size: 15px;
+        line-height: 22px;
+    }
+}

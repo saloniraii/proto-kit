@@ -1,0 +1,524 @@
+/* sfg-step — one setup task inside a general section (PEC / Required /
+   Advanced Functionality). Figma: SFGo Component Library, node
+   17161-50967 (Lightning theme).
+
+   Layout mirrors sfg-automation-step so multiple steps stack into a
+   continuous vertical timeline: 24px rail on the left, flexible
+   content column on the right, 32px bottom padding on the content
+   column separating steps. */
+
+:host {
+    display: block;
+    width: 100%;
+}
+
+.sfg-step {
+    display: block;
+    width: 100%;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-step__row {
+    display: flex;
+    /* 12px rail<->content gap per Figma node 18804-61648 (PEC section
+       reference — spacing-3). Previously 8px (spacing-2) which pulled
+       the indicator too close to the title text. */
+    gap: var(--slds-g-spacing-3, 12px);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Rail column (indicator + connectors) --------------------------------- */
+
+/* Same shape as sfg-automation-step's rail so nested/stacked steps
+   share the vertical-timeline visual grammar. Top-line is always in
+   the DOM to offset the indicator 4px (aligning with the title's
+   4px top padding); its color goes transparent on the first step. */
+.sfg-step__rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 24px;
+    flex-shrink: 0;
+}
+
+/* 4px transparent spacer — pushes the indicator down so its optical
+   center aligns with the title text's 4px top padding. No visible
+   connector line: Figma's step indicator does not draw a vertical
+   rail (see nodes 17161-50968 and 18804-61648, both Top Line +
+   Bottom Line rendered with opacity-0). */
+.sfg-step__top-spacer {
+    width: 1px;
+    height: 4px;
+    background-color: transparent;
+    flex-shrink: 0;
+}
+
+.sfg-step__indicator {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Active-state ring — 16×16 empty circle in Icon/Light #AEAEAE (same
+   as sfg-automation-step's not-started ring so the two families read
+   as one visual system). */
+.sfg-step__ring {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid #aeaeae;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.sfg-step__system-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+}
+
+.sfg-step__status-svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+/* Manual variant — 22×22 checkbox that the user clicks to mark the
+   step complete. Unchecked is white with a 1px Foundation/Gray/50
+   (#747474) border and 4px radius per Figma. Checked flips to a
+   filled Blue-50 (#0176D3) square with a white inline checkmark.
+   Rendered as a <button role="checkbox"> so keyboard users get the
+   right semantics without wrestling native input styling. */
+.sfg-step__checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    background: #ffffff;
+    border: 1px solid #747474;
+    border-radius: 4px;
+    cursor: pointer;
+    box-sizing: border-box;
+    color: #ffffff;
+    transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
+}
+
+.sfg-step__checkbox:hover:not(.sfg-step__checkbox_disabled) {
+    border-color: #0176d3;
+}
+
+.sfg-step__checkbox:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+.sfg-step__checkbox_checked {
+    background: #0176d3;
+    border-color: #0176d3;
+}
+
+.sfg-step__checkbox_disabled {
+    cursor: not-allowed;
+    background: #f3f3f3;
+    border-color: #c9c9c9;
+}
+
+.sfg-step__checkbox-check {
+    display: block;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+}
+
+/* Content column ------------------------------------------------------- */
+
+.sfg-step__content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-5, 24px);
+    padding-bottom: var(--slds-g-spacing-6, 32px);
+}
+
+/* Details block — everything above the embedded body: title row,
+   description, learn-more, insight row. 12px stack rhythm. */
+.sfg-step__details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 12px);
+    width: 100%;
+}
+
+/* Main row — title block on the left, action buttons on the right.
+   24px gap so long titles/descriptions don't crowd the actions. */
+.sfg-step__main {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+}
+
+.sfg-step__title-block {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 8px);
+}
+
+/* Title row — title text + optional Optional/Limited-Access pills.
+   4px top padding lines the row up with the indicator column. */
+.sfg-step__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: var(--slds-g-spacing-1, 4px);
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* Step title — SF Pro Display Semibold 16/24 in Text/Weak #444 per
+   Figma. Slightly lighter than the section title on purpose so the
+   parent section header retains hierarchy. */
+.sfg-step__title {
+    margin: 0;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+    color: var(--slds-g-color-on-surface-2, #444);
+    word-break: break-word;
+}
+
+/* Small outlined pill — used for the Optional / Limited-Access
+   badges. Matches sfg-section's pill so the two components share a
+   visual vocabulary. */
+.sfg-step__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border: 1px solid #c9c9c9;
+    background: #ffffff;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 700;
+    border-radius: 23px;
+    white-space: nowrap;
+}
+
+/* Description — SF Pro Display Regular 14/21 in Text/Weak #444. */
+.sfg-step__desc {
+    margin: 0;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 21px;
+    font-weight: 400;
+    color: var(--slds-g-color-on-surface-2, #444);
+    max-width: 62ch;
+}
+
+/* Learn-more link — SF Pro Display Regular 13/16 in Text/Link
+   #0B5CAB. Optional trailing external-window icon when
+   learnMoreExternal is true. */
+.sfg-step__learn-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #0b5cab;
+    text-decoration: none;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 400;
+    align-self: flex-start;
+}
+
+.sfg-step__learn-more:hover,
+.sfg-step__learn-more:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+.sfg-step__external-icon {
+    --sds-c-icon-color-foreground-default: #0b5cab;
+    --slds-c-icon-color-foreground-default: #0b5cab;
+    flex-shrink: 0;
+}
+
+/* Action buttons ------------------------------------------------------- */
+
+/* Top-right action cluster. flex-shrink: 0 keeps buttons at their
+   natural size so long titles never squash them. */
+.sfg-step__actions {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 8px);
+    align-items: center;
+    flex-shrink: 0;
+    padding-top: var(--slds-g-spacing-1, 4px);
+}
+
+/* Outline blue "Manage" / "Set It Up" button — Segoe UI Regular 13/20
+   text in Blue-50 #0176D3, 32px tall, 16px horizontal padding, 4px
+   radius. Rendered as an <a> so consumers can wire real destinations;
+   click still fires a primaryaction event so parents can intercept. */
+.sfg-step__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--slds-g-spacing-2, 8px);
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 4px;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    color: #0176d3;
+    border: 1px solid #0176d3;
+    transition: background-color 0.1s ease-out, color 0.1s ease-out,
+        border-color 0.1s ease-out;
+}
+
+.sfg-step__btn_primary:hover {
+    background-color: #f3f9fe;
+}
+
+.sfg-step__btn_primary:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+/* Solid Save button — used in the embedded save/cancel row. */
+.sfg-step__btn_solid {
+    background-color: #0176d3;
+    color: #ffffff;
+    border-color: #0176d3;
+}
+
+.sfg-step__btn_solid:hover {
+    background-color: #014486;
+    border-color: #014486;
+}
+
+/* Disabled action — used automatically on Blocked state or when the
+   consumer sets primaryActionDisabled. Grey border + grey text +
+   not-allowed cursor per Figma's Blocked variant. */
+.sfg-step__btn_disabled {
+    background-color: #ffffff;
+    color: #939393;
+    border-color: #c9c9c9;
+    cursor: not-allowed;
+}
+
+.sfg-step__btn_disabled:hover {
+    background-color: #ffffff;
+}
+
+.sfg-step__btn-icon {
+    --sds-c-icon-color-foreground-default: currentColor;
+    --slds-c-icon-color-foreground-default: currentColor;
+    flex-shrink: 0;
+}
+
+/* Toggle switch (actionType='toggle') --------------------------------- */
+
+/* 48×24 rounded track with a 20px white circle thumb and an inline
+   check glyph. Same visual grammar as sfg-section's Turn On toggle
+   so both surfaces render the same switch. State label ("On" /
+   "Off") stacks under the track. Rendered as a real
+   <button role="switch"> for keyboard/AT semantics. */
+.sfg-step__toggle {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+}
+
+.sfg-step__toggle:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.sfg-step__toggle-track {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 24px;
+    border-radius: 24px;
+    overflow: hidden;
+    transition: background-color 0.12s ease-out;
+}
+
+.sfg-step__toggle_on .sfg-step__toggle-track {
+    background-color: #0176d3;
+}
+
+.sfg-step__toggle_off .sfg-step__toggle-track {
+    background-color: #939393;
+}
+
+.sfg-step__toggle-check {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    width: 12px;
+    height: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+}
+
+.sfg-step__toggle_on .sfg-step__toggle-check {
+    opacity: 1;
+}
+
+.sfg-step__toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    transition: left 0.12s ease-out;
+}
+
+.sfg-step__toggle_on .sfg-step__toggle-thumb {
+    left: 26px;
+}
+
+.sfg-step__toggle-label {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10px;
+    line-height: 16px;
+    color: #444444;
+}
+
+/* State-tinted insight row -------------------------------------------- */
+
+/* Small horizontal row sitting under the description/learn-more,
+   carrying the state-specific message (Progress Insights / Blocked
+   Reason / Error Message) followed by an optional blue link. Text
+   is SF Pro Display Regular 12/18 tinted per state per Figma. */
+.sfg-step__insight {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 8px);
+    flex-wrap: wrap;
+    font-family: 'SF Pro Display', 'SF Pro', -apple-system,
+        BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.sfg-step__insight_active .sfg-step__insight-msg {
+    color: #2e844a; /* Text/Success */
+}
+
+.sfg-step__insight_blocked .sfg-step__insight-msg {
+    color: #8c4b02; /* Text/Warning */
+}
+
+.sfg-step__insight_error .sfg-step__insight-msg {
+    color: #ba0517; /* Text/Error */
+}
+
+.sfg-step__insight-link {
+    color: #0b5cab;
+    text-decoration: none;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.sfg-step__insight-link:hover,
+.sfg-step__insight-link:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+/* Body slot (embedded content) ---------------------------------------- */
+
+/* Default slot for the step's embedded content — sub-steps, forms,
+   editors, etc. Renders below the details block. Consumer owns
+   internal spacing; the content column's 24px gap already gives
+   visual separation from the details above.
+
+   Default state is display: none so an empty slot (the common case
+   when a step is used purely as a task row) doesn't participate in
+   the parent's flex layout — which prevents the content column's
+   24px gap from firing between details and an empty body and
+   inflating the between-step spacing to ~60px. The _has-content
+   variant is toggled on by handleSlotChange when the default slot
+   actually receives assigned nodes. */
+.sfg-step__body {
+    display: none;
+    width: 100%;
+    min-width: 0;
+}
+
+.sfg-step__body_has-content {
+    display: block;
+}
+
+/* Save/Cancel row — right-aligned pair rendered when showSaveActions
+   is on. Matches Figma's "Embedded Save Actions" strip. */
+.sfg-step__save-row {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 8px);
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+}
+
+/* Responsive ---------------------------------------------------------- */
+
+@media (max-width: 720px) {
+    /* Stack the action cluster underneath the title block on narrow
+       viewports so long titles don't get squeezed against a right-
+       floating button. */
+    .sfg-step__main {
+        flex-direction: column;
+        gap: var(--slds-g-spacing-3, 12px);
+    }
+    .sfg-step__actions {
+        align-self: flex-start;
+        padding-top: 0;
+    }
+    .sfg-step__title {
+        font-size: 15px;
+        line-height: 22px;
+    }
+}
