@@ -38,6 +38,12 @@ import { getCloud } from 'data/clouds';
  *                        action event details so a parent can route to
  *                        /setup/salesforce-go/feature/<id> without walking
  *                        the DOM.
+ * @api hideCta         : suppress the footer entirely (badge + CTA + any
+ *                        secondary buttons). Used when the card is a
+ *                        read-only summary — e.g. the monitor card
+ *                        pinned atop a completed feature page, where
+ *                        the "View Details" CTA is intentionally
+ *                        omitted so the top row is progress-only.
  *
  * Events dispatched:
  *   cta   { state, title, featureId }             — primary CTA click
@@ -64,6 +70,7 @@ export default class FeatureCard extends LightningElement {
     @api locked = false;
     @api secondaryButtons;
     @api featureId;
+    @api hideCta = false;
 
     get cloudLabel() {
         const resolved = getCloud(this.cloud);
@@ -118,7 +125,7 @@ export default class FeatureCard extends LightningElement {
     }
 
     get showCta() {
-        return !this.isPlaceholder && !!this.ctaLabel;
+        return !this.isPlaceholder && !this.hideCta && !!this.ctaLabel;
     }
 
     /**
@@ -184,11 +191,17 @@ export default class FeatureCard extends LightningElement {
             const value = Number(item.value) || 0;
             const total = Number(item.total) || 1;
             const pct = Math.max(0, Math.min(100, (value / total) * 100));
+            // Two-segment progress bar (Figma node 2063-16029): fill
+            // and remaining track are flex siblings, so we expose
+            // matched flex-grow ratios instead of a single width %.
+            // Both segments render at all times (even at 0/100) so
+            // the 2px gap layout stays predictable.
             return {
                 key: `${item.label}-${idx}`,
                 label: item.label,
                 total: `${total} total`,
-                fillStyle: `width: ${pct}%;`,
+                fillStyle: `flex: ${pct} 0 0;`,
+                trackStyle: `flex: ${100 - pct} 0 0;`,
             };
         });
     }

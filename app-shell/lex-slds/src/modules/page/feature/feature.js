@@ -282,6 +282,33 @@ export default class Feature extends LightningElement {
         return this.feature?.state === 'complete';
     }
 
+    /**
+     * Monitor card slot — completed features open with a monitor-type
+     * sfg-feature-card pinned at the top of the stack, right below
+     * the page header. Mirrors the "License Usage" pattern on the
+     * Salesforce Go landing (state='monitor' + two mini progress
+     * bars): once a feature is fully set up, the page's job flips
+     * from "help me finish setup" to "show me how this is doing in
+     * my org." The setup sections still render below (collapsed) so
+     * the admin can drill back in when needed.
+     */
+    get showMonitorCard() {
+        return this.isFeatureComplete;
+    }
+
+    /** Progress metrics rendered inside the monitor card. Falls back
+     *  to a shared adoption/activity sample when the feature record
+     *  doesn't declare `monitorProgress` — keeps every completed
+     *  feature rendering a populated card without per-feature data
+     *  authoring. Same shape as sfg-feature-card's progressItems @api. */
+    get monitorProgress() {
+        if (!this.feature) return [];
+        return this.feature.monitorProgress || [
+            { label: 'Assigned 240', value: 240, total: 400 },
+            { label: 'Active 180', value: 180, total: 400 },
+        ];
+    }
+
     /** Initial expanded state for the PEC section. Default open so
      *  the user sees the prerequisite checklist front and center.
      *  Collapsed for in-progress (checklist is already done — see
