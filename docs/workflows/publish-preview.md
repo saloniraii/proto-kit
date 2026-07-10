@@ -148,9 +148,12 @@ For each shell that built OK:
   <script src="../../../_assets/proto-kit-banner.js"></script>
   ```
   The `../../../` is exact: a shell sits at depth 3 (`<project>/<rev>/<shell>/`), so three
-  hops reach the site-root `_assets/`. The script is self-guarding (`window.__protoKitBanner`)
-  and derives its context from its own URL, so a double-inject or an odd SPA route is
-  harmless. If a shell's built `index.html` somehow already contains the line (re-publish of a
+  hops reach the site-root `_assets/`. This depth is the same whether you publish from a
+  **rev** branch or a **project** branch — a project-branch publish resolves `<rev>` to the
+  literal `base` (see "Resolve identity"), so shells land at `<project>/base/<shell>/`, still
+  depth 3. The `base` level is a real directory, never a skipped one. The script is
+  self-guarding (`window.__protoKitBanner`) and derives its context from its own URL, so a
+  double-inject or an odd SPA route is harmless. If a shell's built `index.html` somehow already contains the line (re-publish of a
   hand-touched tree), do not add a second copy. This is the **only** proto-kit-owned code that
   enters a shell's `dist/`; it changes nothing about how the shell itself was built.
 
