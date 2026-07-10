@@ -133,41 +133,54 @@
                              toggle+active with nested automation
                              steps, button+active). Description reads
                              "Get started with the basics of this
-                             feature." per the same reference. -->
-                        <sfg-section
-                            class="feature-page__section"
-                            type="general"
-                            section-title="Complete the Required Steps"
-                            description="Get started with the basics of this feature."
-                            expanded={requiredExpanded}
-                            ontoggle={handleSectionToggle}>
-                            <template for:each={requiredSteps} for:item="step">
-                                <sfg-step
-                                    key={step.id}
-                                    type={step.type}
-                                    state={step.state}
-                                    action-type={step.actionType}
-                                    toggle-on={step.toggleOn}
-                                    completed={step.completed}
-                                    title={step.title}
-                                    description={step.description}
-                                    learn-more-label={step.learnMoreLabel}
-                                    learn-more-href={step.learnMoreHref}
-                                    learn-more-external={step.learnMoreExternal}
-                                    primary-action-label={step.primaryActionLabel}
-                                    primary-action-href={step.primaryActionHref}
-                                    oncheckedchange={handleStepCheckedChange}
-                                    ontoggle={handleStepToggle}>
-                                    <!-- Voice Recorders nests three
-                                         dialer-integration automation
-                                         steps in its body slot; other
-                                         steps leave the slot empty. -->
-                                    <template lwc:if={step.nestedSteps}>
-                                        <sfg-automation-steps steps={step.nestedSteps}></sfg-automation-steps>
-                                    </template>
-                                </sfg-step>
-                            </template>
-                        </sfg-section>
+                             feature." per the same reference.
+
+                             Visibility (product rule): hidden until
+                             Turn On has actually been activated —
+                             sequence is PEC → Turn On → Required.
+                             Revealing this on a still-off feature
+                             would let the user start on tasks that
+                             configure something that isn't yet on. -->
+                        <template lwc:if={showRequiredSection}>
+                            <sfg-section
+                                class="feature-page__section"
+                                type="general"
+                                section-title="Complete the Required Steps"
+                                description="Get started with the basics of this feature."
+                                expanded={requiredExpanded}
+                                ontoggle={handleSectionToggle}>
+                                <template for:each={requiredSteps} for:item="step">
+                                    <sfg-step
+                                        key={step.id}
+                                        data-section="required"
+                                        data-step-id={step.id}
+                                        type={step.type}
+                                        state={step.state}
+                                        action-type={step.actionType}
+                                        toggle-on={step.toggleOn}
+                                        completed={step.completed}
+                                        loading={step.loading}
+                                        title={step.title}
+                                        description={step.description}
+                                        learn-more-label={step.learnMoreLabel}
+                                        learn-more-href={step.learnMoreHref}
+                                        learn-more-external={step.learnMoreExternal}
+                                        primary-action-label={step.primaryActionLabel}
+                                        primary-action-href={step.primaryActionHref}
+                                        oncheckedchange={handleStepCheckedChange}
+                                        onprimaryaction={handleStepPrimaryAction}
+                                        ontoggle={handleStepToggle}>
+                                        <!-- Voice Recorders nests three
+                                             dialer-integration automation
+                                             steps in its body slot; other
+                                             steps leave the slot empty. -->
+                                        <template lwc:if={step.nestedSteps}>
+                                            <sfg-automation-steps steps={step.nestedSteps}></sfg-automation-steps>
+                                        </template>
+                                    </sfg-step>
+                                </template>
+                            </sfg-section>
+                        </template>
 
                         <!-- 4. Advanced Functionality — optional deeper
                              configuration. Section title is fixed
@@ -178,36 +191,48 @@
                              three demo steps mixing toggle + button
                              actions plus a Limited Access pill so
                              every sfg-step variant is visible on the
-                             page. -->
-                        <sfg-section
-                            class="feature-page__section"
-                            type="general"
-                            section-title="Unlock Advanced Functionality"
-                            description="Configure advanced settings, integrations, and edge-case behavior."
-                            show-optional-badge
-                            expanded={advancedExpanded}
-                            ontoggle={handleSectionToggle}>
-                            <template for:each={advancedSteps} for:item="step">
-                                <sfg-step
-                                    key={step.id}
-                                    type={step.type}
-                                    state={step.state}
-                                    action-type={step.actionType}
-                                    toggle-on={step.toggleOn}
-                                    completed={step.completed}
-                                    title={step.title}
-                                    description={step.description}
-                                    show-limited-access-badge={step.showLimitedAccessBadge}
-                                    learn-more-label={step.learnMoreLabel}
-                                    learn-more-href={step.learnMoreHref}
-                                    learn-more-external={step.learnMoreExternal}
-                                    primary-action-label={step.primaryActionLabel}
-                                    primary-action-href={step.primaryActionHref}
-                                    oncheckedchange={handleStepCheckedChange}
-                                    ontoggle={handleStepToggle}>
-                                </sfg-step>
-                            </template>
-                        </sfg-section>
+                             page.
+
+                             Visibility (product rule): shares the
+                             Required section's Turn-On gate — hidden
+                             until the user has flipped Turn On. Same
+                             rationale: advanced configuration is
+                             meaningless for a feature that isn't yet
+                             running. -->
+                        <template lwc:if={showAdvancedSection}>
+                            <sfg-section
+                                class="feature-page__section"
+                                type="general"
+                                section-title="Unlock Advanced Functionality"
+                                description="Configure advanced settings, integrations, and edge-case behavior."
+                                show-optional-badge
+                                expanded={advancedExpanded}
+                                ontoggle={handleSectionToggle}>
+                                <template for:each={advancedSteps} for:item="step">
+                                    <sfg-step
+                                        key={step.id}
+                                        data-section="advanced"
+                                        data-step-id={step.id}
+                                        type={step.type}
+                                        state={step.state}
+                                        action-type={step.actionType}
+                                        toggle-on={step.toggleOn}
+                                        completed={step.completed}
+                                        title={step.title}
+                                        description={step.description}
+                                        show-limited-access-badge={step.showLimitedAccessBadge}
+                                        learn-more-label={step.learnMoreLabel}
+                                        learn-more-href={step.learnMoreHref}
+                                        learn-more-external={step.learnMoreExternal}
+                                        primary-action-label={step.primaryActionLabel}
+                                        primary-action-href={step.primaryActionHref}
+                                        oncheckedchange={handleStepCheckedChange}
+                                        onprimaryaction={handleStepPrimaryAction}
+                                        ontoggle={handleStepToggle}>
+                                    </sfg-step>
+                                </template>
+                            </sfg-section>
+                        </template>
                     </section>
                     </template>
 

@@ -137,7 +137,6 @@ import { LightningElement, api } from 'lwc';
  */
 export default class Step extends LightningElement {
     @api type = 'system';
-    @api state = 'active';
     @api actionType = 'button';
     @api toggleLabelOn = 'On';
     @api toggleLabelOff = 'Off';
@@ -168,8 +167,35 @@ export default class Step extends LightningElement {
 
     @api showSaveActions = false;
 
+    /** When true, the actions row (toggle / primary + secondary buttons)
+     *  is replaced with a spinner + message. Same visual grammar as
+     *  sfg-section's Turn On loading variant. Consumers set this while
+     *  running an async activation (e.g., a toggle-on that spins up
+     *  automation steps in the body slot); clear it when the operation
+     *  finishes. All click handlers no-op while loading is true. */
+    @api loading = false;
+
+    /** Text shown next to the spinner during the loading state.
+     *  Defaults to the same copy as sfg-section so the two surfaces
+     *  read as one system. */
+    @api loadingMessage = 'This may take several minutes...';
+
     @api hideConnector = false;
     @api hideTopConnector = false;
+
+    /** Parent-provided state (@api backing). Read/written through the
+     *  state getter/setter below so we can shadow it with a local
+     *  override when the user clicks the primary CTA. */
+    _apiState = 'active';
+
+    /** Local override that flips the step to 'complete' when the user
+     *  clicks the primary CTA (see handlePrimary). Cleared whenever
+     *  the parent passes a *different* @api state (which is treated as
+     *  an authoritative reset), so a parent that consciously walks the
+     *  step back to 'active' / 'blocked' / 'error' wins. Same-value
+     *  re-renders don't clear it — otherwise the parent's next tick
+     *  would silently revert the user's completion click. */
+    _localStateOverride = null;
 
     /** Manual completion state — mirrors the `completed` @api on mount
      *  and thereafter tracks the user's clicks locally. Undefined
@@ -185,11 +211,44 @@ export default class Step extends LightningElement {
      *  instead of Figma's 36px). */
     _hasBodyContent = false;
 
-    /** Local toggle state for actionType='toggle'. Mirrors `toggleOn`
-     *  @api on mount and thereafter tracks click flips. Same pattern
-     *  as _localCompleted so consumers can either wire two-way state
-     *  or let the atom own it. */
-    _localOn;
+    /** Parent-provided toggle state (@api backing). Read/written
+     *  through the toggleOn getter/setter below so we can shadow it
+     *  with the user's click state via _localOn. Same pattern as
+     *  _apiState. */
+    _apiToggleOn = false;
+
+    /** Local toggle state for actionType='toggle'. Overrides
+     *  _apiToggleOn once the user has flipped the switch in this
+     *  session; cleared when the parent's @api toggleOn genuinely
+     *  changes (via the inequality guard in the setter). null means
+     *  "no local override — defer to _apiToggleOn." */
+    _localOn = null;
+
+    @api
+    get state() {
+        return this._apiState;
+    }
+    set state(value) {
+        // Only clear the local completion override when the parent
+        // sends a *different* state value — this is a real intent to
+        // reset the step. LWC calls @api setters on every render
+        // regardless of value change, so a naive assignment here would
+        // wipe the user's post-click override on the very next tick.
+        if (value !== this._apiState) {
+            this._apiState = value;
+            this._localStateOverride = null;
+        }
+    }
+
+    /** Effective visual state — the local CTA-click override wins over
+     *  the parent-provided @api state so a "Manage" / "Set It Up"
+     *  press instantly flips the indicator to the complete visual.
+     *  All internal state predicates (isActive, isComplete, isBlocked,
+     *  isError, rootClass, insightClass) route through this getter so
+     *  they stay in lockstep. */
+    get effectiveState() {
+        return this._localStateOverride || this._apiState;
+    }
 
     @api
     get completed() {
@@ -201,10 +260,19 @@ export default class Step extends LightningElement {
 
     @api
     get toggleOn() {
-        return this._localOn ?? false;
+        return this._localOn ?? this._apiToggleOn;
     }
     set toggleOn(value) {
-        this._localOn = !!value;
+        // Same inequality guard as the state setter — LWC fires the
+        // setter on every render regardless of value change, and a
+        // naive assignment would wipe the user's post-click override
+        // on the very next tick. Only a real change of intent from the
+        // parent counts as an authoritative reset.
+        const nv = !!value;
+        if (nv !== this._apiToggleOn) {
+            this._apiToggleOn = nv;
+            this._localOn = null;
+        }
     }
 
     get isSystem() {
@@ -251,19 +319,19 @@ export default class Step extends LightningElement {
     }
 
     get isActive() {
-        return this.state === 'active';
+        return this.effectiveState === 'active';
     }
 
     get isComplete() {
-        return this.state === 'complete';
+        return this.effectiveState === 'complete';
     }
 
     get isBlocked() {
-        return this.state === 'blocked';
+        return this.effectiveState === 'blocked';
     }
 
     get isError() {
-        return this.state === 'error';
+        return this.effectiveState === 'error';
     }
 
     get isToggleAction() {
@@ -271,7 +339,7 @@ export default class Step extends LightningElement {
     }
 
     get isOn() {
-        return !!this._localOn;
+        return this._localOn ?? this._apiToggleOn;
     }
 
     /** Toggle wrapper class list — flips between _on / _off so track
@@ -330,6 +398,19 @@ export default class Step extends LightningElement {
         );
     }
 
+    /** Show the actions cluster only when the step has actions AND is
+     *  not currently loading. During loading the loading row takes over
+     *  the same slot in the main row. */
+    get showActions() {
+        return this.hasActions && !this.loading;
+    }
+
+    /** True when the loading row (spinner + "This may take several
+     *  minutes..." message) should render in place of the actions. */
+    get showLoading() {
+        return this.loading;
+    }
+
     /** Primary action is disabled either via explicit prop OR when
      *  state === 'blocked' per Figma's Blocked variant. Error state
      *  keeps the button enabled so the user can retry the fix. */
@@ -338,7 +419,7 @@ export default class Step extends LightningElement {
     }
 
     get rootClass() {
-        return `sfg-step sfg-step_${this.state}`;
+        return `sfg-step sfg-step_${this.effectiveState}`;
     }
 
     /** Body block class — flips to `_has-content` (display: block)
@@ -355,7 +436,7 @@ export default class Step extends LightningElement {
      *  / red (error). Colors come from Figma tokens Text/Success #2E844A,
      *  Text/Warning #8C4B02, Text/Error #BA0517. */
     get insightClass() {
-        return `sfg-step__insight sfg-step__insight_${this.state}`;
+        return `sfg-step__insight sfg-step__insight_${this.effectiveState}`;
     }
 
     /** Class list for the primary action so the disabled visual state
@@ -395,7 +476,7 @@ export default class Step extends LightningElement {
     }
 
     handlePrimary(event) {
-        if (this.isPrimaryActionDisabled) {
+        if (this.loading || this.isPrimaryActionDisabled) {
             event.preventDefault();
             return;
         }
@@ -405,6 +486,41 @@ export default class Step extends LightningElement {
         // scroll the page to top or dirty the URL bar.
         if (!this.primaryActionHref || this.primaryActionHref === '#') {
             event.preventDefault();
+        }
+        // Product rule (established in chat): clicking the primary CTA
+        // flips the step's progress indicator to Complete regardless of
+        // step type. In production this is stubbing the moment the user
+        // finishes the task the CTA sends them to (Manage / Set It Up /
+        // Configure) — the real system would have a signal for that.
+        // For the prototype we treat the CTA click itself as the
+        // completion signal so the state change is immediately visible.
+        //
+        //   • manual → set _localCompleted true so the 22×22 checkbox
+        //     fills. isCompleted is what drives the checkbox visual.
+        //   • system → set _localStateOverride to 'complete' so
+        //     effectiveState (and every predicate/class routing through
+        //     it) reads Complete — the grey ring becomes the filled
+        //     blue circle with a white check. The override persists
+        //     until the parent explicitly passes a *different* @api
+        //     state (see the state setter's inequality guard).
+        //
+        // We also emit checkedchange for manual steps so consumers with
+        // completion-tracking (e.g. feature.js _completedPecStepIds)
+        // stay in sync — otherwise a manual PEC step's CTA click would
+        // fill the checkbox but leave the page-level model behind.
+        if (this.isManual) {
+            if (!this._localCompleted) {
+                this._localCompleted = true;
+                this.dispatchEvent(
+                    new CustomEvent('checkedchange', {
+                        detail: { completed: true },
+                        bubbles: true,
+                        composed: true,
+                    }),
+                );
+            }
+        } else {
+            this._localStateOverride = 'complete';
         }
         this.dispatchEvent(
             new CustomEvent('primaryaction', {
@@ -463,14 +579,46 @@ export default class Step extends LightningElement {
     }
 
     handleToggle(event) {
-        if (!this.isToggleAction) {
+        if (this.loading || !this.isToggleAction) {
             event.preventDefault();
             return;
         }
-        this._localOn = !this._localOn;
+        // Compute the flip against the *current* isOn value so we
+        // start from the right side regardless of whether the toggle
+        // was seeded by the parent (@api toggleOn) or already locally
+        // flipped by a prior click in this session.
+        const nextOn = !this.isOn;
+        this._localOn = nextOn;
+        // Product rule (established in chat, mirrors handlePrimary
+        // for button steps): turning the toggle on flips the progress
+        // indicator to Complete — the toggle IS the completion action
+        // for toggle-mode steps.
+        //
+        // Substep exception (established in chat): if the step has
+        // substeps in its body slot (typically an sfg-automation-steps
+        // timeline), the indicator does NOT self-complete on toggle-
+        // on. Completion of a substep-carrying step is defined as
+        // "every substep is complete", which is orchestrated by the
+        // parent's animation flow — the parent will re-render the
+        // step with state='complete' once the last substep lands, and
+        // the state setter's inequality guard will pick that up.
+        // _hasBodyContent is the runtime signal for "the body slot
+        // was populated with real content" (see handleSlotChange).
+        //
+        // Turning back off always clears the local override so the
+        // indicator follows the parent's @api state again — typically
+        // 'active' for a fresh step, or 'complete' for a step the
+        // parent has since marked complete via its own state.
+        if (nextOn) {
+            if (!this._hasBodyContent) {
+                this._localStateOverride = 'complete';
+            }
+        } else {
+            this._localStateOverride = null;
+        }
         this.dispatchEvent(
             new CustomEvent('toggle', {
-                detail: { on: this._localOn },
+                detail: { on: nextOn },
                 bubbles: true,
                 composed: true,
             }),

@@ -180,6 +180,7 @@ export default class App extends LightningElement {
         setCurrentAppForLinks(this._currentApp);
         setEditionFromApp(this._currentApp);
         this.unsubscribe = subscribe((route) => {
+            const prevRoutePath = this.route?.path;
             this.route = route;
             const newApp = route?.app;
             if (newApp && newApp !== this._currentApp) {
@@ -188,7 +189,48 @@ export default class App extends LightningElement {
                 setCurrentAppForLinks(newApp);
                 setEditionFromApp(newApp);
             }
+            // Reset the scroll region on every real path change so a
+            // navigation always lands the user at the top of the new
+            // page (Home → feature card → feature page was carrying
+            // the landing's scrollTop across, which read as a bug).
+            // Skipped on the very first subscribe fire (no prev path
+            // means we're bootstrapping — the DOM's scrollTop is
+            // already 0 there anyway) and on same-path notifications
+            // (rare, but a query-only change shouldn't yank the user).
+            if (prevRoutePath && route?.path && prevRoutePath !== route.path) {
+                this._resetPageScroll();
+            }
         });
+    }
+
+    /**
+     * Send the shell's scrollable region back to the top. `.app-main`
+     * is the overflow-auto container that hosts routed pages (see
+     * app.css) and is present in both the v1 and v2 layouts — we hit
+     * every match so whichever SLDS variant is active gets reset.
+     * `window.scrollTo` is a fallback for the rare case where a page
+     * bypasses `.app-main` and lets the document scroll instead.
+     *
+     * requestAnimationFrame defers the reset until after LWC has
+     * swapped the routed page's DOM in — a synchronous reset would
+     * fire against the outgoing page's layout in some edge cases.
+     */
+    _resetPageScroll() {
+        const scroll = () => {
+            const mains = this.template.querySelectorAll('.app-main');
+            mains.forEach((el) => {
+                el.scrollTop = 0;
+                el.scrollLeft = 0;
+            });
+            if (typeof window !== 'undefined' && window.scrollTo) {
+                window.scrollTo(0, 0);
+            }
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(scroll);
+        } else {
+            scroll();
+        }
     }
 
     _restorePreferences() {

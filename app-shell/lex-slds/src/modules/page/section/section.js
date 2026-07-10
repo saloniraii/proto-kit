@@ -55,7 +55,10 @@ export default class Section extends LightningElement {
     handleFeatureCta(event) {
         const { featureId, state } = event.detail || {};
         if (!featureId || state === 'placeholder') return;
-        setNavSource('salesforce-go-homepage');
+        // Thread the featureId into the hint so the stale-target guard
+        // in data/navSource can invalidate it if the user later opens
+        // a different feature via a deep link on the same tab.
+        setNavSource('salesforce-go-homepage', featureId);
         navigate(`/setup/salesforce-go/feature/${featureId}`);
     }
 

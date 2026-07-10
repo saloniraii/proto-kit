@@ -1,7 +1,11 @@
 import { LightningElement } from 'lwc';
 import { getProfile } from 'data/profile';
 import { getCloudOptions } from 'data/clouds';
-import { getFeatures, getFeaturesBySection } from 'data/features';
+import {
+    getFeatures,
+    getFeaturesBySection,
+    setFeatureCardState,
+} from 'data/features';
 import { setNavSource } from 'data/navSource';
 import { navigate } from '../../../router';
 
@@ -55,6 +59,13 @@ export default class SalesforceGo extends LightningElement {
     _selectedProgress = '';
     _selectedAvailability = '';
     _selectedOther = '';
+
+    // Bumped whenever we mutate the in-session feature-state override
+    // map (see data/features setFeatureCardState). The section-building
+    // helpers read this counter so LWC's reactivity system knows they
+    // depend on the override version — without it, mutating the module-
+    // level override map would not trigger a re-render.
+    _stateRevision = 0;
 
     get welcomeLine() {
         return `Welcome ${this._profile.firstName}!`;
@@ -140,6 +151,11 @@ export default class SalesforceGo extends LightningElement {
     }
 
     _sectionsForHomeTab() {
+        // Subscribe to override changes so a bump of _stateRevision
+        // re-triggers this getter chain (Reset button, future state
+        // flips). void keeps the reference from being tree-shaken or
+        // read as dead code.
+        void this._stateRevision;
         return getFeaturesBySection().map((group) => ({
             key: group.section.id,
             id: group.section.id,
@@ -149,6 +165,7 @@ export default class SalesforceGo extends LightningElement {
     }
 
     _sectionsForFeaturesTab() {
+        void this._stateRevision;
         const all = getFeatures();
         const inProgress = all.filter((f) => f.state === 'in-progress');
         const owned = all.filter((f) => f.state !== 'in-progress');
@@ -250,7 +267,11 @@ export default class SalesforceGo extends LightningElement {
         if (!featureId || state === 'placeholder') return;
         // Hint to the feature page that we're arriving from the Salesforce
         // Go landing so it can drop the middle "Feature Set" breadcrumb.
-        setNavSource('salesforce-go-homepage');
+        // The featureId is threaded through so the hint is scoped to this
+        // destination — if the user later deep-links to a different
+        // feature on the same tab, the stale hint won't shorten that
+        // page's breadcrumb (see data/navSource stale-target guard).
+        setNavSource('salesforce-go-homepage', featureId);
         navigate(`/setup/salesforce-go/feature/${featureId}`);
     }
 
@@ -293,5 +314,37 @@ export default class SalesforceGo extends LightningElement {
     handleSyncClick() {
         // eslint-disable-next-line no-console
         console.log('[SalesforceGo] Sync clicked (placeholder)');
+    }
+
+    /**
+     * Reset button on the right edge of the tab strip — prototype-only
+     * demo affordance. Sends every feature card back to `not-started`
+     * *except* Upsell and Monitor:
+     *
+     *   • Upsell — the user doesn't own it, so "not started" makes
+     *              no sense. The card stays as View Feature.
+     *   • Monitor — these cards report on ambient adoption metrics
+     *              (License Usage, etc.) and are stateless from a
+     *              setup-lifecycle perspective. Skipping keeps the
+     *              landing populated with usable content after Reset.
+     *
+     * Writes through data/features.setFeatureCardState so the changes
+     * persist in sessionStorage — every feature-page navigation, refresh,
+     * and back-and-forward on the same tab sees the reset state. To
+     * fully wipe the overlay (revert to the authored baseline for the
+     * two skipped states too) use clearFeatureCardStateOverrides().
+     *
+     * Bumping _stateRevision at the end is what actually triggers the
+     * re-render — the override map lives in module scope, so LWC's
+     * reactivity has no direct signal without a bumped tracked field.
+     */
+    handleResetClick(event) {
+        event.preventDefault();
+        const cards = getFeatures();
+        for (const f of cards) {
+            if (f.state === 'upsell' || f.state === 'monitor') continue;
+            setFeatureCardState(f.id, 'not-started');
+        }
+        this._stateRevision += 1;
     }
 }

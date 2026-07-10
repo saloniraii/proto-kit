@@ -709,13 +709,134 @@ export function getFeatureUpgradeInfo(feature) {
     };
 }
 
+/* --- In-session card-state overrides --------------------------------------
+ *
+ * The FEATURES array above is the *authored* baseline; a prototype user
+ * flipping a switch on the feature page (e.g. clicking "Get Started" on a
+ * not-started feature to move it into in-progress) needs that change to
+ * ride along with them for the rest of the session — otherwise the
+ * Salesforce Go landing would still show "Not Started" the moment they
+ * navigate back, and a page refresh would revert everything.
+ *
+ * The overlay is per-tab (sessionStorage), keyed by featureId, and stores
+ * only the fields the user can drive from the UI (currently `state`; the
+ * shape leaves room for more per-feature overrides later without another
+ * migration). Every public feature-reader below (`getFeature`, `getFeatures`,
+ * `getFeaturesInSection`, and transitively `getFeaturesBySection`) runs
+ * results through `applyOverride` so all consumers see the same view.
+ *
+ * The in-memory `_overridesShadow` doubles as a fast-path read and as the
+ * fallback when sessionStorage isn't available (SSR, privacy mode).
+ */
+
+const OVERRIDE_STORAGE_KEY = 'sfg.featureOverrides.v1';
+
+let _overridesShadow = null;
+
+function _canUseSessionStorage() {
+    try {
+        return typeof sessionStorage !== 'undefined' && sessionStorage !== null;
+    } catch (_) {
+        return false;
+    }
+}
+
+function _readOverrides() {
+    if (_overridesShadow) return _overridesShadow;
+    if (!_canUseSessionStorage()) {
+        _overridesShadow = {};
+        return _overridesShadow;
+    }
+    try {
+        const raw = sessionStorage.getItem(OVERRIDE_STORAGE_KEY);
+        _overridesShadow = raw ? JSON.parse(raw) : {};
+    } catch (_) {
+        _overridesShadow = {};
+    }
+    return _overridesShadow;
+}
+
+function _writeOverrides(next) {
+    _overridesShadow = next || {};
+    if (!_canUseSessionStorage()) return;
+    try {
+        sessionStorage.setItem(
+            OVERRIDE_STORAGE_KEY,
+            JSON.stringify(_overridesShadow),
+        );
+    } catch (_) {
+        // non-fatal — in-memory shadow still serves reads this session
+    }
+}
+
+function applyOverride(feature) {
+    if (!feature) return feature;
+    const overrides = _readOverrides();
+    const ov = overrides[feature.id];
+    if (!ov) return feature;
+    return { ...feature, ...ov };
+}
+
+/**
+ * Persist a card-state change for a single feature. Every subsequent
+ * read via getFeature / getFeatures / getFeaturesInSection returns the
+ * new state, so a state flip on the feature page is instantly visible
+ * on the Salesforce Go landing when the user navigates back.
+ *
+ * Pass `null` (or an unknown state) to unset the override for that
+ * feature so it falls back to its authored baseline.
+ *
+ * REPLACE semantics — the write drops any other fields previously held
+ * in the override (e.g. `turnOnActivated`). That's deliberate: a state
+ * change is a lifecycle transition, so we want a clean slate rather
+ * than sub-flags leaking across phases. For narrow, mergeable patches
+ * use setFeatureOverride below.
+ */
+export function setFeatureCardState(featureId, state) {
+    if (!featureId) return;
+    const overrides = { ..._readOverrides() };
+    if (!state) {
+        delete overrides[featureId];
+    } else {
+        overrides[featureId] = { state };
+    }
+    _writeOverrides(overrides);
+}
+
+/**
+ * Merge an arbitrary patch into a feature's override record.
+ *
+ * Unlike setFeatureCardState (which replaces), this keeps whatever else
+ * is already in the override and layers new fields on top. Use it for
+ * sub-lifecycle flags that ride alongside the base state — e.g.
+ * `turnOnActivated: true` for in-progress features once the user has
+ * hit the Turn On CTA.
+ *
+ * Every field written here becomes a real property on the objects
+ * returned by getFeature / getFeatures / getFeaturesInSection (see
+ * applyOverride), so consumers can read them like any other feature
+ * field.
+ */
+export function setFeatureOverride(featureId, patch) {
+    if (!featureId || !patch || typeof patch !== 'object') return;
+    const overrides = { ..._readOverrides() };
+    overrides[featureId] = { ...(overrides[featureId] || {}), ...patch };
+    _writeOverrides(overrides);
+}
+
+/** Wipe every override — used by tests and a future "reset prototype" hook. */
+export function clearFeatureCardStateOverrides() {
+    _writeOverrides({});
+}
+
 export function getFeatures() {
-    return FEATURES.map((f) => ({ ...f }));
+    return FEATURES.map((f) => applyOverride({ ...f }));
 }
 
 export function getFeature(id) {
     if (!id) return undefined;
-    return FEATURES.find((f) => f.id === id);
+    const base = FEATURES.find((f) => f.id === id);
+    return base ? applyOverride({ ...base }) : undefined;
 }
 
 export function getSections() {
@@ -729,7 +850,9 @@ export function getSection(id) {
 
 export function getFeaturesInSection(sectionId) {
     if (!sectionId) return [];
-    return FEATURES.filter((f) => f.section === sectionId).map((f) => ({ ...f }));
+    return FEATURES.filter((f) => f.section === sectionId).map((f) =>
+        applyOverride({ ...f }),
+    );
 }
 
 /**

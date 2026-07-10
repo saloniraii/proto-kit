@@ -332,6 +332,15 @@ export default class Section extends LightningElement {
         // indicator, not a button) — its markup omits the click handler
         // entirely, so we don't need to guard for it here.
         if (this._isLoading || this.isToggleDisabled || this.turnOnDisabled) return;
+        // Force-expand on activation. Once the user has flipped Turn On,
+        // the automation timeline (or whatever the parent slotted into
+        // the body) becomes the payoff of that click, so we want it
+        // visible even if the user had previously collapsed the
+        // section. Writing straight to _internalExpanded bypasses the
+        // "parent @api ignored after first user interaction" rule (see
+        // the isExpanded getter) — the section owns its expansion, and
+        // this is another kind of user interaction that opens it.
+        this._internalExpanded = true;
         this.dispatchEvent(
             new CustomEvent('turnon', {
                 detail: {

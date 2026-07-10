@@ -1,44 +1,150 @@
 /**
- * Single-shot in-memory "how did the user arrive here?" hint. Used by the
- * feature page to tailor its breadcrumb: when the user CTAs into a feature
- * from the Salesforce Go landing we skip the "Feature Set Name (JTBD)"
- * middle crumb; when they deep-link, refresh, or hit back we show the
- * full breadcrumb.
+ * "How did the user arrive here?" hint, persisted in sessionStorage.
  *
- * Module-level state is intentional. In a SPA the module is a live
- * singleton, so setNavSource() → navigate() → takeNavSource() in the next
- * component's connectedCallback works without touching the URL or
- * sessionStorage. takeNavSource() clears the value so a subsequent refresh
- * or back-button visit sees no source and shows the full breadcrumb.
+ * Used by the feature page to tailor its breadcrumb: when the user CTAs
+ * into a feature from the Salesforce Go landing (or the Section detail
+ * page) we skip the middle "Feature Set Name (JTBD)" crumb; on deep
+ * links and cold visits we show the full breadcrumb.
+ *
+ * Why sessionStorage (v2, was module-memory v1)
+ * ----------------------------------------------
+ * v1 kept the hint in a module-level variable and cleared it on read,
+ * which meant a page refresh silently changed the breadcrumb (compact →
+ * full) and looked like a bug. v2 persists to sessionStorage so refresh
+ * / back-button on the same tab restores the same crumb; a brand-new
+ * tab or a different entry point still starts clean (sessionStorage is
+ * per-tab).
+ *
+ * Stale-target guard
+ * ------------------
+ * Each hint carries the featureId it was set for. takeNavSource()
+ * ignores (and clears) the record when the caller is looking at a
+ * different feature — so a stored hint for feature X can never
+ * accidentally shorten the breadcrumb on feature Y if the user
+ * deep-links there mid-session.
+ *
+ * Fallback
+ * --------
+ * When sessionStorage is unavailable (SSR, privacy mode, disabled
+ * storage) the module falls back to an in-memory record so the
+ * click-through path still works within a single navigation, matching
+ * the v1 behavior for that narrow case.
  *
  * Extend the set of source ids as more entry points come online (e.g.
- * 'salesforce-go-search', 'app-launcher-recent'). Prefer stable, dashed
- * ids over free-form strings so consumers can `switch` on them safely.
+ * 'salesforce-go-search', 'app-launcher-recent'). Prefer stable,
+ * dashed ids over free-form strings so consumers can `switch` on them
+ * safely.
  */
 
-let _source = null;
+const STORAGE_KEY = 'sfg.navSource.v1';
+
+// In-memory shadow of the persisted record. Serves as the fallback when
+// sessionStorage is unavailable and as a fast-path read otherwise.
+let _fallback = null;
+
+function _canUseStorage() {
+    try {
+        return typeof sessionStorage !== 'undefined' && sessionStorage !== null;
+    } catch (_) {
+        return false;
+    }
+}
+
+function _read() {
+    if (_canUseStorage()) {
+        try {
+            const raw = sessionStorage.getItem(STORAGE_KEY);
+            if (!raw) return _fallback;
+            return JSON.parse(raw);
+        } catch (_) {
+            return _fallback;
+        }
+    }
+    return _fallback;
+}
+
+function _write(record) {
+    _fallback = record;
+    if (_canUseStorage()) {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {
+            // Non-fatal: in-memory shadow still holds the record for this
+            // navigation. Refresh persistence just won't kick in.
+        }
+    }
+}
+
+function _clear() {
+    _fallback = null;
+    if (_canUseStorage()) {
+        try {
+            sessionStorage.removeItem(STORAGE_KEY);
+        } catch (_) {
+            // ignore
+        }
+    }
+}
 
 /**
  * Record where the current navigation originated. Call this immediately
  * before router.navigate() so the destination sees it on mount.
  *
- * @param {string} source stable source id (e.g. 'salesforce-go-homepage')
+ * @param {string} source            stable source id (e.g. 'salesforce-go-homepage')
+ * @param {string} [targetFeatureId] the feature id the user is being
+ *                                    routed to. Optional but strongly
+ *                                    recommended — enables the stale-
+ *                                    target guard in takeNavSource().
  */
-export function setNavSource(source) {
-    _source = source || null;
+export function setNavSource(source, targetFeatureId) {
+    if (!source) {
+        _clear();
+        return;
+    }
+    _write({ source, featureId: targetFeatureId || null });
 }
 
 /**
- * Read and clear the pending nav source in one shot. Returns null when
- * nothing was set (fresh load, back button, refresh, direct URL).
+ * Read the stored nav source, honoring the stale-target guard.
+ *
+ * Unlike v1, this does NOT clear the record on read — persistence
+ * across refresh / back-button is the whole point of the storage
+ * upgrade. The record is cleared later by either an explicit
+ * clearNavSource(), a fresh setNavSource() overwrite, a stale-target
+ * miss, or the tab closing (sessionStorage lifetime).
+ *
+ * @param {string} [currentFeatureId] the featureId the caller is
+ *                                     rendering. When provided AND the
+ *                                     stored record has a featureId
+ *                                     AND they don't match, the record
+ *                                     is treated as expired: it is
+ *                                     cleared and null is returned.
+ *                                     Omitting this bypasses the guard
+ *                                     (v1 behavior, still supported).
+ * @returns {string|null}
  */
-export function takeNavSource() {
-    const s = _source;
-    _source = null;
-    return s;
+export function takeNavSource(currentFeatureId) {
+    const rec = _read();
+    if (!rec || !rec.source) return null;
+    if (
+        rec.featureId &&
+        currentFeatureId &&
+        rec.featureId !== currentFeatureId
+    ) {
+        _clear();
+        return null;
+    }
+    return rec.source;
 }
 
-/** Peek without clearing. Rare — most callers should takeNavSource(). */
+/** Peek at the stored source without touching the record. Rare. */
 export function peekNavSource() {
-    return _source;
+    const rec = _read();
+    return rec ? rec.source || null : null;
+}
+
+/** Explicit clear. Call when navigating out of a flow where the hint
+ *  should not survive (e.g. exiting Salesforce Go entirely). */
+export function clearNavSource() {
+    _clear();
 }

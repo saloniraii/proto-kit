@@ -23,8 +23,11 @@ const MEDIA_SOURCES = {
  *
  *   not-owned     — "View Purchase Options" CTA, media panel on the right.
  *   not-started   — "Get Started" CTA, media panel on the right.
- *   configuration — No primary CTA in the header, no media panel — the
- *                   configuration UI lives in the page body below.
+ *   configuration — No primary CTA in the header (status badge replaces
+ *                   it), media panel still on the right so the layout
+ *                   doesn't jolt when the user transitions from
+ *                   not-started → configuration. Configuration UI
+ *                   itself lives in the page body below.
  *
  * The status badge is driven strictly by `cardState` so it mirrors the
  * badge the sfg-feature-card would render on the Salesforce Go landing:
@@ -139,15 +142,20 @@ export default class PageHeader extends LightningElement {
         return this.state === 'configuration';
     }
 
-    /** Media panel is hidden for the configuration state per Figma. */
+    /** Media panel is shown for every header state now. The earlier
+     *  design hid the panel in the `configuration` variant, but that
+     *  produced a jarring layout shift on the not-started → in-progress
+     *  transition (Get Started click) — the text column would suddenly
+     *  span the full width, everything below reflowing. Keeping the
+     *  panel visible across all three variants preserves the visual
+     *  continuity that matters more in a demo context than the extra
+     *  breathing room the configuration variant used to gain. */
     get showMedia() {
-        return !this.isConfiguration;
+        return true;
     }
 
     get gridClass() {
-        return this.showMedia
-            ? 'sfg-pheader__grid'
-            : 'sfg-pheader__grid sfg-pheader__grid_no-media';
+        return 'sfg-pheader__grid';
     }
 
     /** Normalised media type — falls back to 'video' for unknown values so
