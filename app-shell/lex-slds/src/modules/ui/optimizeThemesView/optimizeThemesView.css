@@ -15,6 +15,65 @@
     flex-direction: column;
 }
 
+/* ── Category KPI strip (SLDS visual picker) ─────────────────────────
+ *
+ * Uses the SLDS `.slds-visual-picker` markup pattern used by the monitor
+ * tab's page-header. Content per tile is intentionally minimal — big
+ * number + small label — to match that pattern exactly.
+ *
+ * Overrides here only:
+ *   1) lay the tiles out as an equal-width grid (SLDS ships tiles at a
+ *      fixed inline size on the `_small` variant),
+ *   2) let `.slds-visual-picker__figure` fill each grid cell,
+ *   3) neutralize the top margin on the two text spans so they hug the
+ *      figure's top-left corner (same fix used by pageHeader.css).
+ */
+.opt-kpi-picker.opt-kpi-picker {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-4, 1rem);
+    margin: 0;
+}
+
+.opt-kpi-picker .slds-visual-picker,
+.opt-kpi-picker .slds-visual-picker > label {
+    width: 100%;
+    min-width: 0;
+}
+
+.opt-kpi-picker .slds-visual-picker__figure.opt-kpi-card__figure {
+    width: 100%;
+    min-width: 0;
+    min-height: 6rem;
+    padding: var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-4, 1rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.opt-kpi-card__count {
+    color: var(--slds-g-color-on-surface-3, #3e3e3c);
+    margin-top: 0;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.opt-kpi-card__label {
+    display: block;
+    margin-top: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Scroll region — the table body scrolls inside this. */
 .opt-table-wrap {
     flex: 1 1 auto;
@@ -37,9 +96,18 @@
 /* Column widths — reserved so the layout is stable when a row expands. */
 .opt-col-index    { width: 3rem; }
 .opt-col-theme    { width: 16rem; }
-.opt-col-mentions { width: 12rem; }
+.opt-col-mentions { width: 9rem; }
 .opt-col-category { width: 14rem; }
-.opt-col-skill    { width: 7rem; }
+/* Source column hidden. Data still on the row (row.skill) so it can be
+ * re-enabled by removing `display: none` here. */
+.opt-col-skill,
+.opt-cell-skill   { display: none; }
+
+/* View Details / View Fixes button column hidden. Row expansion is still
+ * available via the Cluster name link (which toggles the same handler).
+ * Re-enable by removing `display: none` here. */
+.opt-col-action,
+.opt-cell-action  { display: none; }
 .opt-col-status   { width: 8rem; }
 .opt-col-summary,
 .opt-col-tuning   { min-width: 12rem; }
@@ -49,7 +117,7 @@
 .opt-table thead th {
     position: sticky;
     top: 0;
-    background-color: transparent;
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
     text-align: left;
     padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
     font-weight: var(--slds-g-font-weight-6, 600);
@@ -81,6 +149,29 @@
 .opt-cell-action {
     text-align: right;
     vertical-align: middle;
+}
+
+/* ── Conversations badge (bordered SLDS badge with icon + count) ────
+ * Overrides `.slds-badge` background/border so the pill reads as a
+ * neutral outlined chip rather than a filled color. Sized to sit
+ * comfortably in the ~9rem Conversations column. */
+.opt-conv-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    background-color: transparent;
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    padding-block: 0.125rem;
+    padding-inline: var(--slds-g-spacing-2, 0.5rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25rem;
+}
+.opt-conv-badge__icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.opt-conv-badge__count {
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── Theme cell (chevron + label — rendered as an <a role="button">) ── */

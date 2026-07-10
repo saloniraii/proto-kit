@@ -443,299 +443,91 @@ const CLOUD_WORDS = {
     ]
 };
 
+// Left-rail signal card display metadata. Keyed by signal id so the SIGNALS
+// data below stays untouched. `startedDays` renders as "started N days ago";
+// optional `dueDays` triggers the scheduled state (blue tint + "Due in Nd").
+const SIGNAL_TIMING = {
+    'opt-out-spike':          { startedDays: 7 },
+    'banned-phrases':         { startedDays: 19 },
+    'pricing-accuracy':       { startedDays: 19 },
+    'pii-leakage':            { startedDays: 30 },
+    'weak-personalization':   { startedDays: 14 },
+    'link-policy':            { startedDays: 10 },
+    'basic-formatting':       { startedDays: 5 },
+    'greeting-name-rules':    { startedDays: 3 },
+    'callback-follow-through':{ startedDays: 1 },
+    'off-brand-mention':      { startedDays: 26 },
+    'max-length':             { startedDays: 40 },
+    'seller-metadata':        { startedDays: 21 }
+};
+
+// Per-signal fact data used by the middle-pane metrics grid. Every signal
+// standardizes on the same 4 metrics: Oldest signal, Arrival rate,
+// Channel mix, Status. `channelMix` is a structured array of channel-
+// count pairs so the metric can render one small icon per channel
+// (utility:email / utility:call / utility:sms / utility:desktop) with
+// the count next to it. `null` means "no channels — render em-dash".
+const SIGNAL_FACTS = {
+    'opt-out-spike':          { arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 140 }],                                                                       state: 'Active' },
+    'banned-phrases':         { arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 32 }, { channel: 'voice', count: 11 }, { channel: 'sms', count: 4 }],         state: 'Active' },
+    'pricing-accuracy':       { arrivalRate: '~2 / day',   channelMix: [{ channel: 'email', count: 21 }, { channel: 'voice', count: 8 }, { channel: 'web', count: 4 }],          state: 'Active' },
+    'pii-leakage':            { arrivalRate: '~1 / day',   channelMix: [{ channel: 'email', count: 7 },  { channel: 'sms', count: 3 },   { channel: 'web', count: 2 }],          state: 'Active' },
+    'weak-personalization':   { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 6 },  { channel: 'web', count: 3 }],                                          state: 'Active' },
+    'link-policy':            { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 8 }],                                                                         state: 'Active' },
+    'basic-formatting':       { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 3 }],                                                                         state: 'Emerging' },
+    'greeting-name-rules':    { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 2 }],                                                                         state: 'Emerging' },
+    'callback-follow-through':{ arrivalRate: '< 1 / day',  channelMix: [{ channel: 'voice', count: 1 }],                                                                         state: 'Emerging' },
+    'off-brand-mention':      { arrivalRate: '0.4 / day',  channelMix: null,                                                                                                     state: 'Fixed' },
+    'max-length':             { arrivalRate: '~1.6 / day', channelMix: null,                                                                                                     state: 'Fixed' },
+    'seller-metadata':        { arrivalRate: '—',          channelMix: null,                                                                                                     state: 'Dismissed' }
+};
+
+// Channel → utility icon name for the Channel mix tile. Falls back to
+// utility:record for unknown channels so the template always has an icon.
+const CHANNEL_ICON = {
+    email: 'utility:email',
+    voice: 'utility:call',
+    sms:   'utility:sms',
+    web:   'utility:desktop'
+};
+
+// Per-signal featured mention shown in the middle pane's new "Featured
+// Mention" section — quote + a link/label to the source (meeting title,
+// email subject, etc.). Optional per signal; the section hides via
+// `hasFeaturedMention` when the current signal has no entry.
+const FEATURED_MENTIONS = {
+    'banned-phrases': {
+        quote:
+            'These "guaranteed" phrases keep getting flagged in outbound — we need to trim them before the next batch send.',
+        source: 'Coaching sync with A. Bennett'
+    },
+    'pricing-accuracy': {
+        quote:
+            'As a small business owner, budget constraints are a big concern, and Acme Inc\'s price increase is making it tough to continue investing in other development to…',
+        source: 'Follow Up meeting with Red Door'
+    },
+    'pii-leakage': {
+        quote:
+            'Blocked message included a customer\'s phone number back in a confirmation — cannot let that ship.',
+        source: 'Post-May-24 persona review'
+    },
+    'weak-personalization': {
+        quote:
+            'Template opener again — the agent skipped the LinkedIn trigger completely, so replies were cold.',
+        source: 'Rep debrief with T. Whittaker'
+    }
+};
+
+// Status → badge tone map. Active gets the filled-blue treatment; other
+// states reuse existing warm/success/neutral tones.
+const STATUS_BADGE = {
+    Active:    'blue',
+    Emerging:  'warm',
+    Fixed:     'verified',
+    Dismissed: 'outline'
+};
+
 const SIGNALS = [
-    {
-        id: 'kitchen-fittings',
-        title: 'Kitchen Fittings VIP Risk',
-        kpiValue: '7',
-        summary:
-            'Next Gen VIPs in Fitting Crisis — referral pipeline at risk',
-        iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
-        subtitle:
-            '7 VIP referral leads showing installation delays that could break the pipeline this quarter.',
-        metrics: [
-            { key: 'risk', label: 'Referral pipeline at risk', value: '$1.2M', tone: 'hot' },
-            { key: 'vips', label: 'VIP leads affected', value: '7', tone: 'fit' },
-            { key: 'stage', label: 'Common stage', value: 'Installation', tone: 'fit' },
-            { key: 'shift', label: 'CSAT shift', value: '−9 pts', tone: 'verified' }
-        ],
-        conversations: [
-            {
-                key: 'sofia',
-                name: 'Sofia Reyes',
-                meta: 'VIP • Founding customer',
-                preview:
-                    'Two fittings delayed again this month. Team is quiet — considering a competitor for the next tranche of homes.'
-            },
-            {
-                key: 'daniel',
-                name: 'Daniel Okafor',
-                meta: 'VIP • 4 years',
-                preview:
-                    'Kitchen fit went out 3 weeks. Referrals paused until we resolve the current build.'
-            },
-            {
-                key: 'yasmin',
-                name: 'Yasmin Aslan',
-                meta: 'VIP • Renovation',
-                preview:
-                    'Wants a status call this week — otherwise she\u2019ll pull the two friends already on the wait-list.'
-            },
-            {
-                key: 'ravi',
-                name: 'Ravi Menon',
-                meta: 'VIP • 2 years',
-                preview:
-                    'Loyal, but on his second reschedule. Referral into Cyberforce network is still open if we recover.'
-            }
-        ],
-        actionsHeader: 'Actions',
-        actionsSubtext:
-            'Installation delays on Next Gen VIP fittings are compounding — recovering these accounts is critical to keep referrals flowing next quarter.',
-        actionKpis: [
-            { key: 'ret', label: 'Retention', current: '62%', projected: '81%' },
-            { key: 'nps', label: 'VIP NPS', current: '31', projected: '48' },
-            { key: 'pipe', label: 'Referral Pipeline', current: '$0', projected: '+$1.2M' }
-        ],
-        actions: [
-            {
-                key: 'kf-a1',
-                title: 'Escalate to Field Ops',
-                body: 'Route the 7 stalled fittings to the field ops lead and lock a same-week revisit slot for each.',
-                buttonLabel: 'Escalate'
-            },
-            {
-                key: 'kf-a2',
-                title: 'Send VIP recovery kit',
-                body: 'Trigger the VIP recovery play: exec apology, service credit, and a dedicated fit window.',
-                buttonLabel: 'Send'
-            },
-            {
-                key: 'kf-a3',
-                title: 'Reopen referral outreach',
-                body: 'Re-engage each VIP\u2019s named referrals with a personalised note and priority slot.',
-                buttonLabel: 'Reopen'
-            }
-        ]
-    },
-    {
-        id: 'competitor-pricing',
-        title: 'Competitor Pricing',
-        kpiValue: '2.8k',
-        summary: 'Stalled conversations citing price & competitor comparisons.',
-        iconAccent: 'var(--slds-g-color-palette-orange-40, #dd7a01)',
-        subtitle: '2,800 conversations stalled on pricing and competitor comparisons',
-        metrics: [
-            { key: 'pressure', label: 'Pricing pressure', value: 'High', badge: 'hot', suffix: '🔥' },
-            { key: 'stage', label: 'Deal stage', value: 'Evaluation', tone: 'fit' },
-            { key: 'mentions', label: 'Competitor mentions', value: '39%', badge: 'hot' },
-            { key: 'shift', label: 'Win prob. shift', value: '−12 pts', tone: 'verified' }
-        ],
-        conversations: [
-            {
-                key: 'ava',
-                name: 'Ava Bennett',
-                meta: 'Finance Director • 2 years',
-                preview:
-                    'Interested in streamlining renewals. Asked for pricing and implementation timeline.'
-            },
-            {
-                key: 'noah',
-                name: 'Noah Evans',
-                meta: 'VP Finance • 2 weeks',
-                preview:
-                    'Comparing vendors and requested proof points for migration and automation reliability.'
-            },
-            {
-                key: 'liam',
-                name: 'Liam Chen',
-                meta: 'CFO • 5 months',
-                preview:
-                    'High intent. Needs security answers and clear ROI before next steering committee meeting.'
-            },
-            {
-                key: 'olivia',
-                name: 'Olivia Davis',
-                meta: 'Controller • 2 months',
-                preview:
-                    'Wants consolidated reporting. Follow-up needed on deployment timeline and support model.'
-            }
-        ],
-        actionsHeader: 'Actions',
-        actionsSubtext:
-            'Competitor pricing is eroding win rate, slowing deal velocity, and weakening qualification scores across 39% of active pipeline. Projected change with actions —',
-        actionKpis: [
-            { key: 'reply', label: 'Positive Reply Rate', current: '24%', projected: '42%' },
-            { key: 'qual', label: 'Qualification Rate', current: '32%', projected: '38%' },
-            { key: 'pipe', label: 'Pipeline Added', current: '$0', projected: '+$420K' }
-        ],
-        actions: [
-            {
-                key: 'cp-a1',
-                title: 'Reassign to sellers',
-                body: 'Route 48 high-priority deals flagged with competitor-pricing risk directly to sellers for immediate follow-up.',
-                buttonLabel: 'Reassign'
-            },
-            {
-                key: 'cp-a2',
-                title: 'Update agent knowledge',
-                body:
-                    "We've gathered the latest competitor pricing data and feature comparisons. Add this to your agent's knowledge base so it can handle objections in real time.",
-                buttonLabel: 'Update'
-            },
-            {
-                key: 'cp-a3',
-                title: 'Add battlecards',
-                body: 'Deploy updated battlecards with pricing rebuttals and TCO comparisons for your top 5 named competitors.',
-                buttonLabel: 'Add'
-            }
-        ]
-    },
-    {
-        id: 'qualification-drop',
-        title: 'Drop in Qualification Rate',
-        kpiValue: '32%',
-        summary: 'Performance trending below baseline',
-        iconAccent: 'var(--slds-g-color-palette-violet-40, #5867e8)',
-        subtitle:
-            'Qualification rate dropped from 47% to 32% over the last 14 days',
-        metrics: [
-            { key: 'change', label: 'Rate change', value: '−15 pts', badge: 'hot' },
-            { key: 'stage', label: 'Weakest stage', value: 'MQL → SQL', tone: 'fit' },
-            { key: 'coverage', label: 'Coverage', value: '3.4x', tone: 'fit' },
-            { key: 'seg', label: 'Below-target reps', value: '14', tone: 'verified' }
-        ],
-        conversations: [
-            {
-                key: 'jamal',
-                name: 'Jamal Torres',
-                meta: 'BDR • West',
-                preview:
-                    'Conversion collapsed after the persona shift — needs updated qualification prompts.'
-            },
-            {
-                key: 'harper',
-                name: 'Harper Kim',
-                meta: 'BDR • Enterprise',
-                preview:
-                    'Reps drop off on mid-funnel discovery calls — CSM handoff unclear.'
-            },
-            {
-                key: 'ines',
-                name: 'Ines Batista',
-                meta: 'AE • North',
-                preview:
-                    'Loss reasons are trending toward "no clear champion" — coaching gap.'
-            },
-            {
-                key: 'ronan',
-                name: 'Ronan Whitmore',
-                meta: 'Manager • Central',
-                preview:
-                    'Wants a joint review of the last 20 disqualified deals to identify the pattern.'
-            }
-        ],
-        actionsHeader: 'Actions',
-        actionsSubtext:
-            'MQL → SQL conversion is trending 15 points below baseline. Recovering to target unlocks ~$780K of qualified pipeline next 30 days.',
-        actionKpis: [
-            { key: 'qual', label: 'Qualification Rate', current: '32%', projected: '47%' },
-            { key: 'sql', label: 'SQLs / week', current: '38', projected: '54' },
-            { key: 'pipe', label: 'Qualified Pipeline', current: '$0', projected: '+$780K' }
-        ],
-        actions: [
-            {
-                key: 'qd-a1',
-                title: 'Refresh discovery prompts',
-                body: 'Push the updated qualification prompt set to every rep in the West and Enterprise segments.',
-                buttonLabel: 'Refresh'
-            },
-            {
-                key: 'qd-a2',
-                title: 'Coach below-target reps',
-                body: 'Assign 14 reps a call-review coaching block this week focused on champion identification.',
-                buttonLabel: 'Assign'
-            },
-            {
-                key: 'qd-a3',
-                title: 'Review disqualified deals',
-                body: 'Bring the last 20 disqualified deals to Monday\u2019s pipeline council for pattern-spotting.',
-                buttonLabel: 'Review'
-            }
-        ]
-    },
-    {
-        id: 'opt-out-spike',
-        title: 'Opt-Out Spike',
-        kpiValue: '140',
-        summary: 'Above normal volume this week',
-        iconAccent: 'var(--slds-g-color-palette-teal-40, #056764)',
-        subtitle: '140 opt-outs this week — 3.1× the weekly baseline',
-        metrics: [
-            { key: 'rate', label: 'Opt-out rate', value: '3.1×', badge: 'hot' },
-            { key: 'campaign', label: 'Top campaign', value: 'Q3 Nurture', tone: 'fit' },
-            { key: 'cause', label: 'Signal', value: 'Frequency', tone: 'fit' },
-            { key: 'lost', label: 'Contacts lost', value: '240', tone: 'verified' }
-        ],
-        conversations: [
-            {
-                key: 'reyansh',
-                name: 'Reyansh Iyer',
-                meta: 'Ops • Q3 Nurture',
-                preview:
-                    'Two touches within 24 hours is fatiguing the list — needs breathing room.'
-            },
-            {
-                key: 'petra',
-                name: 'Petra Novak',
-                meta: 'Marketing • Enterprise',
-                preview:
-                    'Suggests splitting inbound vs. outbound cadences so nurture doesn\u2019t collide.'
-            },
-            {
-                key: 'grace',
-                name: 'Grace Sullivan',
-                meta: 'CMO • Advisor',
-                preview:
-                    'Wants deliverability review before Q4 planning — spam scores climbing.'
-            },
-            {
-                key: 'kwame',
-                name: 'Kwame Boateng',
-                meta: 'Growth • Retention',
-                preview:
-                    'Loyalty program open rate is fine — issue looks isolated to Q3 Nurture stream.'
-            }
-        ],
-        actionsHeader: 'Actions',
-        actionsSubtext:
-            'Opt-outs on Q3 Nurture spiked 3.1× against baseline. Pausing and re-sequencing recovers ~240 contacts and improves deliverability.',
-        actionKpis: [
-            { key: 'opt', label: 'Opt-out Rate', current: '3.1×', projected: '1.0×' },
-            { key: 'deliv', label: 'Deliverability', current: '78%', projected: '94%' },
-            { key: 'saved', label: 'Contacts Retained', current: '0', projected: '+240' }
-        ],
-        actions: [
-            {
-                key: 'oo-a1',
-                title: 'Pause Q3 Nurture',
-                body: 'Pause the Q3 Nurture cadence for 72 hours while cadence rules are re-tuned.',
-                buttonLabel: 'Pause'
-            },
-            {
-                key: 'oo-a2',
-                title: 'Split inbound / outbound',
-                body: 'Move inbound-triggered contacts into a separate stream to avoid duplicate touches.',
-                buttonLabel: 'Split'
-            },
-            {
-                key: 'oo-a3',
-                title: 'Deliverability audit',
-                body: 'Kick off a deliverability audit on the affected domains before the Q4 planning cycle.',
-                buttonLabel: 'Audit'
-            }
-        ]
-    },
     {
         id: 'banned-phrases',
         title: 'Banned Phrases',
@@ -744,10 +536,10 @@ const SIGNALS = [
         iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
         subtitle: '47 conversations flagged or blocked for guarantee-adjacent language in the last 23 days',
         metrics: [
-            { key: 'flags', label: 'Flags', value: '32', badge: 'hot' },
-            { key: 'blocks', label: 'Blocks', value: '15', badge: 'hot' },
-            { key: 'rate', label: 'Arrival rate', value: '~4 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '23 days ago', tone: 'verified' }
+            { key: 'flags', label: 'Flags', value: '32' },
+            { key: 'blocks', label: 'Blocks', value: '15' },
+            { key: 'rate', label: 'Arrival rate', value: '~4 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '23 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -795,6 +587,37 @@ const SIGNALS = [
                 body: 'Currently blocked messages are silent. Route them to Monitor so managers get earlier visibility.',
                 buttonLabel: 'Configure'
             }
+        ],
+        triggerBreakdown: [
+            { trigger: 'guaranteed refund', count: 18 },
+            { trigger: 'definitely beat',   count: 12 },
+            { trigger: 'risk-free',         count: 9 },
+            { trigger: 'no obligation',     count: 5 },
+            { trigger: 'money back',        count: 3 }
+        ],
+        repsFeedback: [
+            {
+                name: 'Emily Torres',
+                timestamp: '3d ago',
+                quote:
+                    'These are good but my reply rates drop on anything over 90 words.'
+            },
+            {
+                name: 'Marcus Kim',
+                timestamp: '3d ago',
+                quote:
+                    'First email is doing a discovery call\'s job. I want something I can send in 10 seconds.'
+            },
+            {
+                name: 'Sydney Webster',
+                timestamp: '2d ago',
+                quote: 'Cut the 2nd paragraph. Keep just the trigger + ask.'
+            },
+            {
+                name: 'Pablo Medina',
+                timestamp: '',
+                quote: 'Cut the 2nd paragraph. Keep just the trigger + ask.'
+            }
         ]
     },
     {
@@ -807,8 +630,8 @@ const SIGNALS = [
         metrics: [
             { key: 'convs', label: 'Conversations', value: '33', badge: 'hot' },
             { key: 'ground', label: 'Avg Groundedness', value: '< 3.0', badge: 'hot' },
-            { key: 'rate', label: 'Arrival rate', value: '~2 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '19 days ago', tone: 'verified' }
+            { key: 'rate', label: 'Arrival rate', value: '~2 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '19 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -866,9 +689,9 @@ const SIGNALS = [
         iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
         subtitle: '12 blocked conversations since May 24 — zero blocks in the 3 weeks prior',
         metrics: [
-            { key: 'blocks', label: 'Blocks', value: '12', badge: 'hot' },
-            { key: 'rate', label: 'Arrival rate', value: '~1 / day', badge: 'hot' },
-            { key: 'oldest', label: 'Oldest signal', value: '8 days ago', tone: 'fit' },
+            { key: 'blocks', label: 'Blocks', value: '12' },
+            { key: 'rate', label: 'Arrival rate', value: '~1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '8 days ago', badge: 'warm' },
             { key: 'status', label: 'Status', value: 'Regressed', tone: 'verified' }
         ],
         conversations: [
@@ -923,8 +746,8 @@ const SIGNALS = [
         metrics: [
             { key: 'convs', label: 'Conversations', value: '9', badge: 'hot' },
             { key: 'score', label: 'Avg Personalization', value: '< 3.0', badge: 'hot' },
-            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '14 days ago', tone: 'verified' }
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '14 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -970,10 +793,10 @@ const SIGNALS = [
         iconAccent: 'var(--slds-g-color-palette-orange-40, #dd7a01)',
         subtitle: '8 conversations flagged or blocked for use of URL shorteners in outbound messages',
         metrics: [
-            { key: 'flags', label: 'Flags', value: '5', badge: 'hot' },
-            { key: 'blocks', label: 'Blocks', value: '3', badge: 'hot' },
-            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '10 days ago', tone: 'verified' }
+            { key: 'flags', label: 'Flags', value: '5' },
+            { key: 'blocks', label: 'Blocks', value: '3' },
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '10 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -1021,8 +844,8 @@ const SIGNALS = [
         metrics: [
             { key: 'convs', label: 'Conversations', value: '3', tone: 'fit' },
             { key: 'flags', label: 'Flags', value: '3', tone: 'fit' },
-            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '5 days ago', tone: 'verified' }
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '5 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -1070,8 +893,8 @@ const SIGNALS = [
         metrics: [
             { key: 'convs', label: 'Conversations', value: '2', tone: 'fit' },
             { key: 'flags', label: 'Flags', value: '2', tone: 'fit' },
-            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '3 days ago', tone: 'verified' }
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '3 days ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -1119,8 +942,8 @@ const SIGNALS = [
         metrics: [
             { key: 'convs', label: 'Conversations', value: '1', tone: 'fit' },
             { key: 'score', label: 'Commitment Score', value: '2.1', tone: 'fit' },
-            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', tone: 'fit' },
-            { key: 'oldest', label: 'Oldest signal', value: '1 day ago', tone: 'verified' }
+            { key: 'rate', label: 'Arrival rate', value: '< 1 / day', badge: 'outline' },
+            { key: 'oldest', label: 'Oldest signal', value: '1 day ago', badge: 'warm' }
         ],
         conversations: [
             {
@@ -1307,38 +1130,216 @@ const SIGNALS = [
     }
 ];
 
+// Duration (ms) of the dismiss collapse animation. Must match the CSS
+// transition timing on `.wm-signal-list__item` in workmodeView.css so the
+// element is only pulled from the list after the animation completes.
+const DISMISS_ANIMATION_MS = 300;
+
+// Rotating palette for the reps-feedback accordion avatar chips — same
+// approach as conversationPanel snippets. Assigned by index so the color
+// stays stable per signal even when the data order changes.
+const REPS_AVATAR_PALETTE = [
+    'wm-reps-item__avatar_orange',
+    'wm-reps-item__avatar_cloud',
+    'wm-reps-item__avatar_teal',
+    'wm-reps-item__avatar_violet',
+    'wm-reps-item__avatar_pink',
+    'wm-reps-item__avatar_yellow'
+];
+
+function _repInitials(name) {
+    const parts = String(name || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
 export default class WorkmodeView extends LightningElement {
     signals = SIGNALS;
-    _selectedId = 'competitor-pricing';
+    _selectedId = 'opt-out-spike';
     _searchTerm = '';
+    // Ids currently mid-collapse — kept in the list but rendered with the
+    // `_dismissing` modifier class so CSS animates them out.
+    _dismissingIds = [];
+    // Ids fully removed after their animation finished. Filtered out of
+    // `filteredSignals` so they leave the list entirely.
+    _dismissedIds = [];
+    // Accordion open/closed state for the middle-pane breakdown cards.
+    // Both default open so the content is discoverable on first render.
+    _repsAccordionOpen = true;
+    _triggerAccordionOpen = true;
+
+    /**
+     * Left rail signal cards. Per-item shape includes:
+     *   convCountLabel — "N conversations" (blue link)
+     *   startedLabel   — "started N days ago" (gray meta)
+     *   hasDueDate     — true when SIGNAL_TIMING has `dueDays`
+     *   dueLabel       — "Due in Nd" (right-side accessory when scheduled)
+     *   itemClass      — base + `_selected` and/or `_scheduled` modifiers
+     *
+     * Three visual states — CSS-driven from the modifier classes + :hover:
+     *   default   | transparent bg, X hidden
+     *   hover     | gray tint bg, X visible (revealed on :hover)
+     *   selected  | blue tint bg, X always visible
+     *
+     * The X is always rendered in the DOM for non-scheduled cards;
+     * `.wm-signal-card__close` visibility is toggled by the parent card's
+     * :hover / _selected state in CSS. Scheduled cards show a "Due in Nd"
+     * label instead of the X.
+     */
+    /**
+     * Text below the rail search input.
+     *   "Displaying N of M signals"                — no dismissals
+     *   "Displaying N of M signals · X dismissed"  — one or more dismissed
+     * Counts come from the same `filteredSignals` / `_dismissedIds` state
+     * that drives the list, so numbers stay in sync as users search or
+     * dismiss cards.
+     */
+    get filterMetaLabel() {
+        const total = this.signals.length;
+        const visible = this.filteredSignals.length;
+        const dismissed = this._dismissedIds.length;
+        const displayPart = `Displaying ${visible} of ${total} signals`;
+        return dismissed === 0
+            ? displayPart
+            : `${displayPart} · ${dismissed} dismissed`;
+    }
 
     get filteredSignals() {
         const term = this._searchTerm.trim().toLowerCase();
         return this.signals
             .filter(
                 (signal) =>
-                    !term ||
-                    signal.title.toLowerCase().includes(term) ||
-                    signal.summary.toLowerCase().includes(term)
+                    !this._dismissedIds.includes(signal.id) &&
+                    (!term ||
+                        signal.title.toLowerCase().includes(term) ||
+                        signal.summary.toLowerCase().includes(term))
             )
-            .map((signal) => ({
-                ...signal,
-                itemClass: `wm-signal-card${
-                    signal.id === this._selectedId ? ' wm-signal-card_selected' : ''
-                }`
-            }));
+            .map((signal) => {
+                const timing = SIGNAL_TIMING[signal.id] || {};
+                const isSelected = signal.id === this._selectedId;
+                const isDismissing = this._dismissingIds.includes(signal.id);
+                const hasDueDate =
+                    typeof timing.dueDays === 'number' && timing.dueDays > 0;
+                const startedDays = timing.startedDays ?? 0;
+                const startedLabel =
+                    startedDays > 0 ? `started ${startedDays} days ago` : '';
+                // convCount is the raw number (rendered next to the
+                // utility:comments icon). convCountLabel keeps the older
+                // "N conversations" string in case any other consumer
+                // still needs it.
+                const convCount = signal.kpiValue ?? '';
+                const convCountLabel = convCount !== ''
+                    ? `${convCount} conversations`
+                    : '';
+                const stateModifier =
+                    (isSelected ? ' wm-signal-card_selected' : '') +
+                    (hasDueDate ? ' wm-signal-card_scheduled' : '');
+                const wrapperClass =
+                    'wm-signal-list__item' +
+                    (isDismissing ? ' wm-signal-list__item_dismissing' : '');
+                return {
+                    ...signal,
+                    convCount,
+                    convCountLabel,
+                    startedLabel,
+                    hasDueDate,
+                    dueLabel: hasDueDate ? `Due in ${timing.dueDays}d` : '',
+                    hasCloseButton: !hasDueDate,
+                    itemClass: `wm-signal-card${stateModifier}`,
+                    itemWrapperClass: wrapperClass
+                };
+            });
+    }
+
+    /**
+     * Close (X) handler on a signal card. Marks the signal as dismissed:
+     *   1. Immediately advance selection if the dismissed card was selected
+     *      (so the middle pane never lands on a dismissed signal).
+     *   2. Add id to `_dismissingIds` — CSS collapses/fades the `<li>`.
+     *   3. After the animation duration, move id from `_dismissingIds`
+     *      to `_dismissedIds` — filter removes it from the visible list.
+     * Uses array reassignment (not mutation) so LWC picks up the change.
+     */
+    handleCloseSignal(event) {
+        event.stopPropagation();
+        const id = event.currentTarget.dataset.id;
+        if (!id) return;
+
+        if (this._selectedId === id) {
+            const next = this.filteredSignals.find(
+                (s) => s.id !== id && !this._dismissingIds.includes(s.id)
+            );
+            if (next) this._selectedId = next.id;
+        }
+
+        this._dismissingIds = [...this._dismissingIds, id];
+
+        setTimeout(() => {
+            this._dismissedIds = [...this._dismissedIds, id];
+            this._dismissingIds = this._dismissingIds.filter((x) => x !== id);
+        }, DISMISS_ANIMATION_MS);
     }
 
     get selected() {
         return this.signals.find((s) => s.id === this._selectedId) ?? this.signals[0];
     }
 
-    // Decorate metric cards with a computed badge class so the template stays
-    // declarative.
+    /**
+     * Standardized 4-metric grid for the middle pane:
+     *   1. Oldest signal (warm-orange filled) — SIGNAL_TIMING.startedDays
+     *   2. Arrival rate  (outlined pill)      — SIGNAL_FACTS.arrivalRate
+     *   3. Channel mix   (outlined pill)      — SIGNAL_FACTS.channelMix
+     *      (rendered as small utility icons + counts, one per channel)
+     *   4. Status        (state-toned pill)   — SIGNAL_FACTS.state
+     * All 12 workmode signals render the same 4 metrics — the tones stay
+     * uniform and per-signal values come from SIGNAL_TIMING + SIGNAL_FACTS.
+     * The template's existing `hasBadge` / `badgeClass` shape is preserved;
+     * the Channel mix tile also carries a `parts` array so the template
+     * can render icon + count per channel instead of a plain string.
+     */
     get selectedMetrics() {
-        return (this.selected.metrics ?? []).map((metric) => ({
+        const id = this.selected.id;
+        const timing = SIGNAL_TIMING[id] || {};
+        const facts = SIGNAL_FACTS[id] || {};
+        const startedDays = timing.startedDays;
+        const oldestValue =
+            typeof startedDays === 'number' && startedDays > 0
+                ? `${startedDays} days ago`
+                : '14 days ago';
+        const state = facts.state || 'Active';
+
+        // Shape the channel-mix array into icon+count parts. `hasSep` is
+        // true for every entry except the last so the template can drop
+        // in a "·" divider between adjacent chips.
+        const channelParts = (facts.channelMix || []).map((c, i, arr) => ({
+            key: `${id}-ch-${i}`,
+            sepKey: `${id}-ch-${i}-sep`,
+            channel: c.channel,
+            iconName: CHANNEL_ICON[c.channel] || 'utility:record',
+            altText: c.channel,
+            count: c.count,
+            hasSep: i < arr.length - 1
+        }));
+
+        // Keys are namespaced by signal id (not bare 'oldest' / 'channels' /
+        // etc.) so switching signals forces LWC to fully tear down and
+        // rebuild this row instead of patching the old one in place. A
+        // static key here previously let stale nested channel-icon chips
+        // from the prior signal linger alongside the new ones.
+        const metrics = [
+            { key: `${id}-oldest`,   label: 'Oldest signal', value: oldestValue,                       badge: 'warm' },
+            { key: `${id}-rate`,     label: 'Arrival rate',  value: facts.arrivalRate || '< 1 / day',   badge: 'outline' },
+            { key: `${id}-channels`, label: 'Channel mix',   value: '—', parts: channelParts,           badge: 'outline' },
+            { key: `${id}-status`,   label: 'Status',        value: state,                             badge: STATUS_BADGE[state] || 'blue' }
+        ];
+        return metrics.map((metric) => ({
             ...metric,
             hasBadge: !!metric.badge,
+            hasParts: Array.isArray(metric.parts) && metric.parts.length > 0,
             badgeClass: `slds-badge wm-metric__badge${
                 metric.badge ? ` wm-metric__badge_${metric.badge}` : ''
             }`,
@@ -1346,24 +1347,116 @@ export default class WorkmodeView extends LightningElement {
         }));
     }
 
-    // Shape signal.actions into items for the SLDS Progress Indicator
-    // blueprint (`slds-progress`). First step is 'active', the rest are
-    // upcoming. When real progress is wired, flipping `_activeActionIndex`
-    // (currently hard-coded to 0) automatically updates the item classes
-    // and the progress-bar width.
+    /**
+     * Featured Mention section — an optional per-signal callout card
+     * (quote + source link) rendered under the metrics grid. Signals
+     * without a matching entry in FEATURED_MENTIONS render nothing.
+     */
+    get selectedFeaturedMention() {
+        return FEATURED_MENTIONS[this.selected.id] || null;
+    }
+
+    get hasFeaturedMention() {
+        return !!this.selectedFeaturedMention;
+    }
+
+    /**
+     * Trigger breakdown table shown under the 2×2 metrics grid. Only signals
+     * that carry a `triggerBreakdown` array (e.g. Banned Phrases) render
+     * this section — signals without the data hide it via `hasTriggerBreakdown`.
+     * Each row: quoted trigger phrase + conversation count.
+     */
+    get selectedTriggerBreakdown() {
+        return (this.selected.triggerBreakdown ?? []).map((t, i) => ({
+            key: `${this.selected.id}-tr-${i}`,
+            triggerLabel: `"${t.trigger}"`,
+            count: t.count
+        }));
+    }
+
+    get hasTriggerBreakdown() {
+        return this.selectedTriggerBreakdown.length > 0;
+    }
+
+    /**
+     * Reps feedback accordion. Each item shapes to:
+     *   { name, timestamp, quote, initials, avatarClass, hasTimestamp }
+     * Avatar color is index-rotated through REPS_AVATAR_PALETTE so the
+     * colors stay stable per row even when the data order changes.
+     */
+    get selectedRepsFeedback() {
+        return (this.selected.repsFeedback ?? []).map((r, i) => ({
+            key: `${this.selected.id}-rep-${i}`,
+            name: r.name,
+            timestamp: r.timestamp || '',
+            hasTimestamp: !!r.timestamp,
+            quote: r.quote,
+            initials: _repInitials(r.name),
+            avatarClass:
+                'wm-reps-item__avatar ' +
+                REPS_AVATAR_PALETTE[i % REPS_AVATAR_PALETTE.length]
+        }));
+    }
+
+    get hasRepsFeedback() {
+        return this.selectedRepsFeedback.length > 0;
+    }
+
+    // ── Accordion state getters + toggle handlers ─────────────────
+    get isRepsAccordionOpen() {
+        return this._repsAccordionOpen;
+    }
+
+    get isTriggerAccordionOpen() {
+        return this._triggerAccordionOpen;
+    }
+
+    get repsAccordionIcon() {
+        return this._repsAccordionOpen
+            ? 'utility:chevrondown'
+            : 'utility:chevronright';
+    }
+
+    get triggerAccordionIcon() {
+        return this._triggerAccordionOpen
+            ? 'utility:chevrondown'
+            : 'utility:chevronright';
+    }
+
+    handleToggleRepsAccordion() {
+        this._repsAccordionOpen = !this._repsAccordionOpen;
+    }
+
+    handleToggleTriggerAccordion() {
+        this._triggerAccordionOpen = !this._triggerAccordionOpen;
+    }
+
+    // Ported from bea's wallboard.html `renderMitigatingSteps()` /
+    // `navigation-steps-container wb-mitigating-steps`. First step is
+    // 'active', the rest are 'upcoming'; flipping `_activeActionIndex`
+    // (via `handleAdvanceAction`) updates step classes and the animated
+    // track fill together.
     _activeActionIndex = 0;
 
+    /**
+     * Step items for the `navigation-steps-container` nav. Mirrors
+     * wallboard's `step-item step-item--<state>` class + the 3-way ring
+     * markup (complete / active-step / dot) — here the ring choice is a
+     * template `lwc:if/elseif/else` instead of the raw-HTML + CSS-hide
+     * approach wallboard used, since LWC can just not render the other
+     * two rings at all.
+     */
     get selectedActionSteps() {
         const actions = this.selected.actions ?? [];
         const activeIndex = this._activeActionIndex;
         return actions.map((action, i) => {
             const isCompleted = i < activeIndex;
             const isActive = i === activeIndex;
-            const stateClass = isCompleted
-                ? ' slds-is-completed'
+            const stateName = isCompleted
+                ? 'completed'
                 : isActive
-                    ? ' slds-is-active'
-                    : '';
+                    ? 'active'
+                    : 'upcoming';
             const suffix = isCompleted
                 ? ' - Completed'
                 : isActive
@@ -1371,33 +1464,99 @@ export default class WorkmodeView extends LightningElement {
                     : '';
             return {
                 key: action.key,
-                itemClass: `slds-progress__item${stateClass}`,
+                index: i,
+                itemClass: `step-item step-item--${stateName}`,
+                isCompleted,
+                isActive,
+                // aria-current="step" only on the active step, matching
+                // wallboard's `(st === 'active' ? ' aria-current="step"' : '')`.
+                ariaCurrentValue: isActive ? 'step' : null,
+                label: action.title,
                 assistiveText: `Step ${i + 1}${suffix}`
             };
         });
     }
 
-    // Progress-bar width for the SLDS Progress Indicator. With N steps and
-    // the k-th step active (0-based), k steps are completed → k / (N - 1)
-    // of the bar is filled.
-    get selectedActionProgress() {
+    /**
+     * `--step-progress-scale` custom property consumed by the animated
+     * track fill (`.wb-mitigating-steps.navigation-steps-container::after`).
+     * Same formula as wallboard's `renderMitigatingSteps`:
+     *   progressScale = steps.length <= 1 ? 1 : (lastCompleted + 1) / (steps.length - 1)
+     * `_activeActionIndex` already equals `lastCompleted + 1` (the count
+     * of completed steps) in our model, so no extra bookkeeping needed.
+     */
+    get stepProgressStyle() {
         const total = (this.selected.actions ?? []).length;
-        const completed = this._activeActionIndex;
-        const value = total > 1
-            ? Math.round((completed / (total - 1)) * 100)
-            : 0;
-        return {
-            value,
-            style: `width: ${value}%;`,
-            assistiveText: `Progress: ${value}%`
-        };
+        const completedCount = this._activeActionIndex;
+        let scale = 0;
+        if (completedCount > 0) {
+            scale = total <= 1 ? 1 : Math.min(completedCount / (total - 1), 1);
+        }
+        return `--step-progress-scale: ${scale};`;
+    }
+
+    /**
+     * Action cards below the progress indicator, one per mitigating
+     * action, in lock-step with `selectedActionSteps`. Only the card
+     * matching the current `_activeActionIndex` is clickable — clicking
+     * its button marks that step complete and advances the indicator to
+     * the next step. Cards before the active index show a checkmark +
+     * "Completed" and are disabled; cards after it are disabled and wait
+     * their turn.
+     */
+    get selectedActionCards() {
+        const actions = this.selected.actions ?? [];
+        const activeIndex = this._activeActionIndex;
+        return actions.map((action, i) => {
+            const isCompleted = i < activeIndex;
+            const isActive = i === activeIndex;
+            return {
+                ...action,
+                index: i,
+                isCompleted,
+                isActive,
+                isDisabled: !isActive,
+                displayLabel: isCompleted ? 'Completed' : action.buttonLabel,
+                cardClass: `wm-action-card${isCompleted ? ' wm-action-card_completed' : ''}`,
+                buttonClass: `slds-button wm-action-card__btn${
+                    isCompleted
+                        ? ' wm-action-card__btn_completed'
+                        : ' slds-button_neutral'
+                }`
+            };
+        });
+    }
+
+    /**
+     * Clicking a mitigating action's button marks that step complete and
+     * advances `_activeActionIndex` to the next step (progress bar +
+     * marker states follow automatically via the getters above). Guarded
+     * so only the currently active step's button can advance progress —
+     * the template also disables every other button, this is belt-and-
+     * suspenders in case of a stale/duplicate click.
+     */
+    handleAdvanceAction(event) {
+        const idx = Number(event.currentTarget.dataset.index);
+        if (Number.isNaN(idx) || idx !== this._activeActionIndex) return;
+        const total = (this.selected.actions ?? []).length;
+        this._activeActionIndex = Math.min(idx + 1, total);
     }
 
     handleSelectSignal(event) {
-        const id = event.currentTarget.dataset.id;
+        const target = event.currentTarget;
+        const id = target?.dataset?.id;
         if (!id) return;
         this._selectedId = id;
         this._renderedSignalId = null; // force re-render of viz
+        // Reset the mitigating-actions progress so switching signals
+        // doesn't carry over a previous signal's completed steps.
+        this._activeActionIndex = 0;
+        // Release focus so the browser doesn't retain focus/hover on the
+        // just-re-rendered button (fixes the X close-button appearing to
+        // stay visible after click until the user clicks outside).
+        if (target && typeof target.blur === 'function') {
+            target.blur();
+        }
     }
 
     handleSearchInput(event) {

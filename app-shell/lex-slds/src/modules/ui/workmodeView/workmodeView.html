@@ -3,49 +3,84 @@
         <!-- Left rail — search + list of signal cards -->
         <aside class="wm-rail">
             <div class="wm-rail__search">
-                <lightning-input
-                    type="search"
-                    label="Search signals"
-                    variant="label-hidden"
-                    placeholder="Search..."
-                    value={_searchTerm}
-                    onchange={handleSearchInput}
-                    oninput={handleSearchInput}>
-                </lightning-input>
-                <button
-                    class="slds-button slds-button_icon slds-button_icon-border wm-rail__filter"
-                    type="button"
-                    title="Filter signals">
-                    <lightning-icon
-                        icon-name="utility:filterList"
-                        size="x-small"
-                        alternative-text="Filter">
-                    </lightning-icon>
-                </button>
+                <div class="wm-rail__search-row">
+                    <lightning-input
+                        type="search"
+                        label="Search signals"
+                        variant="label-hidden"
+                        placeholder="Search..."
+                        value={_searchTerm}
+                        onchange={handleSearchInput}
+                        oninput={handleSearchInput}>
+                    </lightning-input>
+                    <button
+                        class="slds-button slds-button_icon slds-button_icon-border wm-rail__filter"
+                        type="button"
+                        title="Filter signals">
+                        <lightning-icon
+                            icon-name="utility:filterList"
+                            size="x-small"
+                            alternative-text="Filter">
+                        </lightning-icon>
+                    </button>
+                </div>
+                <!-- Meta caption under the search: how many cards are visible
+                     vs. total, and how many have been dismissed this session.
+                     Lives inside .wm-rail__search so it shares the search's
+                     horizontal padding + vertical rhythm. -->
+                <p class="wm-rail__filter-meta">{filterMetaLabel}</p>
             </div>
 
             <ul class="wm-signal-list" role="list">
                 <template for:each={filteredSignals} for:item="signal">
-                    <li key={signal.id} class="wm-signal-list__item">
+                    <li key={signal.id} class={signal.itemWrapperClass}>
+                        <!-- Card is a flex row: main content column + right
+                             accessory (X close button when selected; due-
+                             date label when scheduled). Whole card is a
+                             button so the entire row is the click target
+                             for selection. -->
                         <button
                             type="button"
                             data-id={signal.id}
                             class={signal.itemClass}
                             onclick={handleSelectSignal}>
-                            <span class="wm-signal-card__title-row">
-                                <lightning-icon
-                                    icon-name="utility:sparkles"
-                                    size="xx-small"
-                                    alternative-text=""
-                                    class="wm-signal-card__icon"
-                                    style={signal.iconStyle}>
-                                </lightning-icon>
+                            <span class="wm-signal-card__body">
                                 <span class="wm-signal-card__title">{signal.title}</span>
+                                <span class="wm-signal-card__meta">
+                                    <span class="wm-signal-card__conv">
+                                        <lightning-icon
+                                            icon-name="utility:comments"
+                                            size="xx-small"
+                                            alternative-text="Conversations"
+                                            class="wm-signal-card__conv-icon">
+                                        </lightning-icon>
+                                        <span class="wm-signal-card__conv-count">{signal.convCount}</span>
+                                    </span>
+                                    <span class="wm-signal-card__sep" aria-hidden="true"> · </span>
+                                    <span class="wm-signal-card__started">{signal.startedLabel}</span>
+                                </span>
                             </span>
-                            <span class="wm-signal-card__meta">
-                                <span class="wm-signal-card__kpi">{signal.kpiValue}</span>
-                                <span class="wm-signal-card__summary">{signal.summary}</span>
-                            </span>
+                            <template lwc:if={signal.hasDueDate}>
+                                <span class="wm-signal-card__due">{signal.dueLabel}</span>
+                            </template>
+                            <template lwc:elseif={signal.hasCloseButton}>
+                                <!-- Rendered for every non-scheduled card.
+                                     SLDS `variant="bare"` icon button —
+                                     transparent bg, icon-only. Visibility
+                                     (default hidden → shown on card :hover)
+                                     is driven by `.wm-signal-card__close`
+                                     in workmodeView.css. -->
+                                <lightning-button-icon
+                                    class="wm-signal-card__close"
+                                    icon-name="utility:close"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Dismiss"
+                                    title="Dismiss"
+                                    data-id={signal.id}
+                                    onclick={handleCloseSignal}>
+                                </lightning-button-icon>
+                            </template>
                         </button>
                     </li>
                 </template>
@@ -77,7 +112,28 @@
                 <template for:each={selectedMetrics} for:item="metric">
                     <div key={metric.key} class="wm-metric">
                         <span class="wm-metric__label">{metric.label}</span>
-                        <template lwc:if={metric.hasBadge}>
+                        <!-- Channel mix — icon+count per channel inside the
+                             same outlined pill. Uses metric.parts when
+                             present (an array of { iconName, count, ...}). -->
+                        <template lwc:if={metric.hasParts}>
+                            <span class={metric.badgeClass}>
+                                <template for:each={metric.parts} for:item="part">
+                                    <span key={part.key} class="wm-channel-part">
+                                        <lightning-icon
+                                            icon-name={part.iconName}
+                                            size="xx-small"
+                                            alternative-text={part.altText}
+                                            class="wm-channel-part__icon">
+                                        </lightning-icon>
+                                        <span class="wm-channel-part__count">{part.count}</span>
+                                    </span>
+                                    <template lwc:if={part.hasSep}>
+                                        <span key={part.sepKey} class="wm-channel-part__sep" aria-hidden="true"> · </span>
+                                    </template>
+                                </template>
+                            </span>
+                        </template>
+                        <template lwc:elseif={metric.hasBadge}>
                             <span class={metric.badgeClass}>
                                 {metric.value}
                                 <template lwc:if={metric.suffix}>
@@ -86,27 +142,131 @@
                             </span>
                         </template>
                         <template lwc:else>
-                            <span class="slds-badge slds-badge_lightest wm-metric__badge">{metric.value}</span>
+                            <!-- No badge tone → render as plain large value
+                                 (matches the "32 / 3 / 5" plain-number look
+                                 in the mock). Add a `badge` field on the
+                                 metric to get a filled/outlined pill. -->
+                            <span class="wm-metric__value">{metric.value}</span>
                         </template>
                     </div>
                 </template>
             </div>
 
+            <!-- Featured Mention — optional per-signal callout card with
+                 an icon-chip heading, a quoted mention body with a blue
+                 left rule, and a source label/link at the bottom. -->
+            <template lwc:if={hasFeaturedMention}>
+                <section class="wm-featured">
+                    <header class="wm-featured__header">
+                        <span class="wm-featured__icon" aria-hidden="true">
+                            <lightning-icon
+                                icon-name="utility:quotation_marks"
+                                size="x-small"
+                                alternative-text="">
+                            </lightning-icon>
+                        </span>
+                        <h4 class="wm-featured__title">Featured Mention</h4>
+                    </header>
+                    <blockquote class="wm-featured__quote">
+                        {selectedFeaturedMention.quote}
+                    </blockquote>
+                    <a class="wm-featured__source" href="javascript:void(0)">
+                        {selectedFeaturedMention.source}
+                    </a>
+                </section>
+            </template>
+
+            <!-- What Reps Said accordion — rep feedback quotes.
+                 Header toggles the body; chevron icon flips down/right. -->
+            <template lwc:if={hasRepsFeedback}>
+                <section class="wm-accordion">
+                    <button
+                        type="button"
+                        class="wm-accordion__header"
+                        aria-expanded={isRepsAccordionOpen}
+                        onclick={handleToggleRepsAccordion}>
+                        <lightning-icon
+                            icon-name={repsAccordionIcon}
+                            size="x-small"
+                            alternative-text=""
+                            class="wm-accordion__chevron">
+                        </lightning-icon>
+                        <span class="wm-accordion__title">What Reps Said</span>
+                    </button>
+                    <template lwc:if={isRepsAccordionOpen}>
+                        <ul class="wm-reps-list" role="list">
+                            <template for:each={selectedRepsFeedback} for:item="rep">
+                                <li key={rep.key} class="wm-reps-item">
+                                    <div class="wm-reps-item__meta">
+                                        <span class={rep.avatarClass} aria-hidden="true">
+                                            <span class="wm-reps-item__avatar-initials">{rep.initials}</span>
+                                        </span>
+                                        <a class="wm-reps-item__name" href="javascript:void(0)">{rep.name}</a>
+                                        <template lwc:if={rep.hasTimestamp}>
+                                            <span class="wm-reps-item__timestamp">{rep.timestamp}</span>
+                                        </template>
+                                    </div>
+                                    <blockquote class="wm-reps-item__quote">{rep.quote}</blockquote>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </section>
+            </template>
+
+            <!-- Trigger breakdown accordion — same table content as before,
+                 now inside a collapsible section for consistency. -->
+            <template lwc:if={hasTriggerBreakdown}>
+                <section class="wm-accordion">
+                    <button
+                        type="button"
+                        class="wm-accordion__header"
+                        aria-expanded={isTriggerAccordionOpen}
+                        onclick={handleToggleTriggerAccordion}>
+                        <lightning-icon
+                            icon-name={triggerAccordionIcon}
+                            size="x-small"
+                            alternative-text=""
+                            class="wm-accordion__chevron">
+                        </lightning-icon>
+                        <span class="wm-accordion__title">Trigger breakdown</span>
+                    </button>
+                    <template lwc:if={isTriggerAccordionOpen}>
+                        <div class="wm-accordion__body">
+                            <table class="wm-trigger-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="wm-trigger-table__col-trigger">Trigger</th>
+                                        <th scope="col" class="wm-trigger-table__col-count">Conversations</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={selectedTriggerBreakdown} for:item="row">
+                                        <tr key={row.key}>
+                                            <td class="wm-trigger-table__cell-trigger">{row.triggerLabel}</td>
+                                            <td class="wm-trigger-table__cell-count">{row.count}</td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                </section>
+            </template>
+
             <!-- Conversation Outcomes viz -->
             <section class="wm-card wm-viz-card">
                 <header class="wm-card__header">
                     <span class="wm-card__title">Conversation Outcomes</span>
-                    <button
-                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
-                        type="button"
+                    <lightning-button-icon
+                        class="wm-card__expand"
+                        icon-name="utility:expand"
+                        variant="bare"
+                        size="x-small"
+                        alternative-text="Expand"
                         title="Expand"
                         onclick={handleExpandSankey}>
-                        <lightning-icon
-                            icon-name="utility:expand_alt"
-                            size="x-small"
-                            alternative-text="Expand">
-                        </lightning-icon>
-                    </button>
+                    </lightning-button-icon>
                 </header>
                 <div class="wm-card__body">
                     <!--
@@ -203,35 +363,76 @@
                     </template>
                 </div>
 
-                <!-- Mitigating actions progress — SLDS Progress Indicator
-                     blueprint (`slds-progress`). One marker per action in
-                     selected.actions. Marker state (upcoming / active /
-                     completed) is driven by _activeActionIndex in the
-                     controller; the progress bar underneath fills to match. -->
-                <div class="slds-progress wm-actions-progress">
-                    <ol class="slds-progress__list">
-                        <template for:each={selectedActionSteps} for:item="step">
-                            <li key={step.key} class={step.itemClass}>
-                                <div class="slds-progress__marker" tabindex="0">
-                                    <span class="slds-assistive-text">{step.assistiveText}</span>
-                                </div>
-                            </li>
-                        </template>
-                    </ol>
-                    <div
-                        class="slds-progress-bar slds-progress-bar_x-small"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                        aria-valuenow={selectedActionProgress.value}
-                        aria-label="Mitigating actions progress"
-                        role="progressbar">
-                        <span
-                            class="slds-progress-bar__value"
-                            style={selectedActionProgress.style}>
-                            <span class="slds-assistive-text">{selectedActionProgress.assistiveText}</span>
-                        </span>
-                    </div>
-                </div>
+                <!-- Mitigating actions progress — ported from bea's
+                     wallboard.html `navigation-steps-container
+                     wb-mitigating-steps` (see that file's CSS around
+                     "Mitigating actions: horizontal timeline" + its
+                     `renderMitigatingSteps()` JS for the source this is
+                     based on). Structure:
+                       nav.navigation-steps-container.wb-mitigating-steps
+                         a.step-item.step-item--{completed|active|upcoming}
+                           span.step-indicator
+                             (completed) span.slds-progress-ring_complete + check icon
+                             (active)    span.slds-progress-ring_active-step
+                             (upcoming)  span.dot
+                           span.step-label (hidden, kept for a11y/CSS hooks)
+                     The connecting line is two absolutely-positioned
+                     pseudo-elements on the <nav> itself: a static gray
+                     track (::before) and a blue fill (::after) that
+                     animates via `transform: scaleX(var(--step-progress-scale))`
+                     with a 0.3s transition — set from JS via
+                     `stepProgressStyle`, same as wallboard's
+                     `el.style.setProperty('--step-progress-scale', ...)`. -->
+                <nav
+                    class="navigation-steps-container wb-mitigating-steps wm-actions-progress"
+                    aria-label="Mitigating actions"
+                    style={stepProgressStyle}>
+                    <template for:each={selectedActionSteps} for:item="step">
+                        <a
+                            key={step.key}
+                            href="javascript:void(0)"
+                            class={step.itemClass}
+                            role="button"
+                            aria-current={step.ariaCurrentValue}
+                            aria-label={step.assistiveText}
+                            data-index={step.index}
+                            onclick={handleAdvanceAction}>
+                            <span class="step-indicator">
+                                <!-- Simple self-contained circles instead of
+                                     SLDS's real `.slds-progress-ring`
+                                     component: that component draws its
+                                     ring via an absolutely-positioned SVG
+                                     "donut" layer plus a separately-inset
+                                     content circle, both sized off SLDS's
+                                     own default token — resizing the outer
+                                     ring (as we need to, to fit this compact
+                                     rail) left those inner layers visibly
+                                     offset from each other. Plain circles
+                                     avoid that entirely while keeping the
+                                     exact same visual result + the ported
+                                     track/fill animation on the <nav>. -->
+                                <template lwc:if={step.isCompleted}>
+                                    <span class="wm-step-ring wm-step-ring_complete">
+                                        <lightning-icon
+                                            icon-name="utility:check"
+                                            size="xx-small"
+                                            alternative-text=""
+                                            class="wm-progress-check">
+                                        </lightning-icon>
+                                    </span>
+                                </template>
+                                <template lwc:elseif={step.isActive}>
+                                    <span class="wm-step-ring wm-step-ring_active"></span>
+                                </template>
+                                <template lwc:else>
+                                    <span class="dot"></span>
+                                </template>
+                                <span class="slds-assistive-text">{step.assistiveText}</span>
+                            </span>
+                            <span class="step-label">{step.label}</span>
+                        </a>
+                    </template>
+                </nav>
 
                 <div class="wm-actions__meta">
                     <span class="wm-actions__meta-time">Updated 1 hour ago</span>
@@ -240,12 +441,25 @@
             </header>
 
             <div class="wm-action-cards">
-                <template for:each={selected.actions} for:item="action">
-                    <article key={action.key} class="wm-action-card">
-                        <div class="wm-action-card__title">{action.title}</div>
-                        <div class="wm-action-card__body">{action.body}</div>
-                        <button class="slds-button slds-button_neutral wm-action-card__btn" type="button">
-                            {action.buttonLabel}
+                <template for:each={selectedActionCards} for:item="card">
+                    <article key={card.key} class={card.cardClass}>
+                        <div class="wm-action-card__title">{card.title}</div>
+                        <div class="wm-action-card__body">{card.body}</div>
+                        <button
+                            class={card.buttonClass}
+                            type="button"
+                            data-index={card.index}
+                            disabled={card.isDisabled}
+                            onclick={handleAdvanceAction}>
+                            <template lwc:if={card.isCompleted}>
+                                <lightning-icon
+                                    icon-name="utility:success"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="wm-action-card__btn-icon">
+                                </lightning-icon>
+                            </template>
+                            {card.displayLabel}
                         </button>
                     </article>
                 </template>

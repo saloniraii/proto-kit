@@ -1,12 +1,46 @@
 <template>
     <section class="agent-view">
+        <!-- Category KPI strip — SLDS visual-picker pattern matching the
+             monitor tab's page-header visual picker. Radios in a single
+             group; the leading "All Categories" tile acts as the clear
+             affordance so no toggle-off on the active tile is required. -->
+        <div
+            class="slds-page-header__row page-header__visual-picker-row opt-kpi-picker"
+            role="radiogroup"
+            aria-label="Filter by category">
+            <template for:each={categoryCards} for:item="card">
+                <div key={card.key} class={card.wrapperClass}>
+                    <input
+                        type="radio"
+                        id={card.inputId}
+                        value={card.value}
+                        checked={card.isSelected}
+                        name="opt-kpi-picker"
+                        onchange={handleCategoryPick} />
+                    <label for={card.inputId}>
+                        <span class="slds-visual-picker__figure slds-visual-picker__text opt-kpi-card__figure">
+                            <span class="slds-text-heading_large opt-kpi-card__count">{card.convCount}</span>
+                            <span class="slds-text-body_small slds-m-top_x-small opt-kpi-card__label">{card.categoryLabel}</span>
+                        </span>
+                        <span class="slds-icon_container slds-visual-picker__text-check" title="Selected">
+                            <lightning-icon
+                                icon-name="utility:check"
+                                size="xx-small"
+                                alternative-text="Selected">
+                            </lightning-icon>
+                        </span>
+                    </label>
+                </div>
+            </template>
+        </div>
+
         <div class="opt-table-wrap">
             <table class="slds-table opt-table">
                 <thead>
                     <tr>
                         <th class="opt-col-index" scope="col">#</th>
                         <th class="opt-col-theme" scope="col">Cluster</th>
-                        <th class="opt-col-mentions" scope="col">Convs</th>
+                        <th class="opt-col-mentions" scope="col">Conversations</th>
                         <th class="opt-col-category" scope="col">Category</th>
                         <th class="opt-col-skill" scope="col">Source</th>
                         <th class="opt-col-status" scope="col">Status</th>
@@ -39,12 +73,20 @@
                                 </a>
                             </td>
                             <td class="opt-cell-mentions">
-                                <ui-mentions-bar
-                                    count={row.mentionsCount}
-                                    max-count={row.mentionsMax}
-                                    trend-direction={row.mentionsTrendDirection}
-                                    trend-value={row.mentionsTrendValue}>
-                                </ui-mentions-bar>
+                                <button
+                                    type="button"
+                                    class="slds-badge opt-conv-badge"
+                                    data-id={row.id}
+                                    onclick={handleOpenConversations}
+                                    title="Show conversations">
+                                    <lightning-icon
+                                        icon-name="utility:comments"
+                                        size="xx-small"
+                                        alternative-text="Conversations"
+                                        class="opt-conv-badge__icon">
+                                    </lightning-icon>
+                                    <span class="opt-conv-badge__count">{row.mentionsCount}</span>
+                                </button>
                             </td>
                             <td class="opt-cell-category">
                                 <span class={row.categoryClass}>{row.category}</span>

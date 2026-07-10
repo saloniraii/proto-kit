@@ -102,6 +102,25 @@ const LEAD_NURTURING_VISUAL_PICKER_OPTIONS = [
     { value: 'incomplete-outreach', metric: '200', label: 'Incomplete Outreach', hasInfo: true }
 ];
 
+// Analyze tab KPI tiles. Category totals from the Optimize tab clusters:
+//   All Categories = 47+33+12+9+8+3+2+1+22+18+4 = 159 mentions across 11 clusters
+//   Compliance & Safety      = 47 + 12 + 8   = 67  (3 clusters)
+//   Knowledge & Grounding    = 33            = 33  (1 cluster)
+//   Personalization & Copy   = 9 + 3 + 2 + 18 = 32  (4 clusters)
+//   Brand Voice & Persona    = 22            = 22  (1 cluster)
+//   Playbook & Process       = 1 + 4         = 5   (2 clusters)
+// The values are the category label strings so the row filter that also
+// keys off category names could reuse them; the __all__ sentinel means
+// "no filter" and is intentionally not a real category label.
+const ANALYZE_CATEGORY_VISUAL_PICKER_OPTIONS = [
+    { value: '__all__',                  metric: '159', label: 'All Categories' },
+    { value: 'Compliance & Safety',      metric: '67',  label: 'Compliance & Safety' },
+    { value: 'Knowledge & Grounding',    metric: '33',  label: 'Knowledge & Grounding' },
+    { value: 'Personalization & Copy',   metric: '32',  label: 'Personalization & Copy' },
+    { value: 'Brand Voice & Persona',    metric: '22',  label: 'Brand Voice & Persona' },
+    { value: 'Playbook & Process',       metric: '5',   label: 'Playbook & Process' }
+];
+
 // Sub-chips rendered under the visual picker for the Lead Nurturing agent.
 // Two variants: 'filled' (solid brand fill) and 'outline'.
 const LEAD_NURTURING_SUB_CHIPS = [
@@ -248,6 +267,10 @@ export default class SalesCommandCenter extends LightningElement {
   activeTab = 'monitor';
   currentAgentId = 'buyer-engagement-agent';
   selectedVisualPicker = 'blocked';
+  // Independent visual-picker state for the Analyze tab. Defaults to the
+  // "All Categories" sentinel — matches the user-facing "Selected" callout
+  // on the first tile in the spec.
+  selectedAnalyzeVisualPicker = '__all__';
   columns = COLUMNS;
   rows = [];
   leadColumns = LEAD_COLUMNS;
@@ -262,6 +285,17 @@ export default class SalesCommandCenter extends LightningElement {
   inlineOverlayOpen = false;
   inlineOverlayMode = '';
   inlineOverlayRecord = null;
+  // Conversation panel — right-side card that opens from the Optimize tab
+  // when the user clicks a row's Conversations badge. Reduces the outer
+  // .slds-card via flex, matching the Monitor tab's inline-overlay pattern.
+  // Analyze conversations side panel state — opens when the Analyze
+  // clusters table dispatches `conversationsopen`.
+  isAnalyzeConvPanelOpen = false;
+  analyzeConvPayload = null;
+  // Work2 tab: right-side ui-conversation-panel state. Opens when the
+  // conversations list's Analyze button OR row/chevron is clicked.
+  isWork2ConvPanelOpen = false;
+  work2ConvPayload = null;
   overlayFilterStatusOptions = [
       { label: 'Any', value: '' },
       { label: 'Working Well', value: 'working-well' },
@@ -424,12 +458,16 @@ export default class SalesCommandCenter extends LightningElement {
     return this.activeTab === 'monitor';
   }
 
-  get isOptimizeActive() {
-    return this.activeTab === 'optimize';
+  get isAnalyzeActive() {
+    return this.activeTab === 'analyze';
   }
 
   get isWorkmodeActive() {
     return this.activeTab === 'workmode';
+  }
+
+  get isWork2Active() {
+    return this.activeTab === 'work2';
   }
 
   get overviewTabItemClass() {
@@ -440,12 +478,16 @@ export default class SalesCommandCenter extends LightningElement {
     return `slds-tabs_default__item ${this.isMonitorActive ? 'slds-is-active' : ''}`;
   }
 
-  get optimizeTabItemClass() {
-    return `slds-tabs_default__item ${this.isOptimizeActive ? 'slds-is-active' : ''}`;
+  get analyzeTabItemClass() {
+    return `slds-tabs_default__item ${this.isAnalyzeActive ? 'slds-is-active' : ''}`;
   }
 
   get workmodeTabItemClass() {
     return `slds-tabs_default__item ${this.isWorkmodeActive ? 'slds-is-active' : ''}`;
+  }
+
+  get work2TabItemClass() {
+    return `slds-tabs_default__item ${this.isWork2Active ? 'slds-is-active' : ''}`;
   }
 
   get overviewTabIndex() {
@@ -456,12 +498,16 @@ export default class SalesCommandCenter extends LightningElement {
     return this.isMonitorActive ? '0' : '-1';
   }
 
-  get optimizeTabIndex() {
-    return this.isOptimizeActive ? '0' : '-1';
+  get analyzeTabIndex() {
+    return this.isAnalyzeActive ? '0' : '-1';
   }
 
   get workmodeTabIndex() {
     return this.isWorkmodeActive ? '0' : '-1';
+  }
+
+  get work2TabIndex() {
+    return this.isWork2Active ? '0' : '-1';
   }
 
   get currentAgentTitle() {
@@ -476,6 +522,16 @@ export default class SalesCommandCenter extends LightningElement {
           return LEAD_NURTURING_VISUAL_PICKER_OPTIONS;
       }
       return VISUAL_PICKER_OPTIONS;
+  }
+
+  // Analyze tab always shows the category KPI strip (category totals apply
+  // across agents; no need to gate on the active agent).
+  get analyzeVisualPickerOptions() {
+      return ANALYZE_CATEGORY_VISUAL_PICKER_OPTIONS;
+  }
+
+  get showAnalyzeKpis() {
+      return true;
   }
 
   get showKpis() {
@@ -601,6 +657,59 @@ export default class SalesCommandCenter extends LightningElement {
       }, 200);
   }
 
+  /* ── Analyze conversations panel ────────────────────────────────────
+   * Opens when `ui-analyze-clusters-view` dispatches `conversationsopen`
+   * (fired from the row's Conversations badge). Mirrors the Optimize
+   * handler exactly — the panel sits as a sibling of the Analyze outer
+   * card and shares the same `ui-conversation-panel` component. */
+  handleOpenAnalyzeConversations(event) {
+      const detail = event.detail || {};
+      this.analyzeConvPayload = {
+          id: detail.id ?? '',
+          clusterName: detail.clusterName ?? 'Conversations',
+          category: detail.category ?? '',
+          convCount: detail.convCount ?? 0,
+          conversations: detail.conversations || []
+      };
+      this.isAnalyzeConvPanelOpen = true;
+  }
+
+  handleCloseAnalyzeConversations() {
+      this.isAnalyzeConvPanelOpen = false;
+      setTimeout(() => {
+          if (!this.isAnalyzeConvPanelOpen) {
+              this.analyzeConvPayload = null;
+          }
+      }, 200);
+  }
+
+  /* ── Work2 conversations panel ──────────────────────────────────────
+   * Handles both events fired by <ui-conversations-list-view>:
+   *   • `analyze` (Analyze button)
+   *   • `rowopen` (whole row / chevron click)
+   * Same panel opens for either interaction; payload shape mirrors the
+   * Analyze conv panel so the same <ui-conversation-panel> just works. */
+  handleOpenWork2Conversations(event) {
+      const detail = event.detail || {};
+      this.work2ConvPayload = {
+          id: detail.id ?? '',
+          clusterName: detail.title || detail.clusterName || 'Conversation',
+          category: detail.company || '',
+          convCount: 0,
+          conversations: []
+      };
+      this.isWork2ConvPanelOpen = true;
+  }
+
+  handleCloseWork2Conversations() {
+      this.isWork2ConvPanelOpen = false;
+      setTimeout(() => {
+          if (!this.isWork2ConvPanelOpen) {
+              this.work2ConvPayload = null;
+          }
+      }, 200);
+  }
+
   /* ── Filter panel wiring ─────────────────────────────────────────────── */
 
   handleFiltersApply(event) {
@@ -640,21 +749,41 @@ export default class SalesCommandCenter extends LightningElement {
   handleOverviewClick(event) {
     event.preventDefault();
     this.activeTab = 'overview';
+    this._resetConvPanels();
   }
 
   handleMonitorClick(event) {
     event.preventDefault();
     this.activeTab = 'monitor';
+    this._resetConvPanels();
   }
 
-  handleOptimizeClick(event) {
+  handleAnalyzeClick(event) {
     event.preventDefault();
-    this.activeTab = 'optimize';
+    this.activeTab = 'analyze';
+    this._resetConvPanels();
   }
 
   handleWorkmodeClick(event) {
     event.preventDefault();
     this.activeTab = 'workmode';
+    this._resetConvPanels();
+  }
+
+  handleWork2Click(event) {
+    event.preventDefault();
+    this.activeTab = 'work2';
+    this._resetConvPanels();
+  }
+
+  /* Hide the Analyze and Work2 conversations panels when any tab is
+   * clicked so panels don't linger across tab switches. Called from all
+   * tab handlers above. Idempotent when the panels are already closed. */
+  _resetConvPanels() {
+    this.isAnalyzeConvPanelOpen = false;
+    this.analyzeConvPayload = null;
+    this.isWork2ConvPanelOpen = false;
+    this.work2ConvPayload = null;
   }
 
   handleOverviewChannelChange(event) {
@@ -719,6 +848,27 @@ export default class SalesCommandCenter extends LightningElement {
       }
       if (event.detail.name === 'visualPicker') {
           this.selectedVisualPicker = event.detail.value || this.selectedVisualPicker;
+      }
+  }
+
+  /**
+   * Analyze tab wrapper for `<ui-page-header>`'s `change` event. Same shape
+   * as `handleAgentChange` but routes visualPicker changes to the Analyze
+   * tab's own state (`selectedAnalyzeVisualPicker`) so Monitor and Analyze
+   * KPI selections stay independent. Agent changes still update the shared
+   * `currentAgentId` — the agent picker is intentionally shared across tabs.
+   */
+  handleAnalyzeChange(event) {
+      if (!event.detail?.name) {
+          return;
+      }
+      if (event.detail.name === 'agent') {
+          this.currentAgentId = event.detail.agentId || 'buyer-engagement-agent';
+          return;
+      }
+      if (event.detail.name === 'visualPicker') {
+          this.selectedAnalyzeVisualPicker =
+              event.detail.value || this.selectedAnalyzeVisualPicker;
       }
   }
 

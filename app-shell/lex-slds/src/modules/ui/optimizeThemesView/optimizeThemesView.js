@@ -8,11 +8,50 @@ const CATEGORY_CLASS = {
     'Playbook & Process':       'opt-category opt-category_playbook'
 };
 
+// Category KPI card definitions. Order here is the display order in the KPI
+// visual-picker strip (after the leading "All Categories" tile). `slug` is
+// used only to build a stable radio `id`; there's no per-category color
+// coding on the tiles — they match the monitor tab visual picker's uniform
+// look (big number + small label).
+const CATEGORIES = [
+    { label: 'Compliance & Safety',    slug: 'compliance' },
+    { label: 'Knowledge & Grounding',  slug: 'knowledge' },
+    { label: 'Personalization & Copy', slug: 'personalization' },
+    { label: 'Brand Voice & Persona',  slug: 'brand' },
+    { label: 'Playbook & Process',     slug: 'playbook' }
+];
+
+// Sentinel value used as the radio `value` for the "All Categories" tile.
+// Chosen as an unlikely-real category label so a real category can never
+// collide. Handler treats this sentinel as "clear filter".
+const ALL_CATEGORIES_VALUE = '__all__';
+
 const STATUS = {
     critical: { statusLabel: 'Active', statusThemeClass: 'slds-badge slds-theme_error' },
     needTuning: { statusLabel: 'Emerging', statusThemeClass: 'slds-badge slds-theme_warning' },
     workingWell: { statusLabel: 'Fixed', statusThemeClass: 'slds-badge slds-theme_success' },
     dismissed: { statusLabel: 'Dismissed', statusThemeClass: 'slds-badge slds-badge_lightest' }
+};
+
+/**
+ * Per-cluster facts shown in the Conversations side panel
+ * (ui-conversationPanel). Keyed by cluster id. Values ported from the
+ * CEA prototype clusters array. Missing/N-A fields use '—' fallback.
+ * State: Active | Emerging | Fixed | Dismissed — controls the Status
+ * badge tone in the panel.
+ */
+const CLUSTER_FACTS = {
+    'cluster-1':  { oldestSignal: '23 days ago', arrivalRate: '~4 / day',   channelMix: 'Email 32 · Voice 11 · SMS 4', state: 'Active' },
+    'cluster-2':  { oldestSignal: '19 days ago', arrivalRate: '~2 / day',   channelMix: 'Email 21 · Voice 8 · Web 4',  state: 'Active' },
+    'cluster-3':  { oldestSignal: '8 days ago',  arrivalRate: '~1 / day',   channelMix: 'Email 7 · SMS 3 · Web 2',     state: 'Active' },
+    'cluster-4':  { oldestSignal: '14 days ago', arrivalRate: '<1 / day',   channelMix: 'Email 6 · Web 3',             state: 'Active' },
+    'cluster-5':  { oldestSignal: '10 days ago', arrivalRate: '<1 / day',   channelMix: 'Email 8',                     state: 'Active' },
+    'cluster-6':  { oldestSignal: '5 days ago',  arrivalRate: '<1 / day',   channelMix: 'Email 3',                     state: 'Emerging' },
+    'cluster-7':  { oldestSignal: '3 days ago',  arrivalRate: '<1 / day',   channelMix: 'Email 2',                     state: 'Emerging' },
+    'cluster-8':  { oldestSignal: '1 day ago',   arrivalRate: '<1 / day',   channelMix: 'Voice 1',                     state: 'Emerging' },
+    'cluster-9':  { oldestSignal: 'N/A',         arrivalRate: '0.4 / day',  channelMix: '—',                           state: 'Fixed' },
+    'cluster-10': { oldestSignal: 'N/A',         arrivalRate: '~1.6 / day', channelMix: '—',                           state: 'Fixed' },
+    'cluster-11': { oldestSignal: 'N/A',         arrivalRate: '—',          channelMix: '—',                           state: 'Dismissed' }
 };
 
 const ROWS = [
@@ -329,9 +368,15 @@ const ROWS = [
 
 export default class OptimizeThemesView extends LightningElement {
     _expandedId = null;
+    _activeCategory = null;
 
+    // Table rows — filtered by `_activeCategory` when a KPI card is active.
+    // Row indices are recomputed after filtering so they read 1..N in view.
     get rows() {
-        return ROWS.map((row, i) => {
+        const source = this._activeCategory
+            ? ROWS.filter((r) => r.category === this._activeCategory)
+            : ROWS;
+        return source.map((row, i) => {
             const isExpanded = this._expandedId === row.id;
             return {
                 ...row,
@@ -348,10 +393,90 @@ export default class OptimizeThemesView extends LightningElement {
         });
     }
 
+    /**
+     * KPI strip data — a leading "All Categories" tile plus one tile per
+     * category, all rendered as SLDS visual-picker options (radios) via
+     * the same pattern the monitor tab's page header uses.
+     *
+     * Content per tile is intentionally minimal (big number + small label)
+     * to match the monitor tab's visual-picker look. Selection is driven
+     * by the radio group — no toggle-off on the active tile, because the
+     * "All" tile is the clear affordance.
+     */
+    get categoryCards() {
+        const wrapperClass =
+            'slds-visual-picker slds-visual-picker_small opt-kpi-card';
+        const allActive = !this._activeCategory;
+        const allCard = {
+            key: ALL_CATEGORIES_VALUE,
+            value: ALL_CATEGORIES_VALUE,
+            inputId: 'opt-kpi-all',
+            wrapperClass,
+            categoryLabel: 'All Categories',
+            convCount: ROWS.reduce((n, r) => n + (r.mentionsCount || 0), 0),
+            isSelected: allActive
+        };
+        const rest = CATEGORIES.map((cat) => {
+            const catRows = ROWS.filter((r) => r.category === cat.label);
+            const convCount = catRows.reduce(
+                (n, r) => n + (r.mentionsCount || 0),
+                0
+            );
+            return {
+                key: cat.label,
+                value: cat.label,
+                inputId: `opt-kpi-${cat.slug}`,
+                wrapperClass,
+                categoryLabel: cat.label,
+                convCount,
+                isSelected: this._activeCategory === cat.label
+            };
+        });
+        return [allCard, ...rest];
+    }
+
+    handleCategoryPick(event) {
+        const value = event.target.value;
+        this._activeCategory =
+            value === ALL_CATEGORIES_VALUE ? null : value;
+        // Reset expansion when the visible row set changes, so a stale
+        // expanded id doesn't stay in state across filter switches.
+        this._expandedId = null;
+    }
+
     handleToggleExpand(event) {
         event.stopPropagation();
         const id = event.currentTarget.dataset.id;
         if (!id) return;
         this._expandedId = this._expandedId === id ? null : id;
+    }
+
+    /**
+     * Fires when the "Conversations" bordered badge in a row is clicked.
+     * Dispatches a `conversationsopen` composed custom event so the parent
+     * (page-sales-command-center) can open its side-panel with the cluster's
+     * conversation payload. Bubbles + composed so it crosses the LWC shadow
+     * boundary. Stops the click from bubbling into the row-expand handler.
+     */
+    handleOpenConversations(event) {
+        event.stopPropagation();
+        const id = event.currentTarget.dataset.id;
+        if (!id) return;
+        const row = ROWS.find((r) => r.id === id);
+        if (!row) return;
+        const facts = CLUSTER_FACTS[row.id] || {};
+        this.dispatchEvent(
+            new CustomEvent('conversationsopen', {
+                detail: {
+                    id: row.id,
+                    clusterName: row.feedbackTheme,
+                    category: row.category,
+                    convCount: row.mentionsCount,
+                    facts
+                },
+                bubbles: true,
+                composed: true
+            })
+        );
     }
 }

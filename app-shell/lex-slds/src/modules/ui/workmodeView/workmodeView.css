@@ -9,7 +9,7 @@
  * bea prototype layout (~19rem rails, fluid centre). */
 .wm {
     display: grid;
-    grid-template-columns: 19rem 1fr 21rem;
+    grid-template-columns: 19rem 1fr 360px;
     /* Row 1: auto-sized header spanning cols 2-3.
      * Row 2: 1fr — main + actions content columns.
      * .wm-rail spans both rows in col 1 so it's a single scrollable region
@@ -55,11 +55,20 @@
         light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
 }
 
+/* Search block wraps the search input + filter icon on the top row and
+ * the filter meta caption on the bottom row (both flush inside the same
+ * padded container). Column-oriented flex gives a natural vertical gap. */
 .wm-rail__search {
     display: flex;
-    gap: var(--slds-g-spacing-1, 0.25rem);
-    padding: var(--slds-g-spacing-3, 0.75rem);
+    flex-direction: column;
+    gap: 2px;
+    padding: 21px var(--slds-g-spacing-3, 0.75rem) 4px;
     border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.wm-rail__search-row {
+    display: flex;
+    gap: var(--slds-g-spacing-1, 0.25rem);
 }
 
 .wm-rail__search lightning-input {
@@ -71,6 +80,16 @@
     flex: 0 0 auto;
 }
 
+/* Caption under the search input — "Displaying N of M signals · X dismissed".
+ * Lives inside .wm-rail__search now, so the container's padding + gap
+ * handle its spacing; this rule only owns typography. */
+.wm-rail__filter-meta {
+    margin: 0;
+    padding: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
 .wm-signal-list {
     list-style: none;
     margin: 0;
@@ -80,12 +99,39 @@
 .wm-signal-list__item {
     display: block;
     border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    /* Dismiss animation is driven from the parent <li> so the row-height
+     * (and its border) can collapse together. `max-height` is set slightly
+     * larger than the tallest signal card so the natural card height is
+     * respected during normal render; on dismiss it collapses to 0. */
+    max-height: 8rem;
+    overflow: hidden;
+    transition:
+        max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-out,
+        border-bottom-color 0.2s ease-out;
 }
 
+.wm-signal-list__item_dismissing {
+    max-height: 0;
+    opacity: 0;
+    border-bottom-color: transparent;
+    pointer-events: none;
+}
+
+/*
+ * Signal card — flex row with content column on the left and an optional
+ * accessory (X close button or "Due in Nd" label) on the right.
+ * Three visual states:
+ *   default   → transparent bg, no accessory
+ *   selected  → blue-tinted bg, blue X close button (only when NOT scheduled)
+ *   scheduled → blue-tinted bg, "Due in Nd" label
+ * Selection and scheduled tint use the same cloud-blue-95 background so
+ * both states read as "highlighted" while the accessory disambiguates.
+ */
 .wm-signal-card {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    row-gap: var(--slds-g-spacing-1, 0.25rem);
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
     padding: var(--slds-g-spacing-3, 0.75rem);
     background: transparent;
     border: none;
@@ -102,54 +148,107 @@
     outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
     outline-offset: -2px;
 }
-.wm-signal-card_selected {
+.wm-signal-card_selected,
+.wm-signal-card_scheduled {
     background-color: var(--slds-g-color-palette-cloud-blue-95, #eef4ff);
 }
 
-.wm-signal-card__title-row {
-    grid-column: 1 / 2;
-    grid-row: 1 / 2;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--slds-g-spacing-1, 0.25rem);
+.wm-signal-card__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
 }
-/* Sparkles icon hidden (kept in the template so it's easy to bring back
- * by removing this rule). Also switches the title-row gap to zero via the
- * icon being display:none since inline-flex gap only applies between
- * rendered children. */
-.wm-signal-card__icon {
-    display: none;
-}
+
+/* Title — font-scale-1 regular per spec. */
 .wm-signal-card__title {
-    font-size: var(--slds-g-font-scale-base, 0.8125rem);
-    font-weight: var(--slds-g-font-weight-6, 600);
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #181818);
     line-height: 1.35;
 }
-/* Wrapper that puts the KPI value and the summary text side-by-side on the
- * second row of the signal card grid. center alignment vertically centers
- * the summary caption against the big KPI value. */
+
+/* Meta line — font-scale-neg-1 regular per spec; conversation count is
+ * a blue link, "started N days ago" is muted. */
 .wm-signal-card__meta {
-    grid-column: 1 / 3;
-    grid-row: 2 / 3;
-    display: flex;
-    align-items: center;
-    gap: var(--slds-g-spacing-2, 0.5rem);
-    min-width: 0;
-}
-.wm-signal-card__kpi {
-    flex: 0 0 auto;
-    font-size: var(--slds-g-font-scale-5, 1.5rem);
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
     font-weight: var(--slds-g-font-weight-4, 400);
-    color: var(--slds-g-color-on-surface-2, #032d60);
-    line-height: 1.15;
+    line-height: 1.4;
 }
-.wm-signal-card__summary {
-    flex: 1 1 auto;
-    min-width: 0;
+
+.wm-signal-card__conv {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-weight: var(--slds-g-font-weight-4, 400);
+}
+
+/* utility:comments icon — lighter than the count/text so it reads as a
+ * quieter secondary glyph next to the number and "started …" caption. */
+.wm-signal-card__conv-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-neutral-base-60, #939393);
+    flex: 0 0 auto;
+}
+
+.wm-signal-card__conv-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.wm-signal-card__sep {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    padding: 0 0.25rem;
+}
+
+.wm-signal-card__started {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/*
+ * Right accessory — X dismiss button. `lightning-button-icon variant="bare"`
+ * supplies the base SLDS chrome (transparent bg + hover tint + icon color);
+ * this hook only owns visibility, positioning, and the accent color.
+ *   default   | hidden       (`visibility: hidden` keeps layout stable)
+ *   :hover    | visible      (revealed on parent card :hover / focus)
+ *   selected  | hidden       (X suppressed on the selected card, even on
+ *                             hover — the selected row reads as "current"
+ *                             without a dismiss affordance)
+ * `visibility` (rather than `opacity`) keeps the button out of the tab
+ * order and off screen readers while hidden.
+ */
+.wm-signal-card__close {
+    flex: 0 0 auto;
+    visibility: hidden;
+    --sds-c-button-color-foreground: var(--slds-g-color-accent-2, #0250d9);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+/* X is revealed only while the pointer is over the card. `:focus-within`
+ * was intentionally dropped — with it, clicking (selecting) a card left
+ * the button focused and the X stayed visible after the pointer left. */
+.wm-signal-card:hover .wm-signal-card__close {
+    visibility: visible;
+}
+/* Selected + idle → X hidden (selected row reads as "current" without a
+ * dismiss affordance). The explicit `:not(:hover)` guard prevents the X
+ * from lingering after click if the browser holds a stale hover state on
+ * the just-re-rendered button. `:hover` reveal rule above still applies
+ * to selected cards, so selected + hover shows the X. */
+.wm-signal-card_selected .wm-signal-card__close,
+.wm-signal-card_selected:not(:hover) .wm-signal-card__close {
+    visibility: hidden;
+}
+
+/* Right accessory — "Due in Nd" label (scheduled state). */
+.wm-signal-card__due {
+    flex: 0 0 auto;
     font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    line-height: 1.4;
+    white-space: nowrap;
 }
 
 /* ── Middle column ─────────────────────────────────────────────────── */
@@ -204,44 +303,53 @@
     line-height: 1.4;
 }
 
-/* Metrics grid — 2×2 auto flow */
+/* Metrics grid — wrapping flex row. Tiles keep a natural min-width so
+ * they never squeeze below their content; when the row can't hold 4
+ * across, extras wrap to the next line (e.g. 2 × 2 on medium widths,
+ * 4 × 1 on narrow). `justify-content: flex-start` keeps the wrapped
+ * rows flush-left instead of stretching or centering, so 2 tiles on
+ * a narrow row hug the left edge rather than filling half the width
+ * each. */
 .wm-metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
-    border-radius: var(--slds-g-radius-border-2, 0.5rem);
-    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    justify-content: flex-start;
+    background-color: transparent;
 }
-/* Tiles sit flush inside the container: no rounded corners, no top/bottom
- * border, and outer-column tiles skip the outer-edge border (left column
- * skips its left border, right column skips its right). Only the interior
- * vertical seam remains, drawn once by the right column's border-left, so
- * the seam is a single hairline (not a doubled 2px line). */
+/* Tile — column layout: small gray label on top, value pill below.
+ * `flex: 0 1 auto` = don't grow past content, can shrink; `min-width`
+ * enforces the readable floor. Because they don't grow, extra space
+ * on wide rows stays on the right (tiles align left). */
 .wm-metric {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
     gap: var(--slds-g-spacing-2, 0.5rem);
     padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
-}
-.wm-metric:nth-child(even) {
-    border-left: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
-}
-.wm-metric:nth-child(-n+2) {
-    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    flex: 0 1 auto;
+    /* min-width: 11rem; */
 }
 .wm-metric__label {
     font-size: var(--slds-g-font-scale-base, 0.8125rem);
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
     font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25;
+}
+/* Plain (unbadged) numeric value — big and dark, no background. Used
+ * for tiles whose data omits a `badge` field. */
+.wm-metric__value {
+    font-size: var(--slds-g-font-scale-4, 1.5rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
 }
 .wm-metric__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.125rem 0.5rem;
-    border-radius: 999px;
-    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    /* Structural properties (padding, border-radius, font-size) are left
+     * to SLDS's own default `.slds-badge` styles — this class only adds
+     * the tone-specific background/text color modifiers below. */
     font-weight: var(--slds-g-font-weight-6, 600);
 }
 .wm-metric__badge_hot {
@@ -255,6 +363,112 @@
 .wm-metric__badge_verified {
     background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
     color: var(--slds-g-color-palette-teal-40, #056764);
+}
+/* Warm filled tone — soft aging cue used by "Oldest signal". Mirrors
+ * the conversation panel `cp-fact__badge_warm`. */
+.wm-metric__badge_warm {
+    background-color: var(--slds-g-color-palette-hot-orange-90, #fde3d9);
+    color: var(--slds-g-color-palette-hot-orange-40, #b34600);
+}
+/* Outlined pill — white background with a visible border, used for
+ * neutral data readouts like "Arrival rate". Mirrors the conv panel
+ * `cp-fact__badge_outline`. */
+.wm-metric__badge_outline {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+/* Filled cloud-blue tone — used by Status when Active. */
+.wm-metric__badge_blue {
+    background-color: var(--slds-g-color-palette-cloud-blue-90, #d6e6ff);
+    color: var(--slds-g-color-palette-cloud-blue-30, #014486);
+}
+
+/* ── Channel-mix parts (icon + count per channel) ────────────────────
+ * Sits inside the outlined Channel-mix pill. Each part is icon + count
+ * with a small gap; a "·" separator between adjacent parts is drawn by
+ * a sibling span so we don't have to special-case the last item. */
+.wm-channel-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    vertical-align: middle;
+}
+.wm-channel-part__icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #181818);
+    flex: 0 0 auto;
+}
+.wm-channel-part__count {
+    font-variant-numeric: tabular-nums;
+}
+.wm-channel-part__sep {
+    padding: 0 0.25rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Featured Mention card ───────────────────────────────────────────
+ * Callout card matching the mock: rounded bordered surface, blue icon
+ * chip + heading, quoted body with a blue left rule, and a blue source
+ * link at the bottom. Renders only when `hasFeaturedMention` is true. */
+.wm-featured {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+}
+
+.wm-featured__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-featured__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-surface-1, #ffffff);
+    flex: 0 0 auto;
+}
+
+.wm-featured__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    line-height: 1.3;
+}
+
+/* Quote body — dark text with a blue left rule to echo the icon-chip
+ * accent. Padding on the left creates room for the rule and gives the
+ * quote breathing room from the border. */
+.wm-featured__quote {
+    margin: 0;
+    padding-left: var(--slds-g-spacing-3, 0.75rem);
+    border-left: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    line-height: 1.55;
+}
+
+.wm-featured__source {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-decoration: none;
+    align-self: flex-start;
+}
+.wm-featured__source:hover,
+.wm-featured__source:focus {
+    text-decoration: underline;
+    outline: none;
 }
 .slds-badge.slds-badge_lightest.wm-metric__badge {
     background-color: var(--slds-g-color-surface-container-1, #f3f3f3);
@@ -286,6 +500,180 @@
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* ── Accordion sections (Reps feedback + Trigger breakdown) ────────────
+ * Header is a full-width button (chevron + title). Body is only rendered
+ * when the parent's `_repsAccordionOpen` / `_triggerAccordionOpen` is
+ * true, so hidden content is fully out of the DOM (no min-height quirks).
+ */
+.wm-accordion {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+
+.wm-accordion__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    align-self: flex-start;
+    padding: var(--slds-g-spacing-2, 0.5rem) 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+.wm-accordion__header:hover,
+.wm-accordion__header:focus-visible {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    outline: none;
+}
+
+.wm-accordion__chevron {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.wm-accordion__title {
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.wm-accordion__body {
+    padding: 0;
+}
+
+/* ── Reps feedback list (inside the "What Reps Said" accordion) ────────
+ * Each item is a compact snippet card: colored initials chip, blue name
+ * link, small timestamp, quoted reaction in a gray-tinted rounded box.
+ */
+.wm-reps-list {
+    list-style: none;
+    margin: 0;
+    padding: var(--slds-g-spacing-2, 0.5rem) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.wm-reps-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-reps-item__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+
+.wm-reps-item__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    background-color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.wm-reps-item__avatar-initials {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+/* Avatar palette — SLDS 2 accent hues. Index-rotated in JS so each rep
+ * keeps a stable color. `_yellow` gets white text via the base rule; the
+ * dark palettes work with white text out of the box. */
+.wm-reps-item__avatar_orange { background-color: var(--slds-g-color-palette-hot-orange-50, #fe5c4c); }
+.wm-reps-item__avatar_cloud  { background-color: var(--slds-g-color-palette-cloud-blue-30, #08abed); }
+.wm-reps-item__avatar_teal   { background-color: var(--slds-g-color-palette-teal-40, #056764); }
+.wm-reps-item__avatar_violet { background-color: var(--slds-g-color-palette-violet-40, #5867e8); }
+.wm-reps-item__avatar_pink   { background-color: var(--slds-g-color-palette-pink-40, #b60554); }
+.wm-reps-item__avatar_yellow { background-color: var(--slds-g-color-palette-yellow-40, #71531c); }
+
+.wm-reps-item__name {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+.wm-reps-item__name:hover,
+.wm-reps-item__name:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+.wm-reps-item__timestamp {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    white-space: nowrap;
+}
+
+.wm-reps-item__quote {
+    margin: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1.5;
+    /* Rely on the raw quote text — no auto-generated smart quotes here
+     * so we don't double-quote data that already includes them. */
+}
+
+/* ── Trigger breakdown table (inside the "Trigger breakdown" accordion) ─
+ * 2-column table (Trigger | Conversations). Uses light SLDS borders +
+ * tabular numerals on the count column so numbers align across rows. */
+.wm-trigger-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.wm-trigger-table thead th {
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    text-align: left;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.wm-trigger-table tbody td {
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    line-height: 1.4;
+}
+.wm-trigger-table tbody tr:last-child > td {
+    border-bottom: none;
+}
+
+.wm-trigger-table__col-count,
+.wm-trigger-table__cell-count {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    width: 9rem;
+}
+
+.wm-trigger-table__cell-trigger {
+    /* Emphasize quoted trigger phrases so they read as data, not prose. */
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
 }
 
 /* Sankey */
@@ -381,7 +769,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--slds-g-spacing-2, 0.5rem);
-    padding-top: var(--slds-g-spacing-1, 0.25rem);
+    padding-bottom: var(--slds-g-spacing-3, 0.75rem);
 }
 .wm-actions-kpi__row {
     display: flex;
@@ -462,14 +850,205 @@
     justify-content: flex-end;
 }
 
-/* Mitigating actions progress uses the SLDS Progress Indicator blueprint
- * (`slds-progress`) with no custom overrides — SLDS supplies marker,
- * connector, and progress-bar styles. This local hook only provides
- * outer spacing to separate it from the KPIs above and the meta line
- * below. */
-.wm-actions-progress {
+/* ── Mitigating actions progress ──────────────────────────────────────
+ * Ported from bea's wallboard.html `navigation-steps-container
+ * wb-mitigating-steps` ("Mitigating actions: horizontal timeline, no
+ * labels, edge-to-edge, small" in that file). Structure: a <nav> of
+ * <a class="step-item step-item--{state}"> items, each holding a
+ * `.step-indicator` that shows exactly one of a completed ring / active
+ * ring / upcoming dot (chosen by the template's lwc:if, not by hiding
+ * siblings — LWC only renders the one that matches). The connecting
+ * line is drawn by two pseudo-elements on the <nav> itself: a static
+ * gray track (`::before`) and a blue fill (`::after`) that animates via
+ * `scaleX(var(--step-progress-scale))` with a 0.3s transition — the
+ * custom property is set from `stepProgressStyle` in the controller,
+ * mirroring wallboard's `el.style.setProperty('--step-progress-scale', …)`.
+ *
+ * The completed ring's green fill, the active ring's blue path, and the
+ * base ring sizing/background all come for free from SLDS's own
+ * `.slds-progress-ring` / `.slds-progress-ring_complete` /
+ * `.slds-progress-ring_active-step` rules (already loaded globally) —
+ * only the layout/sizing overrides below are custom, ported 1:1 from
+ * wallboard's `.ipw-actions .wb-mitigating-steps` scope. */
+.wm-actions-progress.navigation-steps-container {
+    /* `display:flex` is what actually makes the step items spread evenly
+     * across the row (via `flex:1 1 0` on `.step-item` below) — wallboard
+     * itself never sets this explicitly because its base `.navigation-
+     * steps-container` class (defined in an external stylesheet not part
+     * of that file) already supplies it. Since we don't have that base
+     * stylesheet here, this has to be declared directly or the items
+     * collapse to their natural inline size and the connector line (which
+     * spans the nav's full width) ends up completely disconnected from
+     * where the markers actually render. */
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
     width: 100%;
-    padding: var(--slds-g-spacing-3, 0.75rem) 0;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wm-actions-progress .step-item {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 0.8rem;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+.wm-actions-progress .step-item:first-child { justify-content: flex-start; }
+.wm-actions-progress .step-item:last-child { justify-content: flex-end; }
+
+.wm-actions-progress .step-indicator {
+    width: 1rem;
+    height: 1rem;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* Both ring variants and the upcoming dot share the same 1rem box so
+ * none of them changes the step-item's layout size when the step
+ * transitions between states (avoids any reflow/shift in the row). */
+.wm-actions-progress .step-indicator .wm-step-ring,
+.wm-actions-progress .step-indicator .dot {
+    width: 1rem;
+    height: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+.wm-actions-progress .step-item--upcoming .step-indicator .wm-step-ring,
+.wm-actions-progress .step-item--upcoming .step-indicator .dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    background-color: #9b9b9b;
+    border: 2px solid  var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Upcoming (not yet reached) — small hollow dot, smaller than the ring
+ * states and centered within the same 1rem indicator box. */
+.wm-actions-progress .dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 2px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+
+/* Active step — white fill with a thick blue ring. */
+.wm-step-ring_active {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 3px solid var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* Completed step — solid green fill (matches SLDS's own
+ * `.slds-progress-ring_complete` success-green, so it still reads as
+ * "the same visual result" without relying on that component's fragile
+ * internal SVG/absolute-positioned sub-parts). */
+.wm-step-ring_complete {
+    background-color: var(--slds-g-color-success-1, #2e844a);
+    border: none;
+}
+
+/* Checkmark inside the completed ring. Set via the icon's own CSS custom
+ * property since a plain CSS `fill`/`color` rule from outside can't
+ * reach into `lightning-icon`'s shadow DOM. */
+/*
+ * Sizing note: this project loads the real SLDS1 bundle
+ * (salesforce-lightning-design-system.min.css) as a raw, UNSCOPED global
+ * stylesheet (see vite.config.js's LWC `exclude` list) — its plain
+ * `.slds-icon_xx-small{ width:0.875rem; height:0.875rem }` rule is what
+ * actually sizes this icon at runtime. `lightning-primitive-icon`'s own
+ * modern custom-property-driven sizing (in lightning-base-components'
+ * icon.slds.css) is entirely gated behind `:host([data-render-mode=
+ * "shadow"])`, which never applies in this project's synthetic-shadow
+ * build — so setting `--slds-c-icon-sizing-*` here has no effect, and
+ * (being a different component's own template) no selector written in
+ * OUR scoped .css can structurally reach that global rule either.
+ * `transform: scale()` on the <lightning-icon> HOST tag is the one thing
+ * that works regardless — we own that tag (it's in our own template), and
+ * a transform scales its whole rendered box, shadow content included,
+ * without needing to touch anything inside it. 12px / 14px (native
+ * xx-small) ≈ 0.857.
+ */
+.wm-progress-check {
+    display: inline-flex;
+    transform: scale(0.857);
+    margin-bottom: 1px;
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-surface-1, #ffffff);
+    --slds-c-icon-color-foreground: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Connecting line — gray static track + animated blue fill, both
+ * absolutely positioned across the full nav width so they sit centered
+ * behind the row of step indicators (z-index 0, indicators are z-index 1). */
+.wm-actions-progress.navigation-steps-container::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.5rem;
+    right: 0.5rem;
+    height: 2px;
+    background: var(--slds-g-color-border-1, #c9c9c9);
+    transform: translateY(-50%);
+    z-index: 0;
+}
+.wm-actions-progress.navigation-steps-container::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.5rem;
+    right: 0.5rem;
+    height: 2px;
+    background: var(--slds-g-color-accent-2, #0250d9);
+    transform: translateY(-50%) scaleX(var(--step-progress-scale, 0));
+    transform-origin: left center;
+    z-index: 0;
+    transition: transform 0.3s ease;
+}
+
+/* Labels are present in the DOM (for a11y-adjacent hooks / possible
+ * future use) but hidden — this is a compact, label-less timeline,
+ * matching wallboard's `.step-label{ display:none }`. */
+.wm-actions-progress .step-label {
+    display: none;
+}
+
+/* ── Action card states (completed / active / upcoming) ────────────────
+ * Completed cards dim slightly and their button swaps to a muted
+ * "Completed" pill with a small check icon. Disabled (non-active) cards
+ * that aren't yet completed stay full-opacity but the button greys out
+ * via the native `disabled` attribute (SLDS handles that styling). */
+.wm-action-card_completed {
+    opacity: 0.7;
+}
+
+.wm-action-card__btn_completed {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    border-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-action-card__btn_completed:disabled,
+.wm-action-card__btn_completed[disabled] {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+    opacity: 1;
+}
+
+.wm-action-card__btn-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-40, #056764);
+    margin-right: 0.25rem;
 }
 
 /* Responsive: collapse to single column below 1100px */

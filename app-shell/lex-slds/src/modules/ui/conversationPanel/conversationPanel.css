@@ -1,0 +1,814 @@
+/*
+ * ui-conversationPanel — Actions + Conversations view
+ *
+ * Layout: vertical flex column with 4 fixed regions:
+ *   .cp-header   (icon chip + cluster name + subtitle + bare close)
+ *   .cp-search   (pill SLDS search input)
+ *   .cp-tabs     (SLDS default tabs — Actions | Conversations)
+ *   .cp-body     (scrollable, mode-switched content)
+ */
+
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+}
+
+.cp-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    /* background-color: var(--slds-g-color-surface-1, #ffffff); */
+}
+
+/* ── Header ──────────────────────────────────────────────────────── */
+.cp-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    border-bottom: 1px solid
+        light-dark(rgb(226, 226, 226), rgb(68, 68, 68));
+}
+
+.cp-header__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.cp-header__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cp-header__subtitle {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.3;
+}
+
+.cp-nav-btn_close {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    flex: 0 0 auto;
+}
+
+/* ── Search ──────────────────────────────────────────────────────── */
+.cp-search {
+    flex: 0 0 auto;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background: linear-gradient(
+        90deg,
+        rgba(186, 1, 255, 0.2) 0%,
+        rgba(27, 150, 255, 0.2) 100%
+    );
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.cp-search__input {
+    --slds-c-input-radius-border: 999px;
+    --slds-c-input-color-background: var(--slds-g-color-surface-1, #ffffff);
+    --slds-c-input-spacing-inline-start: var(--slds-g-spacing-4, 1rem);
+    display: block;
+}
+
+/* ── Tabs ────────────────────────────────────────────────────────── */
+.cp-tabs {
+    flex: 0 0 auto;
+}
+
+.cp-tabs .slds-tabs_default__nav {
+    padding: 0 var(--slds-g-spacing-4, 1rem);
+}
+
+/* ── Body ────────────────────────────────────────────────────────── */
+.cp-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+/* ── Counter tiles (Actions tab header) ─────────────────────────────
+ * Two full-width tiles side-by-side: primary (filled blue) + neutral
+ * (light gray). Sits at the top of the Actions tab, above the meta row.
+ */
+.cp-counter-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.cp-counter-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+
+.cp-counter-tile_primary {
+    background-color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.cp-counter-tile_neutral {
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+.cp-counter-tile__label {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.cp-counter-tile__value {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-6, 2rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Meta row: "Showing …" text + bulk Accept/Dismiss links ────────── */
+.cp-actions-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.cp-actions-meta__text {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-actions-meta__bulk {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.cp-actions-meta__link {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+}
+.cp-actions-meta__link:hover,
+.cp-actions-meta__link:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+.cp-actions-meta__sep {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-actions-footer {
+    margin: 0;
+    text-align: center;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Action cards list ─────────────────────────────────────────────
+ * Each card = one Agentforce suggestion. Cards stack vertically inside
+ * a single bordered container with hairline dividers between them.
+ */
+.cp-action-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    overflow: hidden;
+}
+
+.cp-action-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+.cp-action-card:last-child { border-bottom: none; }
+
+.cp-action-card__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+}
+
+.cp-action-card__source {
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+.cp-action-card__date {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-action-card__ai-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.cp-action-card__title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.cp-action-card__chevron {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #181818);
+}
+
+.cp-action-card__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+
+.cp-action-card__value {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    line-height: 1.5;
+}
+
+.cp-action-card__value-from,
+.cp-action-card__value-sep {
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* New-value target — highlighted teal to signal the pending update. */
+.cp-action-card__value-to {
+    color: var(--slds-g-color-palette-teal-40, #056764);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.cp-action-card__description {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.5;
+}
+
+.cp-action-card__rationale {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    line-height: 1.5;
+}
+
+.cp-action-card__buttons {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding-top: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* Rounded pill buttons matching the mock. `.slds-button` base is used
+ * for focus/hover behavior; radius + padding are overridden below. */
+.cp-action-card__btn {
+    border-radius: 999px;
+    padding: 0 var(--slds-g-spacing-4, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    min-height: 1.75rem;
+    line-height: 1.75rem;
+}
+
+.cp-action-card__btn_primary {
+    --slds-c-button-brand-color-background: var(--slds-g-color-accent-2, #0250d9);
+    --slds-c-button-brand-color-background-hover: var(--slds-g-color-accent-3, #014486);
+    --slds-c-button-brand-color-border: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.cp-action-card__btn_outline {
+    --slds-c-button-neutral-color-background: var(--slds-g-color-surface-1, #ffffff);
+    --slds-c-button-neutral-color-border: var(--slds-g-color-accent-2, #0250d9);
+    --slds-c-button-neutral-text-color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.cp-action-card__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding-top: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.cp-action-card__sources {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.cp-action-card__sources:hover,
+.cp-action-card__sources:focus {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    outline: none;
+}
+
+.cp-action-card__sources-chevron {
+    --sds-c-icon-color-foreground-default: currentColor;
+}
+
+.cp-action-card__feedback {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+.cp-action-card__fb-btn {
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* ── Facts grid (2×2) — Actions tab ──────────────────────────────── */
+.cp-facts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    overflow: hidden;
+}
+
+.cp-fact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    min-width: 0;
+}
+.cp-fact:nth-child(odd)  { border-right: 1px solid var(--slds-g-color-border-base-1, #d8dde6); }
+.cp-fact:nth-child(n + 3) { border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6); }
+
+.cp-fact__label {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cp-fact__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem var(--slds-g-spacing-2, 0.5rem);
+    border-radius: 999px;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: 1.25rem;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cp-fact__badge_hot     { background-color: var(--slds-g-color-palette-pink-95, #fde7ed);   color: var(--slds-g-color-palette-pink-40, #b60554); }
+.cp-fact__badge_warning { background-color: var(--slds-g-color-palette-yellow-95, #fef7d5); color: var(--slds-g-color-palette-yellow-40, #71531c); }
+.cp-fact__badge_success { background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);   color: var(--slds-g-color-palette-teal-40, #056764); }
+.cp-fact__badge_neutral { background-color: var(--slds-g-color-surface-container-2, #f3f3f3); color: var(--slds-g-color-on-surface-2, #2e2e2e); }
+
+/* Warm filled tone — used by "Oldest signal" as a soft "aging" cue. */
+.cp-fact__badge_warm {
+    background-color: var(--slds-g-color-palette-hot-orange-90, #fde3d9);
+    color: var(--slds-g-color-palette-hot-orange-40, #b34600);
+}
+
+/* Filled blue tone — used by Status when the cluster is Active. */
+.cp-fact__badge_blue {
+    background-color: var(--slds-g-color-palette-cloud-blue-90, #d6e6ff);
+    color: var(--slds-g-color-palette-cloud-blue-30, #014486);
+}
+
+/* Outlined pill — white background with a visible border, used by
+ * fact cells where the value is neutral information (Arrival rate,
+ * Channel mix). No filled background so it reads as data, not a
+ * status callout. */
+.cp-fact__badge_outline {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+
+/* ── Activity list — Actions tab ─────────────────────────────────── */
+.cp-activity-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    overflow: hidden;
+}
+
+.cp-activity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+.cp-activity:last-child { border-bottom: none; }
+
+.cp-activity__top {
+    display: flex;
+    align-items: center;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-activity__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.cp-activity__chevron {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+    flex: 0 0 auto;
+}
+
+.cp-activity__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    line-height: 1.35;
+}
+
+.cp-activity__status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: 0.125rem var(--slds-g-spacing-2, 0.5rem);
+    border-radius: 999px;
+    align-self: flex-start;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: 1.25rem;
+    /* Tone-neutral default; per-item modifiers below supply the color pair. */
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+.cp-activity__status_completed {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+
+.cp-activity__status_pending {
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-activity__status-icon {
+    /* Fallback icon tone; per-tone icon rules below win. */
+    --sds-c-icon-color-foreground-default: currentColor;
+}
+
+.cp-activity__status-icon_completed {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-40, #056764);
+}
+
+.cp-activity__status-icon_pending {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Conversation card (email + chat) — Conversations tab ────────
+ *
+ * Card structure:
+ *   .cp-conv-card
+ *     .cp-conv-card__header  (icon chip + type + score + pagination)
+ *     .cp-conv-card__body    (email or chat content)
+ */
+.cp-conv-card {
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cp-conv-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.cp-conv-card__title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+
+.cp-conv-card__type-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-surface-1, #ffffff);
+}
+.cp-conv-card__type-icon_email {
+    /* Purple chip matching the mock's email icon. */
+    background-color: var(--slds-g-color-palette-violet-40, #7f5ae6);
+}
+.cp-conv-card__type-icon_chat {
+    /* Teal chip matching the mock's Session Log icon. */
+    background-color: var(--slds-g-color-palette-teal-50, #04844b);
+}
+
+.cp-conv-card__type-label {
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.cp-conv-card__score {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    background-color: var(--slds-g-color-palette-yellow-90, #fef3c7);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+}
+
+.cp-conv-card__pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    flex: 0 0 auto;
+}
+
+.cp-conv-card__pagination-label {
+    padding: 0 var(--slds-g-spacing-1, 0.25rem);
+    font-variant-numeric: tabular-nums;
+}
+
+.cp-conv-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* ── Email content ───────────────────────────────────────────────── */
+.cp-email__subject {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1.4;
+}
+
+.cp-email__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.cp-email__meta-line {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.5;
+}
+
+.cp-email__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.cp-email__paragraph {
+    margin: 0;
+    line-height: 1.55;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    white-space: pre-wrap;
+}
+
+/* ── Chat content ────────────────────────────────────────────────── */
+.cp-chat__turns {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.cp-turn {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    max-width: 100%;
+}
+.cp-turn_user  { justify-content: flex-end; }
+.cp-turn_agent { justify-content: flex-start; }
+
+.cp-turn__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background-color: var(--slds-g-color-palette-cloud-blue-90, #cfe9fe);
+    color: var(--slds-g-color-palette-cloud-blue-30, #08abed);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-cloud-blue-30, #08abed);
+    margin-top: 0.125rem;
+}
+
+.cp-turn__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    max-width: 80%;
+}
+.cp-turn_user  .cp-turn__body { align-items: flex-end; }
+.cp-turn_agent .cp-turn__body { align-items: flex-start; }
+
+.cp-bubble {
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    line-height: 1.45;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    white-space: pre-wrap;
+    max-width: 100%;
+}
+.cp-bubble_user {
+    background-color: var(--slds-g-color-palette-cloud-blue-10, #001a28);
+    color: var(--slds-g-color-surface-1, #ffffff);
+}
+.cp-bubble_agent {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+
+.cp-turn__meta {
+    margin: 0;
+    padding: 0 var(--slds-g-spacing-1, 0.25rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+}
+
+.cp-chat__ended {
+    margin: 0;
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+}
+
+/* ── Feedback snippets ────────────────────────────────────────────────
+ * Small stacked cards under the conversation body — round initials chip,
+ * blue name link, quoted reaction text. Separated from the primary body
+ * by a hairline + heading so it reads as a distinct "Activity" block. */
+.cp-snippets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding-top: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.cp-snippets__heading {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.cp-snippets__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.cp-snippet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+
+.cp-snippet__header {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+
+.cp-snippet__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    background-color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.cp-snippet__avatar-initials {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+/* Avatar palette — SLDS 2 accent hues. Deterministic per name via the
+ * JS `_hashName` helper, so re-renders don't shuffle colors. */
+.cp-snippet__avatar_violet { background-color: var(--slds-g-color-palette-violet-40, #5867e8); }
+.cp-snippet__avatar_cloud  { background-color: var(--slds-g-color-palette-cloud-blue-30, #08abed); }
+.cp-snippet__avatar_teal   { background-color: var(--slds-g-color-palette-teal-40, #056764); }
+.cp-snippet__avatar_orange { background-color: var(--slds-g-color-palette-hot-orange-50, #fe5c4c); }
+.cp-snippet__avatar_pink   { background-color: var(--slds-g-color-palette-pink-40, #b60554); }
+.cp-snippet__avatar_yellow {
+    background-color: var(--slds-g-color-palette-yellow-40, #71531c);
+    color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.cp-snippet__name {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cp-snippet__name:hover,
+.cp-snippet__name:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+.cp-snippet__quote {
+    margin: 0;
+    padding: 0;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    line-height: 1.5;
+    color: var(--slds-g-color-on-surface-2, #181818);
+    quotes: '"' '"';
+}
+.cp-snippet__quote::before { content: open-quote; }
+.cp-snippet__quote::after  { content: close-quote; }
