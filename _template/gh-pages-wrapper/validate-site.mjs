@@ -34,6 +34,11 @@
 //   this validator warns (not errors) on aliases to stop the drift spreading
 //   while never blocking a heal of the existing site.
 //
+//   NAV BANNER: _assets/proto-kit-banner.js must exist at the site root (hard
+//   error if missing — every shell <script>-tags it), and each ok shell's
+//   index.html should contain that <script> (warning if absent — the shell
+//   still opens, just without back-to-project / version chrome).
+//
 // USAGE
 //   node _template/gh-pages-wrapper/validate-site.mjs <site-root> [--json]
 //   exit 0 = OK (may include warnings)   exit 1 = at least one error
@@ -82,8 +87,11 @@ function main() {
     return report();
   }
 
-  // 1. Site scaffolding the templates depend on.
-  for (const rel of ["index.html", "manifest.json", "_assets/styles.css", "_assets/proto-kit-mark.svg", ".nojekyll", "404.html"]) {
+  // 1. Site scaffolding the templates depend on. proto-kit-banner.js is the
+  //    hover-reveal nav bar injected into every shell's index.html; if it's
+  //    absent from _assets/, every shell's <script> tag 404s and the bar never
+  //    appears — so its absence is a hard error, like the other scaffold files.
+  for (const rel of ["index.html", "manifest.json", "_assets/styles.css", "_assets/proto-kit-mark.svg", "_assets/proto-kit-banner.js", ".nojekyll", "404.html"]) {
     if (!existsSync(join(ROOT, rel))) err("missing-scaffold", `Site root is missing ${rel}`);
   }
 
@@ -227,8 +235,19 @@ function validateRev(proj, rev) {
       err("shell-dir-missing", `${proj}/${rev}: shell "${s.id || p}" points at ${p} but that directory is not in the staged site — its "Open" link would 404.`);
       continue;
     }
-    if (!existsSync(join(shellDir, "index.html"))) {
+    const shellIndex = join(shellDir, "index.html");
+    if (!existsSync(shellIndex)) {
       err("shell-no-index", `${proj}/${rev}: shell "${s.id || p}" has no index.html at ${p} — opening it would 404.`);
+      continue;
+    }
+    // The nav banner is injected into each shell's index.html at publish time
+    // (publish-preview.md step 4). Its absence doesn't 404 the shell — it just
+    // opens with no back-to-project / version chrome — so this is a WARNING,
+    // not an error: it never blocks a publish, but the self-heal loop can
+    // re-inject the one <script> line. Match the filename, not the exact path,
+    // so a future depth change doesn't false-positive.
+    if (!/proto-kit-banner\.js/.test(readFileSync(shellIndex, "utf8"))) {
+      warn("shell-no-banner", `${proj}/${rev}: shell "${s.id || p}" is missing the proto-kit nav banner (no proto-kit-banner.js <script> in its index.html). Re-inject the line from publish-preview.md step 4.`);
     }
   }
 }
