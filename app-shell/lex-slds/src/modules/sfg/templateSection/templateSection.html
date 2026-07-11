@@ -1,0 +1,189 @@
+<template>
+    <article class={cardClass}>
+        <!-- ────────────────────────────────────────────────────────
+             PEC container — yellow warning surface. Shown when the
+             template has a PEC block and it hasn't been completed.
+             Body renders the parent-supplied PEC steps via the
+             `pec` slot so we can lean on the existing sfg-step
+             component with all its interactions intact.
+             ──────────────────────────────────────────────────── -->
+        <template lwc:if={showPecContainer}>
+            <section class="sfg-tsec__pec" aria-label={resolvedPecTitle}>
+                <header class="sfg-tsec__pec-header">
+                    <h3 class="sfg-tsec__pec-title">{resolvedPecTitle}</h3>
+                </header>
+                <div class="sfg-tsec__pec-body">
+                    <slot name="pec"></slot>
+                </div>
+            </section>
+        </template>
+
+        <!-- ────────────────────────────────────────────────────────
+             Main header row — chevron, title, description, asset
+             links, and the Turn On toggle.
+             ──────────────────────────────────────────────────── -->
+        <div class="sfg-tsec__chevrow">
+            <button
+                type="button"
+                class="sfg-tsec__chevron"
+                aria-label="Expand template section"
+                aria-expanded={isExpanded}
+                onclick={handleToggleClick}>
+                <lightning-icon
+                    icon-name={chevronIcon}
+                    size="x-small"
+                    alternative-text=""
+                ></lightning-icon>
+            </button>
+
+            <div class="sfg-tsec__content">
+                <div class="sfg-tsec__titlerow">
+                    <div class="sfg-tsec__titlewrap">
+                        <!-- Title + Progress + Description form
+                             one 8px-gap stack per Figma 22175:74631
+                             (data-name="Title + Progress + Description",
+                             gap: spacing-2). The outer .titlewrap
+                             then sits at 12px above the asset row
+                             so the two blocks read as distinct
+                             groups. -->
+                        <div class="sfg-tsec__titlestack">
+                            <h2 class="sfg-tsec__title">{headerTitle}</h2>
+                            <template lwc:if={showBadge}>
+                                <span class={badgeClass}>{badgeLabel}</span>
+                            </template>
+                            <p class="sfg-tsec__description">{description}</p>
+                        </div>
+                        <template lwc:if={hasAssets}>
+                            <ul class="sfg-tsec__assets">
+                                <template for:each={computedAssets} for:item="asset">
+                                    <li key={asset.key} class="sfg-tsec__asset">
+                                        <a
+                                            class="sfg-tsec__asset-link"
+                                            href={asset.href}
+                                            target={asset.external}
+                                            rel="noopener noreferrer">
+                                            <span>{asset.label}</span>
+                                            <template lwc:if={asset.external}>
+                                                <lightning-icon
+                                                    class="sfg-tsec__asset-icon"
+                                                    icon-name="utility:new_window"
+                                                    size="xx-small"
+                                                    alternative-text="Opens in new window"
+                                                ></lightning-icon>
+                                            </template>
+                                        </a>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                    </div>
+
+                    <!-- Control slot — either the loading row or
+                         the toggle. Loading swaps the toggle out
+                         entirely for the same message + SLDS
+                         spinner combination sfg-section uses on
+                         the feature page Turn On row, so the two
+                         surfaces read as one system. The toggle
+                         itself is structurally + visually
+                         identical to sfg-step's toggle (48×24
+                         blue-on track with inline SVG check +
+                         white thumb + Segoe 10/16 label). -->
+                    <template lwc:if={showTurnOnLoading}>
+                        <div class="sfg-tsec__loading" role="status">
+                            <p class="sfg-tsec__loading-msg">{turnOnLoadingMessage}</p>
+                            <lightning-spinner
+                                class="sfg-tsec__loading-spinner"
+                                size="x-small"
+                                alternative-text="Loading">
+                            </lightning-spinner>
+                        </div>
+                    </template>
+
+                    <template lwc:if={showTurnOnToggle}>
+                        <button
+                            type="button"
+                            class={toggleClass}
+                            role="switch"
+                            aria-checked={isTurnOnActivated}
+                            aria-label="Turn on template"
+                            onclick={handleTurnOnClick}>
+                            <span class="sfg-tsec__toggle-track" aria-hidden="true">
+                                <span class="sfg-tsec__toggle-check">
+                                    <svg
+                                        viewBox="0 0 12 12"
+                                        width="12"
+                                        height="12"
+                                        focusable="false"
+                                        aria-hidden="true">
+                                        <path
+                                            fill="none"
+                                            stroke="#ffffff"
+                                            stroke-width="1.8"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            d="M2 6.4 L4.7 9 L10 3.4"></path>
+                                    </svg>
+                                </span>
+                                <span class="sfg-tsec__toggle-thumb"></span>
+                            </span>
+                            <span class="sfg-tsec__toggle-label">{toggleLabel}</span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- ────────────────────────────────────────────────────────
+             Body — only rendered when the main chevron is expanded.
+             Inside:
+               • Post-turn-on steps (only after activation)
+               • Mini "Prerequisite Steps" collapsible (only when
+                 PEC has been completed)
+               • Resource section (always visible in expanded state)
+             ──────────────────────────────────────────────────── -->
+        <template lwc:if={showBody}>
+            <div class="sfg-tsec__body">
+                <template lwc:if={showPostTurnOnSteps}>
+                    <div class="sfg-tsec__steps">
+                        <slot name="steps"></slot>
+                    </div>
+                </template>
+
+                <template lwc:if={showPecMini}>
+                    <!-- Mini "Prerequisite Steps" — wraps the chevron
+                         row + optional expanded body so the divider
+                         (Figma "Pre-req Completed" border-t #c9c9c9)
+                         + the 16px chevron-row padding live on one
+                         container. Body is a plain slot; parent
+                         provides read-only sfg-step components in
+                         their completed state. Figma reference:
+                         22175-77058 (collapsed), 22175-72919
+                         (expanded). -->
+                    <div class="sfg-tsec__pec-mini-wrap">
+                        <button
+                            type="button"
+                            class="sfg-tsec__pec-mini"
+                            aria-expanded={isPecExpanded}
+                            onclick={handlePecMiniToggle}>
+                            <lightning-icon
+                                icon-name={pecMiniChevron}
+                                size="x-small"
+                                alternative-text=""
+                            ></lightning-icon>
+                            <span>Prerequisite Steps</span>
+                        </button>
+                        <template lwc:if={isPecExpanded}>
+                            <div class="sfg-tsec__pec-mini-body">
+                                <slot name="pec-history"></slot>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <div class="sfg-tsec__resources">
+                    <slot name="resources"></slot>
+                </div>
+            </div>
+        </template>
+    </article>
+</template>

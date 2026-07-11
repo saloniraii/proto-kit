@@ -6,6 +6,7 @@ import {
     getFeaturesBySection,
     setFeatureCardState,
 } from 'data/features';
+import { getInitialSetups } from 'data/initialSetups';
 import { setNavSource } from 'data/navSource';
 import { navigate } from '../../../router';
 
@@ -130,6 +131,40 @@ export default class SalesforceGo extends LightningElement {
     }
 
     /**
+     * Initial Setup section — cloud-scoped "start setting up this cloud"
+     * cards (SFGo Component Library node 17032-73862). Rendered only on
+     * the Home tab, above the JTBD feature-card sections, under its own
+     * sfg-section-divider labeled "Initial Setup".
+     *
+     * Filters:
+     *   • Cloud — honors the toolbar cloud combobox. Any other filter
+     *     doesn't apply (Progress / Availability / Other are feature-
+     *     card semantics that don't fit the initial-setup schema).
+     *
+     * Returns null when the section has nothing to show (wrong tab OR
+     * cloud filter matched zero cards) so the template can simply
+     * lwc:if on hasInitialSetupSection without a stale header
+     * flashing above an empty grid.
+     */
+    get initialSetupSection() {
+        if (this._selectedTab !== 'home') return null;
+        const cloud = this._selectedCloud;
+        let cards = getInitialSetups();
+        if (cloud) cards = cards.filter((c) => c.cloud === cloud);
+        if (cards.length === 0) return null;
+        return {
+            key: 'initial-setup',
+            label: 'Initial Setup',
+            count: cards.length,
+            cards,
+        };
+    }
+
+    get hasInitialSetupSection() {
+        return !!this.initialSetupSection;
+    }
+
+    /**
      * True on the Features tab, which unlocks the extended toolbar (sync
      * button + Progress / Availability / Other dropdowns) per Figma
      * node 17184-25247. Home keeps the compact Search + Cloud toolbar.
@@ -213,6 +248,15 @@ export default class SalesforceGo extends LightningElement {
         return this.featureSections.length > 0;
     }
 
+    /** True when the page has anything at all to render — either an
+     *  initial-setup group OR at least one feature group. Drives the
+     *  empty-state so a cloud filter that clears the feature grid but
+     *  matches an initial-setup card still shows the card and skips
+     *  the "no features match" state. */
+    get hasAnyContent() {
+        return this.hasInitialSetupSection || this.hasFeatureSections;
+    }
+
     /** Human label for the selected cloud (for the empty-state copy). */
     get selectedCloudLabel() {
         if (!this._selectedCloud) return '';
@@ -273,6 +317,20 @@ export default class SalesforceGo extends LightningElement {
         // page's breadcrumb (see data/navSource stale-target guard).
         setNavSource('salesforce-go-homepage', featureId);
         navigate(`/setup/salesforce-go/feature/${featureId}`);
+    }
+
+    /**
+     * CTA on an Initial Setup card → open its dedicated setup page.
+     * Reuses the same nav-source hint pattern as feature cards so
+     * the page's breadcrumb can collapse the intermediate crumb
+     * when the user arrived from the landing (vs. a cold deep link).
+     */
+    handleInitialSetupCta(event) {
+        const { setupId, cloud } = event.detail || {};
+        const target = setupId || cloud;
+        if (!target) return;
+        setNavSource('salesforce-go-homepage', `initial-setup:${target}`);
+        navigate(`/setup/salesforce-go/initial-setup/${target}`);
     }
 
     handleFeatureAction(event) {

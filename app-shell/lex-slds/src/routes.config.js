@@ -202,6 +202,12 @@ export const routes = [
     navHighlight: 'salesforceGo',
   },
   {
+    path: '/salesforce-go/initial-setup/:id',
+    component: 'page-initial-setup',
+    title: (params) => `Initial Setup ${params.id}`,
+    navHighlight: 'salesforceGo',
+  },
+  {
     path: '/object-manager',
     component: 'page-object-manager',
     title: 'Object Manager',

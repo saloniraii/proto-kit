@@ -33,6 +33,7 @@ import Commerce from 'page/commerce';
 import SalesforceGo from 'page/salesforceGo';
 import Feature from 'page/feature';
 import Section from 'page/section';
+import InitialSetup from 'page/initialSetup';
 import ObjectManager from 'page/objectManager';
 import NotFound from 'page/notFound';
 
@@ -61,6 +62,7 @@ const ROUTE_COMPONENTS = {
     'page-salesforce-go': SalesforceGo,
     'page-feature': Feature,
     'page-section': Section,
+    'page-initial-setup': InitialSetup,
     'page-object-manager': ObjectManager,
 };
 

@@ -72,6 +72,13 @@ const MEDIA_SOURCES = {
  * @api mediaImageUrl   : optional URL override for the media panel.
  *                        When set, replaces the built-in Figma SVG for
  *                        this feature — same 500×281 aspect frame.
+ * @api hideMedia       : when true, suppress the media panel entirely
+ *                        and let the text column span the full header
+ *                        width. Named opt-in (default false) so every
+ *                        standard feature page keeps its illustration
+ *                        without touching a template. Used by the
+ *                        Agentforce feature page (Figma 17010-133219),
+ *                        which is text-only across every state.
  *
  * Events:
  *   cta         — bubbles + composed; fires when the header CTA is clicked.
@@ -112,6 +119,7 @@ export default class PageHeader extends LightningElement {
     @api hideFeatureSet = false;
     @api mediaType = 'video';
     @api mediaImageUrl;
+    @api hideMedia = false;
 
     get cloudLabel() {
         const resolved = getCloud(this.cloud);
@@ -142,20 +150,37 @@ export default class PageHeader extends LightningElement {
         return this.state === 'configuration';
     }
 
-    /** Media panel is shown for every header state now. The earlier
-     *  design hid the panel in the `configuration` variant, but that
-     *  produced a jarring layout shift on the not-started → in-progress
-     *  transition (Get Started click) — the text column would suddenly
-     *  span the full width, everything below reflowing. Keeping the
-     *  panel visible across all three variants preserves the visual
-     *  continuity that matters more in a demo context than the extra
-     *  breathing room the configuration variant used to gain. */
+    /** Media panel is shown for every header state by default. The
+     *  earlier design hid the panel in the `configuration` variant,
+     *  but that produced a jarring layout shift on the not-started →
+     *  in-progress transition (Get Started click) — the text column
+     *  would suddenly span the full width, everything below
+     *  reflowing. Keeping the panel visible across all three
+     *  variants preserves the visual continuity that matters more
+     *  in a demo context than the extra breathing room the
+     *  configuration variant used to gain.
+     *
+     *  Consumers can opt out of the panel per-page via the
+     *  `hide-media` boolean — currently used by the Agentforce
+     *  feature page, which is text-only across every state
+     *  (Figma 17010-133219). Coerced with the same defensive
+     *  pattern as `flush` so attribute-only usage and
+     *  hide-media={true} both work. */
     get showMedia() {
-        return true;
+        const isHidden = this.hideMedia !== false && this.hideMedia != null;
+        return !isHidden;
     }
 
     get gridClass() {
-        return 'sfg-pheader__grid';
+        // With the media panel hidden the text column should stretch
+        // to fill the whole card rather than sit in the half-width
+        // slot it occupies when paired with the illustration. The
+        // `_no-media` modifier already exists in pageHeader.css and
+        // collapses the two-column grid down to a single column, so
+        // reuse it rather than inventing a new hook.
+        return this.showMedia
+            ? 'sfg-pheader__grid'
+            : 'sfg-pheader__grid sfg-pheader__grid_no-media';
     }
 
     /** Normalised media type — falls back to 'video' for unknown values so

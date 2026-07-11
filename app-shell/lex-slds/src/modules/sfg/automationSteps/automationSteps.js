@@ -30,11 +30,14 @@ import { LightningElement, api } from 'lwc';
 export default class AutomationSteps extends LightningElement {
     @api steps;
 
-    /** Steps prepared for the template — key + connector flags derived
-     *  from position. All original fields pass through. The first step
-     *  gets `hideTopConnector` (nothing above it to connect to); the
-     *  last step gets `hideConnector` (nothing below). Everything else
-     *  shows both so the timeline reads as one continuous line. */
+    /** Steps prepared for the template — key + connector flag derived
+     *  from position. All original fields pass through. The last step
+     *  gets `hideConnector` so the timeline caps cleanly instead of
+     *  dropping a dangling line below the final ring. Every atom's
+     *  top is a 4px transparent slot (rail padding-top; see
+     *  automationStep.html), so no `hideTopConnector` flag is needed
+     *  — Figma's design specifies a segmented chain where the line
+     *  never touches the ring above. */
     get computedSteps() {
         if (!Array.isArray(this.steps) || this.steps.length === 0) {
             return [];
@@ -51,7 +54,6 @@ export default class AutomationSteps extends LightningElement {
             tooltip: step.tooltip || '',
             description: step.description || '',
             metadata: step.metadata || '',
-            hideTopConnector: idx === 0,
             hideConnector: idx === last,
         }));
     }

@@ -140,6 +140,14 @@ export default class Step extends LightningElement {
     @api actionType = 'button';
     @api toggleLabelOn = 'On';
     @api toggleLabelOff = 'Off';
+    // Opt-in — drops the default white surface on the step's root
+    // so the parent container's background shows through. Used by
+    // the Agentforce template section's PEC container (yellow
+    // warning surface), where the step's default #fff swatch reads
+    // as an out-of-place white stripe otherwise. See templateSection
+    // CSS + feature.html for the caller. Default false so every
+    // other slot (Required / Advanced / etc) keeps the surface fill.
+    @api transparent = false;
     @api title = '';
     @api description = '';
     @api hideDescription = false;
@@ -419,7 +427,14 @@ export default class Step extends LightningElement {
     }
 
     get rootClass() {
-        return `sfg-step sfg-step_${this.effectiveState}`;
+        const parts = ['sfg-step', `sfg-step_${this.effectiveState}`];
+        // Coerce @api boolean — attribute-set values arrive as
+        // string 'true' / 'false', so a strict `=== true` check
+        // would silently ignore attribute usage.
+        if (this.transparent !== false && this.transparent != null && this.transparent !== 'false') {
+            parts.push('sfg-step_transparent');
+        }
+        return parts.join(' ');
     }
 
     /** Body block class — flips to `_has-content` (display: block)

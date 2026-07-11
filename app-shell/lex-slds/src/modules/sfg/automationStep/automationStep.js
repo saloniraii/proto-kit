@@ -36,13 +36,13 @@ import { LightningElement, api } from 'lwc';
  *                    the indicator. The container (sfg-automationSteps)
  *                    sets this on the last item so the timeline caps
  *                    cleanly instead of dangling.
- *   - `hideTopConnector` : suppress the 4px connector stub above the
- *                    indicator. The container sets this on the first
- *                    item; every subsequent item shows it so the
- *                    vertical timeline reads as one continuous line.
- *                    The 4px slot itself is always present so the
- *                    indicator's optical center stays aligned with the
- *                    title's 4px top padding regardless of position.
+ *
+ * There is intentionally no `hideTopConnector` — Figma's "Top Line"
+ * on the Automation Progress Indicator is transparent in every
+ * variant (see automationStep.html for the design ref), so the top
+ * of the atom is always a 4px clear slot (rendered via the rail's
+ * padding-top). Between stacked atoms that gives the segmented
+ * "line ↓ / gap / ring" cadence the design wants.
  *
  * Events (bubble + compose):
  *   stepclick — { id, href }        fires when the title link is clicked
@@ -62,7 +62,6 @@ export default class AutomationStep extends LightningElement {
     @api description = '';
     @api metadata = '';
     @api hideConnector = false;
-    @api hideTopConnector = false;
 
     get isNotStarted() {
         return this.state === 'not-started';
@@ -90,17 +89,6 @@ export default class AutomationStep extends LightningElement {
 
     get showConnector() {
         return !this.hideConnector;
-    }
-
-    /** Class list for the 4px rail top-line — always in the DOM (so
-     *  the indicator sits 4px lower and aligns optically with the
-     *  title's 4px top padding), but its background is transparent
-     *  on the first step of a stack (nothing above it to connect to)
-     *  and grey on every subsequent step (continuous timeline). */
-    get topLineClass() {
-        return this.hideTopConnector
-            ? 'sfg-astep__top-line sfg-astep__top-line_hidden'
-            : 'sfg-astep__top-line';
     }
 
     get linkTarget() {

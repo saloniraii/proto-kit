@@ -20,6 +20,15 @@
  * @property {string}   id
  * @property {string}   cloud            cloud slug from data/clouds
  * @property {string}   section          section id from SECTIONS
+ * @property {string}   [type]           feature-page rendering variant:
+ *                                       omitted / undefined = the standard
+ *                                       feature page (PEC / Turn On /
+ *                                       Required / Advanced + Benefits +
+ *                                       Resources + Purchase); 'agentforce'
+ *                                       = the Agentforce page (shares the
+ *                                       header with the standard page, but
+ *                                       swaps the body for a template
+ *                                       gallery — see page/feature.html).
  * @property {string}   title
  * @property {string}   [description]
  * @property {string}   state            card state (in-progress | complete |
@@ -229,10 +238,107 @@ export const SECTIONS = [
 ];
 
 export const FEATURES = [
+    /* --- Agentforce Feature Cards --------------------------------------
+     * These use the same sfg-feature-card component as any other card;
+     * the only distinguishing convention is the title pattern
+     * "Agentforce for <Cloud Name>". They all live in the
+     * `get-started-with-agentforce` section, so the landing renders
+     * them under the existing "Get Started with Agentforce" divider.
+     *
+     * Product rule: ONLY Agentforce feature cards belong under the
+     * Get Started with Agentforce divider. Non-Agentforce features
+     * that happen to have AI heritage (e.g. Einstein Activity Capture,
+     * which is Sales-cloud native) live in their cloud-native section
+     * (Set Up Sales) so this divider stays a clean Agentforce family
+     * showcase.
+     *
+     * States are intentionally varied so this one section demoes the
+     * full card lifecycle at glance-scale (Suggested / In Progress /
+     * Not Started / Upsell). Descriptions lean into the "autonomous
+     * agent" narrative so the copy reads consistently across the
+     * Agentforce family without each entry needing bespoke text.
+     */
     {
-        id: 'einstein-activity-capture',
+        id: 'agentforce-sales',
         cloud: 'sales',
         section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Sales',
+        description:
+            'Deploy autonomous agents that qualify leads, follow up on opportunities, and log activity so reps focus on selling.',
+        state: 'suggested',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'agentforce-service',
+        cloud: 'service',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Service',
+        description:
+            'Let Agentforce handle tier-1 cases end-to-end so your team can focus on the ones that need a human touch.',
+        state: 'in-progress',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'agentforce-marketing',
+        cloud: 'marketing',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Marketing',
+        description:
+            'Generate campaign briefs, segment audiences, and draft journeys — all with a marketing-savvy Agentforce copilot.',
+        state: 'not-started',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'agentforce-commerce',
+        cloud: 'commerce',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Commerce',
+        description:
+            'Serve every shopper a personalized storefront agent that guides them from discovery to purchase.',
+        state: 'upsell',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'agentforce-financial-services',
+        cloud: 'financial-services',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Financial Services',
+        description:
+            'Give advisors a compliance-aware agent that pulls household context, drafts client emails, and files action items.',
+        state: 'suggested',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'agentforce-field-service',
+        cloud: 'field-service',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Field Service',
+        description:
+            'Route the right technician to every job, brief them on-site, and auto-summarize the visit when they leave.',
+        state: 'not-started',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+
+    {
+        // Sales-cloud native — moved here from the Agentforce section
+        // so the Get Started with Agentforce divider stays a pure
+        // Agentforce showcase (product rule; see the Agentforce block
+        // above).
+        id: 'einstein-activity-capture',
+        cloud: 'sales',
+        section: 'set-up-sales',
         title: 'Einstein Activity Capture',
         description: SAMPLE_DESCRIPTION,
         state: 'suggested',
@@ -369,14 +475,55 @@ const SAMPLE_TURN_ON_STEPS = [
 ];
 
 /**
- * Resolve the Turn-On steps array for a feature. Falls back to the
- * shared default when the feature record omits `turnOnSteps`, so
- * every feature page renders a populated Turn On section without
- * each record having to opt in.
+ * Sample Turn-On automation steps used by Agentforce feature pages
+ * when no per-record `turnOnSteps` is supplied. The three steps model
+ * the provisioning arc for a cloud-scoped Agentforce deployment:
+ * provision the runtime → assign the permission set → deploy the base
+ * agent. Cloud-specific step lists can still override via
+ * `feature.turnOnSteps` on the feature record.
+ */
+const SAMPLE_AGENTFORCE_TURN_ON_STEPS = [
+    {
+        id: 'af-step-enable-runtime',
+        state: 'not-started',
+        title: 'Enable the Agentforce runtime',
+        href: '#',
+        external: true,
+        tooltip: 'Provisions the Agentforce workspace for this cloud in your org.',
+    },
+    {
+        id: 'af-step-permissions',
+        state: 'not-started',
+        title: 'Assign the Agentforce permission set',
+        href: '#',
+        external: true,
+        tooltip: 'Grants users the permissions they need to invoke agents from this cloud.',
+    },
+    {
+        id: 'af-step-deploy-base-agent',
+        state: 'not-started',
+        title: 'Deploy the base agent',
+        href: '#',
+        external: true,
+        tooltip: 'Installs the default cloud-scoped agent so you have something to start from.',
+    },
+];
+
+/**
+ * Resolve the Turn-On steps array for a feature. Precedence:
+ *   1. `feature.turnOnSteps` if the record supplies its own
+ *   2. Agentforce-specific default when `feature.type === 'agentforce'`
+ *   3. Shared ECI-flavored default for standard features
+ *
+ * Falling back per type keeps every page rendering a populated Turn
+ * On section without each record having to opt in.
  */
 export function getFeatureTurnOnSteps(feature) {
     if (feature && Array.isArray(feature.turnOnSteps)) {
         return feature.turnOnSteps;
+    }
+    if (feature?.type === 'agentforce') {
+        return SAMPLE_AGENTFORCE_TURN_ON_STEPS;
     }
     return SAMPLE_TURN_ON_STEPS;
 }

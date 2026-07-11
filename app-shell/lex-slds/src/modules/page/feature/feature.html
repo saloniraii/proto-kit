@@ -7,7 +7,7 @@
                 <sfg-page-header
                     flush
                     state={headerState}
-                    card-state={feature.state}
+                    card-state={headerCardState}
                     cloud={feature.cloud}
                     feature-set={sectionLabel}
                     hide-feature-set={hideFeatureSet}
@@ -16,10 +16,245 @@
                     optional-links={feature.optionalLinks}
                     media-type={mediaType}
                     media-image-url={mediaImageUrl}
+                    hide-media={hideHeaderMedia}
                     oncta={handleHeaderCta}>
                 </sfg-page-header>
 
                 <div class="feature-page__content">
+                    <!-- ────────────────────────────────────────────────────
+                         Body variant switch (see feature.js `isAgentforce`).
+                         Agentforce feature pages share this page's header
+                         but render a totally different body — a gallery
+                         of individually-installable templates instead of
+                         the setup section stack + Benefits + Resources +
+                         Purchase. Everything below the switch is scoped
+                         to one branch or the other so the two variants
+                         never intermix accidentally.
+                         ──────────────────────────────────────────────── -->
+                    <template lwc:if={isAgentforce}>
+                        <!-- Turn On (Agentforce variant) — sits at the
+                             top of the Agentforce body per product spec.
+                             Reuses the standard Turn On section wiring
+                             (same loading animation, same automation
+                             steps container, same activation-persists-
+                             via-turnOnActivated) with two intentional
+                             differences driven off `isAgentforce`:
+                               1. turn-on-control resolves to "button"
+                                  instead of "toggle" — Turn On for
+                                  Agentforce provisions runtime +
+                                  installs the base agent, which
+                                  warrants a stronger CTA than a
+                                  toggle flip.
+                               2. turnOnDisabled / turnOnHasDependency
+                                  both short-circuit to false —
+                                  Agentforce pages have no PEC section
+                                  to gate on.
+                             Gated on showSetupSections so it stays out
+                             of the not-started / upsell views (where
+                             the header CTA is the primary action). -->
+                        <template lwc:if={showSetupSections}>
+                            <section class="feature-page__body feature-page__body_agentforce-setup"
+                                     aria-label="Enable Agentforce">
+                                <sfg-section
+                                    class="feature-page__section"
+                                    type="turn-on"
+                                    feature-name={turnOnFeatureName}
+                                    description="Turn on Agentforce for this cloud to unlock the template gallery below."
+                                    assets={turnOnAssets}
+                                    turn-on-control={turnOnControl}
+                                    turn-on-state={turnOnState}
+                                    turn-on-disabled={turnOnDisabled}
+                                    has-dependency={turnOnHasDependency}
+                                    not-owned={turnOnNotOwned}
+                                    expanded={turnOnExpanded}
+                                    ontoggle={handleSectionToggle}
+                                    onturnon={handleSectionTurnOn}>
+                                    <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                                </sfg-section>
+                            </section>
+                        </template>
+
+                        <!-- Background Section (Lightning theme —
+                             Figma 21081-45247 → 7852-16204). Groups
+                             the "Start with an Agent Template" body
+                             behind top/bottom hairlines with a
+                             cloud-aware title + description. The
+                             installable-template gallery is not
+                             built yet, so for now the slot holds a
+                             friendly placeholder that will be
+                             swapped for the real template cards
+                             once the Figma for them lands. `flush`
+                             collapses the section's own 32px title
+                             inset because the enclosing content
+                             column already pads horizontally — see
+                             sfg/backgroundSection.js. -->
+                        <sfg-background-section
+                            class="feature-page__section feature-page__af-background"
+                            flush
+                            section-title={agentforceTemplateSectionTitle}
+                            description={agentforceTemplateSectionDescription}>
+                            <!-- Template list. Each record renders one
+                                 sfg-template-section with its own
+                                 slots for PEC steps, post-turn-on
+                                 steps, and resources. Component owns
+                                 the visual state machine; per-
+                                 template state (activated / expanded
+                                 / pecExpanded / per-template PEC
+                                 completions) lives on the parent so
+                                 sessionStorage-backed overrides
+                                 restore everything on nav-away → nav-
+                                 back. See feature.js
+                                 agentforceTemplates getter for the
+                                 overlay. -->
+                            <template lwc:if={hasAgentforceTemplates}>
+                                <div class="feature-page__af-templates">
+                                    <template for:each={agentforceTemplates}
+                                              for:item="tpl">
+                                        <sfg-template-section
+                                            key={tpl.id}
+                                            template-id={tpl.id}
+                                            section-title={tpl.templateName}
+                                            description={tpl.description}
+                                            assets={tpl.assets}
+                                            has-pec={tpl.hasPec}
+                                            pec-completed={tpl.pecCompleted}
+                                            expanded={tpl.expanded}
+                                            pec-expanded={tpl.pecExpanded}
+                                            turn-on-activated={tpl.activated}
+                                            loading={tpl.loading}
+                                            completed={tpl.completed}
+                                            ontoggle={handleTemplateToggle}
+                                            onpectoggle={handleTemplatePecToggle}
+                                            onturnon={handleTemplateTurnOn}>
+                                            <!-- PEC steps → yellow container -->
+                                            <template lwc:if={tpl.showPecSteps}>
+                                                <template for:each={tpl.pecStepsHydrated}
+                                                          for:item="pstep">
+                                                    <sfg-step
+                                                        slot="pec"
+                                                        key={pstep.id}
+                                                        data-section="template-pec"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={pstep.id}
+                                                        type={pstep.type}
+                                                        state={pstep.state}
+                                                        completed={pstep.completed}
+                                                        title={pstep.title}
+                                                        transparent
+                                                        learn-more-label={pstep.learnMoreLabel}
+                                                        learn-more-href={pstep.learnMoreHref}
+                                                        learn-more-external={pstep.learnMoreExternal}
+                                                        primary-action-label={pstep.primaryActionLabel}
+                                                        primary-action-href={pstep.primaryActionHref}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+
+                                            <!-- PEC history — once PEC
+                                                 is complete the yellow
+                                                 container collapses to a
+                                                 read-only mini
+                                                 "Prerequisite Steps"
+                                                 chevron inside the
+                                                 expanded body. Slot the
+                                                 same PEC steps here so
+                                                 they render in their
+                                                 completed state (blue-
+                                                 filled indicator + white
+                                                 check + "Manage" button).
+                                                 Figma: 22175-72919. -->
+                                            <template lwc:if={tpl.pecCompleted}>
+                                                <template lwc:if={tpl.hasPec}>
+                                                    <template for:each={tpl.pecStepsHistory}
+                                                              for:item="hstep">
+                                                        <sfg-step
+                                                            slot="pec-history"
+                                                            key={hstep.id}
+                                                            data-section="template-pec"
+                                                            data-template-id={tpl.id}
+                                                            data-step-id={hstep.id}
+                                                            type={hstep.type}
+                                                            state="complete"
+                                                            completed
+                                                            title={hstep.title}
+                                                            primary-action-label={hstep.primaryActionLabel}
+                                                            primary-action-href={hstep.primaryActionHref}
+                                                            onprimaryaction={handleStepPrimaryAction}>
+                                                        </sfg-step>
+                                                    </template>
+                                                </template>
+                                            </template>
+
+                                            <!-- Post-turn-on steps -->
+                                            <template lwc:if={tpl.showSteps}>
+                                                <template for:each={tpl.steps}
+                                                          for:item="step">
+                                                    <sfg-step
+                                                        slot="steps"
+                                                        key={step.id}
+                                                        data-section="template-post"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={step.id}
+                                                        type={step.type}
+                                                        state={step.state}
+                                                        completed={step.completed}
+                                                        title={step.title}
+                                                        primary-action-label={step.primaryActionLabel}
+                                                        primary-action-href={step.primaryActionHref}
+                                                        primary-action-external={step.primaryActionExternal}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+
+                                            <!-- Resource row — two
+                                                 sfg-link-section
+                                                 blocks side-by-side
+                                                 per Figma. -->
+                                            <div slot="resources"
+                                                 class="feature-page__af-tpl-resources">
+                                                <template for:each={tpl.resourcesHydrated}
+                                                          for:item="res">
+                                                    <sfg-link-section
+                                                        key={res.key}
+                                                        title={res.title}
+                                                        type={res.type}
+                                                        links={res.links}
+                                                        media={res.media}>
+                                                    </sfg-link-section>
+                                                </template>
+                                            </div>
+                                        </sfg-template-section>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <!-- Fallback: features without templates
+                                 seeded yet still show a placeholder
+                                 message so the page never looks
+                                 broken during the rollout. -->
+                            <template lwc:else>
+                                <div class="feature-page__af-placeholder"
+                                     role="status">
+                                    <p class="feature-page__af-placeholder-title">
+                                        Templates coming for this cloud.
+                                    </p>
+                                    <p class="feature-page__af-placeholder-desc">
+                                        The Sales page is wired up with
+                                        a demo template set. Add records
+                                        to data/agentforceTemplates for
+                                        this feature id and they'll
+                                        slot in here automatically.
+                                    </p>
+                                </div>
+                            </template>
+                        </sfg-background-section>
+                    </template>
+
+                    <template lwc:else>
                     <!-- Setup stack (PEC → Turn On → Required → Advanced)
                          is hidden entirely for upsell features. Rationale
                          in feature.js `showSetupSections`: the user is
@@ -259,6 +494,7 @@
                         tiers={purchaseTiers}
                         upgrade={upgradeInfo}>
                     </sfg-purchase-options>
+                    </template>
                 </div>
             </template>
 

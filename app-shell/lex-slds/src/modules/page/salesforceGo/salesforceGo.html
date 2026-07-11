@@ -108,7 +108,37 @@
                 </div>
             </div>
             <div class="sfg-body">
-                <template lwc:if={hasFeatureSections}>
+                <template lwc:if={hasAnyContent}>
+                    <!-- Initial Setup section — cloud-scoped setup
+                         pitches (Figma 17032-73862). Rendered above the
+                         JTBD groups on the Home tab only. No section-id
+                         on the divider today because there's no
+                         Initial-Setup detail page yet; the divider
+                         degrades to a header-only row (no "View All"
+                         link) when sectionId is omitted. -->
+                    <template lwc:if={hasInitialSetupSection}>
+                        <section class="sfg-section" aria-label="Initial Setup">
+                            <sfg-section-divider
+                                label={initialSetupSection.label}
+                                count={initialSetupSection.count}>
+                            </sfg-section-divider>
+                            <ul class="sfg-cards" role="list">
+                                <template for:each={initialSetupSection.cards} for:item="card">
+                                    <li key={card.id} class="sfg-cards__item">
+                                        <sfg-initial-setup-card
+                                            setup-id={card.id}
+                                            cloud={card.cloud}
+                                            illustration={card.illustration}
+                                            title={card.title}
+                                            description={card.description}
+                                            oncta={handleInitialSetupCta}>
+                                        </sfg-initial-setup-card>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
+                    </template>
+
                     <template for:each={featureSections} for:item="group">
                         <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
                             <sfg-section-divider
