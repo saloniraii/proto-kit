@@ -1177,13 +1177,15 @@ const CONV_AVATAR_PALETTE = [
 // Fake but plausible "N years · Nm" tenure/recency strings — mirrors
 // the reference design's two-part meta line. Cycled by conversation
 // index so cards don't all show the same value.
+// Recency-only labels (no "N years / N months" tenure prefix) shown
+// in the top-right of each featured mention card.
 const CONV_FAKE_TIMES = [
-    '6 years · 47m',
-    '2 years · 12s',
-    '3 years · 42m',
-    '8 months · 2h',
-    '4 years · 1h',
-    '1 year · 18m'
+    '47m ago',
+    '12s ago',
+    '42m ago',
+    '2h ago',
+    '1h ago',
+    '18m ago'
 ];
 
 function _initialsFor(name) {
@@ -2589,7 +2591,7 @@ export default class WorkmodeView extends LightningElement {
             ? `Save and ${action.buttonLabel}`
             : 'Save and Update';
         const result = await TuneActionModal.open({
-            size: 'large',
+            size: 'medium',
             label: action.title,
             actionBody: action.body || '',
             ctaLabel: cta,
@@ -2684,6 +2686,34 @@ export default class WorkmodeView extends LightningElement {
             this._renderTriggerTreemap();
             this._renderedTriggerMode = `${this._selectedId}|treemap`;
         }
+        // One-shot ResizeObserver on the compact Conversation Outcomes
+        // SVG so its labels stay at ~12px display size when the card
+        // width changes. Sankey text is expressed in SVG user units
+        // (viewBox = 780×260), so without this the font would scale
+        // proportionally with the container.
+        this._attachSankeyResizeObserver();
+    }
+
+    _attachSankeyResizeObserver() {
+        if (this._sankeyResizeObserver) return; // already attached
+        if (typeof ResizeObserver === 'undefined') return; // guard
+        const svgEl = this.template.querySelector('svg.wm-sankey');
+        if (!svgEl) return;
+        this._sankeyResizeObserver = new ResizeObserver(() => {
+            // Only re-render if the last-measured width has actually
+            // changed. Debounced via requestAnimationFrame to coalesce
+            // burst resize events (dev-tools toggle, window drag).
+            const now = svgEl.clientWidth;
+            if (now === this._lastSankeyWidth) return;
+            this._lastSankeyWidth = now;
+            if (this._sankeyResizeFrame) {
+                cancelAnimationFrame(this._sankeyResizeFrame);
+            }
+            this._sankeyResizeFrame = requestAnimationFrame(() => {
+                this._renderSankey();
+            });
+        });
+        this._sankeyResizeObserver.observe(svgEl);
     }
 
     disconnectedCallback() {
@@ -2691,6 +2721,14 @@ export default class WorkmodeView extends LightningElement {
             this._cloudLayout.stop();
         }
         window.removeEventListener('keydown', this._handleKeyDown);
+        if (this._sankeyResizeObserver) {
+            this._sankeyResizeObserver.disconnect();
+            this._sankeyResizeObserver = null;
+        }
+        if (this._sankeyResizeFrame) {
+            cancelAnimationFrame(this._sankeyResizeFrame);
+            this._sankeyResizeFrame = null;
+        }
     }
 
     async _openSettingsModal() {
@@ -2926,6 +2964,21 @@ export default class WorkmodeView extends LightningElement {
         // bar (into the free left margin), other columns' labels sit to
         // the LEFT of the bar (into the free right margin). Two-line
         // stack: name on top, % of total below in a lighter tone.
+        //
+        // Font-size is expressed in SVG user units, which scale with
+        // the viewBox. To keep labels at a fixed display size regardless
+        // of the SVG's rendered width, we compute the current SVG→pixel
+        // ratio and scale the font-size in SVG units accordingly:
+        //   fontSizeSvgUnits = desiredPixels * (viewBoxWidth / clientWidth)
+        // So text always renders at ~12px / ~10px on-screen even if the
+        // Conversation Outcomes card gets wider/narrower.
+        const displayW = svgEl.clientWidth || width;
+        const svgToPixel = width / displayW;
+        const fs12 = 12 * svgToPixel; // primary node-name label
+        const fs10 = 10 * svgToPixel; // secondary "(N%)" label
+        // Row baselines also need to scale in SVG units so the two
+        // stacked lines don't drift apart when the SVG shrinks.
+        const rowGap = 12 * svgToPixel;
         const isLeftCol = (d) => (d.col ?? 0) === 0;
         const labelX = (d) => (isLeftCol(d) ? d.x1 + 6 : d.x0 - 6);
         const labelAnchor = (d) => (isLeftCol(d) ? 'start' : 'end');
@@ -2935,7 +2988,7 @@ export default class WorkmodeView extends LightningElement {
             .attr('y', (d) => (d.y0 + d.y1) / 2 - 1)
             .attr('dominant-baseline', 'alphabetic')
             .attr('text-anchor', labelAnchor)
-            .attr('font-size', 10)
+            .attr('font-size', fs12)
             .attr('font-weight', 500)
             .attr('fill', '#1b1b1b')
             .attr('font-family', 'system-ui, -apple-system, sans-serif')
@@ -2944,10 +2997,10 @@ export default class WorkmodeView extends LightningElement {
         nG
             .append('text')
             .attr('x', labelX)
-            .attr('y', (d) => (d.y0 + d.y1) / 2 + 10)
+            .attr('y', (d) => (d.y0 + d.y1) / 2 + rowGap)
             .attr('dominant-baseline', 'alphabetic')
             .attr('text-anchor', labelAnchor)
-            .attr('font-size', 9)
+            .attr('font-size', fs10)
             .attr('font-weight', 400)
             .attr('fill', '#706e6b')
             .attr('font-family', 'system-ui, -apple-system, sans-serif')
