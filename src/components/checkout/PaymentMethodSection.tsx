@@ -3,46 +3,55 @@ import { fieldStyle, labelStyle, sectionHeadingStyle, sectionStyle } from './sty
 
 type PaymentTab = 'card' | 'bank' | 'us-bank';
 
-export function PaymentMethodSection() {
+interface PaymentMethodSectionProps {
+  cardOnly?: boolean;
+}
+
+export function PaymentMethodSection({ cardOnly = false }: PaymentMethodSectionProps) {
   const [tab, setTab] = useState<PaymentTab>('card');
+  const activeTab = cardOnly ? 'card' : tab;
 
   return (
     <section style={sectionStyle}>
-      <h3 style={sectionHeadingStyle}>2. Payment method</h3>
+      <h3 style={sectionHeadingStyle}>
+        2. {cardOnly ? 'Payment info' : 'Payment method'}
+      </h3>
 
-      <div
-        style={{
-          display: 'flex',
-          border: '1px solid var(--outline-tertiary)',
-          borderRadius: '6px',
-          padding: '4px',
-          marginBottom: '20px',
-          gap: '4px',
-        }}
-        role="tablist"
-      >
-        <PaymentTabButton
-          active={tab === 'card'}
-          onClick={() => setTab('card')}
-          label="Card"
-        />
-        <PaymentTabButton
-          active={tab === 'bank'}
-          onClick={() => setTab('bank')}
-          label="Cash App Pay"
-        />
-        <PaymentTabButton
-          active={tab === 'us-bank'}
-          onClick={() => setTab('us-bank')}
-          label="US bank account"
-        />
-      </div>
+      {!cardOnly && (
+        <div
+          style={{
+            display: 'flex',
+            border: '1px solid var(--outline-tertiary)',
+            borderRadius: '6px',
+            padding: '4px',
+            marginBottom: '20px',
+            gap: '4px',
+          }}
+          role="tablist"
+        >
+          <PaymentTabButton
+            active={tab === 'card'}
+            onClick={() => setTab('card')}
+            label="Card"
+          />
+          <PaymentTabButton
+            active={tab === 'bank'}
+            onClick={() => setTab('bank')}
+            label="Cash App Pay"
+          />
+          <PaymentTabButton
+            active={tab === 'us-bank'}
+            onClick={() => setTab('us-bank')}
+            label="US bank account"
+          />
+        </div>
+      )}
 
-      {tab === 'card' && <CardForm />}
-      {tab === 'bank' && (
+      {activeTab === 'card' && <CardForm />}
+      {activeTab === 'bank' && (
         <Placeholder text="You'll be redirected to Cash App to complete your payment." />
       )}
-      {tab === 'us-bank' && (
+      {activeTab === 'us-bank' && (
         <Placeholder text="Search for your bank or enter your routing and account numbers." />
       )}
     </section>

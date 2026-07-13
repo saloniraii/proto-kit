@@ -28,6 +28,8 @@ export function CheckoutPage({
   seats = 1,
 }: CheckoutPageProps) {
   const [billingTerm, setBillingTerm] = useState<'1m' | '12m'>('1m');
+  const isSalesforcePlan =
+    planId === 'free' || planId === 'starter' || planId === 'pro';
 
   return (
     <div>
@@ -60,7 +62,7 @@ export function CheckoutPage({
               margin: '0 -32px',
             }}
           />
-          <PaymentMethodSection />
+          <PaymentMethodSection cardOnly={isSalesforcePlan} />
         </div>
 
         <aside style={{ position: 'sticky', top: '24px' }}>
