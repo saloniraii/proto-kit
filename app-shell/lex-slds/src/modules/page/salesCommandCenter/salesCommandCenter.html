@@ -30,6 +30,7 @@
                             Monitor
                         </a>
                     </li>
+                    <!-- Analyze tab hidden. Uncomment to restore.
                     <li class={analyzeTabItemClass} role="presentation">
                         <a
                             id="analyze-tab"
@@ -43,6 +44,7 @@
                             Analyze
                         </a>
                     </li>
+                    -->
                     <li class={workmodeTabItemClass} role="presentation" data-ux-version="266.8.0">
                         <a
                             id="workmode-tab"
@@ -53,9 +55,10 @@
                             aria-controls="workmode-panel"
                             tabindex={workmodeTabIndex}
                             onclick={handleWorkmodeClick}>
-                            Workmode
+                            Optimize
                         </a>
                     </li>
+                    <!-- Work2 tab hidden. Uncomment to restore.
                     <li class={work2TabItemClass} role="presentation">
                         <a
                             id="work2-tab"
@@ -69,6 +72,7 @@
                             Work2
                         </a>
                     </li>
+                    -->
                 </ul>
                 <template lwc:if={isOverviewActive}>
                     <div class="cc-tabs__meta">
@@ -399,6 +403,12 @@
                                 segments={currentChannelHealthSegments}>
                             </ui-donut-card>
                         </div>
+
+                        <!-- Signals across all categories — Fin-style
+                             category-card stack + a category→outcome
+                             Sankey, ported from an external prototype's
+                             CategoryOverview/CategoryOutcomeSankey. -->
+                        <ui-category-signal-sankey></ui-category-signal-sankey>
                     </div>
                     </div>
                 </div>
@@ -557,52 +567,53 @@
                                         onconversationsopen={handleOpenAnalyzeConversations}>
                                     </ui-analyze-clusters-view>
                                 </div>
-                                <shell-panel
-                                    variant="inline-overlay"
-                                    title={overlayTitle}
-                                    open={inlineOverlayOpen}
-                                    class="cc-monitor-overlay-panel"
-                                    onpanelclose={handleCloseInlineOverlay}>
-                                    <template lwc:if={isOverlayFilter}>
-                                        <ui-filter-panel
-                                            facets={filterFacets}
-                                            applied={appliedFilters}
-                                            hide-header
-                                            onapply={handleFiltersApply}>
-                                        </ui-filter-panel>
-                                    </template>
-                                    <template lwc:if={isOverlayActivity}>
-                                        <template lwc:if={overlayRecord.name}>
-                                            <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
-                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        </template>
-                                        <ul class="slds-list_vertical-space">
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
-                                            </li>
-                                        </ul>
-                                    </template>
-                                    <template lwc:if={isOverlayDetail}>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Record</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.name}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Company</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Owner</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.owner}</p>
-                                        <p class="slds-text-body_small slds-text-color_weak">ID: {overlayRecord.id}</p>
-                                    </template>
-                                </shell-panel>
                             </div>
                         </div>
+                        <!-- Analyze overlay panel — moved up here so it's
+                             a direct child of the outer .slds-card. As a
+                             sibling of .slds-card__header + .slds-card__body
+                             it anchors to the FULL card (including the
+                             header area) instead of just the card body,
+                             per the position: absolute in
+                             .slds-panel_inline-overlay. -->
+                        <shell-panel
+                            variant="inline-overlay"
+                            title={overlayTitle}
+                            open={inlineOverlayOpen}
+                            class="cc-monitor-overlay-panel"
+                            onpanelclose={handleCloseInlineOverlay}>
+                            <template lwc:if={isOverlayFilter}>
+                                <ui-filter-panel
+                                    facets={filterFacets}
+                                    applied={appliedFilters}
+                                    hide-header
+                                    onapply={handleFiltersApply}>
+                                </ui-filter-panel>
+                            </template>
+                            <template lwc:if={isOverlayActivity}>
+                                <template lwc:if={overlayRecord.name}>
+                                    <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                </template>
+                                <ul class="slds-list_vertical-space">
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template lwc:if={isOverlayDetail}>
+                                <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
+                            </template>
+                        </shell-panel>
                     </div>
                     <!-- Analyze-tab conversations side panel — opens when
                          a Conversations badge in ui-analyze-clusters-view is
@@ -778,52 +789,53 @@
                                         </ui-lead-nurturing-agent-view>
                                     </template>
                                 </div>
-                                <shell-panel
-                                    variant="inline-overlay"
-                                    title={overlayTitle}
-                                    open={inlineOverlayOpen}
-                                    class="cc-monitor-overlay-panel"
-                                    onpanelclose={handleCloseInlineOverlay}>
-                                    <template lwc:if={isOverlayFilter}>
-                                        <ui-filter-panel
-                                            facets={filterFacets}
-                                            applied={appliedFilters}
-                                            hide-header
-                                            onapply={handleFiltersApply}>
-                                        </ui-filter-panel>
-                                    </template>
-                                    <template lwc:if={isOverlayActivity}>
-                                        <template lwc:if={overlayRecord.name}>
-                                            <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
-                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        </template>
-                                        <ul class="slds-list_vertical-space">
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
-                                            </li>
-                                        </ul>
-                                    </template>
-                                    <template lwc:if={isOverlayDetail}>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Record</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.name}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Company</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Owner</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.owner}</p>
-                                        <p class="slds-text-body_small slds-text-color_weak">ID: {overlayRecord.id}</p>
-                                    </template>
-                                </shell-panel>
                             </div>
                         </div>
+                        <!-- Monitor overlay panel — moved up here so it's
+                             a direct child of the outer .slds-card. As a
+                             sibling of .slds-card__header + .slds-card__body
+                             it anchors to the FULL card (including the
+                             header area) instead of just the card body,
+                             per the position: absolute in
+                             .slds-panel_inline-overlay. -->
+                        <shell-panel
+                            variant="inline-overlay"
+                            title={overlayTitle}
+                            open={inlineOverlayOpen}
+                            class="cc-monitor-overlay-panel"
+                            onpanelclose={handleCloseInlineOverlay}>
+                            <template lwc:if={isOverlayFilter}>
+                                <ui-filter-panel
+                                    facets={filterFacets}
+                                    applied={appliedFilters}
+                                    hide-header
+                                    onapply={handleFiltersApply}>
+                                </ui-filter-panel>
+                            </template>
+                            <template lwc:if={isOverlayActivity}>
+                                <template lwc:if={overlayRecord.name}>
+                                    <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                </template>
+                                <ul class="slds-list_vertical-space">
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template lwc:if={isOverlayDetail}>
+                                <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
+                            </template>
+                        </shell-panel>
                     </div>
                 </div>
                 <div id="workmode-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="workmode-tab" if:true={isWorkmodeActive} data-ux-version="266.8.0">

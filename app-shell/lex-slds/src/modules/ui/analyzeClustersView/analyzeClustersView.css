@@ -1,8 +1,7 @@
 /*
- * ui-analyze-clusters-view — layout mirrors ui-optimize-themes-view (the
- * parent .slds-card supplies the outer bordered/rounded frame; this table
- * sits flat inside it). Column widths favor Summary + Recommended Fix
- * since those hold the longest text.
+ * ui-analyze-clusters-view — mirrors buyerEngagementAgentView layout so
+ * the datatable fills its container with a sticky header and user-resizable
+ * columns (provided by lightning-datatable).
  */
 
 :host {
@@ -22,127 +21,13 @@
     flex-direction: column;
 }
 
-.acv-table-wrap {
+.acv-table {
+    --slds-c-datatable-radius-border: 0;
+    --slds-c-table-radius-border: 0;
+    --slds-c-table-header-radius-border: 0;
+    --_slds-c-datatable-radius-border: 0;
+    --_slds-c-datatable-color-border: transparent;
+    --slds-s-table-header-color-background: transparent;
     flex: 1 1 auto;
     min-height: 0;
-    overflow: auto;
-}
-
-.acv-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-}
-
-/* Column widths. Summary + Recommended Fix flex; everything else is fixed
- * so the table doesn't jump when a row's summary text wraps. */
-.acv-col-index    { width: 3rem; }
-.acv-col-cluster  { width: 12rem; }
-.acv-col-convs    { width: 8rem; }
-.acv-col-status   { width: 7rem; }
-.acv-col-summary  { min-width: 14rem; }
-.acv-col-fix      { min-width: 12rem; }
-.acv-col-category { width: 11rem; }
-.acv-col-actions  { width: 3rem; }
-
-/* Header row — light gray band matching Optimize table header. */
-.acv-table thead th {
-    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
-    text-align: left;
-    font-size: var(--slds-g-font-scale-base, 0.8125rem);
-    font-weight: var(--slds-g-font-weight-6, 600);
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
-    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-}
-
-/* Body cells — vertically centered, wrap-friendly. */
-.acv-table tbody td {
-    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
-    font-size: var(--slds-g-font-scale-base, 0.8125rem);
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    vertical-align: middle;
-    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
-    line-height: 1.4;
-}
-
-.acv-table tbody tr:last-child > td {
-    border-bottom: none;
-}
-
-.acv-cell-index {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-variant-numeric: tabular-nums;
-}
-
-/* ── Cluster link ─────────────────────────────────────────────────── */
-.acv-cluster-link {
-    color: var(--slds-g-color-accent-2, #0250d9);
-    font-weight: var(--slds-g-font-weight-6, 600);
-    text-decoration: none;
-}
-.acv-cluster-link:hover,
-.acv-cluster-link:focus {
-    text-decoration: underline;
-    outline: none;
-}
-
-/* ── Conversations badge (comments icon + count) ──────────────────────
- * Bordered rectangular badge (small SLDS radius), not the SLDS pill.
- * Overrides `.slds-badge`'s default 15em radius so the shape reads as a
- * rectangle with a visible hairline border rather than a rounded pill. */
-.acv-conv-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.125rem var(--slds-g-spacing-2, 0.5rem);
-    border-radius: var(--slds-g-radius-border-1, 0.25rem);
-    background-color: var(--slds-g-color-surface-1, #ffffff);
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
-    font-weight: var(--slds-g-font-weight-6, 600);
-    line-height: 1.25rem;
-    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
-    cursor: pointer;
-}
-.acv-conv-badge:hover {
-    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
-}
-
-.acv-conv-badge__icon {
-    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
-}
-
-/* ── Recommended Fix bordered badge ───────────────────────────────── */
-.acv-fix-badge {
-    display: inline-block;
-    padding: 0.125rem var(--slds-g-spacing-2, 0.5rem);
-    border-radius: 999px;
-    /* Bordered variant — SLDS ships a filled `.slds-badge` background,
-     * so override to a neutral white pill with a visible border. */
-    background-color: var(--slds-g-color-surface-1, #ffffff);
-    color: var(--slds-g-color-on-surface-2, #181818);
-    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
-    font-weight: var(--slds-g-font-weight-4, 400);
-    line-height: 1.25rem;
-    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
-    max-width: 100%;
-    white-space: normal;
-}
-
-.acv-empty-cell {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-}
-
-/* ── Category (plain string) ──────────────────────────────────────── */
-.acv-cell-category {
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-}
-
-/* ── Actions cell — hosts the row-actions kebab menu ──────────────── */
-.acv-cell-actions {
-    text-align: right;
 }

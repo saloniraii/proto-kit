@@ -1,0 +1,214 @@
+<template>
+    <lightning-modal-header label={label}>
+    </lightning-modal-header>
+
+    <lightning-modal-body>
+        <div class="tam">
+            <!-- Left column: form ────────────────────────────────── -->
+            <section class="tam-form">
+                <header class="tam-form__header">
+                    <h2 class="tam-form__title">{label}</h2>
+                    <p class="tam-form__subtitle">{actionSubtitle}</p>
+                </header>
+
+                <div class="tam-form__row tam-form__row_2col">
+                    <lightning-combobox
+                        name="agent"
+                        label="Agent"
+                        field-level-help="The agent whose behavior will be tuned."
+                        value={agentValue}
+                        options={agentOptions}
+                        onchange={handleAgentChange}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        name="tone"
+                        label="Message Tone"
+                        value={toneValue}
+                        options={toneOptions}
+                        onchange={handleToneChange}>
+                    </lightning-combobox>
+                </div>
+
+                <lightning-textarea
+                    name="instructions"
+                    label="Tuning Instructions"
+                    field-level-help="Guidance the agent will apply on the next message it drafts."
+                    value={instructionsValue}
+                    onchange={handleInstructionsChange}>
+                </lightning-textarea>
+
+                <lightning-input
+                    type="checkbox"
+                    name="apply-all"
+                    label="Apply to all my agents"
+                    checked={applyToAllChecked}
+                    onchange={handleApplyToAllChange}>
+                </lightning-input>
+
+                <div class="tam-attachments">
+                    <h3 class="tam-attachments__title">Attachments</h3>
+                    <div class="tam-attachments__row">
+                        <lightning-button
+                            variant="neutral"
+                            icon-name="utility:upload"
+                            label="Upload Files"
+                            title="Upload Files">
+                        </lightning-button>
+                        <span class="tam-attachments__drop-hint">Or drop files</span>
+                    </div>
+                    <div class="tam-attachments__file">
+                        <span class="tam-attachments__file-icon" aria-hidden="true">
+                            <lightning-icon
+                                icon-name="doctype:pdf"
+                                size="x-small"
+                                alternative-text="PDF">
+                            </lightning-icon>
+                        </span>
+                        <div class="tam-attachments__file-body">
+                            <p class="tam-attachments__file-type">Adobe PDF</p>
+                            <p class="tam-attachments__file-name">Matrix_Summary.pdf</p>
+                        </div>
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            variant="bare"
+                            size="small"
+                            alternative-text="Remove attachment"
+                            title="Remove">
+                        </lightning-button-icon>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right column: preview panel with before/after toggle ── -->
+            <aside class="tam-preview">
+                <article class="tam-preview__card">
+                    <!-- Header: title + Before/After/Diff toggle. The
+                         toggle is visible in BOTH source modes now
+                         because templates also carry a before/after
+                         diff (before = plain templated response,
+                         after = tuning-applied response). -->
+                    <header class="tam-preview__header">
+                        <h3 class="tam-preview__title">Preview Response</h3>
+                        <div class="tam-preview__toggle" role="tablist" aria-label="Before / After / Diff comparison">
+                            <button type="button"
+                                role="tab"
+                                aria-selected={isBeforeView}
+                                class={beforeBtnClass}
+                                onclick={handleShowBefore}>
+                                Before
+                            </button>
+                            <button type="button"
+                                role="tab"
+                                aria-selected={isAfterView}
+                                class={afterBtnClass}
+                                onclick={handleShowAfter}>
+                                After
+                            </button>
+                            <button type="button"
+                                role="tab"
+                                aria-selected={isDiffView}
+                                class={diffBtnClass}
+                                onclick={handleShowDiff}>
+                                Diff
+                            </button>
+                        </div>
+                    </header>
+
+                    <!-- Controls row: source toggle on the left, mode-
+                         specific control on the right. Previous mode
+                         renders the pager; Template mode renders the
+                         template picker + refresh button in the same
+                         slot so the layout doesn't shift. -->
+                    <div class="tam-preview__controls">
+                        <div class="tam-preview__source-toggle" role="tablist" aria-label="Preview source">
+                            <button type="button"
+                                role="tab"
+                                aria-selected={isPreviousSource}
+                                class={previousSrcBtnClass}
+                                onclick={handleUsePreviousSource}>
+                                Previous conversations
+                            </button>
+                            <button type="button"
+                                role="tab"
+                                aria-selected={isTemplateSource}
+                                class={templateSrcBtnClass}
+                                onclick={handleUseTemplateSource}>
+                                New template
+                            </button>
+                        </div>
+                        <template lwc:if={isPreviousSource}>
+                            <div class="tam-preview__pager">
+                                <lightning-button-icon
+                                    icon-name="utility:chevronleft"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Previous conversation"
+                                    disabled={isPreviewFirst}
+                                    onclick={handlePreviewPrev}>
+                                </lightning-button-icon>
+                                <span class="tam-preview__pager-label">{previewPaginationLabel}</span>
+                                <lightning-button-icon
+                                    icon-name="utility:chevronright"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Next conversation"
+                                    disabled={isPreviewLast}
+                                    onclick={handlePreviewNext}>
+                                </lightning-button-icon>
+                            </div>
+                        </template>
+                        <template lwc:if={isTemplateSource}>
+                            <div class="tam-preview__template-cluster">
+                                <lightning-combobox
+                                    variant="label-hidden"
+                                    label="Template"
+                                    value={segmentValue}
+                                    options={segmentOptions}
+                                    onchange={handleSegmentChange}
+                                    class="tam-preview__template-picker">
+                                </lightning-combobox>
+                                <lightning-button-icon
+                                    icon-name="utility:refresh"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Refresh template"
+                                    title="Refresh template"
+                                    onclick={handleGeneratePreview}>
+                                </lightning-button-icon>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="tam-preview__email">
+                        <h4 class="tam-preview__subject">{currentPreview.subject}</h4>
+                        <p class="tam-preview__meta">From: {currentPreview.from}</p>
+                        <p class="tam-preview__meta">To: {currentPreview.to}</p>
+                        <div class="tam-preview__body-scroll">
+                            <template for:each={currentPreview.paragraphs} for:item="p">
+                                <p key={p.key} class="tam-preview__body">
+                                    <template for:each={p.spans} for:item="s">
+                                        <span key={s.key} class={s.cls}>{s.text}</span>
+                                    </template>
+                                </p>
+                            </template>
+                        </div>
+                    </div>
+                </article>
+            </aside>
+        </div>
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button
+            label="Cancel"
+            variant="neutral"
+            onclick={handleCancel}>
+        </lightning-button>
+        <lightning-button
+            label={ctaLabel}
+            variant="brand"
+            onclick={handleSave}
+            class="slds-m-left_small">
+        </lightning-button>
+    </lightning-modal-footer>
+</template>

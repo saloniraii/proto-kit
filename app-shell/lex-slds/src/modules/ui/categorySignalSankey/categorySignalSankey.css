@@ -1,0 +1,170 @@
+/*
+ * ui-category-signal-sankey — "Signals across all categories" card.
+ * Structure: bordered card > header (title + subtitle) > 2-column body
+ * (category card stack | Sankey diagram).
+ */
+
+.cso-card {
+    padding: var(--slds-g-spacing-4, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
+    margin-top: var(--slds-g-spacing-5, 1.25rem);
+}
+
+.cso-card__header {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.cso-card__header-text {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.cso-card__expand {
+    flex: 0 0 auto;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+.cso-card__title {
+    margin: 0;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+.cso-card__subtitle {
+    margin: 0;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Body: 260px category stack + flexible Sankey column ─────────────── */
+.cso-body {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--slds-g-spacing-4, 1rem);
+    align-items: stretch;
+}
+
+.cso-categories {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* ── Expanded category card — filled accent color, full stats ────────── */
+.cso-category-card_active {
+    background-color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    padding: var(--slds-g-spacing-5, 1.25rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
+    flex: 1 1 auto;
+}
+.cso-category-card_active .cso-category-card__title {
+    font-size: var(--slds-g-font-scale-3, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-surface-1, #ffffff);
+    line-height: 1.25;
+}
+.cso-category-card__description {
+    margin: -0.75rem 0 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-surface-1, #ffffff);
+    opacity: 0.9;
+    line-height: 1.5;
+}
+.cso-category-card__stat-value {
+    display: block;
+    font-size: var(--slds-g-font-scale-5, 1.5rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.cso-category-card__stat-label {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    opacity: 0.9;
+}
+
+/* ── Collapsed category card — quiet bordered strip, click to expand ─── */
+.cso-category-card_collapsed {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    width: 100%;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.25rem);
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    transition: border-color 0.12s ease;
+}
+.cso-category-card_collapsed:hover,
+.cso-category-card_collapsed:focus-visible {
+    border-color: var(--slds-g-color-accent-2, #0250d9);
+    outline: none;
+}
+
+.cso-category-card__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.cso-category-card_collapsed .cso-category-card__title {
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    line-height: 1.25;
+}
+.cso-category-card__meta {
+    margin-top: 0.125rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.cso-category-card__plus {
+    flex: 0 0 auto;
+}
+
+/* ── Sankey ────────────────────────────────────────────────────────────
+ * Ribbons carry the color; opacity distinguishes active vs. ambient
+ * flows. Source labels use `_active`/`_muted` per whether that category
+ * is currently selected; sink labels are always dark + right-aligned. */
+.cso-sankey-wrap {
+    min-width: 0;
+    min-height: 16rem;
+    display: flex;
+}
+.cso-sankey {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.cso-sankey__label {
+    font-size: 9px;
+    font-weight: 700;
+}
+.cso-sankey__label_active {
+    fill: var(--slds-g-color-on-surface-2, #181818);
+}
+.cso-sankey__label_muted {
+    fill: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.cso-sankey__label_end {
+    text-anchor: end;
+}
+.cso-sankey__count {
+    font-size: 8px;
+    fill: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.cso-sankey__count_end {
+    text-anchor: end;
+}

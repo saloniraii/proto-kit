@@ -3,31 +3,25 @@ import { LightningElement, api } from 'lwc';
 /**
  * ui-analyze-clusters-view — Analyze tab's cluster table.
  *
- * Columns (in order):
- *   1. #                — row index
- *   2. Cluster          — link (dispatches `clusterselect` on click)
- *   3. Conversations    — SLDS badge with utility:comments icon + count
- *   4. Status           — SLDS badge (Active / Emerging / Fixed / Dismissed)
- *   5. Summary          — plain string
- *   6. Recommended Fix  — bordered SLDS badge (em-dash when no fix)
- *   7. Category         — plain string
- *   8. Actions          — lightning-button-menu row actions
+ * Uses ui-analyze-clusters-datatable (extends lightning/datatable) so
+ * columns are user-resizable, matching the Monitor tab's behavior.
  *
- * Filtering: `@api categoryFilter` — when set to a real category label, rows
- * are filtered to that category. The special sentinel value '__all__' (used
- * by the parent's KPI visual picker "All Categories" tile) means no filter.
- * Unknown values also fall through as "no filter" so a stray KPI value can't
- * accidentally empty the table.
+ * Custom cell types:
+ *   statusBadge  — SLDS badge with tone class (Active/Emerging/Fixed/Dismissed)
+ *   convsBadge   — conversation count
+ *   fixBadge     — recommended fix text, or em-dash when absent
+ *
+ * Events fired (same contract as before):
+ *   clusterselect    — cluster name link clicked
+ *   conversationsopen — conversations badge clicked
+ *   rowaction        — row action menu item selected
  */
 
-// NOTE: this ROWS data is the same shape used by ui-optimize-themes-view.
-// If we start editing rows in two places, extract to a shared module —
-// duplicated here for now to keep the Analyze view self-contained.
 const STATUS = {
-    critical:   { statusLabel: 'Active',    statusThemeClass: 'slds-badge slds-theme_error' },
-    needTuning: { statusLabel: 'Emerging',  statusThemeClass: 'slds-badge slds-theme_warning' },
-    workingWell:{ statusLabel: 'Fixed',     statusThemeClass: 'slds-badge slds-theme_success' },
-    dismissed:  { statusLabel: 'Dismissed', statusThemeClass: 'slds-badge slds-badge_lightest' }
+    critical:    { statusLabel: 'Active',    statusThemeClass: 'slds-theme_error' },
+    needTuning:  { statusLabel: 'Emerging',  statusThemeClass: 'slds-theme_warning' },
+    workingWell: { statusLabel: 'Fixed',     statusThemeClass: 'slds-theme_success' },
+    dismissed:   { statusLabel: 'Dismissed', statusThemeClass: 'slds-badge_lightest' }
 };
 
 const ROWS = [
@@ -148,17 +142,76 @@ const ROWS = [
     }
 ];
 
-// Reserved sentinel from the parent KPI picker meaning "no filter".
 const ALL_CATEGORIES = '__all__';
 
-// Categories that are real filter values (so unknown / stale values fall
-// through as no-filter instead of accidentally emptying the table).
-const KNOWN_CATEGORIES = new Set(
-    ROWS.map((r) => r.category)
-);
+const KNOWN_CATEGORIES = new Set(ROWS.map((r) => r.category));
+
+const COLUMNS = [
+    {
+        label: 'Cluster',
+        fieldName: 'clusterUrl',
+        type: 'url',
+        initialWidth: 180,
+        sortable: true,
+        typeAttributes: { label: { fieldName: 'feedbackTheme' }, target: '_self' }
+    },
+    {
+        label: 'Conversations',
+        type: 'convsBadge',
+        initialWidth: 120,
+        typeAttributes: {
+            count: { fieldName: 'mentionsCount' },
+            rowId: { fieldName: 'id' },
+            clusterName: { fieldName: 'feedbackTheme' },
+            category: { fieldName: 'category' }
+        }
+    },
+    {
+        label: 'Status',
+        type: 'statusBadge',
+        initialWidth: 110,
+        typeAttributes: {
+            label: { fieldName: 'statusLabel' },
+            themeClass: { fieldName: 'statusThemeClass' }
+        }
+    },
+    {
+        label: 'Summary',
+        fieldName: 'summary',
+        wrapText: true,
+        initialWidth: 320
+    },
+    {
+        label: 'Recommended Fix',
+        type: 'fixBadge',
+        initialWidth: 220,
+        typeAttributes: {
+            label: { fieldName: 'suggestedTuning' },
+            hasFix: { fieldName: 'hasFix' }
+        }
+    },
+    {
+        label: 'Category',
+        fieldName: 'category',
+        initialWidth: 170,
+        sortable: true
+    },
+    {
+        type: 'action',
+        typeAttributes: {
+            rowActions: [
+                { label: 'View Details', name: 'view', iconName: 'utility:preview' },
+                { label: 'Mark as Fixed', name: 'fix', iconName: 'utility:success' },
+                { label: 'Dismiss', name: 'dismiss', iconName: 'utility:ban' }
+            ]
+        }
+    }
+];
 
 export default class AnalyzeClustersView extends LightningElement {
     @api categoryFilter;
+
+    columns = COLUMNS;
 
     get rows() {
         const filter = this.categoryFilter;
@@ -167,80 +220,39 @@ export default class AnalyzeClustersView extends LightningElement {
         const source = shouldFilter
             ? ROWS.filter((r) => r.category === filter)
             : ROWS;
-        return source.map((row, i) => ({
+        return source.map((row) => ({
             ...row,
-            index: i + 1,
-            hasFix: !!row.suggestedTuning,
-            // Bordered SLDS badge for the Recommended Fix cell. When empty,
-            // the template renders an em-dash placeholder instead.
-            fixBadgeClass: 'slds-badge acv-fix-badge'
+            // lightning-datatable url type needs a fieldName with the href
+            clusterUrl: 'javascript:void(0)',
+            hasFix: !!row.suggestedTuning
         }));
     }
 
-    /**
-     * Fires when the Cluster name link is clicked. Composed so it can cross
-     * the shadow boundary into the parent page. Parent can inspect
-     * `event.detail.id` to open a detail panel.
-     */
-    handleClusterClick(event) {
-        event.preventDefault();
-        const id = event.currentTarget.dataset.id;
-        if (!id) return;
-        const row = ROWS.find((r) => r.id === id);
-        this.dispatchEvent(
-            new CustomEvent('clusterselect', {
-                detail: {
-                    id,
-                    feedbackTheme: row?.feedbackTheme,
-                    category: row?.category
-                },
-                bubbles: true,
-                composed: true
-            })
-        );
-    }
-
-    /**
-     * Fires when the Conversations badge is clicked. Same event shape as
-     * `ui-optimize-themes-view.handleOpenConversations` so parent handlers
-     * can be reused.
-     */
-    handleOpenConversations(event) {
-        event.stopPropagation();
-        const id = event.currentTarget.dataset.id;
-        if (!id) return;
-        const row = ROWS.find((r) => r.id === id);
-        if (!row) return;
-        this.dispatchEvent(
-            new CustomEvent('conversationsopen', {
-                detail: {
-                    id: row.id,
-                    clusterName: row.feedbackTheme,
-                    category: row.category,
-                    convCount: row.mentionsCount
-                },
-                bubbles: true,
-                composed: true
-            })
-        );
-    }
-
-    /**
-     * Row-action menu selection handler. `event.detail.value` is the menu
-     * item's `value` (e.g. 'view', 'fix', 'dismiss'). The row id is on the
-     * hosting `lightning-button-menu`'s `data-id` — we read it off the
-     * `event.currentTarget`.
-     */
     handleRowAction(event) {
-        const id = event.currentTarget.dataset.id;
-        const value = event.detail?.value;
-        if (!id || !value) return;
-        this.dispatchEvent(
-            new CustomEvent('rowaction', {
-                detail: { id, action: value },
-                bubbles: true,
-                composed: true
-            })
-        );
+        const action = event.detail?.action?.name;
+        const row = event.detail?.row;
+        if (!action || !row) return;
+
+        if (action === 'view') {
+            this.dispatchEvent(
+                new CustomEvent('clusterselect', {
+                    detail: {
+                        id: row.id,
+                        feedbackTheme: row.feedbackTheme,
+                        category: row.category
+                    },
+                    bubbles: true,
+                    composed: true
+                })
+            );
+        } else {
+            this.dispatchEvent(
+                new CustomEvent('rowaction', {
+                    detail: { id: row.id, action },
+                    bubbles: true,
+                    composed: true
+                })
+            );
+        }
     }
 }

@@ -44,22 +44,43 @@
                             data-id={signal.id}
                             class={signal.itemClass}
                             onclick={handleSelectSignal}>
-                            <span class="wm-signal-card__body">
-                                <span class="wm-signal-card__title">{signal.title}</span>
-                                <span class="wm-signal-card__meta">
-                                    <span class="wm-signal-card__conv">
-                                        <lightning-icon
-                                            icon-name="utility:comments"
-                                            size="xx-small"
-                                            alternative-text="Conversations"
-                                            class="wm-signal-card__conv-icon">
-                                        </lightning-icon>
-                                        <span class="wm-signal-card__conv-count">{signal.convCount}</span>
-                                    </span>
-                                    <span class="wm-signal-card__sep" aria-hidden="true"> · </span>
-                                    <span class="wm-signal-card__started">{signal.startedLabel}</span>
+
+                            <!-- Option 1 — badge-left: count badge (color
+                                 varies — red/yellow/gray — per signal.
+                                 countBadgeClass), title, "category ·
+                                 Started Nd ago" meta. -->
+                            <template lwc:if={isRailVariant1}>
+                                <span class={signal.countBadgeClass}>{signal.convCount}</span>
+                                <span class="wm-signal-card__body">
+                                    <span class="wm-signal-card__title">{signal.title}</span>
+                                    <span class="wm-signal-card__meta">{signal.metaLineCap}</span>
                                 </span>
-                            </span>
+                            </template>
+
+                            <!-- Option 2 — label-top: uppercase category
+                                 eyebrow, title, "N conversations · Started
+                                 Nd ago" meta, badge pinned to the right. -->
+                            <template lwc:elseif={isRailVariant2}>
+                                <span class="wm-signal-card__body">
+                                    <span class="wm-signal-card__eyebrow">{signal.categoryTitle}</span>
+                                    <span class="wm-signal-card__title">{signal.title}</span>
+                                    <span class="wm-signal-card__meta">{signal.metaLineConv}</span>
+                                </span>
+                                <span class={signal.countBadgeClass}>{signal.convCount}</span>
+                            </template>
+
+                            <!-- Option 3 — swatch + summary: colored
+                                 swatch (no number), title, "category ·
+                                 Started Nd ago" meta, one-line summary. -->
+                            <template lwc:else>
+                                <span class="wm-signal-card__v3-swatch" aria-hidden="true"></span>
+                                <span class="wm-signal-card__body">
+                                    <span class="wm-signal-card__title">{signal.title}</span>
+                                    <span class="wm-signal-card__meta">{signal.metaLineCap}</span>
+                                    <span class="wm-signal-card__summary">{signal.summary}</span>
+                                </span>
+                            </template>
+
                             <template lwc:if={signal.hasDueDate}>
                                 <span class="wm-signal-card__due">{signal.dueLabel}</span>
                             </template>
@@ -94,7 +115,7 @@
         <header class="wm-detail-header">
             <span class="wm-detail-header__icon">
                 <lightning-icon
-                    icon-name="standard:lead"
+                    icon-name="standard:record_update"
                     size="medium"
                     alternative-text="">
                 </lightning-icon>
@@ -107,7 +128,130 @@
 
         <!-- Middle — signal detail -->
         <main class="wm-main">
+            <!-- Arrivals summary — 3-column strip: big conversation-count
+                 callout, an arrivals-per-day bar chart, and a channel-mix
+                 segmented bar + legend. See selectedArrivalsSummary. -->
+            <template lwc:if={isDetailArrivals}>
+            <section class="wm-arrivals-card">
+                <!-- Left: total conversations + channel-mix bar + legend -->
+                <div class="wm-arrivals-card__left">
+                    <span class="wm-arrivals-card__kpi-label">Total Conversations</span>
+                    <span class="wm-arrivals-card__kpi-value">{selectedArrivalsSummary.kpiValue}</span>
+                    <span class="wm-arrivals-card__kpi-sub">
+                        {selectedArrivalsSummary.arrivalRateLabel} · {selectedArrivalsSummary.startedLabel}
+                    </span>
+                    <template lwc:if={selectedArrivalsSummary.hasChannelMix}>
+                        <div class="wm-arrivals-segbar">
+                            <template for:each={selectedArrivalsSummary.segments} for:item="seg">
+                                <span key={seg.key} class={seg.segClass} style={seg.style}></span>
+                                <template lwc:if={seg.hasSep}>
+                                    <span key={seg.sepKey} class="wm-arrivals-seg-sep" style={seg.sepStyle} aria-hidden="true"></span>
+                                </template>
+                            </template>
+                        </div>
+                        <div class="wm-arrivals-legend">
+                            <template for:each={selectedArrivalsSummary.legendItems} for:item="item">
+                                <span key={item.key} class="wm-arrivals-legend__item">
+                                    <span class={item.dotClass} aria-hidden="true"></span>
+                                    <span class="wm-arrivals-legend__label">{item.label}</span>
+                                </span>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <!-- Right: arrivals bar chart -->
+                <div class="wm-arrivals-card__right">
+                    <div class="wm-arrivals-card__chart-head">
+                        <span class="wm-arrivals-card__heading">Arrivals</span>
+                        <span class="wm-arrivals-card__peak">{selectedArrivalsSummary.peakLabel}</span>
+                    </div>
+                    <div class="wm-arrivals-bars">
+                        <template for:each={selectedArrivalsSummary.bars} for:item="bar">
+                            <span key={bar.key} class="wm-arrivals-bar-track">
+                                <span class={bar.barClass} style={bar.style}></span>
+                            </span>
+                        </template>
+                    </div>
+                    <div class="wm-arrivals-legend">
+                        <span class="wm-arrivals-legend__item">
+                            <span class="wm-arrivals-dot wm-arrivals-dot_tone1" aria-hidden="true"></span>
+                            <span class="wm-arrivals-legend__label">Peak Days</span>
+                        </span>
+                        <span class="wm-arrivals-legend__item">
+                            <span class="wm-arrivals-dot wm-arrivals-dot_regular" aria-hidden="true"></span>
+                            <span class="wm-arrivals-legend__label">Regular Days</span>
+                        </span>
+                    </div>
+                </div>
+            </section>
+            </template>
+
+            <!-- Conversations carousel — first row is a full-width
+                 "Featured Mention" hero card (rep coaching quote) when
+                 one exists for the selected signal, followed by the
+                 usual grid of per-conversation cards. Sits directly
+                 below the Arrivals summary so reps see actual
+                 conversation examples before the analytical breakdown
+                 cards. -->
+            <!-- Conversations card — single conversation on-view at a
+                 time with a bottom pagination bar to page through the
+                 sample set. "View all N" opens the full review modal. -->
+            <section class="wm-card wm-conv-card">
+                <header class="wm-card__header">
+                    <span class="wm-card__title-group">
+                        <span class="wm-card__title">Featured Mentions</span>
+                    </span>
+                    <a class="wm-card__view-all" href="javascript:void(0)" onclick={handleViewAllConversations}>{selectedConversationsViewAllLabel}</a>
+                </header>
+                <div class="wm-conv-body">
+                    <article class="wm-conv">
+                        <header class="wm-conv__header">
+                            <div class="wm-conv__header-left">
+                                <span class={currentConversation.avatarClass} aria-hidden="true">
+                                    <lightning-icon
+                                        icon-name="utility:user"
+                                        size="x-small"
+                                        alternative-text="">
+                                    </lightning-icon>
+                                </span>
+                                <div class="wm-conv__ident">
+                                    <span class="wm-conv__name">{currentConversation.name}</span>
+                                    <span class="wm-conv__meta">{currentConversation.meta}</span>
+                                </div>
+                            </div>
+                            <div class="wm-conv__header-right">
+                                <span class="wm-conv__time">{currentConversation.time}</span>
+                                <a class="wm-conv__email" href="javascript:void(0)">{currentConversation.email}</a>
+                            </div>
+                        </header>
+                        <blockquote class="wm-conv__preview">{currentConversation.preview}</blockquote>
+                    </article>
+                    <footer class="wm-conv-footer">
+                        <span class="wm-conv-footer__label">{convPaginationLabel}</span>
+                        <lightning-button-group class="wm-conv-footer__pager">
+                            <lightning-button-icon
+                                icon-name="utility:chevronleft"
+                                variant="border-filled"
+                                size="small"
+                                alternative-text="Previous conversation"
+                                disabled={isFirstConversation}
+                                onclick={handlePrevConversation}>
+                            </lightning-button-icon>
+                            <lightning-button-icon
+                                icon-name="utility:chevronright"
+                                variant="border-filled"
+                                size="small"
+                                alternative-text="Next conversation"
+                                disabled={isLastConversation}
+                                onclick={handleNextConversation}>
+                            </lightning-button-icon>
+                        </lightning-button-group>
+                    </footer>
+                </div>
+            </section>
+
             <!-- Metrics grid -->
+            <template lwc:if={isDetailMetrics}>
             <div class="wm-metrics-grid">
                 <template for:each={selectedMetrics} for:item="metric">
                     <div key={metric.key} class="wm-metric">
@@ -151,29 +295,6 @@
                     </div>
                 </template>
             </div>
-
-            <!-- Featured Mention — optional per-signal callout card with
-                 an icon-chip heading, a quoted mention body with a blue
-                 left rule, and a source label/link at the bottom. -->
-            <template lwc:if={hasFeaturedMention}>
-                <section class="wm-featured">
-                    <header class="wm-featured__header">
-                        <span class="wm-featured__icon" aria-hidden="true">
-                            <lightning-icon
-                                icon-name="utility:quotation_marks"
-                                size="x-small"
-                                alternative-text="">
-                            </lightning-icon>
-                        </span>
-                        <h4 class="wm-featured__title">Featured Mention</h4>
-                    </header>
-                    <blockquote class="wm-featured__quote">
-                        {selectedFeaturedMention.quote}
-                    </blockquote>
-                    <a class="wm-featured__source" href="javascript:void(0)">
-                        {selectedFeaturedMention.source}
-                    </a>
-                </section>
             </template>
 
             <!-- What Reps Said accordion — rep feedback quotes.
@@ -214,55 +335,148 @@
                 </section>
             </template>
 
-            <!-- Trigger breakdown accordion — same table content as before,
-                 now inside a collapsible section for consistency. -->
+            <!-- Trigger breakdown — 4 visual treatments switchable via
+                 the segmented control in the card header:
+                   List    — original horizontal-bar list (baseline)
+                   Bars    — C2: single bar per row, pink fill = block %
+                   Treemap — A2: rectangles sized by count, pink-tinted
+                             by block-rate (drawn via d3-hierarchy)
+                   Buckets — E1: high/medium/low block-rate columns
+            -->
             <template lwc:if={hasTriggerBreakdown}>
-                <section class="wm-accordion">
-                    <button
-                        type="button"
-                        class="wm-accordion__header"
-                        aria-expanded={isTriggerAccordionOpen}
-                        onclick={handleToggleTriggerAccordion}>
-                        <lightning-icon
-                            icon-name={triggerAccordionIcon}
-                            size="x-small"
-                            alternative-text=""
-                            class="wm-accordion__chevron">
-                        </lightning-icon>
-                        <span class="wm-accordion__title">Trigger breakdown</span>
-                    </button>
-                    <template lwc:if={isTriggerAccordionOpen}>
-                        <div class="wm-accordion__body">
-                            <table class="wm-trigger-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="wm-trigger-table__col-trigger">Trigger</th>
-                                        <th scope="col" class="wm-trigger-table__col-count">Conversations</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template for:each={selectedTriggerBreakdown} for:item="row">
-                                        <tr key={row.key}>
-                                            <td class="wm-trigger-table__cell-trigger">{row.triggerLabel}</td>
-                                            <td class="wm-trigger-table__cell-count">{row.count}</td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
+                <section class="wm-trigger-card">
+                    <header class="wm-trigger-card__header">
+                        <div class="wm-trigger-card__heading">
+                            <span class="wm-trigger-card__title">Trigger breakdown</span>
+                            <span class="wm-trigger-card__subtitle">phrases that fired the Coach</span>
                         </div>
-                    </template>
+                        <div class="wm-trigger-viewswitcher" role="tablist" aria-label="Trigger view">
+                            <template for:each={triggerViewButtons} for:item="btn">
+                                <button
+                                    key={btn.id}
+                                    type="button"
+                                    role="tab"
+                                    class={btn.className}
+                                    data-view={btn.id}
+                                    onclick={handleTriggerViewChange}>{btn.label}</button>
+                            </template>
+                        </div>
+                    </header>
+                    <div class="wm-trigger-card__body">
+
+                        <!-- Baseline: list with proportional bars -->
+                        <template lwc:if={isTriggerViewList}>
+                            <div class="wm-trigger-row wm-trigger-row_head">
+                                <span>Trigger</span>
+                                <span class="wm-trigger-row__count-head">Conversations</span>
+                            </div>
+                            <template for:each={selectedTriggerBreakdown} for:item="row">
+                                <div key={row.key} class="wm-trigger-row">
+                                    <div class="wm-trigger-row__main">
+                                        <code class="wm-trigger-row__label">{row.triggerLabel}</code>
+                                        <div class="wm-trigger-row__bar-track">
+                                            <div class="wm-trigger-row__bar-fill" style={row.barStyle}></div>
+                                        </div>
+                                    </div>
+                                    <span class="wm-trigger-row__count">{row.count}</span>
+                                </div>
+                            </template>
+                        </template>
+
+                        <!-- C2: combined bar. Bar length = count share,
+                             pink fill inside = block-rate of that phrase. -->
+                        <template lwc:if={isTriggerViewCombo}>
+                            <div class="wm-trigger-combo__head">
+                                <span>Trigger</span>
+                                <span class="wm-trigger-combo__head-legend">
+                                    <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_pink"></span> blocked
+                                    <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue"></span> other
+                                </span>
+                                <span class="wm-trigger-combo__head-count">Conv · Blk %</span>
+                            </div>
+                            <template for:each={selectedTriggerBreakdown} for:item="row">
+                                <div key={row.key} class="wm-trigger-combo__row">
+                                    <code class="wm-trigger-combo__label">{row.triggerLabel}</code>
+                                    <div class="wm-trigger-combo__track">
+                                        <div class="wm-trigger-combo__bar" style={row.combinedBarStyle}>
+                                            <div class="wm-trigger-combo__bar-fill" style={row.combinedBarFillStyle}></div>
+                                        </div>
+                                    </div>
+                                    <span class="wm-trigger-combo__meta">
+                                        <span class="wm-trigger-combo__count">{row.count}</span>
+                                        <span class="wm-trigger-combo__pct">{row.blockPct}%</span>
+                                    </span>
+                                </div>
+                            </template>
+                        </template>
+
+                        <!-- A2: treemap. Rendered into this SVG by
+                             workmodeView.js#_renderTriggerTreemap using
+                             d3-hierarchy's squarified layout. Tile fill
+                             tinted by severity (pink = high block-rate). -->
+                        <template lwc:if={isTriggerViewTreemap}>
+                            <div class="wm-trigger-treemap__wrap">
+                                <svg
+                                    class="wm-trigger-treemap"
+                                    preserveAspectRatio="none"
+                                    role="img"
+                                    aria-label="Treemap of trigger phrases sized by count, colored by block rate">
+                                </svg>
+                                <p class="wm-trigger-treemap__legend">
+                                    Rectangle size = mentions · Fill tint = block rate
+                                    (<span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-dark"></span> high
+                                    <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-mid"></span> medium
+                                    <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-light"></span> low)
+                                </p>
+                            </div>
+                        </template>
+
+                        <!-- E1: severity-bucketed columns. High /
+                             Moderate / Rare columns based on block-rate
+                             thresholds. -->
+                        <template lwc:if={isTriggerViewBuckets}>
+                            <div class="wm-trigger-buckets">
+                                <template for:each={selectedTriggerBuckets} for:item="bucket">
+                                    <section key={bucket.key} class="wm-trigger-bucket" data-bucket={bucket.key}>
+                                        <header class="wm-trigger-bucket__header">
+                                            <span class="wm-trigger-bucket__label">{bucket.label}</span>
+                                            <span class="wm-trigger-bucket__sub">{bucket.sub}</span>
+                                        </header>
+                                        <template lwc:if={bucket.hasItems}>
+                                            <ul class="wm-trigger-bucket__list">
+                                                <template for:each={bucket.items} for:item="row">
+                                                    <li key={row.key} class="wm-trigger-bucket__item">
+                                                        <code class="wm-trigger-bucket__phrase">{row.triggerLabel}</code>
+                                                        <span class="wm-trigger-bucket__count">{row.count}</span>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </template>
+                                        <template lwc:else>
+                                            <p class="wm-trigger-bucket__empty">None</p>
+                                        </template>
+                                        <footer class="wm-trigger-bucket__footer">
+                                            <span>{bucket.phraseCountLabel}</span>
+                                            <span>{bucket.convsLabel}</span>
+                                        </footer>
+                                    </section>
+                                </template>
+                            </div>
+                        </template>
+
+                    </div>
                 </section>
             </template>
 
             <!-- Conversation Outcomes viz -->
-            <section class="wm-card wm-viz-card">
+            <section class="wm-card wm-viz-card wm-outcomes-card">
                 <header class="wm-card__header">
                     <span class="wm-card__title">Conversation Outcomes</span>
                     <lightning-button-icon
                         class="wm-card__expand"
                         icon-name="utility:expand"
                         variant="bare"
-                        size="x-small"
+                        size="small"
                         alternative-text="Expand"
                         title="Expand"
                         onclick={handleExpandSankey}>
@@ -283,65 +497,22 @@
                         aria-label="Sankey diagram of conversation outcomes">
                     </svg>
                     <p class="wm-sankey__hint">
-                        Paths leading to lost, stalled, or objection outcomes.
+                        Hover any bar or path to see the outcome and how conversations reached it.
                     </p>
+                    <!-- Floating tooltip populated by workmodeView.js on
+                         Sankey hover; position: fixed so it can escape the
+                         card if near an edge. Kept hidden by default. -->
+                    <div class="wm-sankey__tooltip" role="tooltip" aria-hidden="true"></div>
                 </div>
             </section>
 
-            <!-- Word cloud — Tags and Themes -->
-            <section class="wm-card wm-viz-card">
-                <header class="wm-card__header">
-                    <span class="wm-card__title">Tags and Themes</span>
-                    <button
-                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
-                        type="button"
-                        title="Expand">
-                        <lightning-icon
-                            icon-name="utility:expand_alt"
-                            size="x-small"
-                            alternative-text="Expand">
-                        </lightning-icon>
-                    </button>
-                </header>
-                <div class="wm-card__body">
-                    <svg
-                        class="wm-wordcloud"
-                        preserveAspectRatio="xMidYMid meet"
-                        role="img"
-                        aria-label="Word cloud of conversation themes">
-                    </svg>
-                    <p class="wm-sankey__hint">
-                        <strong>Top themes:</strong> Word size reflects how
-                        often each theme appears across sampled conversations.
-                    </p>
-                </div>
-            </section>
+            <!-- Word cloud — Tags and Themes. Hidden. Restore the
+                 <section class="wm-card wm-viz-card"> block with an
+                 svg.wm-wordcloud inside if you want it back — the
+                 _renderCloud d3 renderer in workmodeView.js is still
+                 wired up and will populate it. -->
 
-            <!-- Conversations carousel -->
-            <section class="wm-card wm-conv-card">
-                <header class="wm-card__header">
-                    <span class="wm-card__title">Conversations</span>
-                    <button
-                        class="slds-button slds-button_icon slds-button_icon-border wm-card__expand"
-                        type="button"
-                        title="Expand">
-                        <lightning-icon
-                            icon-name="utility:expand_alt"
-                            size="x-small"
-                            alternative-text="Expand">
-                        </lightning-icon>
-                    </button>
-                </header>
-                <div class="wm-conv-grid">
-                    <template for:each={selected.conversations} for:item="conv">
-                        <article key={conv.key} class="wm-conv">
-                            <div class="wm-conv__name">{conv.name}</div>
-                            <div class="wm-conv__meta">{conv.meta}</div>
-                            <div class="wm-conv__preview">{conv.preview}</div>
-                        </article>
-                    </template>
-                </div>
-            </section>
+
         </main>
 
         <!-- Right rail — actions -->
@@ -465,9 +636,6 @@
                 </template>
             </div>
 
-            <footer class="wm-actions__footer">
-                <button class="slds-button slds-button_brand" type="button">Apply All</button>
-            </footer>
         </aside>
     </section>
 </template>

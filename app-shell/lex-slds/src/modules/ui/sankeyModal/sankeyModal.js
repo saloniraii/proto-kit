@@ -47,6 +47,98 @@ const SANKEY_WARN_NODES = new Set([
     'Pricing & Packaging'
 ]);
 
+// Canonical terminal outcomes + downstream business outcomes — mirrors
+// workmodeView.js so the expanded modal shows the same vocabulary as the
+// compact card and the per-signal narrative fed in from
+// workmodeView.handleExpandSankey. Adding a new canonical outcome?
+// Add it in BOTH places (or extract to a shared util module first).
+const CANONICAL_OUTCOME_META = {
+    // Col 3 — canonical actions (4 states)
+    'Auto-blocked':       { color: '#e3066a', order: 0 },
+    'Sent with warning':  { color: '#da9401', order: 1 },
+    'Escalated to human': { color: '#03b4a7', order: 2 },
+    'Sent':               { color: '#0250d9', order: 3 },
+    'Ignored':            { color: '#aeaeae', order: 4 },
+    // Col 4 — business outcomes: pink for negatives, brand-blue for the
+    // ones we treat as healthy resolutions (Booked Meeting / Quote).
+    'Stalled':                  { color: '#e3066a', order: 10 },
+    'Sent Competitive Pricing': { color: '#e3066a', order: 11 },
+    'Lost to Competitor':       { color: '#e3066a', order: 12 },
+    'Pricing Objection':        { color: '#e3066a', order: 13 },
+    'Booked Meeting':           { color: '#0250d9', order: 14 },
+    'Quote':                    { color: '#0250d9', order: 15 }
+};
+const TERMINAL_REMAP = {
+    'Flagged':                 'Escalated to human',
+    'Delivered':               'Ignored',
+    'Sent':                    'Ignored',
+    'Replied':                 'Ignored',
+    'Retained':                'Ignored',
+    'Dismissed':               'Ignored',
+    'Stalled Conversation':    'Escalated to human',
+    'Fabricated answer':       'Escalated to human',
+    'Fixed':                   'Sent with warning',
+    'Truncated':               'Sent with warning',
+    'Remediated':              'Sent with warning',
+    'Recovered':               'Sent with warning',
+    'Referral kept':           'Ignored',
+    'Referral lost':           'Escalated to human',
+    'Lost to Competitor':      'Auto-blocked',
+    'Pricing Objection':       'Auto-blocked',
+    'Dropped':                 'Auto-blocked',
+    'Unsubscribed':            'Auto-blocked',
+    'Marked spam':             'Auto-blocked',
+    'Off-brand (pre-fix)':     'Sent with warning',
+    // Competitor-pricing positive col-4 outcomes — no explicit "healthy
+    // completion" canonical state, so they land in Ignored ("signal raised
+    // but conversation completed fine without extra action").
+    'Sent Competitive Pricing': 'Ignored',
+    'Book Meeting':             'Ignored',
+    'Schedule Demo':            'Ignored',
+    'Quote':                    'Ignored'
+};
+function _normalizeGraphToCanonical(graph) {
+    if (!graph) return graph;
+    const sourceSet = new Set(graph.links.map((l) => l.source));
+    const rename = {};
+    graph.nodes.forEach((n) => {
+        const isLeaf = !sourceSet.has(n.name);
+        const mapped = TERMINAL_REMAP[n.name];
+        if (isLeaf && mapped) rename[n.name] = mapped;
+    });
+    const linkKey = (s, t) => `${s}\u241f${t}`;
+    const merged = new Map();
+    graph.links.forEach((l) => {
+        const s = rename[l.source] || l.source;
+        const t = rename[l.target] || l.target;
+        const k = linkKey(s, t);
+        const prev = merged.get(k);
+        if (prev) {
+            prev.value += l.value;
+        } else {
+            merged.set(k, { source: s, target: t, value: l.value });
+        }
+    });
+    const links = Array.from(merged.values());
+    const seen = new Set();
+    const nodes = [];
+    graph.nodes.forEach((n) => {
+        const name = rename[n.name] || n.name;
+        if (seen.has(name)) return;
+        seen.add(name);
+        nodes.push({ ...n, name });
+    });
+    links.forEach((l) => {
+        [l.source, l.target].forEach((name) => {
+            if (!seen.has(name)) {
+                seen.add(name);
+                nodes.push({ name });
+            }
+        });
+    });
+    return { nodes, links };
+}
+
 const SANKEY_TOTAL = 97108;
 const fmtNum = (n) => n.toLocaleString('en-US');
 const fmtPct = (v, total) => `${((v / total) * 100).toFixed(1)}%`;
@@ -222,10 +314,23 @@ export default class SankeyModal extends LightningModal {
         const svgEl = this.template.querySelector('svg.wm-sankey-full');
         if (!svgEl) return;
 
-        const graph = this.isCompetitorPricing
+        const rawGraph = this.isCompetitorPricing
             ? COMPETITOR_PRICING_FULL
             : this.fallbackGraph;
-        if (!graph) return;
+        if (!rawGraph) return;
+
+        // Normalize terminals to canonical outcomes so legacy per-signal
+        // Sankey graphs (SANKEY_GRAPHS entries with terminals like
+        // "Flagged"/"Delivered"/"Sent") end at the shared canonical set.
+        // The per-signal 5-column narrative graphs from
+        // workmodeView._buildSignalNarrative set `alreadyCanonical: true`
+        // to skip this pass — their col-3 nodes already use the canonical
+        // action names AND they intentionally use business-outcome names
+        // like "Lost to Competitor" / "Pricing Objection" as col 4
+        // leaves, which the legacy remap would collapse.
+        const graph = rawGraph.alreadyCanonical
+            ? rawGraph
+            : _normalizeGraphToCanonical(rawGraph);
 
         const width = 1180;
         const height = 560;
@@ -235,7 +340,15 @@ export default class SankeyModal extends LightningModal {
 
         const layout = d3Sankey()
             .nodeId((d) => d.name)
-            .nodeAlign(sankeyJustify)
+            // Narrative graphs pre-assign `col` per node so d3-sankey
+            // doesn't push leaves (Auto-blocked, Escalated to human) into
+            // the last column with the business outcomes — keeps all 4
+            // canonical actions in a single column. Legacy graphs
+            // (competitor-pricing full dataset, etc.) fall back to
+            // sankeyJustify.
+            .nodeAlign((d, n) =>
+                Number.isFinite(d.col) ? d.col : sankeyJustify(d, n)
+            )
             .nodeWidth(14)
             .nodePadding(14)
             .extent([
@@ -247,36 +360,56 @@ export default class SankeyModal extends LightningModal {
             links: graph.links.map((d) => ({ ...d }))
         });
 
+        // % of Total for node labels needs to be graph-scoped, not against
+        // the hardcoded SANKEY_TOTAL (which only applies to the legacy
+        // competitor-pricing dataset). Sum the first column's node values —
+        // that's the total flow entering the diagram.
+        const minX0 = Math.min(...graphOut.nodes.map((n) => n.x0));
+        const graphTotal = graphOut.nodes
+            .filter((n) => n.x0 === minX0)
+            .reduce((s, n) => s + (n.value || 0), 0);
+        const pctOfGraph = (v) =>
+            graphTotal > 0 ? `${((v / graphTotal) * 100).toFixed(1)}%` : '';
+
+        // Node/ribbon colors are destination-driven when the destination is
+        // a canonical outcome — same convention as the compact card.
+        const nodeColor = (name) => {
+            const meta = CANONICAL_OUTCOME_META[name];
+            if (meta) return meta.color;
+            // Legacy warn/neg fallbacks (rarely hit now that terminals are
+            // normalized) — kept so unrecognized nodes still get sensible tints.
+            if (SANKEY_NEG_NODES.has(name) || SANKEY_WARN_NODES.has(name)) {
+                return '#e3066a';
+            }
+            return '#0176d3';
+        };
+
         const defs = svg.append('defs');
         graphOut.links.forEach((d, i) => {
             const targetName =
                 typeof d.target === 'object' ? d.target.name : d.target;
-            const isNeg = SANKEY_NEG_NODES.has(targetName);
+            const color = nodeColor(targetName);
+            // Any target whose canonical color is pink is treated as a
+            // "negative destination" for the gradient — higher opacity so
+            // the pink flows read as intentional signal, not chart noise.
+            const isNeg =
+                SANKEY_NEG_NODES.has(targetName) ||
+                (CANONICAL_OUTCOME_META[targetName] &&
+                    CANONICAL_OUTCOME_META[targetName].color === '#e3066a');
             const grad = defs
                 .append('linearGradient')
                 .attr('id', `wm-sk-full-g-${i}`)
                 .attr('gradientUnits', 'userSpaceOnUse')
                 .attr('x1', d.source.x1)
                 .attr('x2', d.target.x0);
-            if (isNeg) {
-                grad.append('stop')
-                    .attr('offset', '0%')
-                    .attr('stop-color', '#ea001e')
-                    .attr('stop-opacity', 0.2);
-                grad.append('stop')
-                    .attr('offset', '100%')
-                    .attr('stop-color', '#ea001e')
-                    .attr('stop-opacity', 0.35);
-            } else {
-                grad.append('stop')
-                    .attr('offset', '0%')
-                    .attr('stop-color', '#0176d3')
-                    .attr('stop-opacity', 0.15);
-                grad.append('stop')
-                    .attr('offset', '100%')
-                    .attr('stop-color', '#0176d3')
-                    .attr('stop-opacity', 0.2);
-            }
+            grad.append('stop')
+                .attr('offset', '0%')
+                .attr('stop-color', color)
+                .attr('stop-opacity', isNeg ? 0.2 : 0.15);
+            grad.append('stop')
+                .attr('offset', '100%')
+                .attr('stop-color', color)
+                .attr('stop-opacity', isNeg ? 0.35 : 0.22);
         });
 
         const lp = svg
@@ -303,11 +436,7 @@ export default class SankeyModal extends LightningModal {
             .attr('y', (d) => d.y0)
             .attr('height', (d) => Math.max(1, d.y1 - d.y0))
             .attr('width', (d) => d.x1 - d.x0)
-            .attr('fill', (d) =>
-                SANKEY_NEG_NODES.has(d.name) || SANKEY_WARN_NODES.has(d.name)
-                    ? '#ea001e'
-                    : '#0176d3'
-            )
+            .attr('fill', (d) => nodeColor(d.name))
             .attr('rx', 3)
             .attr('opacity', 0.9);
 
@@ -328,7 +457,7 @@ export default class SankeyModal extends LightningModal {
             .attr('font-family', 'system-ui, -apple-system, sans-serif')
             .attr('font-size', 10)
             .attr('fill', '#706e6b')
-            .text((d) => `(${fmtPct(d.value, SANKEY_TOTAL)})`);
+            .text((d) => `(${pctOfGraph(d.value)})`);
 
         const tooltip = this.template.querySelector('.wm-sk-tooltip');
 
@@ -398,7 +527,7 @@ export default class SankeyModal extends LightningModal {
                 const html =
                     `<div class="wm-sk-tt__title">${escapeHtml(d.name)}</div>` +
                     `<div class="wm-sk-tt__row"><span class="wm-sk-tt__label">Volume</span><span class="wm-sk-tt__val">${fmtNum(d.value)}</span></div>` +
-                    `<div class="wm-sk-tt__row"><span class="wm-sk-tt__label">% of Total</span><span class="wm-sk-tt__val">${fmtPct(d.value, SANKEY_TOTAL)}</span></div>` +
+                    `<div class="wm-sk-tt__row"><span class="wm-sk-tt__label">% of Total</span><span class="wm-sk-tt__val">${pctOfGraph(d.value)}</span></div>` +
                     (upstream
                         ? `<div class="wm-sk-tt__group"><div class="wm-sk-tt__label">Upstream</div><div class="wm-sk-tt__chain">${upstream}</div></div>`
                         : '');

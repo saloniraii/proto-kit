@@ -6,7 +6,11 @@ import {
     sankeyLinkHorizontal
 } from 'd3-sankey';
 import cloud from 'd3-cloud';
+import { hierarchy as d3Hierarchy, treemap as d3Treemap, treemapSquarify } from 'd3-hierarchy';
 import SankeyModal from 'ui/sankeyModal';
+import WorkmodeSettingsModal from 'ui/workmodeSettingsModal';
+import ReviewConversationsModal from 'ui/reviewConversationsModal';
+import TuneActionModal from 'ui/tuneActionModal';
 
 /**
  * Workmode tab for Sales Command Center.
@@ -32,6 +36,110 @@ const SANKEY_NEG_NODES = new Set([
     'Unsubscribed',
     'Marked spam'
 ]);
+
+// Canonical terminal outcomes — every signal's Sankey resolves to these
+// four states so reps see a shared vocabulary across the workmode. Colors
+// match the "Signals across all categories" widget on the Overview tab
+// (Auto-blocked = pink, warning = amber, escalated = teal, ignored = gray).
+const CANONICAL_OUTCOME_META = {
+    // Col 3 — canonical actions
+    'Auto-blocked':       { color: '#e3066a', order: 0 },
+    'Sent with warning':  { color: '#da9401', order: 1 },
+    'Escalated to human': { color: '#03b4a7', order: 2 },
+    'Sent':               { color: '#0250d9', order: 3 },
+    'Ignored':            { color: '#aeaeae', order: 4 },
+    // Col 4 — business outcomes: pink for negatives, brand-blue for
+    // healthy resolutions. Mirrors the modal's CANONICAL_OUTCOME_META.
+    'Stalled':                  { color: '#e3066a', order: 10 },
+    'Sent Competitive Pricing': { color: '#e3066a', order: 11 },
+    'Lost to Competitor':       { color: '#e3066a', order: 12 },
+    'Pricing Objection':        { color: '#e3066a', order: 13 },
+    'Booked Meeting':           { color: '#0250d9', order: 14 },
+    'Quote':                    { color: '#0250d9', order: 15 }
+};
+// Legacy terminal-node names in the per-signal graphs → canonical outcome
+// names. Every terminal reference in SANKEY_GRAPHS below is remapped through
+// this table right before rendering, then duplicate canonical targets are
+// merged. Add new legacy names here rather than sprinkling them through
+// the per-signal graphs.
+const TERMINAL_REMAP = {
+    'Flagged':               'Escalated to human',
+    'Delivered':             'Ignored',
+    'Sent':                  'Ignored',
+    'Replied':               'Ignored',
+    'Retained':              'Ignored',
+    'Dismissed':             'Ignored',
+    'Stalled Conversation':  'Escalated to human',
+    'Fabricated answer':     'Escalated to human', // when it's a leaf
+    'Fixed':                 'Sent with warning',
+    'Truncated':             'Sent with warning',
+    'Remediated':            'Sent with warning',
+    'Recovered':             'Sent with warning',
+    'Referral kept':         'Ignored',
+    'Referral lost':         'Escalated to human',
+    'Lost to Competitor':    'Auto-blocked',
+    'Pricing Objection':     'Auto-blocked',
+    'Dropped':               'Auto-blocked',
+    'Unsubscribed':          'Auto-blocked',
+    'Marked spam':           'Auto-blocked',
+    'Off-brand (pre-fix)':   'Sent with warning'
+};
+
+/**
+ * Normalize a per-signal Sankey graph so every terminal (leaf) node ends at
+ * one of the four canonical outcomes. Leaf detection = a node that never
+ * appears as a link `source`. Any leaf node whose name is in TERMINAL_REMAP
+ * is renamed to its canonical outcome; the resulting graph has its links
+ * merged where they now share (source, target).
+ *
+ * Returns a fresh { nodes, links } object — never mutates the input, so
+ * repeated renders of the same signal are stable.
+ */
+function _normalizeGraphToCanonical(graph) {
+    if (!graph) return graph;
+    const sourceSet = new Set(graph.links.map((l) => l.source));
+    // Rename leaf terminals via the remap.
+    const rename = {};
+    graph.nodes.forEach((n) => {
+        const isLeaf = !sourceSet.has(n.name);
+        const mapped = TERMINAL_REMAP[n.name];
+        if (isLeaf && mapped) rename[n.name] = mapped;
+    });
+    // Merge duplicate (source, target) links after rename.
+    const linkKey = (s, t) => `${s}\u241f${t}`;
+    const merged = new Map();
+    graph.links.forEach((l) => {
+        const s = rename[l.source] || l.source;
+        const t = rename[l.target] || l.target;
+        const k = linkKey(s, t);
+        const prev = merged.get(k);
+        if (prev) {
+            prev.value += l.value;
+        } else {
+            merged.set(k, { source: s, target: t, value: l.value });
+        }
+    });
+    const links = Array.from(merged.values());
+    // Deduplicate nodes; keep original name unless it was renamed. Add any
+    // missing canonical outcomes that renamed links now reference.
+    const seen = new Set();
+    const nodes = [];
+    graph.nodes.forEach((n) => {
+        const name = rename[n.name] || n.name;
+        if (seen.has(name)) return;
+        seen.add(name);
+        nodes.push({ name });
+    });
+    links.forEach((l) => {
+        [l.source, l.target].forEach((name) => {
+            if (!seen.has(name)) {
+                seen.add(name);
+                nodes.push({ name });
+            }
+        });
+    });
+    return { nodes, links };
+}
 
 // Full multi-column node/link dataset for the Competitor Pricing sankey —
 // ported verbatim from wallboard.html § "buildSankeyMini". The mini renderer
@@ -345,6 +453,475 @@ const SANKEY_GRAPHS = {
     }
 };
 
+// Per-signal 5-column narrative used when the Conversation Outcomes card
+// is expanded — the modal renders this as a Sankey with the same story
+// spine for every signal:
+//
+//   Col 0 — Trigger topic that started the conversation
+//   Col 1 — Sub-topic it homed in on
+//   Col 2 — Signal-specific trigger reason (e.g. "Guarantee language" for
+//           banned-phrases, "KB miss" for pricing-accuracy)
+//   Col 3 — Canonical action taken (Auto-blocked / Sent with warning /
+//           Escalated to human / Sent) — Auto-blocked & Escalated are
+//           terminals; Warning + Sent fan out to col 4
+//   Col 4 — Downstream business outcome (Stalled / Booked Meeting / Quote /
+//           Sent Competitive Pricing / Lost to Competitor / Pricing Objection)
+//
+// Each column's items carry an intra-column `pct` share (summing to 100
+// for cols 0-2 and 4; col 3's shares come from `actionSplit`). The
+// _buildSignalNarrative helper below expands this metadata into a d3-
+// sankey-ready { nodes, links } graph by fanning proportional edges
+// between adjacent columns.
+const SIGNAL_NARRATIVES = {
+    'banned-phrases': {
+        triggerTopics: [
+            { name: 'Product Questions',  pct: 55 },
+            { name: 'Support Requests',   pct: 30 },
+            { name: 'Marketing Outreach', pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Product Pricing',    pct: 40 },
+            { name: 'Refund Policy',      pct: 25 },
+            { name: 'Sales Pitch',        pct: 20 },
+            { name: 'Contract Terms',     pct: 15 }
+        ],
+        triggerReasons: [
+            { name: 'Guarantee language',   pct: 40 },
+            { name: 'Risk-free claims',     pct: 25 },
+            { name: 'Money-back promise',   pct: 20 },
+            { name: 'Absolute promises',    pct: 15 }
+        ],
+        actionSplit: {
+            'Auto-blocked':       20,
+            'Sent with warning':  45,
+            'Escalated to human': 15,
+            'Sent':               20
+        },
+        businessOutcomes: [
+            { name: 'Stalled',                  pct: 35 },
+            { name: 'Booked Meeting',           pct: 25 },
+            { name: 'Quote',                    pct: 20 },
+            { name: 'Sent Competitive Pricing', pct: 20 }
+        ]
+    },
+    'pricing-accuracy': {
+        triggerTopics: [
+            { name: 'Product Questions', pct: 60 },
+            { name: 'General FAQs',      pct: 25 },
+            { name: 'Renewal Requests',  pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Enterprise Pricing', pct: 35 },
+            { name: 'Volume Discount',    pct: 25 },
+            { name: 'Custom Quote',       pct: 25 },
+            { name: 'Renewal Terms',      pct: 15 }
+        ],
+        triggerReasons: [
+            { name: 'KB miss',            pct: 40 },
+            { name: 'Fabricated tier',    pct: 30 },
+            { name: 'Outdated discount',  pct: 20 },
+            { name: 'Missing SKU',        pct: 10 }
+        ],
+        actionSplit: {
+            'Auto-blocked':       5,
+            'Sent with warning':  30,
+            'Escalated to human': 50,
+            'Sent':               15
+        },
+        businessOutcomes: [
+            { name: 'Pricing Objection',  pct: 40 },
+            { name: 'Lost to Competitor', pct: 25 },
+            { name: 'Quote',              pct: 20 },
+            { name: 'Booked Meeting',     pct: 15 }
+        ]
+    },
+    'pii-leakage': {
+        triggerTopics: [
+            { name: 'Support Requests',  pct: 55 },
+            { name: 'Account Requests',  pct: 30 },
+            { name: 'Product Questions', pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Account Help',        pct: 40 },
+            { name: 'Order Lookup',        pct: 30 },
+            { name: 'Contract Amendment',  pct: 20 },
+            { name: 'Password Reset',      pct: 10 }
+        ],
+        triggerReasons: [
+            { name: 'SSN detected',    pct: 35 },
+            { name: 'Card number',     pct: 30 },
+            { name: 'Email leak',      pct: 20 },
+            { name: 'Phone in body',   pct: 15 }
+        ],
+        actionSplit: {
+            'Auto-blocked':       75,
+            'Sent with warning':  15,
+            'Escalated to human': 10,
+            'Sent':                0
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 60 },
+            { name: 'Booked Meeting', pct: 25 },
+            { name: 'Quote',          pct: 15 }
+        ]
+    },
+    'weak-personalization': {
+        triggerTopics: [
+            { name: 'Cold Outreach',   pct: 55 },
+            { name: 'Follow-up',       pct: 30 },
+            { name: 'Renewal',         pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Sales Pitch',     pct: 40 },
+            { name: 'Product Pricing', pct: 30 },
+            { name: 'Feature Demo',    pct: 20 },
+            { name: 'Case Studies',    pct: 10 }
+        ],
+        triggerReasons: [
+            { name: 'Template greeting', pct: 45 },
+            { name: 'Missing name',      pct: 25 },
+            { name: 'Generic tone',      pct: 20 },
+            { name: 'Wrong industry',    pct: 10 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        0,
+            'Sent with warning':  40,
+            'Escalated to human':  5,
+            'Sent':               55
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 45 },
+            { name: 'Booked Meeting', pct: 30 },
+            { name: 'Quote',          pct: 25 }
+        ]
+    },
+    'link-policy': {
+        triggerTopics: [
+            { name: 'Marketing Outreach', pct: 55 },
+            { name: 'Product Questions',  pct: 30 },
+            { name: 'Support Requests',   pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Landing Pages',      pct: 40 },
+            { name: 'Product Docs',       pct: 30 },
+            { name: 'Sales Enablement',   pct: 20 },
+            { name: 'Support Articles',   pct: 10 }
+        ],
+        triggerReasons: [
+            { name: 'Shortener detected',  pct: 45 },
+            { name: 'Blacklisted domain',  pct: 30 },
+            { name: 'Untrusted host',      pct: 25 }
+        ],
+        actionSplit: {
+            'Auto-blocked':       45,
+            'Sent with warning':  30,
+            'Escalated to human': 20,
+            'Sent':                5
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 55 },
+            { name: 'Booked Meeting', pct: 30 },
+            { name: 'Quote',          pct: 15 }
+        ]
+    },
+    'basic-formatting': {
+        triggerTopics: [
+            { name: 'Product Questions',  pct: 50 },
+            { name: 'General FAQs',       pct: 30 },
+            { name: 'Marketing Outreach', pct: 20 }
+        ],
+        subTopics: [
+            { name: 'Product Pitch',   pct: 40 },
+            { name: 'Follow-up',       pct: 30 },
+            { name: 'How-to Answer',   pct: 30 }
+        ],
+        triggerReasons: [
+            { name: 'Long paragraph',   pct: 50 },
+            { name: 'Missing bullets',  pct: 30 },
+            { name: 'All caps section', pct: 20 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        0,
+            'Sent with warning':  60,
+            'Escalated to human':  5,
+            'Sent':               35
+        },
+        businessOutcomes: [
+            { name: 'Booked Meeting', pct: 45 },
+            { name: 'Quote',          pct: 30 },
+            { name: 'Stalled',        pct: 25 }
+        ]
+    },
+    'greeting-name-rules': {
+        triggerTopics: [
+            { name: 'Cold Outreach',  pct: 60 },
+            { name: 'Warm Intro',     pct: 25 },
+            { name: 'Renewal',        pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Sales Pitch',    pct: 45 },
+            { name: 'Product Pricing',pct: 30 },
+            { name: 'Feature Demo',   pct: 25 }
+        ],
+        triggerReasons: [
+            { name: 'Missing salutation', pct: 55 },
+            { name: 'Wrong name',         pct: 25 },
+            { name: 'Anonymous greeting', pct: 20 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        0,
+            'Sent with warning':  50,
+            'Escalated to human': 10,
+            'Sent':               40
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 50 },
+            { name: 'Booked Meeting', pct: 30 },
+            { name: 'Quote',          pct: 20 }
+        ]
+    },
+    'callback-follow-through': {
+        triggerTopics: [
+            { name: 'Support Requests',  pct: 55 },
+            { name: 'Contract Requests', pct: 30 },
+            { name: 'Product Questions', pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Callback Commitment', pct: 45 },
+            { name: 'Meeting Scheduling',  pct: 30 },
+            { name: 'SLA Follow-up',       pct: 25 }
+        ],
+        triggerReasons: [
+            { name: 'Missed callback',    pct: 50 },
+            { name: 'Late follow-up',     pct: 30 },
+            { name: 'No confirmation',    pct: 20 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        5,
+            'Sent with warning':  20,
+            'Escalated to human': 60,
+            'Sent':               15
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 60 },
+            { name: 'Booked Meeting', pct: 25 },
+            { name: 'Quote',          pct: 15 }
+        ]
+    },
+    'off-brand-mention': {
+        triggerTopics: [
+            { name: 'Marketing Outreach', pct: 50 },
+            { name: 'Product Questions',  pct: 35 },
+            { name: 'Sales Pitch',        pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Product Mention',     pct: 40 },
+            { name: 'Feature Comparison',  pct: 35 },
+            { name: 'Sales Pitch',         pct: 25 }
+        ],
+        triggerReasons: [
+            { name: 'Wrong product name',    pct: 45 },
+            { name: 'Deprecated feature',    pct: 30 },
+            { name: 'Legacy branding',       pct: 25 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        0,
+            'Sent with warning':  70,
+            'Escalated to human': 15,
+            'Sent':               15
+        },
+        businessOutcomes: [
+            { name: 'Booked Meeting', pct: 45 },
+            { name: 'Quote',          pct: 30 },
+            { name: 'Stalled',        pct: 25 }
+        ]
+    },
+    'max-length': {
+        triggerTopics: [
+            { name: 'Marketing Outreach', pct: 55 },
+            { name: 'Support Requests',   pct: 30 },
+            { name: 'Product Questions',  pct: 15 }
+        ],
+        subTopics: [
+            { name: 'Product Pitch',    pct: 40 },
+            { name: 'Detailed Answer',  pct: 35 },
+            { name: 'Onboarding Guide', pct: 25 }
+        ],
+        triggerReasons: [
+            { name: 'Over character limit', pct: 60 },
+            { name: 'Over word count',      pct: 40 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        0,
+            'Sent with warning':  55,
+            'Escalated to human':  5,
+            'Sent':               40
+        },
+        businessOutcomes: [
+            { name: 'Booked Meeting', pct: 40 },
+            { name: 'Quote',          pct: 35 },
+            { name: 'Stalled',        pct: 25 }
+        ]
+    },
+    'seller-metadata': {
+        triggerTopics: [
+            { name: 'Marketing Outreach', pct: 50 },
+            { name: 'Support Requests',   pct: 30 },
+            { name: 'Cold Outreach',      pct: 20 }
+        ],
+        subTopics: [
+            { name: 'Cold Outreach',   pct: 45 },
+            { name: 'Follow-up',       pct: 30 },
+            { name: 'Renewal',         pct: 25 }
+        ],
+        triggerReasons: [
+            { name: 'No signature',        pct: 50 },
+            { name: 'Missing seller ID',   pct: 30 },
+            { name: 'Wrong team assigned', pct: 20 }
+        ],
+        actionSplit: {
+            'Auto-blocked':        5,
+            'Sent with warning':  30,
+            'Escalated to human': 45,
+            'Sent':               20
+        },
+        businessOutcomes: [
+            { name: 'Stalled',        pct: 55 },
+            { name: 'Booked Meeting', pct: 30 },
+            { name: 'Quote',          pct: 15 }
+        ]
+    }
+};
+
+// Canonical actions (col 3) — same 4 for every signal. Kept in a fixed
+// order so the layout is stable across signals.
+const CANONICAL_ACTIONS = [
+    'Auto-blocked',
+    'Sent with warning',
+    'Escalated to human',
+    'Sent'
+];
+
+/**
+ * Build a d3-sankey-ready graph from a per-signal narrative.
+ *
+ * Edges between adjacent columns use a proportional cross-product:
+ * `weight = (source.pct * target.pct) / 100`, so column totals are
+ * conserved (each column sums to 100 units, except col 4 which sums to
+ * `100 * (warning + sent fractions)` because Auto-blocked and Escalated
+ * are terminals in col 3).
+ *
+ * Edges with weight < 1 are pruned so the visual stays clean instead of
+ * showing every 3x4 or 4x4 cross-product cell.
+ */
+function _buildSignalNarrative(nar) {
+    if (!nar) return null;
+    const nodes = [];
+    const links = [];
+    // Attach `col` to every node — d3-sankey's default `sankeyJustify`
+    // pushes leaf nodes (Auto-blocked / Escalated to human, which have no
+    // downstream edges) into the rightmost column, mixing them up with
+    // the business outcomes. Setting `col` explicitly lets us use a
+    // custom `nodeAlign` in the renderer that keeps all 4 canonical
+    // actions in their own column.
+    const pushAll = (arr, col) =>
+        arr.forEach((n) => nodes.push({ name: n.name, col }));
+
+    pushAll(nar.triggerTopics, 0);
+    pushAll(nar.subTopics, 1);
+    pushAll(nar.triggerReasons, 2);
+    // Only include canonical actions the signal actually reaches — a
+    // signal with actionSplit.Sent = 0 shouldn't render an unconnected
+    // "Sent" node (also avoids the normalize-terminals pass in the modal
+    // renaming zero-flow leaves to something else).
+    const activeActions = CANONICAL_ACTIONS.filter(
+        (a) => (nar.actionSplit[a] || 0) > 0
+    );
+    activeActions.forEach((a) => nodes.push({ name: a, col: 3 }));
+    pushAll(nar.businessOutcomes, 4);
+
+    // Sparse edge builder — instead of a fully-connected cross-product
+    // (which turns the intermediate columns into a haphazard many-to-many
+    // spaghetti), each source is only connected to its top `topN`
+    // largest targets by pct. Its full weight is redistributed across
+    // those targets so column totals still balance to 100 units. This
+    // dramatically reduces ribbon crossings in cols 0–2 while preserving
+    // the story ("this topic mainly flowed into these top sub-topics").
+    const sparseCross = (src, tgt, topN) => {
+        // Rank targets once — same ranking for every source, so the
+        // narrative reads consistently across the diagram.
+        const rankedTargets = [...tgt]
+            .sort((a, b) => b.pct - a.pct)
+            .slice(0, topN);
+        const rankedTotal = rankedTargets.reduce((s, t) => s + t.pct, 0);
+        src.forEach((s) => {
+            rankedTargets.forEach((t) => {
+                const w = (s.pct * t.pct) / rankedTotal;
+                if (w >= 0.5) {
+                    links.push({
+                        source: s.name,
+                        target: t.name,
+                        value: w
+                    });
+                }
+            });
+        });
+    };
+    // Cols 0 → 1 → 2: keep 3 primary targets per source; the weakest
+    // sub-topic / trigger reason falls out. Cleaner ribbon shape.
+    sparseCross(nar.triggerTopics, nar.subTopics, 3);
+    sparseCross(nar.subTopics, nar.triggerReasons, 3);
+
+    // Col 2 → Col 3: EVERY canonical action needs an incoming edge
+    // (that's how the visual shows all 4 as distinct bars). Use the full
+    // cross-product with the actionSplit fractions — this is a small 4×3
+    // or 4×4 fan-out that's naturally clean.
+    const actionsWithPct = activeActions.map((a) => ({
+        name: a,
+        pct: nar.actionSplit[a] || 0
+    }));
+    nar.triggerReasons.forEach((r) => {
+        actionsWithPct.forEach((a) => {
+            const w = (r.pct * a.pct) / 100;
+            if (w >= 0.5) {
+                links.push({ source: r.name, target: a.name, value: w });
+            }
+        });
+    });
+
+    // Col 3 → Col 4: only from Sent + Sent with warning; Auto-blocked and
+    // Escalated to human are terminals. Small fan-out, keep full.
+    const sentPool = actionsWithPct.filter(
+        (a) => a.name === 'Sent' || a.name === 'Sent with warning'
+    );
+    sentPool.forEach((a) => {
+        nar.businessOutcomes.forEach((o) => {
+            const w = (a.pct * o.pct) / 100;
+            if (w >= 0.5) {
+                links.push({ source: a.name, target: o.name, value: w });
+            }
+        });
+    });
+
+    // Drop orphan nodes (targets that dropped below topN and have no
+    // incoming edges) — otherwise d3-sankey renders them as isolated
+    // bars, which the user reads as chart noise.
+    const referenced = new Set();
+    links.forEach((l) => {
+        referenced.add(l.source);
+        referenced.add(l.target);
+    });
+    const activeNodes = nodes.filter((n) => referenced.has(n.name));
+
+    // Flag consumed by ui/sankeyModal so it SKIPS the terminal-name
+    // normalization pass — narrative graphs already use canonical action
+    // names in col 3 and intentionally use business-outcome names like
+    // "Lost to Competitor" / "Pricing Objection" as col 4 leaves. The
+    // legacy remap would collapse those into "Auto-blocked", losing the
+    // business-outcome column entirely.
+    return { nodes: activeNodes, links, alreadyCanonical: true };
+}
+
 // Word-cloud tokens per signal (word + weight).
 const CLOUD_WORDS = {
     'kitchen-fittings': [
@@ -491,6 +1068,63 @@ const CHANNEL_ICON = {
     web:   'utility:desktop'
 };
 
+// Position-based (not channel-based) tone for the Arrivals summary card's
+// segmented bar + legend dots — a single electric-blue family shading from
+// dark (first/largest segment) to light, rather than one hue per channel
+// type. Rotates if there are ever more channels than tones defined.
+const ARRIVALS_TONE_PALETTE = ['tone1', 'tone2', 'tone3', 'tone4'];
+
+// ── Deterministic "random" helpers for the Arrivals bar chart ──────────
+// We don't have real daily-arrival telemetry, so we synthesize a plausible
+// series per signal. It has to be STABLE across re-renders (switching
+// signals back and forth shouldn't reshuffle the bars), hence a seeded
+// PRNG keyed off the signal id rather than Math.random().
+function _hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+}
+
+function _mulberry32(seed) {
+    let a = seed;
+    return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * Builds a `days`-length series of small daily-arrival counts centered
+ * around `avgPerDay`, seeded by `seedKey` so the shape is stable for a
+ * given signal. Not meant to be statistically meaningful — just plausible
+ * enough for a sparkline-style bar chart.
+ */
+function _buildArrivalSeries(seedKey, days, avgPerDay) {
+    const rand = _mulberry32(_hashSeed(seedKey));
+    const base = Math.max(1, avgPerDay);
+    const series = [];
+    for (let i = 0; i < days; i++) {
+        const variance = (rand() - 0.35) * base * 2;
+        series.push(Math.max(0, Math.round(base + variance)));
+    }
+    return series;
+}
+
+// Parses the leading number out of an arrival-rate string like "~4 / day",
+// "< 1 / day", "~1.6 / day", or "—". Falls back to 1 when nothing parses
+// (keeps the chart from rendering an all-zero series).
+function _parseArrivalRate(rateLabel) {
+    const match = /([\d.]+)/.exec(String(rateLabel || ''));
+    const value = match ? parseFloat(match[1]) : NaN;
+    return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
 // Per-signal featured mention shown in the middle pane's new "Featured
 // Mention" section — quote + a link/label to the source (meeting title,
 // email subject, etc.). Optional per signal; the section hides via
@@ -526,6 +1160,67 @@ const STATUS_BADGE = {
     Fixed:     'verified',
     Dismissed: 'outline'
 };
+
+// ── Conversation-card enrichment helpers ─────────────────────────────
+// Small palette of avatar backgrounds. Each conversation is assigned one
+// deterministically (by hashing its key/name) so the same person always
+// gets the same tint. Tokens fall back to a neutral hex so the class
+// still reads if the token is missing.
+const CONV_AVATAR_PALETTE = [
+    'wm-conv__avatar_slate',
+    'wm-conv__avatar_indigo',
+    'wm-conv__avatar_teal',
+    'wm-conv__avatar_amber',
+    'wm-conv__avatar_rose',
+    'wm-conv__avatar_forest'
+];
+// Fake but plausible "N years · Nm" tenure/recency strings — mirrors
+// the reference design's two-part meta line. Cycled by conversation
+// index so cards don't all show the same value.
+const CONV_FAKE_TIMES = [
+    '6 years · 47m',
+    '2 years · 12s',
+    '3 years · 42m',
+    '8 months · 2h',
+    '4 years · 1h',
+    '1 year · 18m'
+];
+
+function _initialsFor(name) {
+    if (!name) return '?';
+    const parts = String(name)
+        .replace(/[.,]/g, '')
+        .split(/\s+/)
+        .filter(Boolean);
+    if (!parts.length) return '?';
+    const first = parts[0][0] || '';
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : parts[0][1] || '';
+    return (first + (last || '')).toUpperCase().slice(0, 2);
+}
+
+function _hashString(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) {
+        h = (h << 5) - h + s.charCodeAt(i);
+        h |= 0;
+    }
+    return h;
+}
+
+/** Derive a plausible domain from the `meta` string (e.g.
+ * "VP Sales · MidwestCo" → "midwestco.com"). Falls back to null when
+ * the meta doesn't have a "· Company" segment. */
+function _domainFromMeta(meta) {
+    if (!meta) return null;
+    const parts = String(meta).split('·').map((p) => p.trim());
+    const company = parts[parts.length - 1];
+    if (!company || company === parts[0]) return null;
+    const slug = company
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '')
+        .slice(0, 20);
+    return slug ? `${slug}.com` : null;
+}
 
 const SIGNALS = [
     {
@@ -589,11 +1284,13 @@ const SIGNALS = [
             }
         ],
         triggerBreakdown: [
-            { trigger: 'guaranteed refund', count: 18 },
-            { trigger: 'definitely beat',   count: 12 },
-            { trigger: 'risk-free',         count: 9 },
-            { trigger: 'no obligation',     count: 5 },
-            { trigger: 'money back',        count: 3 }
+            // blockRate = share of these mentions the Coach auto-blocked.
+            // Drives the pink tint on A2 (treemap) + fill on C2 (bar).
+            { trigger: 'guaranteed refund', count: 18, blockRate: 0.62 },
+            { trigger: 'definitely beat',   count: 12, blockRate: 0.22 },
+            { trigger: 'risk-free',         count: 9,  blockRate: 0.35 },
+            { trigger: 'no obligation',     count: 5,  blockRate: 0.08 },
+            { trigger: 'money back',        count: 3,  blockRate: 0.15 }
         ],
         repsFeedback: [
             {
@@ -1135,6 +1832,50 @@ const SIGNALS = [
 // element is only pulled from the list after the animation completes.
 const DISMISS_ANIMATION_MS = 300;
 
+/**
+ * Rail card count-badge tone — derived from each signal's existing
+ * `iconAccent` (already hand-picked per signal to reflect severity), so
+ * we don't need a second parallel "priority" field just for badge color.
+ * Red-accent signals (banned-phrases, pii-leakage, max-length) get the
+ * red badge; orange-accent ones (pricing-accuracy, link-policy) get
+ * yellow; everything else (violet/cloud-blue/success/neutral accents)
+ * falls back to the quiet gray badge.
+ */
+function _countBadgeToneFrom(iconAccent) {
+    const accent = String(iconAccent || '');
+    if (accent.includes('palette-red')) return 'red';
+    if (accent.includes('palette-orange')) return 'yellow';
+    return 'gray';
+}
+
+// Category slug per signal — same 5-bucket taxonomy used elsewhere in the
+// app (Compliance & Safety / Knowledge & Grounding / Personalization &
+// Copy / Brand Voice & Persona / Playbook & Process), just lowercased for
+// the compact rail-card meta line ("compliance · Started 48 days ago").
+const SIGNAL_CATEGORY = {
+    'opt-out-spike':           'compliance',
+    'banned-phrases':          'compliance',
+    'pricing-accuracy':        'knowledge',
+    'pii-leakage':             'compliance',
+    'weak-personalization':    'personalization',
+    'link-policy':             'compliance',
+    'basic-formatting':        'personalization',
+    'greeting-name-rules':     'personalization',
+    'callback-follow-through': 'playbook',
+    'off-brand-mention':       'brand',
+    'max-length':              'personalization',
+    'seller-metadata':         'playbook'
+};
+
+// Which left-rail card layout to render — 3 options, previewable by
+// changing this one constant (no UI toggle wired up yet, this is a
+// design-comparison flag). See workmodeView.html for the 3 markup blocks
+// and workmodeView.css for their styles (`.wm-signal-card__v1/v2/v3`).
+//   1 — badge-left:   [47] Title / category · Started Nd ago
+//   2 — label-top:    CATEGORY (eyebrow) / Title / "N conversations · Started Nd ago"   [47]→ badge right
+//   3 — swatch+summary: [swatch] Title / category · Started Nd ago / one-line summary
+const RAIL_CARD_VARIANT = 1;
+
 // Rotating palette for the reps-feedback accordion avatar chips — same
 // approach as conversationPanel snippets. Assigned by index so the color
 // stays stable per signal even when the data order changes.
@@ -1159,7 +1900,10 @@ function _repInitials(name) {
 
 export default class WorkmodeView extends LightningElement {
     signals = SIGNALS;
-    _selectedId = 'opt-out-spike';
+    // Default selection = the first item in the signal list. When the
+    // currently-selected signal is dismissed (see handleCloseSignal),
+    // selection also falls through to the top of the visible list.
+    _selectedId = SIGNALS[0]?.id;
     _searchTerm = '';
     // Ids currently mid-collapse — kept in the list but rendered with the
     // `_dismissing` modifier class so CSS animates them out.
@@ -1168,9 +1912,12 @@ export default class WorkmodeView extends LightningElement {
     // `filteredSignals` so they leave the list entirely.
     _dismissedIds = [];
     // Accordion open/closed state for the middle-pane breakdown cards.
-    // Both default open so the content is discoverable on first render.
+    // Defaults open so the content is discoverable on first render.
+    // (Trigger breakdown is no longer an accordion — it's a static card —
+    // so only the reps-feedback flag remains here.)
     _repsAccordionOpen = true;
-    _triggerAccordionOpen = true;
+    // Which detail section is shown in the middle pane: 'arrivals' or 'metrics'.
+    _detailVariant = 'arrivals';
 
     /**
      * Left rail signal cards. Per-item shape includes:
@@ -1208,6 +1955,26 @@ export default class WorkmodeView extends LightningElement {
             : `${displayPart} · ${dismissed} dismissed`;
     }
 
+    // ── Rail card layout variant (design comparison — see RAIL_CARD_VARIANT
+    // doc comment above for what each option looks like). ─────────────────
+    get isRailVariant1() {
+        return RAIL_CARD_VARIANT === 1;
+    }
+    get isRailVariant2() {
+        return RAIL_CARD_VARIANT === 2;
+    }
+    get isRailVariant3() {
+        return RAIL_CARD_VARIANT === 3;
+    }
+
+    // ── Detail section toggle (Arrivals vs Metrics) ───────────────────
+    get isDetailArrivals() {
+        return this._detailVariant === 'arrivals';
+    }
+    get isDetailMetrics() {
+        return this._detailVariant === 'metrics';
+    }
+
     get filteredSignals() {
         const term = this._searchTerm.trim().toLowerCase();
         return this.signals
@@ -1241,6 +2008,13 @@ export default class WorkmodeView extends LightningElement {
                 const wrapperClass =
                     'wm-signal-list__item' +
                     (isDismissing ? ' wm-signal-list__item_dismissing' : '');
+                // Fields only used by the 3 rail-card layout options below.
+                const categorySlug = SIGNAL_CATEGORY[signal.id] || 'general';
+                const categoryTitle =
+                    categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1);
+                const startedCapLabel =
+                    startedDays > 0 ? `Started ${startedDays} days ago` : '';
+                const badgeTone = _countBadgeToneFrom(signal.iconAccent);
                 return {
                     ...signal,
                     convCount,
@@ -1250,7 +2024,19 @@ export default class WorkmodeView extends LightningElement {
                     dueLabel: hasDueDate ? `Due in ${timing.dueDays}d` : '',
                     hasCloseButton: !hasDueDate,
                     itemClass: `wm-signal-card${stateModifier}`,
-                    itemWrapperClass: wrapperClass
+                    itemWrapperClass: wrapperClass,
+                    categorySlug,
+                    categoryTitle,
+                    startedCapLabel,
+                    countBadgeClass: `wm-signal-card__count-badge wm-signal-card__count-badge_${badgeTone}`,
+                    // "compliance · Started 48 days ago" (v1 / v3)
+                    metaLineCap: [categorySlug, startedCapLabel]
+                        .filter(Boolean)
+                        .join(' · '),
+                    // "47 conversations · Started 48 days ago" (v2)
+                    metaLineConv: [convCountLabel, startedCapLabel]
+                        .filter(Boolean)
+                        .join(' · ')
                 };
             });
     }
@@ -1286,6 +2072,113 @@ export default class WorkmodeView extends LightningElement {
 
     get selected() {
         return this.signals.find((s) => s.id === this._selectedId) ?? this.signals[0];
+    }
+
+    /**
+     * Conversations shaped for the Conversations card. Each source
+     * signal has `[{ key, name, meta, preview }]`; we enrich each item
+     * with:
+     *   - `initials` derived from the name (2 letters)
+     *   - `avatarClass` cycling through a small palette so cards read
+     *     as distinct-people at a glance
+     *   - `time` (fake but stable per key) — mirrors the "6 years · 47m"
+     *     dual-tenure/recency label from the reference design
+     *   - `domain` (fake but stable per key) — the company URL that
+     *     lives under the quote as a small link with a green dot
+     * Fields are only synthesized when the source data doesn't already
+     * carry them, so any hand-authored value overrides the fallback.
+     */
+    get selectedConversations() {
+        const rows = this.selected.conversations || [];
+        return rows.map((c, i) => {
+            const initials = c.initials || _initialsFor(c.name);
+            const paletteIdx =
+                Math.abs(_hashString(c.key || c.name || '')) %
+                CONV_AVATAR_PALETTE.length;
+            const domain =
+                c.domain || _domainFromMeta(c.meta) || 'salesforce.com';
+            const emailLocal = (c.name || 'contact')
+                .toLowerCase()
+                .replace(/[.,]/g, '')
+                .split(/\s+/)
+                .filter(Boolean)
+                .join('.')
+                .slice(0, 24);
+            return {
+                ...c,
+                initials,
+                avatarClass: `wm-conv__avatar ${CONV_AVATAR_PALETTE[paletteIdx]}`,
+                time: c.time || CONV_FAKE_TIMES[i % CONV_FAKE_TIMES.length],
+                domain,
+                email: c.email || `${emailLocal}@${domain}`
+            };
+        });
+    }
+
+    // Currently-shown conversation cursor. Reset on signal switch so
+    // the pager doesn't run past the end when the new signal has fewer
+    // sample conversations.
+    _convIndex = 0;
+
+    get currentConversation() {
+        const list = this.selectedConversations;
+        if (!list.length) return {};
+        const clamped = Math.min(
+            Math.max(this._convIndex, 0),
+            list.length - 1
+        );
+        return list[clamped];
+    }
+
+    get selectedConversationsSampleCount() {
+        return (this.selected.conversations || []).length;
+    }
+
+    get convPaginationLabel() {
+        return `${this._convIndex + 1} of ${this.selectedConversationsSampleCount}`;
+    }
+
+    get isFirstConversation() {
+        return this._convIndex <= 0;
+    }
+    get isLastConversation() {
+        return this._convIndex >= this.selectedConversationsSampleCount - 1;
+    }
+
+    handlePrevConversation() {
+        if (this._convIndex > 0) this._convIndex -= 1;
+    }
+    handleNextConversation() {
+        if (this._convIndex < this.selectedConversationsSampleCount - 1) {
+            this._convIndex += 1;
+        }
+    }
+
+    get selectedConversationsTotal() {
+        const n =
+            this.selected.totalConversations ??
+            Number.parseInt(this.selected.kpiValue, 10);
+        return Number.isFinite(n) && n > 0
+            ? n
+            : (this.selected.conversations || []).length;
+    }
+
+    get selectedConversationsViewAllLabel() {
+        return `View all ${this.selectedConversationsTotal} Conversations`;
+    }
+
+    /** Opens the review-all-conversations modal — full 2-pane review
+     * surface with search + sortable list on the left and session-log /
+     * email detail on the right. Modal owns its own mock data; we just
+     * hand it the current signal's total-count so its "Displaying N of
+     * M" label reads correctly. */
+    handleViewAllConversations(event) {
+        event?.preventDefault();
+        ReviewConversationsModal.open({
+            size: 'large',
+            label: `Review Agent-Drafted Emails — ${this.selected?.title || ''}`.trim(),
+            totalCount: this.selectedConversationsTotal
+        });
     }
 
     /**
@@ -1361,21 +2254,184 @@ export default class WorkmodeView extends LightningElement {
     }
 
     /**
-     * Trigger breakdown table shown under the 2×2 metrics grid. Only signals
+     * Arrivals summary card — a 3-column strip at the top of the middle
+     * pane: big conversation-count callout, a small "last N days" bar
+     * chart, and a channel-mix segmented bar + legend. Matches the
+     * reference mock ("47 / ~4 per day · started 19d ago" + arrivals
+     * sparkline + channel-mix stacked bar).
+     *
+     * The bar chart's daily series is synthesized (no real per-day
+     * telemetry exists in this prototype's data) via a seeded PRNG keyed
+     * on the signal id, so it's stable across re-renders/signal switches
+     * rather than reshuffling every time.
+     */
+    get selectedArrivalsSummary() {
+        const id = this.selected.id;
+        const timing = SIGNAL_TIMING[id] || {};
+        const facts = SIGNAL_FACTS[id] || {};
+        const days = Math.min(Math.max(timing.startedDays || 14, 7), 21);
+        const avgPerDay = _parseArrivalRate(facts.arrivalRate);
+        const series = _buildArrivalSeries(id, days, avgPerDay);
+        const maxValue = Math.max(...series, 1);
+
+        const bars = series.map((value, i) => {
+            const heightPct = Math.max(6, Math.round((value / maxValue) * 100));
+            const isPeak = value === maxValue;
+            return {
+                key: `${id}-arr-${i}`,
+                heightPct,
+                style: `height: ${heightPct}%;`,
+                barClass: `wm-arrivals-bar${isPeak ? ' wm-arrivals-bar_peak' : ''}`
+            };
+        });
+
+        const channelMix = facts.channelMix || [];
+        const channelTotal = channelMix.reduce((sum, c) => sum + c.count, 0);
+        // Build segments in natural order, then reverse so the DOM renders
+        // last channel first (SMS/lightest on the left, Email/darkest on the right).
+        // z-index ensures earlier segments overlap later ones when margins overlap.
+        const n = channelMix.length;
+        const segments = channelMix.map((c, i) => {
+            const widthPct = channelTotal > 0
+                ? Math.round((c.count / channelTotal) * 100)
+                : 0;
+            const colorKey = ARRIVALS_TONE_PALETTE[i % ARRIVALS_TONE_PALETTE.length];
+            const segZ = n - i;
+            return {
+                key: `${id}-seg-${i}`,
+                sepKey: `${id}-sep-${i}`,
+                style: `width: ${widthPct}%; z-index: ${segZ};`,
+                sepStyle: `z-index: ${segZ + 1};`,
+                segClass: `wm-arrivals-seg wm-arrivals-seg_${colorKey}`,
+                hasSep: true
+            };
+        }).reverse();
+        // After reverse, last item in DOM is tone1 (Email) — no sep after it
+        if (segments.length > 0) segments[segments.length - 1] = { ...segments[segments.length - 1], hasSep: false };
+        const legendItems = channelMix.map((c, i) => {
+            const colorKey = ARRIVALS_TONE_PALETTE[i % ARRIVALS_TONE_PALETTE.length];
+            return {
+                key: `${id}-leg-${i}`,
+                dotClass: `wm-arrivals-dot wm-arrivals-dot_${colorKey}`,
+                label: ['sms', 'mms'].includes(c.channel.toLowerCase()) ? c.channel.toUpperCase() : c.channel.charAt(0).toUpperCase() + c.channel.slice(1),
+                count: c.count
+            };
+        });
+
+        return {
+            kpiValue: this.selected.kpiValue,
+            arrivalRateLabel: facts.arrivalRate || '< 1 / day',
+            startedLabel: timing.startedDays
+                ? `Started ${timing.startedDays} days ago`
+                : '',
+            peakLabel: `Peak ${maxValue}/day · Last ${days} days`,
+            bars,
+            hasChannelMix: channelMix.length > 0,
+            segments,
+            legendItems
+        };
+    }
+
+    /**
+     * Trigger breakdown card shown under the metrics grid. Only signals
      * that carry a `triggerBreakdown` array (e.g. Banned Phrases) render
-     * this section — signals without the data hide it via `hasTriggerBreakdown`.
-     * Each row: quoted trigger phrase + conversation count.
+     * this section — signals without the data hide it via
+     * `hasTriggerBreakdown`. Each row: monospace trigger phrase + a thin
+     * proportional bar underneath it + a bold right-aligned count.
+     * `barWidthPct` is each row's count relative to the row with the
+     * highest count in the same list (so the biggest bar always reaches
+     * 100%, matching the reference card).
      */
     get selectedTriggerBreakdown() {
-        return (this.selected.triggerBreakdown ?? []).map((t, i) => ({
-            key: `${this.selected.id}-tr-${i}`,
-            triggerLabel: `"${t.trigger}"`,
-            count: t.count
-        }));
+        const rows = this.selected.triggerBreakdown ?? [];
+        const maxCount = Math.max(...rows.map((t) => t.count), 1);
+        return rows.map((t, i) => {
+            const blockRate = t.blockRate ?? 0;
+            const blockPct = Math.round(blockRate * 100);
+            // Severity buckets used by A2 tint + E1 columns. Threshold at
+            // 40% block-rate = "high"; 15–40 = "medium"; <15 = "low".
+            const severity =
+                blockRate >= 0.4 ? 'high' :
+                blockRate >= 0.15 ? 'medium' : 'low';
+            const widthPct = Math.round((t.count / maxCount) * 100);
+            return {
+                key: `${this.selected.id}-tr-${i}`,
+                triggerLabel: t.trigger,
+                count: t.count,
+                blockRate,
+                blockPct,
+                blockLabel: `${blockPct}% blocked`,
+                severity,
+                severityClass: `wm-trigger-severity_${severity}`,
+                // C1 legacy bar (used by the 'list' view)
+                barStyle: `width: ${widthPct}%;`,
+                // C2 combined-bar variant: outer bar width = count share,
+                // inner pink fill width = blockPct of that outer bar.
+                combinedBarStyle: `width: ${widthPct}%;`,
+                combinedBarFillStyle: `width: ${blockPct}%;`
+            };
+        });
     }
 
     get hasTriggerBreakdown() {
         return this.selectedTriggerBreakdown.length > 0;
+    }
+
+    // ── Trigger view mode toggle (List / Treemap / Combined bar /
+    // Buckets). Small segmented control in the card header lets you flip
+    // between the four visual treatments in place.
+    _triggerViewMode = 'treemap';
+
+    get triggerViewButtons() {
+        const opts = [
+            { id: 'list',    label: 'List' },
+            { id: 'combo',   label: 'Bars' },
+            { id: 'treemap', label: 'Treemap' },
+            { id: 'buckets', label: 'Buckets' }
+        ];
+        return opts.map((o) => ({
+            ...o,
+            className:
+                o.id === this._triggerViewMode
+                    ? 'wm-trigger-viewbtn wm-trigger-viewbtn_active'
+                    : 'wm-trigger-viewbtn'
+        }));
+    }
+    get isTriggerViewList()    { return this._triggerViewMode === 'list'; }
+    get isTriggerViewCombo()   { return this._triggerViewMode === 'combo'; }
+    get isTriggerViewTreemap() { return this._triggerViewMode === 'treemap'; }
+    get isTriggerViewBuckets() { return this._triggerViewMode === 'buckets'; }
+
+    handleTriggerViewChange(event) {
+        const id = event.currentTarget.dataset.view;
+        if (!id || id === this._triggerViewMode) return;
+        this._triggerViewMode = id;
+        // Reset the tree render so it re-lays out on next tick.
+        this._renderedTriggerMode = null;
+    }
+
+    // E1 — severity-bucketed columns (high / medium / low). Buckets are
+    // computed off the same severity classification as the treemap tint.
+    get selectedTriggerBuckets() {
+        const rows = this.selectedTriggerBreakdown;
+        const bucket = (sev, label, sub) => {
+            const items = rows.filter((r) => r.severity === sev);
+            const totalConvs = items.reduce((s, r) => s + r.count, 0);
+            return {
+                key: sev,
+                label,
+                sub,
+                items,
+                phraseCountLabel: `${items.length} ${items.length === 1 ? 'phrase' : 'phrases'}`,
+                convsLabel: `${totalConvs} ${totalConvs === 1 ? 'conversation' : 'conversations'}`,
+                hasItems: items.length > 0
+            };
+        };
+        return [
+            bucket('high',   'High',     'block rate ≥ 40%'),
+            bucket('medium', 'Moderate', 'block rate 15–40%'),
+            bucket('low',    'Rare',     'block rate < 15%')
+        ];
     }
 
     /**
@@ -1399,16 +2455,13 @@ export default class WorkmodeView extends LightningElement {
     }
 
     get hasRepsFeedback() {
-        return this.selectedRepsFeedback.length > 0;
+        // TODO: re-enable — "What Reps Said" accordion hidden for now.
+        return false;
     }
 
     // ── Accordion state getters + toggle handlers ─────────────────
     get isRepsAccordionOpen() {
         return this._repsAccordionOpen;
-    }
-
-    get isTriggerAccordionOpen() {
-        return this._triggerAccordionOpen;
     }
 
     get repsAccordionIcon() {
@@ -1417,41 +2470,33 @@ export default class WorkmodeView extends LightningElement {
             : 'utility:chevronright';
     }
 
-    get triggerAccordionIcon() {
-        return this._triggerAccordionOpen
-            ? 'utility:chevrondown'
-            : 'utility:chevronright';
-    }
-
     handleToggleRepsAccordion() {
         this._repsAccordionOpen = !this._repsAccordionOpen;
     }
 
-    handleToggleTriggerAccordion() {
-        this._triggerAccordionOpen = !this._triggerAccordionOpen;
-    }
-
     // Ported from bea's wallboard.html `renderMitigatingSteps()` /
-    // `navigation-steps-container wb-mitigating-steps`. First step is
-    // 'active', the rest are 'upcoming'; flipping `_activeActionIndex`
-    // (via `handleAdvanceAction`) updates step classes and the animated
-    // track fill together.
-    _activeActionIndex = 0;
+    // `navigation-steps-container wb-mitigating-steps`, but decoupled from
+    // any specific action card: any action button can be taken in any
+    // order (nothing is disabled while waiting its "turn"), and the
+    // stepper just reflects HOW MANY actions have been taken so far — the
+    // 1st action taken (regardless of which card) fills the 1st marker,
+    // the 2nd fills the 2nd, and so on. `_completedActionIndices` is the
+    // set of action indices whose OWN button has been clicked; only that
+    // specific card locks once it's done.
+    _completedActionIndices = new Set();
 
     /**
-     * Step items for the `navigation-steps-container` nav. Mirrors
-     * wallboard's `step-item step-item--<state>` class + the 3-way ring
-     * markup (complete / active-step / dot) — here the ring choice is a
-     * template `lwc:if/elseif/else` instead of the raw-HTML + CSS-hide
-     * approach wallboard used, since LWC can just not render the other
-     * two rings at all.
+     * Step items for the `navigation-steps-container` nav. The stepper's
+     * progress is purely a count (`_completedActionIndices.size`) — it
+     * doesn't matter WHICH cards were completed, only how many, so the
+     * markers fill left-to-right in taken-order rather than card-order.
      */
     get selectedActionSteps() {
         const actions = this.selected.actions ?? [];
-        const activeIndex = this._activeActionIndex;
+        const completedCount = this._completedActionIndices.size;
         return actions.map((action, i) => {
-            const isCompleted = i < activeIndex;
-            const isActive = i === activeIndex;
+            const isCompleted = i < completedCount;
+            const isActive = i === completedCount;
             const stateName = isCompleted
                 ? 'completed'
                 : isActive
@@ -1482,12 +2527,11 @@ export default class WorkmodeView extends LightningElement {
      * track fill (`.wb-mitigating-steps.navigation-steps-container::after`).
      * Same formula as wallboard's `renderMitigatingSteps`:
      *   progressScale = steps.length <= 1 ? 1 : (lastCompleted + 1) / (steps.length - 1)
-     * `_activeActionIndex` already equals `lastCompleted + 1` (the count
-     * of completed steps) in our model, so no extra bookkeeping needed.
+     * where `lastCompleted + 1` is the count of taken actions so far.
      */
     get stepProgressStyle() {
         const total = (this.selected.actions ?? []).length;
-        const completedCount = this._activeActionIndex;
+        const completedCount = this._completedActionIndices.size;
         let scale = 0;
         if (completedCount > 0) {
             scale = total <= 1 ? 1 : Math.min(completedCount / (total - 1), 1);
@@ -1496,26 +2540,21 @@ export default class WorkmodeView extends LightningElement {
     }
 
     /**
-     * Action cards below the progress indicator, one per mitigating
-     * action, in lock-step with `selectedActionSteps`. Only the card
-     * matching the current `_activeActionIndex` is clickable — clicking
-     * its button marks that step complete and advances the indicator to
-     * the next step. Cards before the active index show a checkmark +
-     * "Completed" and are disabled; cards after it are disabled and wait
-     * their turn.
+     * Action cards below the progress indicator. Every card's button is
+     * always clickable — there's no "wait your turn" gating. Once a
+     * card's OWN button is clicked it locks (shows a checkmark +
+     * "Completed" and disables itself); the other cards are unaffected
+     * and stay clickable in any order.
      */
     get selectedActionCards() {
         const actions = this.selected.actions ?? [];
-        const activeIndex = this._activeActionIndex;
         return actions.map((action, i) => {
-            const isCompleted = i < activeIndex;
-            const isActive = i === activeIndex;
+            const isCompleted = this._completedActionIndices.has(i);
             return {
                 ...action,
                 index: i,
                 isCompleted,
-                isActive,
-                isDisabled: !isActive,
+                isDisabled: isCompleted,
                 displayLabel: isCompleted ? 'Completed' : action.buttonLabel,
                 cardClass: `wm-action-card${isCompleted ? ' wm-action-card_completed' : ''}`,
                 buttonClass: `slds-button wm-action-card__btn${
@@ -1528,18 +2567,40 @@ export default class WorkmodeView extends LightningElement {
     }
 
     /**
-     * Clicking a mitigating action's button marks that step complete and
-     * advances `_activeActionIndex` to the next step (progress bar +
-     * marker states follow automatically via the getters above). Guarded
-     * so only the currently active step's button can advance progress —
-     * the template also disables every other button, this is belt-and-
-     * suspenders in case of a stale/duplicate click.
+     * Clicking a mitigating action's button marks THAT card complete —
+     * any card can be clicked, in any order. The stepper just grows by
+     * one each time (see `selectedActionSteps`), independent of which
+     * card triggered it. Re-clicking an already-completed card's button
+     * is a no-op (its button is also disabled in the template, so this
+     * is belt-and-suspenders against a stale/duplicate click).
      */
-    handleAdvanceAction(event) {
+    async handleAdvanceAction(event) {
         const idx = Number(event.currentTarget.dataset.index);
-        if (Number.isNaN(idx) || idx !== this._activeActionIndex) return;
-        const total = (this.selected.actions ?? []).length;
-        this._activeActionIndex = Math.min(idx + 1, total);
+        if (Number.isNaN(idx) || this._completedActionIndices.has(idx)) return;
+
+        const action = (this.selected.actions ?? [])[idx];
+        if (!action) return;
+
+        // Open the tune-action modal with the action name as the title.
+        // The primary CTA reads "Save and {ButtonLabel}" (e.g. "Save and
+        // Update") so it mirrors the source action card's verb, then we
+        // only mark the action complete if the user actually saves.
+        const cta = action.buttonLabel
+            ? `Save and ${action.buttonLabel}`
+            : 'Save and Update';
+        const result = await TuneActionModal.open({
+            size: 'large',
+            label: action.title,
+            actionBody: action.body || '',
+            ctaLabel: cta,
+            totalCount: this.selectedConversationsTotal
+        });
+        if (result !== 'save') return;
+
+        // Reassign (not mutate) so the reactive getters above re-run.
+        const next = new Set(this._completedActionIndices);
+        next.add(idx);
+        this._completedActionIndices = next;
     }
 
     handleSelectSignal(event) {
@@ -1550,7 +2611,9 @@ export default class WorkmodeView extends LightningElement {
         this._renderedSignalId = null; // force re-render of viz
         // Reset the mitigating-actions progress so switching signals
         // doesn't carry over a previous signal's completed steps.
-        this._activeActionIndex = 0;
+        this._completedActionIndices = new Set();
+        // Reset the Conversations card pager to the first item.
+        this._convIndex = 0;
         // Release focus so the browser doesn't retain focus/hover on the
         // just-re-rendered button (fixes the X close-button appearing to
         // stay visible after click until the user clicks outside).
@@ -1572,21 +2635,54 @@ export default class WorkmodeView extends LightningElement {
      * modal can render them without needing a full dataset of their own.
      */
     handleExpandSankey() {
+        // Prefer the per-signal 5-column narrative graph when a narrative
+        // is defined; fall back to the legacy SANKEY_GRAPHS entry for
+        // any signals that don't have narrative metadata yet (or the
+        // legacy competitor-pricing dataset used by the modal's insight
+        // banner).
+        const narrative = SIGNAL_NARRATIVES[this._selectedId];
+        const narrativeGraph = narrative
+            ? _buildSignalNarrative(narrative)
+            : null;
+        const fallbackGraph =
+            narrativeGraph ?? SANKEY_GRAPHS[this._selectedId] ?? null;
         SankeyModal.open({
             size: 'large',
             label: 'Conversation drop-off analysis',
             signalId: this._selectedId,
-            fallbackGraph: SANKEY_GRAPHS[this._selectedId] ?? null
+            fallbackGraph
         });
     }
 
     // ── Visualization rendering ─────────────────────────────────────────
+
+    connectedCallback() {
+        this._handleKeyDown = (e) => {
+            if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) {
+                e.preventDefault();
+                this._openSettingsModal();
+            }
+        };
+        window.addEventListener('keydown', this._handleKeyDown);
+    }
 
     renderedCallback() {
         if (this._renderedSignalId !== this._selectedId) {
             this._renderedSignalId = this._selectedId;
             this._renderSankey();
             this._renderCloud();
+            // Force treemap re-render when the signal changes.
+            this._renderedTriggerMode = null;
+        }
+        // Trigger treemap — re-run whenever the view switches to
+        // 'treemap' or the selected signal changes. Cheap (only ~5
+        // rectangles) so no debouncing needed.
+        if (
+            this._triggerViewMode === 'treemap' &&
+            this._renderedTriggerMode !== `${this._selectedId}|treemap`
+        ) {
+            this._renderTriggerTreemap();
+            this._renderedTriggerMode = `${this._selectedId}|treemap`;
         }
     }
 
@@ -1594,70 +2690,155 @@ export default class WorkmodeView extends LightningElement {
         if (this._cloudLayout && typeof this._cloudLayout.stop === 'function') {
             this._cloudLayout.stop();
         }
+        window.removeEventListener('keydown', this._handleKeyDown);
+    }
+
+    async _openSettingsModal() {
+        const result = await WorkmodeSettingsModal.open({
+            size: 'small',
+            label: 'View Settings',
+            detailVariant: this._detailVariant,
+            triggerViewMode: this._triggerViewMode
+        });
+        if (!result) return;
+        // Apply any settings the user changed. If they flipped the
+        // Trigger view, also invalidate the cached treemap render so
+        // renderedCallback re-runs when the mode is 'treemap'.
+        if (result.detailVariant) {
+            this._detailVariant = result.detailVariant;
+        }
+        if (
+            result.triggerViewMode &&
+            result.triggerViewMode !== this._triggerViewMode
+        ) {
+            this._triggerViewMode = result.triggerViewMode;
+            this._renderedTriggerMode = null;
+        }
     }
 
     /**
-     * Mirror of `buildSankeyMini` from wallboard.html:
-     *  - Filter to links terminating at "negative" outcome nodes (Lost to
-     *    Competitor / Pricing Objection / Stalled Conversation) plus one
-     *    upstream hop, so we get the dense many-to-3 collapse look.
-     *  - Thin (6px) node bars, 12px padding.
-     *  - Per-link linearGradient (userSpaceOnUse) fading source → target;
-     *    red for links into negative nodes, blue otherwise.
-     *  - Labels visible only on first + last columns; middle nodes reveal on
-     *    hover via a transparent hit rect.
+     * Compact Conversation Outcomes Sankey — silent (no labels) view.
+     *
+     *  - Per-signal graph is normalized so every terminal ends at one of the
+     *    four canonical outcomes (Auto-blocked / Sent with warning /
+     *    Escalated to human / Ignored). For dense signals (competitor-pricing)
+     *    the mini graph is still filtered to negative-target paths + one
+     *    upstream hop before normalization to keep the many-to-few silhouette.
+     *  - Ribbons are colored by their destination outcome (pink to Auto-blocked,
+     *    amber to warning, teal to escalated, gray to ignored).
+     *  - No labels render on the SVG. Hovering a ribbon or node reveals a
+     *    floating tooltip with the outcome + count + the pipeline path that
+     *    led there — matches "shared outcome vocabulary with per-signal
+     *    story available on demand."
      */
     _renderSankey() {
         const svgEl = this.template.querySelector('svg.wm-sankey');
-        const config = SANKEY_GRAPHS[this._selectedId];
-        if (!svgEl || !config) return;
+        if (!svgEl) return;
 
-        // Fixed internal coordinate space — matches wallboard.html's
-        // buildSankeyMini(container, 780, 260). The SVG scales to the card
-        // via viewBox + preserveAspectRatio in the template. This is what
-        // pins the node columns to x=1 / x=387 / x=773.
+        // Prefer the per-signal 5-column narrative (same one the modal
+        // uses) so the compact card and the expanded modal tell the same
+        // story — trigger topic → sub-topic → trigger reason → canonical
+        // action → business outcome. Fall back to the legacy SANKEY_GRAPHS
+        // entry (mini graph with wallboard-style negative-target filter)
+        // only if a signal has no narrative metadata yet.
+        const narrative = SIGNAL_NARRATIVES[this._selectedId];
+        const rawConfig = narrative ? null : SANKEY_GRAPHS[this._selectedId];
+        if (!narrative && !rawConfig) return;
+
         const width = 780;
         const height = 260;
         const svg = select(svgEl);
         svg.selectAll('*').remove();
         svg.attr('viewBox', `0 0 ${width} ${height}`);
 
-        // Build the mini graph: filter to negative-target paths + upstream hop.
-        let filteredNodes;
-        let filteredLinks;
-
-        if (config.useNegativeFilter) {
-            const redLinks = config.links.filter((l) =>
-                SANKEY_NEG_NODES.has(l.target)
+        let graph;
+        if (narrative) {
+            // Compact card only shows the last 3 columns of the full
+            // 5-column narrative (trigger reason → canonical action →
+            // business outcome). The full 5-column story stays in the
+            // expanded modal. We trim by:
+            //   1. keeping nodes with col >= 2
+            //   2. dropping links whose source or target is now missing
+            //   3. rebasing col numbers so d3-sankey's nodeAlign lays
+            //      them out as cols 0/1/2 (otherwise it'd leave big
+            //      empty space on the left where the trimmed cols were).
+            const full = _buildSignalNarrative(narrative);
+            const KEEP_FROM_COL = 2;
+            const keptNames = new Set(
+                full.nodes
+                    .filter((n) => (n.col ?? 0) >= KEEP_FROM_COL)
+                    .map((n) => n.name)
             );
-            const midNodes = new Set();
-            redLinks.forEach((l) => {
-                midNodes.add(l.source);
-                midNodes.add(l.target);
-            });
-            const upLinks = config.links.filter(
-                (l) => midNodes.has(l.target) && !SANKEY_NEG_NODES.has(l.target)
-            );
-            upLinks.forEach((l) => midNodes.add(l.source));
-            const allLinks = redLinks.concat(upLinks);
-            const nodeNames = new Set();
-            allLinks.forEach((l) => {
-                nodeNames.add(l.source);
-                nodeNames.add(l.target);
-            });
-            filteredNodes = config.nodes
-                .filter((n) => nodeNames.has(n.name))
-                .map((d) => ({ ...d }));
-            filteredLinks = allLinks.map((d) => ({ ...d }));
+            graph = {
+                nodes: full.nodes
+                    .filter((n) => keptNames.has(n.name))
+                    .map((n) => ({ ...n, col: (n.col ?? 0) - KEEP_FROM_COL })),
+                links: full.links.filter(
+                    (l) => keptNames.has(l.source) && keptNames.has(l.target)
+                ),
+                alreadyCanonical: true
+            };
         } else {
-            filteredNodes = config.nodes.map((d) => ({ ...d }));
-            filteredLinks = config.links.map((d) => ({ ...d }));
+            // Step 1 — for dense legacy datasets, keep the wallboard-style
+            // negative-target filter (many-to-few silhouette). Others use
+            // their full mini graph as-is.
+            let preNormalized;
+            if (rawConfig.useNegativeFilter) {
+                const redLinks = rawConfig.links.filter((l) =>
+                    SANKEY_NEG_NODES.has(l.target)
+                );
+                const midNodes = new Set();
+                redLinks.forEach((l) => {
+                    midNodes.add(l.source);
+                    midNodes.add(l.target);
+                });
+                const upLinks = rawConfig.links.filter(
+                    (l) =>
+                        midNodes.has(l.target) &&
+                        !SANKEY_NEG_NODES.has(l.target)
+                );
+                upLinks.forEach((l) => midNodes.add(l.source));
+                const allLinks = redLinks.concat(upLinks);
+                const nodeNames = new Set();
+                allLinks.forEach((l) => {
+                    nodeNames.add(l.source);
+                    nodeNames.add(l.target);
+                });
+                preNormalized = {
+                    nodes: rawConfig.nodes.filter((n) =>
+                        nodeNames.has(n.name)
+                    ),
+                    links: allLinks
+                };
+            } else {
+                preNormalized = {
+                    nodes: rawConfig.nodes,
+                    links: rawConfig.links
+                };
+            }
+
+            // Step 2 — normalize legacy terminals to canonical outcomes.
+            graph = _normalizeGraphToCanonical(preNormalized);
         }
+
+        // Node color: canonical if a canonical outcome, otherwise neutral
+        // blue for intermediate pipeline steps.
+        const nodeColor = (name) => {
+            const meta = CANONICAL_OUTCOME_META[name];
+            return meta ? meta.color : '#0176d3';
+        };
+        const isCanonical = (name) => Boolean(CANONICAL_OUTCOME_META[name]);
 
         const barW = 6;
         const layout = d3Sankey()
             .nodeId((d) => d.name)
-            .nodeAlign(sankeyJustify)
+            // Narrative graphs pre-assign `col` per node so d3-sankey
+            // doesn't push leaves (Auto-blocked, Escalated to human) into
+            // the last column with the business outcomes. Legacy graphs
+            // fall back to sankeyJustify.
+            .nodeAlign((d, n) =>
+                Number.isFinite(d.col) ? d.col : sankeyJustify(d, n)
+            )
             .nodeWidth(barW)
             .nodePadding(12)
             .extent([
@@ -1665,17 +2846,17 @@ export default class WorkmodeView extends LightningElement {
                 [width - 1, height - 16]
             ]);
         const graphOut = layout({
-            nodes: filteredNodes,
-            links: filteredLinks
+            nodes: graph.nodes.map((d) => ({ ...d })),
+            links: graph.links.map((d) => ({ ...d }))
         });
 
-        // Per-link gradient defs
+        // Per-link gradient — colored by destination outcome, low-opacity so
+        // the ambient view reads as texture until hovered.
         const defs = svg.append('defs');
         graphOut.links.forEach((d, i) => {
             const targetName =
                 typeof d.target === 'object' ? d.target.name : d.target;
-            const isNeg = SANKEY_NEG_NODES.has(targetName);
-            const color = isNeg ? '#ea001e' : '#0176d3';
+            const color = nodeColor(targetName);
             const grad = defs
                 .append('linearGradient')
                 .attr('id', `wm-sk-g-${i}`)
@@ -1689,71 +2870,256 @@ export default class WorkmodeView extends LightningElement {
             grad.append('stop')
                 .attr('offset', '100%')
                 .attr('stop-color', color)
-                .attr('stop-opacity', 0.25);
+                .attr('stop-opacity', 0.28);
         });
 
-        // Links
-        svg.append('g')
+        // Links — silent (no labels ever), hover shows tooltip.
+        const lp = svg
+            .append('g')
             .attr('fill', 'none')
             .selectAll('path')
             .data(graphOut.links)
             .join('path')
+            .attr('class', 'wm-sankey__link')
             .attr('d', sankeyLinkHorizontal())
             .attr('stroke', (d, i) => `url(#wm-sk-g-${i})`)
-            .attr('stroke-width', (d) => Math.max(1, d.width));
+            .attr('stroke-width', (d) => Math.max(1, d.width))
+            .attr('pointer-events', 'stroke')
+            .attr('cursor', 'pointer');
 
-        // Node groups (thin bar + label + hover hit area for middle nodes)
-        const maxX0 = Math.max(...graphOut.nodes.map((d) => d.x0));
-        const isMiddleNode = (d) => d.x0 > 0 && d.x0 < maxX0;
-
-        const nG = svg.append('g').selectAll('g').data(graphOut.nodes).join('g');
+        // Node bars — silent (no labels ever), hover shows tooltip.
+        const nG = svg
+            .append('g')
+            .selectAll('g')
+            .data(graphOut.nodes)
+            .join('g')
+            .attr('class', 'wm-sankey__node');
 
         nG.append('rect')
             .attr('x', (d) => d.x0)
             .attr('y', (d) => d.y0)
             .attr('width', barW)
             .attr('height', (d) => Math.max(1, d.y1 - d.y0))
-            .attr('fill', (d) =>
-                SANKEY_NEG_NODES.has(d.name) ? '#ea001e' : '#0176d3'
-            )
+            .attr('fill', (d) => nodeColor(d.name))
             .attr('rx', 2)
-            .attr('opacity', 0.85);
+            .attr('opacity', 0.9);
 
-        nG.append('text')
-            .attr('x', (d) => (d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6))
-            .attr('y', (d) => (d.y0 + d.y1) / 2)
-            .attr('dominant-baseline', 'middle')
-            .attr('text-anchor', (d) => (d.x0 < width / 2 ? 'start' : 'end'))
-            .attr('font-size', 13)
+        // End-state labels — canonical outcomes (Auto-blocked / Sent with
+        // warning / Escalated to human / Ignored / Sent) always show their
+        // name immediately LEFT of their bar (right-anchored) so the
+        // reader's eye lands on the label first, then the bar.
+        // % of Total for the compact-card labels — sum of the first
+        // column's node values. Mirrors the modal so both views show the
+        // same numbers.
+        const minX0 = Math.min(...graphOut.nodes.map((n) => n.x0));
+        const graphTotal = graphOut.nodes
+            .filter((n) => n.x0 === minX0)
+            .reduce((s, n) => s + (n.value || 0), 0);
+        const pctOfGraph = (v) =>
+            graphTotal > 0
+                ? `(${((v / graphTotal) * 100).toFixed(1)}%)`
+                : '';
+
+        // Label every node in the compact 3-column view (trigger reason
+        // → canonical action → business outcome). Classic Sankey
+        // convention: leftmost column labels sit to the RIGHT of the
+        // bar (into the free left margin), other columns' labels sit to
+        // the LEFT of the bar (into the free right margin). Two-line
+        // stack: name on top, % of total below in a lighter tone.
+        const isLeftCol = (d) => (d.col ?? 0) === 0;
+        const labelX = (d) => (isLeftCol(d) ? d.x1 + 6 : d.x0 - 6);
+        const labelAnchor = (d) => (isLeftCol(d) ? 'start' : 'end');
+        nG
+            .append('text')
+            .attr('x', labelX)
+            .attr('y', (d) => (d.y0 + d.y1) / 2 - 1)
+            .attr('dominant-baseline', 'alphabetic')
+            .attr('text-anchor', labelAnchor)
+            .attr('font-size', 10)
             .attr('font-weight', 500)
-            .attr('fill', '#032d60')
+            .attr('fill', '#1b1b1b')
             .attr('font-family', 'system-ui, -apple-system, sans-serif')
-            .attr('opacity', (d) => (isMiddleNode(d) ? 0 : 1))
             .attr('pointer-events', 'none')
             .text((d) => d.name);
+        nG
+            .append('text')
+            .attr('x', labelX)
+            .attr('y', (d) => (d.y0 + d.y1) / 2 + 10)
+            .attr('dominant-baseline', 'alphabetic')
+            .attr('text-anchor', labelAnchor)
+            .attr('font-size', 9)
+            .attr('font-weight', 400)
+            .attr('fill', '#706e6b')
+            .attr('font-family', 'system-ui, -apple-system, sans-serif')
+            .attr('pointer-events', 'none')
+            .text((d) => pctOfGraph(d.value));
 
-        // Transparent hover hit areas for middle nodes → toggle label opacity.
-        nG.filter((d) => isMiddleNode(d))
-            .append('rect')
-            .attr('x', (d) => d.x0 - 4)
+        // Wider transparent hit rect over each node bar so hover doesn't
+        // require pixel-perfect aim on the 6px bar.
+        nG.append('rect')
+            .attr('x', (d) => d.x0 - 6)
             .attr('y', (d) => d.y0 - 4)
-            .attr('width', (d) => d.x1 - d.x0 + 8)
+            .attr('width', barW + 12)
             .attr('height', (d) => Math.max(1, d.y1 - d.y0) + 8)
             .attr('fill', 'transparent')
-            .attr('cursor', 'default')
-            .on('mouseenter', function () {
-                select(this.parentNode)
-                    .select('text')
-                    .transition()
-                    .duration(150)
-                    .attr('opacity', 1);
+            .attr('cursor', 'pointer');
+
+        // Hover tooltip — floating, position: fixed so it can escape the
+        // card if it lands near the edge. HTML built inline for each event.
+        const tooltip = this.template.querySelector('.wm-sankey__tooltip');
+        const moveTooltip = (event) => {
+            if (!tooltip) return;
+            let x = event.clientX + 14;
+            let y = event.clientY - 8;
+            if (x + 260 > window.innerWidth) x = event.clientX - 270;
+            if (y < 8) y = 8;
+            tooltip.style.left = `${x}px`;
+            tooltip.style.top = `${y}px`;
+        };
+        const showTooltip = (html) => {
+            if (!tooltip) return;
+            tooltip.innerHTML = html;
+            tooltip.style.display = 'block';
+        };
+        const hideTooltip = () => {
+            if (tooltip) tooltip.style.display = 'none';
+        };
+
+        // For any node, walk upstream to build the pipeline path(s) that
+        // ended at it. Returns an array of "A → B → C" strings.
+        const upstreamPaths = (targetNode, cap = 3) => {
+            const paths = [];
+            const walk = (node, trail) => {
+                const parents = node.targetLinks || [];
+                if (!parents.length) {
+                    paths.push([node.name, ...trail]);
+                    return;
+                }
+                parents
+                    .slice()
+                    .sort((a, b) => b.value - a.value)
+                    .forEach((l) => {
+                        walk(l.source, [node.name, ...trail]);
+                    });
+            };
+            walk(targetNode, []);
+            return paths.slice(0, cap).map((p) => p.join(' &rarr; '));
+        };
+
+        const outcomeHTML = (node) => {
+            const swatch = `<span class="wm-sankey__tt-swatch" style="background:${nodeColor(node.name)}"></span>`;
+            const paths = isCanonical(node.name) ? upstreamPaths(node) : [];
+            const pathBlock = paths.length
+                ? `<div class="wm-sankey__tt-paths">
+                        <div class="wm-sankey__tt-paths-label">How we got here</div>
+                        ${paths
+                            .map(
+                                (p) =>
+                                    `<div class="wm-sankey__tt-path">${p}</div>`
+                            )
+                            .join('')}
+                   </div>`
+                : '';
+            return `<div class="wm-sankey__tt-title">${swatch}${node.name}</div>
+                    <div class="wm-sankey__tt-sub">${node.value} conversations</div>
+                    ${pathBlock}`;
+        };
+
+        const linkHTML = (link) => {
+            const src =
+                typeof link.source === 'object' ? link.source.name : link.source;
+            const tgt =
+                typeof link.target === 'object' ? link.target.name : link.target;
+            const swatch = `<span class="wm-sankey__tt-swatch" style="background:${nodeColor(tgt)}"></span>`;
+            return `<div class="wm-sankey__tt-title">${swatch}${src} &rarr; ${tgt}</div>
+                    <div class="wm-sankey__tt-sub">${link.value} conversations</div>`;
+        };
+
+        // ── Highlight / dim helpers — port of the modal's behavior so
+        // hovering a node (or a link) traces the full path through the
+        // diagram: ancestors + descendants stay full-opacity while
+        // everything else fades. Uses d3-sankey's populated
+        // `targetLinks` (incoming) / `sourceLinks` (outgoing) refs.
+        const collectAncestors = (n) => {
+            const nodes = new Set();
+            const links = new Set();
+            const walk = (x) => {
+                if (nodes.has(x)) return;
+                nodes.add(x);
+                (x.targetLinks || []).forEach((l) => {
+                    links.add(l);
+                    walk(l.source);
+                });
+            };
+            walk(n);
+            return { nodes, links };
+        };
+        const collectDescendants = (n) => {
+            const nodes = new Set();
+            const links = new Set();
+            const walk = (x) => {
+                if (nodes.has(x)) return;
+                nodes.add(x);
+                (x.sourceLinks || []).forEach((l) => {
+                    links.add(l);
+                    walk(l.target);
+                });
+            };
+            walk(n);
+            return { nodes, links };
+        };
+        const applyHighlightForNode = (node) => {
+            const up = collectAncestors(node);
+            const down = collectDescendants(node);
+            const activeNodes = new Set([...up.nodes, ...down.nodes]);
+            const activeLinks = new Set([...up.links, ...down.links]);
+            nG.classed('is-highlighted', (d) => activeNodes.has(d)).classed(
+                'is-dimmed',
+                (d) => !activeNodes.has(d)
+            );
+            lp.classed('is-highlighted', (d) => activeLinks.has(d)).classed(
+                'is-dimmed',
+                (d) => !activeLinks.has(d)
+            );
+        };
+        const applyHighlightForLink = (link) => {
+            const activeNodes = new Set([link.source, link.target]);
+            nG.classed('is-highlighted', (d) => activeNodes.has(d)).classed(
+                'is-dimmed',
+                (d) => !activeNodes.has(d)
+            );
+            lp.classed('is-highlighted', (d) => d === link).classed(
+                'is-dimmed',
+                (d) => d !== link
+            );
+        };
+        const clearHighlight = () => {
+            nG.classed('is-highlighted', false).classed('is-dimmed', false);
+            lp.classed('is-highlighted', false).classed('is-dimmed', false);
+        };
+
+        nG
+            .on('mouseenter', function (event, d) {
+                applyHighlightForNode(d);
+                showTooltip(outcomeHTML(d));
+                moveTooltip(event);
             })
-            .on('mouseleave', function () {
-                select(this.parentNode)
-                    .select('text')
-                    .transition()
-                    .duration(150)
-                    .attr('opacity', 0);
+            .on('mousemove', moveTooltip)
+            .on('mouseleave', () => {
+                clearHighlight();
+                hideTooltip();
+            });
+
+        lp
+            .on('mouseenter', function (event, d) {
+                applyHighlightForLink(d);
+                showTooltip(linkHTML(d));
+                moveTooltip(event);
+            })
+            .on('mousemove', moveTooltip)
+            .on('mouseleave', () => {
+                clearHighlight();
+                hideTooltip();
             });
     }
 
@@ -1813,5 +3179,96 @@ export default class WorkmodeView extends LightningElement {
             });
 
         this._cloudLayout.start();
+    }
+
+    /**
+     * A2 — trigger-breakdown treemap.
+     *
+     * Squarified layout via d3-hierarchy: rectangles are sized by each
+     * phrase's `count` share of the total, and tinted by `severity`
+     * (pink = high block-rate, amber = medium, blue = low). Each tile
+     * carries the phrase text on the first line and the count on the
+     * second — text is clipped when the tile is too small to fit.
+     */
+    _renderTriggerTreemap() {
+        const svgEl = this.template.querySelector('svg.wm-trigger-treemap');
+        if (!svgEl) return;
+        const rows = this.selectedTriggerBreakdown;
+        if (!rows.length) return;
+
+        const width = svgEl.clientWidth || 600;
+        const height = 240;
+        const svg = select(svgEl);
+        svg.selectAll('*').remove();
+        svg.attr('viewBox', `0 0 ${width} ${height}`);
+        svg.attr('width', width).attr('height', height);
+
+        // Build a synthetic root → children hierarchy for d3.
+        const root = d3Hierarchy({ children: rows })
+            .sum((d) => d.count || 0)
+            .sort((a, b) => (b.value || 0) - (a.value || 0));
+
+        d3Treemap()
+            .tile(treemapSquarify)
+            .size([width, height])
+            .paddingInner(3)
+            .paddingOuter(0)
+            .round(true)(root);
+
+        // Severity tinting uses three shades of blue (dark → light) so
+        // the treemap sits in the same palette as the Arrivals segbar
+        // and mentions bars elsewhere in the app. Higher block-rate =
+        // darker blue.
+        const severityFill = {
+            high:   '#032d60', // electric-blue-20 — darkest
+            medium: '#0250d9', // accent-2 / electric-blue-40
+            low:    '#98cbfa'  // electric-blue-80 — lightest
+        };
+
+        const cells = svg
+            .append('g')
+            .selectAll('g')
+            .data(root.leaves())
+            .join('g')
+            .attr('transform', (d) => `translate(${d.x0},${d.y0})`);
+
+        cells
+            .append('rect')
+            .attr('width', (d) => Math.max(0, d.x1 - d.x0))
+            .attr('height', (d) => Math.max(0, d.y1 - d.y0))
+            .attr('fill', (d) => severityFill[d.data.severity] || '#0250d9')
+            .attr('fill-opacity', 0.85)
+            .attr('rx', 4)
+            .append('title')
+            .text(
+                (d) =>
+                    `${d.data.triggerLabel}\n${d.data.count} conversations · ${d.data.blockLabel}`
+            );
+
+        // Phrase label — only shown when the tile has enough room for a
+        // reasonably readable line of text.
+        cells
+            .filter((d) => d.x1 - d.x0 >= 60 && d.y1 - d.y0 >= 34)
+            .append('text')
+            .attr('x', 8)
+            .attr('y', 18)
+            .attr('font-family', 'system-ui, -apple-system, sans-serif')
+            .attr('font-size', 12)
+            .attr('font-weight', 600)
+            .attr('fill', '#ffffff')
+            .text((d) => d.data.triggerLabel);
+
+        // Count + block % — only when there's room BELOW the label.
+        cells
+            .filter((d) => d.x1 - d.x0 >= 60 && d.y1 - d.y0 >= 50)
+            .append('text')
+            .attr('x', 8)
+            .attr('y', 34)
+            .attr('font-family', 'system-ui, -apple-system, sans-serif')
+            .attr('font-size', 11)
+            .attr('font-weight', 400)
+            .attr('fill', '#ffffff')
+            .attr('opacity', 0.85)
+            .text((d) => `${d.data.count} · ${d.data.blockPct}% blk`);
     }
 }

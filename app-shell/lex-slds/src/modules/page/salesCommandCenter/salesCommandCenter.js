@@ -620,7 +620,7 @@ export default class SalesCommandCenter extends LightningElement {
   get overlayTitle() {
       if (this.inlineOverlayMode === 'filter') return 'Filters';
       if (this.inlineOverlayMode === 'activity') return 'Activity';
-      if (this.inlineOverlayMode === 'detail') return 'Details';
+      if (this.inlineOverlayMode === 'detail') return this.inlineOverlayRecord?.name || 'Details';
       return '';
   }
 

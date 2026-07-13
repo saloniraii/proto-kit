@@ -1,0 +1,62 @@
+<template>
+    <lightning-modal-header label="Signals across all categories">
+    </lightning-modal-header>
+
+    <lightning-modal-body>
+        <p class="wm-drilldown__caption">
+            <strong>Trigger topic</strong> &rarr; <strong>sub-topic</strong> &rarr;
+            <strong>signal category</strong> &rarr; <strong>action taken</strong> &rarr;
+            <strong>business outcome</strong>. Only conversations that were
+            "Sent" or "Sent with warning" continue on to a downstream outcome
+            &mdash; auto-blocked and escalated flows terminate at the action
+            column. Ribbons ending at negative outcomes are shown in pink.
+        </p>
+
+        <div class="wm-drilldown__svg-wrap">
+            <svg
+                class="wm-drilldown__svg"
+                viewBox={sankey.viewBox}
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label="Sankey diagram: buckets → sub-buckets → topics → sub-topics → outcomes">
+                <template for:each={sankey.ribbons} for:item="r">
+                    <path
+                        key={r.key}
+                        d={r.d}
+                        fill={r.color}
+                        opacity={r.opacity}>
+                    </path>
+                </template>
+                <template for:each={sankey.nodeRects} for:item="n">
+                    <g key={n.key}>
+                        <rect
+                            x={n.x}
+                            y={n.y}
+                            width={n.width}
+                            height={n.height}
+                            fill={n.fill}
+                            rx="1">
+                        </rect>
+                        <text
+                            x={n.labelX}
+                            y={n.labelY}
+                            class={n.labelClass}>{n.label}</text>
+                        <text
+                            x={n.labelX}
+                            y={n.countY}
+                            class={n.countClass}>{n.pctLabel}</text>
+                    </g>
+                </template>
+            </svg>
+        </div>
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button
+            label="Close"
+            variant="neutral"
+            onclick={handleClose}
+            title="Close">
+        </lightning-button>
+    </lightning-modal-footer>
+</template>

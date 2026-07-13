@@ -1,0 +1,134 @@
+<template>
+    <lightning-modal-header label="Review Agent-Drafted Emails">
+    </lightning-modal-header>
+
+    <lightning-modal-body>
+        <div class="rcm">
+            <!-- Left rail: "All Conversations" card ────────────── -->
+            <aside class="rcm-rail">
+                <header class="rcm-rail__header">
+                    <lightning-input
+                        type="search"
+                        variant="label-hidden"
+                        label="Search for conversations"
+                        placeholder="Search for conversations…">
+                    </lightning-input>
+                    <p class="rcm-rail__count">{displayingLabel}</p>
+                </header>
+                <div class="rcm-rail__sort">
+                    <span>Review Due Date</span>
+                    <lightning-button-menu
+                        alternative-text="Sort"
+                        icon-name="utility:arrowdown"
+                        icon-size="x-small"
+                        menu-alignment="right"
+                        variant="bare">
+                        <lightning-menu-item value="due"    label="Review Due Date"></lightning-menu-item>
+                        <lightning-menu-item value="newest" label="Newest first"></lightning-menu-item>
+                        <lightning-menu-item value="oldest" label="Oldest first"></lightning-menu-item>
+                        <lightning-menu-item value="score"  label="Score (low → high)"></lightning-menu-item>
+                    </lightning-button-menu>
+                </div>
+                <div class="rcm-rail__body">
+                    <ul class="rcm-list" role="list">
+                        <template for:each={listItems} for:item="item">
+                            <li key={item.id}
+                                class={item.className}
+                                data-index={item.selectionIndex}
+                                onclick={handleListItemClick}>
+                                <p class="rcm-list__item-title">{item.title}</p>
+                                <p class="rcm-list__item-meta">{item.metaLabel}</p>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Right pane: gradient band + Session Log card ─── -->
+            <section class="rcm-detail">
+                <article class="rcm-log">
+                    <header class="rcm-log__header">
+                        <span class="rcm-log__icon" aria-hidden="true">
+                            <lightning-icon
+                                icon-name="standard:messaging_session"
+                                size="small"
+                                alternative-text="">
+                            </lightning-icon>
+                        </span>
+                        <h3 class="rcm-log__title">Session Log</h3>
+                        <span class="slds-badge slds-badge_lightest rcm-log__score">{currentDetail.scoreLabel}</span>
+                        <div class="rcm-log__pager">
+                            <lightning-button-icon
+                                icon-name="utility:chevronleft"
+                                variant="bare"
+                                size="small"
+                                alternative-text="Previous"
+                                disabled={isFirstDetail}
+                                onclick={handlePrev}>
+                            </lightning-button-icon>
+                            <span class="rcm-log__pager-label">{paginationLabel}</span>
+                            <lightning-button-icon
+                                icon-name="utility:chevronright"
+                                variant="bare"
+                                size="small"
+                                alternative-text="Next"
+                                disabled={isLastDetail}
+                                onclick={handleNext}>
+                            </lightning-button-icon>
+                        </div>
+                    </header>
+
+                    <!-- Chat transcript variant -->
+                    <template lwc:if={currentDetail.isChat}>
+                        <div class="rcm-log__body">
+                            <template for:each={currentDetail.chatTurns} for:item="turn">
+                                <div key={turn.key} class={turn.rowClass}>
+                                    <div class="rcm-chat__avatar" aria-hidden="true">
+                                        <template lwc:if={turn.isAgent}>
+                                            <lightning-icon
+                                                icon-name="standard:bot"
+                                                size="x-small"
+                                                alternative-text="Agent">
+                                            </lightning-icon>
+                                        </template>
+                                        <template lwc:else>
+                                            <lightning-icon
+                                                icon-name="standard:user"
+                                                size="x-small"
+                                                alternative-text="User">
+                                            </lightning-icon>
+                                        </template>
+                                    </div>
+                                    <div class="rcm-chat__col">
+                                        <div class="rcm-chat__author">{turn.authorLabel} · {turn.at}</div>
+                                        <div class={turn.bubbleClass}>{turn.text}</div>
+                                    </div>
+                                </div>
+                            </template>
+                            <p class="rcm-log__ending">{currentDetail.endedLabel}</p>
+                        </div>
+                    </template>
+
+                    <!-- Email body variant -->
+                    <template lwc:if={currentDetail.isEmail}>
+                        <div class="rcm-log__body rcm-log__body_email">
+                            <h4 class="rcm-email__subject">{currentDetail.subject}</h4>
+                            <template for:each={currentDetail.emailParagraphs} for:item="p">
+                                <p key={p.key} class="rcm-email__p">{p.text}</p>
+                            </template>
+                        </div>
+                    </template>
+                </article>
+            </section>
+        </div>
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button
+            label="Close"
+            variant="neutral"
+            onclick={handleClose}
+            title="Close">
+        </lightning-button>
+    </lightning-modal-footer>
+</template>
