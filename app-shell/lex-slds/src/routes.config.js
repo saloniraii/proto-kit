@@ -190,4 +190,25 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/partner-connect',
+    component: 'page-partner-connect-manage',
+    title: 'Partner Connect',
+    navPage: 'partnerConnect',
+    navLabel: 'Partner Connect',
+    navIcon: 'utility:merge',
+    navDescription: 'Connect partner CRMs and map their objects into Salesforce.',
+  },
+  {
+    path: '/partner-connect/mapping',
+    component: 'page-partner-connect',
+    title: 'Start Mapping',
+    navHighlight: 'partnerConnect',
+  },
+  {
+    path: '/partner-connect/integrations',
+    component: 'page-partner-connect-integrations',
+    title: 'Integrations',
+    navHighlight: 'partnerConnect',
+  },
 ];

@@ -1,0 +1,260 @@
+<template>
+    <section class="pcm">
+        <nav class="pcm-crumbs" aria-label="Breadcrumbs">
+            <a href="javascript:void(0)" class="pcm-crumbs__link">Salesforce Go</a>
+            <lightning-icon
+                icon-name="utility:chevronright"
+                size="xx-small"
+                alternative-text=""
+                class="pcm-crumbs__sep">
+            </lightning-icon>
+            <a href="javascript:void(0)" class="pcm-crumbs__link">XXXX</a>
+            <lightning-icon
+                icon-name="utility:chevronright"
+                size="xx-small"
+                alternative-text=""
+                class="pcm-crumbs__sep">
+            </lightning-icon>
+            <span class="pcm-crumbs__current">Partner Connect</span>
+        </nav>
+
+        <header class="pcm-hero">
+            <div class="pcm-hero__lead">
+                <div class="pcm-hero__eyebrow">
+                    <lightning-icon
+                        icon-name="standard:partners"
+                        size="x-small"
+                        alternative-text="">
+                    </lightning-icon>
+                    <span>Partners</span>
+                </div>
+                <h1 class="pcm-hero__title">Partner Connect</h1>
+                <p class="pcm-hero__desc">
+                    Streamline how you collaborate with your partners on shared
+                    business. Connect your Salesforce org with the org of a
+                    trusted partner to integrate selected records. Vendor and
+                    partner users get a read-only glimpse of how record progress
+                    evolves independently for each company.
+                </p>
+                <div class="pcm-hero__links">
+                    <a href="javascript:void(0)" class="pcm-hero__link">Optional link</a>
+                    <a href="javascript:void(0)" class="pcm-hero__link">Optional link</a>
+                </div>
+                <span class="pcm-hero__progress">{progressLabel}</span>
+            </div>
+            <div class="pcm-hero__media" aria-hidden="true">
+                <button type="button" class="pcm-hero__play" aria-label="Play video">
+                    <lightning-icon
+                        icon-name="utility:play"
+                        size="small"
+                        alternative-text=""
+                        variant="inverse">
+                    </lightning-icon>
+                </button>
+            </div>
+        </header>
+
+        <force-base-card>
+            <div class="pcm-turnon">
+                <lightning-icon
+                    icon-name="utility:chevronright"
+                    size="x-small"
+                    alternative-text="Expand"
+                    class="pcm-turnon__chevron">
+                </lightning-icon>
+                <div class="pcm-turnon__body">
+                    <div class="pcm-turnon__head">
+                        <h2 class="pcm-turnon__title">Turn On Partner Connect</h2>
+                        <span class="pcm-badge pcm-badge_on">
+                            <lightning-icon
+                                icon-name="utility:success"
+                                size="xx-small"
+                                alternative-text=""
+                                variant="inverse">
+                            </lightning-icon>
+                            On
+                        </span>
+                    </div>
+                    <p class="pcm-turnon__desc">
+                        Get started with the basics of this feature. Add
+                        secondary description text here.
+                    </p>
+                    <div class="pcm-turnon__links">
+                        <a href="javascript:void(0)" class="pcm-link">Preview Default Settings</a>
+                        <a href="javascript:void(0)" class="pcm-link">See Considerations</a>
+                        <a href="javascript:void(0)" class="pcm-link">Setup Help</a>
+                    </div>
+                </div>
+            </div>
+        </force-base-card>
+
+        <force-base-card>
+            <div class="pcm-section">
+                <header class="pcm-section__header">
+                    <h2 class="pcm-section__title">Complete the Required Steps</h2>
+                    <p class="pcm-section__desc">
+                        Finish these five setup tasks to enable data sync
+                        between Salesforce and partner CRMs.
+                    </p>
+                </header>
+                <ol class="pcm-steps">
+                    <template for:each={steps} for:item="step">
+                        <li key={step.id} class="pcm-step">
+                            <span class="pcm-step__marker" aria-hidden="true"></span>
+                            <div class="pcm-step__body">
+                                <h3 class="pcm-step__title">{step.title}</h3>
+                                <p class="pcm-step__desc">{step.description}</p>
+                            </div>
+                            <template lwc:if={step.showAction}>
+                                <div class="pcm-step__actions">
+                                    <lightning-button
+                                        label={step.actionLabel}
+                                        variant="neutral"
+                                        data-step-id={step.id}
+                                        onclick={handleStepAction}>
+                                    </lightning-button>
+                                </div>
+                            </template>
+                        </li>
+                    </template>
+                </ol>
+
+                <div class="pcm-connections">
+                    <header class="pcm-connections__header">
+                        <h3 class="pcm-connections__title">Manage Partner Connections</h3>
+                        <div class="pcm-connections__tools">
+                            <lightning-input
+                                type="search"
+                                label="Search this list"
+                                variant="label-hidden"
+                                placeholder="Search this list…"
+                                value={searchTerm}
+                                onchange={handleSearch}
+                                class="pcm-connections__search">
+                            </lightning-input>
+                            <lightning-button-icon
+                                icon-name="utility:refresh"
+                                alternative-text="Refresh"
+                                variant="border-filled">
+                            </lightning-button-icon>
+                        </div>
+                    </header>
+                    <p class="pcm-connections__meta">{metaText}</p>
+
+                    <div class="pcm-table" role="table" aria-label="Partner connections">
+                        <div class="pcm-table__row pcm-table__row_head" role="row">
+                            <span class="pcm-table__cell pcm-table__cell_num" role="columnheader">#</span>
+                            <template for:each={tableColumns} for:item="col">
+                                <span key={col.key} class="pcm-table__cell pcm-table__cell_head" role="columnheader">
+                                    <span>{col.label}</span>
+                                    <lightning-icon
+                                        icon-name="utility:arrowdown"
+                                        size="xx-small"
+                                        alternative-text="Sort">
+                                    </lightning-icon>
+                                </span>
+                            </template>
+                        </div>
+                        <template for:each={filteredData} for:item="row">
+                            <div key={row.id} class="pcm-table__row" role="row">
+                                <span class="pcm-table__cell pcm-table__cell_num" role="cell">{row.rowNum}</span>
+                                <span class="pcm-table__cell" role="cell">
+                                    <a href="javascript:void(0)" class="pcm-link">{row.partner}</a>
+                                </span>
+                                <span class="pcm-table__cell" role="cell">{row.connection}</span>
+                                <span class="pcm-table__cell" role="cell">{row.lastModified}</span>
+                                <span class="pcm-table__cell" role="cell">{row.created}</span>
+                                <span class="pcm-table__cell" role="cell">
+                                    <span class="pcm-badge pcm-badge_done">
+                                        <lightning-icon
+                                            icon-name="utility:success"
+                                            size="xx-small"
+                                            alternative-text=""
+                                            variant="inverse">
+                                        </lightning-icon>
+                                        {row.status}
+                                    </span>
+                                </span>
+                                <span class="pcm-table__cell" role="cell">{row.partnerCrm}</span>
+                                <span class="pcm-table__cell" role="cell">{row.recordPages}</span>
+                                <span class="pcm-table__cell" role="cell">
+                                    <a
+                                        href="javascript:void(0)"
+                                        class="pcm-link"
+                                        onclick={handleReviewMapping}>
+                                        Review Mapping
+                                    </a>
+                                </span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </force-base-card>
+
+        <force-base-card>
+            <div class="pcm-section">
+                <h2 class="pcm-section__title">Highlights</h2>
+                <ul class="pcm-benefits">
+                    <template for:each={benefits} for:item="b">
+                        <li key={b.id} class="pcm-benefit">
+                            <div class="pcm-benefit__media" aria-hidden="true"></div>
+                            <h3 class="pcm-benefit__title">{b.title}</h3>
+                            <p class="pcm-benefit__body">{b.body}</p>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </force-base-card>
+
+        <h2 class="pcm-upgrade__eyebrow">Upgrade</h2>
+
+        <force-base-card>
+            <div class="pcm-section">
+                <h3 class="pcm-section__title">Purchase Options</h3>
+                <div class="pcm-purchase">
+                    <template for:each={pricingTiers} for:item="tier">
+                        <article key={tier.id} class="pcm-tier">
+                            <span class="pcm-tier__name">{tier.name}</span>
+                            <div class="pcm-tier__price-row">
+                                <span class="pcm-tier__symbol">{tier.priceSymbol}</span>
+                                <span class="pcm-tier__price">{tier.price}</span>
+                                <span class="pcm-tier__cadence">{tier.cadence}</span>
+                            </div>
+                            <p class="pcm-tier__tagline">{tier.tagline}</p>
+                            <ul class="pcm-tier__features">
+                                <template for:each={tier.features} for:item="feat">
+                                    <li key={feat} class="pcm-tier__feature">
+                                        <lightning-icon
+                                            icon-name="utility:check"
+                                            size="xx-small"
+                                            variant="success"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                        <span>{feat}</span>
+                                    </li>
+                                </template>
+                                <template lwc:if={tier.showSeeMore}>
+                                    <li class="pcm-tier__feature pcm-tier__feature_more">
+                                        <span></span>
+                                        <a href="javascript:void(0)" class="pcm-link">See more…</a>
+                                    </li>
+                                </template>
+                            </ul>
+                            <div class="pcm-tier__actions">
+                                <lightning-button
+                                    label={tier.primaryLabel}
+                                    variant="brand">
+                                </lightning-button>
+                                <lightning-button
+                                    label={tier.secondaryLabel}
+                                    variant="neutral">
+                                </lightning-button>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+            </div>
+        </force-base-card>
+    </section>
+</template>
