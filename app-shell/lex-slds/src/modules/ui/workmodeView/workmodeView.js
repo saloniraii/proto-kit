@@ -2302,7 +2302,7 @@ export default class WorkmodeView extends LightningElement {
                 sepKey: `${id}-sep-${i}`,
                 style: `width: ${widthPct}%; z-index: ${segZ};`,
                 sepStyle: `z-index: ${segZ + 1};`,
-                segClass: `wm-arrivals-seg wm-arrivals-seg_${colorKey}`,
+                segClass: `wm-arrivals-seg wm-arrivals-seg_${colorKey}${i !== 0 ? ' wm-arrivals-seg_no-left-round' : ''}`,
                 hasSep: true
             };
         }).reverse();
