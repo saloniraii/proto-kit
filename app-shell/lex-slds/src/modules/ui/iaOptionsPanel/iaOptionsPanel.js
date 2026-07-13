@@ -4,12 +4,14 @@ import { LightningElement, api } from 'lwc';
  * IA Options Panel — overlay with decision toggles for how Coworker,
  * Getting Started, and Home tabs coexist in Starter Edition.
  *
- * Three independent decisions:
+ * Two decisions:
  *   1. Default tab: Getting Started or Coworker?
- *   2. Home tab: show or hide?
- *   3. App name: "Home" or "Coworker"?
+ *   2. Can Coworker & Getting Started absorb the jobs Home does?
+ *      Sub-options:
+ *        - 'new-app': New "Coworker" app, Home off default nav (reachable via App Launcher)
+ *        - 'third-tab': Keep Home as a third tab in the Home app
+ *        - 'hidden': Hide Home tab (Coworker & Getting Started replace it)
  *
- * The combination of these produces the live tab configuration.
  * Dispatches `ia-mode-change` with the full decision state so
  * shell + page components react immediately.
  */
@@ -21,16 +23,15 @@ const LONG_TERM_LINK = 'https://git.soma.salesforce.com/pages/scg-design-enginee
 
 /**
  * State shape stored in localStorage (JSON):
- * { defaultTab: 'coworker' | 'getting-started', showHome: boolean, appName: 'home' | 'coworker' }
+ * { defaultTab: 'coworker' | 'getting-started', homeStrategy: 'new-app' | 'third-tab' | 'hidden' }
  */
-const DEFAULTS = { defaultTab: 'getting-started', showHome: false, appName: 'home' };
+const DEFAULTS = { defaultTab: 'getting-started', homeStrategy: 'hidden' };
 
 export default class IaOptionsPanel extends LightningElement {
     @api isOpen = false;
 
     _defaultTab = DEFAULTS.defaultTab;
-    _showHome = DEFAULTS.showHome;
-    _appName = DEFAULTS.appName;
+    _homeStrategy = DEFAULTS.homeStrategy;
 
     connectedCallback() {
         const saved = localStorage.getItem(IA_MODE_KEY);
@@ -38,19 +39,14 @@ export default class IaOptionsPanel extends LightningElement {
             try {
                 const parsed = JSON.parse(saved);
                 this._defaultTab = parsed.defaultTab || DEFAULTS.defaultTab;
-                this._showHome = !!parsed.showHome;
-                this._appName = parsed.appName || DEFAULTS.appName;
+                this._homeStrategy = parsed.homeStrategy || DEFAULTS.homeStrategy;
             } catch (e) {
-                // Migrate from old format or corrupted data — clear it
                 localStorage.removeItem(IA_MODE_KEY);
             }
         }
     }
 
     // ─── Decision 1: Default tab ──────────────────────────────────────
-
-    get isDefaultCoworker() { return this._defaultTab === 'coworker'; }
-    get isDefaultGettingStarted() { return this._defaultTab === 'getting-started'; }
 
     get defaultCoworkerClass() {
         return `ia-toggle__option${this._defaultTab === 'coworker' ? ' ia-toggle__option_active' : ''}`;
@@ -68,49 +64,62 @@ export default class IaOptionsPanel extends LightningElement {
         this._broadcast();
     }
 
-    // ─── Decision 2: Show Home ────────────────────────────────────────
-
-    get showHomeClass() {
-        return `ia-toggle__option${this._showHome ? ' ia-toggle__option_active' : ''}`;
-    }
-    get hideHomeClass() {
-        return `ia-toggle__option${!this._showHome ? ' ia-toggle__option_active' : ''}`;
+    /** Contextual hint explaining the active default tab choice. */
+    get defaultTabHint() {
+        return this._defaultTab === 'coworker'
+            ? 'Users land on Coworker — AI-first, task-oriented. Getting Started is still accessible as a tab.'
+            : 'Users land on Getting Started — guided onboarding. Coworker is still accessible as a tab.';
     }
 
-    handleShowHome() {
-        this._showHome = true;
+    // ─── Decision 2: Home strategy ───────────────────────────────────
+
+    get homeNewAppClass() {
+        return `ia-toggle__option ia-toggle__option_vertical${this._homeStrategy === 'new-app' ? ' ia-toggle__option_active' : ''}`;
+    }
+    get homeThirdTabClass() {
+        return `ia-toggle__option ia-toggle__option_vertical${this._homeStrategy === 'third-tab' ? ' ia-toggle__option_active' : ''}`;
+    }
+    get homeHiddenClass() {
+        return `ia-toggle__option ia-toggle__option_vertical${this._homeStrategy === 'hidden' ? ' ia-toggle__option_active' : ''}`;
+    }
+
+    handleHomeNewApp() {
+        this._homeStrategy = 'new-app';
         this._broadcast();
     }
-    handleHideHome() {
-        this._showHome = false;
+    handleHomeThirdTab() {
+        this._homeStrategy = 'third-tab';
+        this._broadcast();
+    }
+    handleHomeHidden() {
+        this._homeStrategy = 'hidden';
         this._broadcast();
     }
 
-    // ─── Decision 3: App name ─────────────────────────────────────────
-
-    get appNameHomeClass() {
-        return `ia-toggle__option${this._appName === 'home' ? ' ia-toggle__option_active' : ''}`;
-    }
-    get appNameCoworkerClass() {
-        return `ia-toggle__option${this._appName === 'coworker' ? ' ia-toggle__option_active' : ''}`;
-    }
-
-    handleAppNameHome() {
-        this._appName = 'home';
-        this._broadcast();
-    }
-    handleAppNameCoworker() {
-        this._appName = 'coworker';
-        this._broadcast();
+    /** Contextual hint explaining the active sub-option. */
+    get homeHint() {
+        switch (this._homeStrategy) {
+            case 'new-app':
+                return 'Coworker + Getting Started live in a new app. Home is still accessible from the App Launcher.';
+            case 'third-tab':
+                return 'Home stays visible as a tab alongside Coworker and Getting Started.';
+            case 'hidden':
+                return 'Home tab is removed. Coworker and Getting Started replace it entirely.';
+            default:
+                return '';
+        }
     }
 
     // ─── Summary ──────────────────────────────────────────────────────
 
     get summaryText() {
         const defaultLabel = this._defaultTab === 'coworker' ? 'Coworker' : 'Getting Started';
-        const homeLabel = this._showHome ? 'shown' : 'hidden';
-        const nameLabel = this._appName === 'coworker' ? 'Coworker' : 'Home';
-        return `Default: ${defaultLabel} · Home: ${homeLabel} · App: ${nameLabel}`;
+        const strategyLabels = {
+            'new-app': 'New app',
+            'third-tab': 'Home as tab',
+            'hidden': 'Home hidden',
+        };
+        return `Default: ${defaultLabel} · Home: ${strategyLabels[this._homeStrategy] || 'hidden'}`;
     }
 
     // ─── Broadcast / persist ──────────────────────────────────────────
@@ -118,8 +127,10 @@ export default class IaOptionsPanel extends LightningElement {
     _broadcast() {
         const state = {
             defaultTab: this._defaultTab,
-            showHome: this._showHome,
-            appName: this._appName,
+            homeStrategy: this._homeStrategy,
+            // Derived values for backward compat with shell/page consumers:
+            showHome: this._homeStrategy === 'third-tab',
+            appName: this._homeStrategy === 'new-app' ? 'coworker' : 'home',
         };
         localStorage.setItem(IA_MODE_KEY, JSON.stringify(state));
         window.dispatchEvent(new CustomEvent(IA_MODE_EVENT, { detail: state }));
@@ -127,8 +138,7 @@ export default class IaOptionsPanel extends LightningElement {
 
     handleReset() {
         this._defaultTab = DEFAULTS.defaultTab;
-        this._showHome = DEFAULTS.showHome;
-        this._appName = DEFAULTS.appName;
+        this._homeStrategy = DEFAULTS.homeStrategy;
         localStorage.removeItem(IA_MODE_KEY);
         window.dispatchEvent(new CustomEvent(IA_MODE_EVENT, { detail: null }));
     }
