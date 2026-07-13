@@ -29,6 +29,7 @@ export function PricingCalculator({
   planId,
   seats = 1,
 }: PricingCalculatorProps) {
+  const isSalesforcePlan = !!(planId && planCatalog[planId]);
   const plan = (planId && planCatalog[planId]) || {
     name: 'Slack Pro',
     monthlyPerSeat: 8.75,
@@ -181,37 +182,39 @@ export function PricingCalculator({
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          gap: '8px',
-          padding: '12px',
-          border: '1px solid var(--outline-tertiary)',
-          borderRadius: '6px',
-          fontSize: 'var(--text-caption)',
-          color: 'var(--content-secondary)',
-          alignItems: 'flex-start',
-        }}
-      >
-        <span aria-hidden style={{ fontSize: '14px' }}>ℹ️</span>
-        <div>
-          <strong style={{ color: 'var(--content-primary)' }}>
-            This is an estimate.
-          </strong>{' '}
-          You'll be charged based on the number of members on your team on
-          your renewal date.{' '}
-          <a
-            href="#"
-            style={{
-              color: 'var(--content-link)',
-              fontWeight: 'var(--weight-bold)',
-              textDecoration: 'none',
-            }}
-          >
-            Learn more
-          </a>
+      {!isSalesforcePlan && (
+        <div
+          style={{
+            display: 'flex',
+            gap: '8px',
+            padding: '12px',
+            border: '1px solid var(--outline-tertiary)',
+            borderRadius: '6px',
+            fontSize: 'var(--text-caption)',
+            color: 'var(--content-secondary)',
+            alignItems: 'flex-start',
+          }}
+        >
+          <span aria-hidden style={{ fontSize: '14px' }}>ℹ️</span>
+          <div>
+            <strong style={{ color: 'var(--content-primary)' }}>
+              This is an estimate.
+            </strong>{' '}
+            You'll be charged based on the number of members on your team on
+            your renewal date.{' '}
+            <a
+              href="#"
+              style={{
+                color: 'var(--content-link)',
+                fontWeight: 'var(--weight-bold)',
+                textDecoration: 'none',
+              }}
+            >
+              Learn more
+            </a>
+          </div>
         </div>
-      </div>
+      )}
 
       <button
         type="button"
