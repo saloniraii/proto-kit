@@ -25,7 +25,20 @@
 .sfg-tsec {
     display: flex;
     flex-direction: column;
-    gap: var(--slds-g-spacing-3, 12px);
+    /* 16px sibling gap (spacing-4) so every space that shows a
+       horizontal divider around it reads at the same rhythm as
+       the sub-blocks inside .sfg-tsec__body:
+         • PEC wrap → chevron row     : 16px above the header row
+         • Chevron row → body divider : 16px above the divider
+         • Divider → Prerequisite Steps chevron button : 16px
+           (via .sfg-tsec__pec-mini { padding: 16px 0 })
+       Previously this gap was 12px, which put the header
+       divider 12px below the asset-link row while the mini
+       chevron sat 16px below it — a 4px asymmetry that read as
+       "too much" above the divider once the mini's own 32px
+       line-height rounded the visual up on the bottom side.
+       Bumping to 16px lands everything on one rhythm. */
+    gap: var(--slds-g-spacing-4, 16px);
     padding: var(--slds-g-spacing-4, 16px) var(--slds-g-spacing-4, 16px)
         var(--slds-g-spacing-5, 24px);
     background-color: var(--slds-g-color-surface-1, #ffffff);
@@ -77,36 +90,111 @@
     border-radius: 8px;
 }
 
+/* ── PEC collapse wrapper ──
+   Wraps .sfg-tsec__pec and carries the max-height + margin-bottom
+   transitions on behalf of the child card. Plain block layout —
+   the child sits in normal flow at the top of the wrapper (no
+   alignment tricks), so the card content stays visually anchored
+   at the top of the wrapper the entire time and the wrapper's
+   BOTTOM edge is what rolls upward as the height animates. Header
+   row (next flex sibling below) slides up in lockstep. Nothing
+   inside the card moves — the collapse is purely a shrink of the
+   wrapper's own bottom edge.
+   Baseline max-height is unset (child renders at natural height).
+   The JS animation snapshots the current offsetHeight, sets it
+   as explicit max-height (transition start), forces a reflow,
+   then sets max-height: 0 on the next frame so CSS animates a
+   real length → length transition. margin-bottom mirrors the
+   transition so the -12px flex gap cancellation lands on the
+   same frame the wrapper reaches zero. */
+.sfg-tsec__pec-wrap {
+    overflow: hidden;
+    /* ease-in-out curve — gentle on both ends: the wrapper eases
+       into the shrink, moves quickest through the middle, then
+       eases out as it lands at zero. Both max-height and
+       margin-bottom ride the same timing function so the gap-
+       cancel margin-bottom lands on the same easing beat as the
+       visible height change. 600ms duration reads as a deliberate
+       "the card is closing" beat — long enough to feel eased,
+       short enough that the "PEC done, template ready" moment
+       doesn't drag. */
+    transition: max-height 600ms ease-in-out, margin-bottom 600ms ease-in-out;
+}
+
 .sfg-tsec__pec-header {
-    /* Header is just the title row — no divider under it; the
-       divider lives above the steps (see .sfg-tsec__pec-body). */
+    /* Icon + inline title, single row.  Header is just the title row —
+       the divider lives above the steps (see .sfg-tsec__pec-body). */
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 12px);
     padding: 0;
     border: 0;
 }
 
+.sfg-tsec__pec-icon {
+    /* 22px glyph, sized to match the manual step's progress checkbox
+       (.sfg-step__checkbox is 22×22) so the header icon and the
+       status boxes in the rows below read at the same visual weight.
+       The inline SVG's fill is hard-coded to Icon/Warning #dd7a01
+       so the glyph colour stays put regardless of surrounding CSS. */
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+}
+
+.sfg-tsec__pec-icon svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+}
+
 .sfg-tsec__pec-title {
     margin: 0;
+    /* Figma 22374:865309 — 14/24 SF Pro Display Regular, Text/Weak
+       #444.  The trailing "Enable {name}" clause is bolded via
+       .sfg-tsec__pec-title-emph.  Inline spans (not block children)
+       so the sentence flows on a single line and word-wraps
+       naturally if the template name is long. */
     font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
         sans-serif);
-    font-weight: 600;
-    /* Figma: 18/32 SF Pro Semibold, #181818 */
-    font-size: 1.125rem;
-    line-height: 2rem;
-    color: var(--slds-g-color-on-surface-1, #181818);
+    font-weight: 400;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    color: var(--slds-g-color-on-surface-2, #444444);
+    /* Break the emphasis clause onto its own line rather than
+       overflowing when the template name is unusually long. */
+    word-break: break-word;
+}
+
+.sfg-tsec__pec-title-lead {
+    font-weight: 400;
+}
+
+.sfg-tsec__pec-title-emph {
+    /* Bold treatment for the trailing "Enable {templateName}"
+       clause per Figma. Same colour/size as the lead — only the
+       weight changes so the emphasis reads as inline stress rather
+       than a heading break. */
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-weight: 700;
 }
 
 .sfg-tsec__pec-body {
     display: flex;
     flex-direction: column;
-    /* Dark-grey rule above the steps — Figma uses border-2
-       (#5c5c5c), one of the strongest border tokens in the set.
-       This is the ONE prominent horizontal line inside the PEC
-       block; everything else on the amber surface is either the
-       title above or the step stack below. */
+    /* Hairline rule above the steps — Figma 22374:865314 uses the
+       neutral-90 tint (#e5e5e5).  Deliberately much lighter than
+       the previous border-2 treatment: the amber PEC surface
+       already reads as a self-contained container, so a softer
+       divider is enough to separate the title from the step
+       stack without drawing a second heavy horizontal line. */
     padding-top: var(--slds-g-spacing-4, 16px);
-    border-top: 1px solid var(--slds-g-color-border-2, #5c5c5c);
+    border-top: 1px solid var(--slds-g-color-neutral-base-90, #e5e5e5);
 }
 
 /* ─────────────────────────────────────────────────────────────────
@@ -433,23 +521,49 @@
 .sfg-tsec__body {
     display: flex;
     flex-direction: column;
-    /* No gap — each sub-block (steps / pec-mini-wrap / resources)
-       owns its own leading divider + padding so spacing stays
-       consistent regardless of which sub-blocks are present. */
-    /* Figma 22175:70906 — the divider above the first body block
-       is #c9c9c9 (SLDS border-1), not surface-container-3. Content-
-       column gap-6 (32px) — sub-block sits 32px below the header. */
-    padding-top: var(--slds-g-spacing-6, 32px);
+    /* No gap and no top-padding — each sub-block (steps /
+       pec-mini-wrap / resources) owns its own leading divider AND
+       its own top padding, so the exact space above each sub-block
+       can be tuned per-block. This is what lets the mini
+       "Prerequisite Steps" collapsible sit only 16px below the
+       header divider (via its chevron button's own py-16), while
+       post-turn-on steps and resources sit a full 32px below theirs
+       — a uniform padding-top on the body would either bloat the
+       mini or squeeze the other two. Figma 22175:70906 — the
+       divider above the first body block is #c9c9c9 (SLDS
+       border-1). */
     border-top: 1px solid #c9c9c9;
     /* Nudge the body content in to align with the header text
        column (chevron column is 24px + 8px gap = 32px). */
     margin-left: 32px;
 }
 
+/* Drop the first body child's leading divider — the body's own
+   border-top already provides one, so without this rule two
+   parallel lines end up stacked with a gap between (body.border-top
+   + sub-block.border-top). Most visible when PEC is completed but
+   Turn On hasn't been activated: pec-mini-wrap slides up to become
+   the first (and only) sub-block above resources, and its
+   border-top doubles the body's. The `>` combinator keeps this
+   scoped to direct children so nested elements (e.g. a step inside
+   a slotted step block) don't accidentally match. */
+.sfg-tsec__body > *:first-child {
+    border-top: 0;
+}
+
 .sfg-tsec__steps {
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-3, 12px);
+    /* Owns its own top padding so the first step sits 32px
+       below whichever divider is above it (either the body's
+       border-top when steps is first-child, or its own border-
+       top when placed after another sub-block). Body no longer
+       provides a uniform 32px padding-top — see body comment
+       above — so each sub-block that wants that spacing has to
+       declare it explicitly. Matches the 32px used by resources
+       so both post-turn-on and resource blocks read as one system. */
+    padding-top: var(--slds-g-spacing-6, 32px);
     /* No trailing border — the next sibling (pec-mini-wrap or
        resources) provides its own leading divider so we don't
        stack two lines on top of each other. sfg-step's built-in

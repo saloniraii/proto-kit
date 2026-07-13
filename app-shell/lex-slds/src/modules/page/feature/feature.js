@@ -528,7 +528,18 @@ export default class Feature extends LightningElement {
      *   loading        — from _templateLoadingIds
      *   expanded       — from _templateExpandedIds
      *   pecExpanded    — from _templatePecExpandedIds
-     *   showPecSteps   — hasPec && !pecCompleted (yellow container)
+     *   showPecSteps   — hasPec. Deliberately NOT gated on
+     *                    !pecCompleted: sfg-templateSection runs its
+     *                    own 1600ms collapse animation (800ms hold +
+     *                    800ms shrink) when pecCompleted flips true,
+     *                    during which the yellow container stays
+     *                    mounted. Hiding the steps at the moment
+     *                    pecCompleted flips would leave the yellow
+     *                    card empty for that whole window. Keeping
+     *                    showPecSteps tied to hasPec lets the steps
+     *                    ride the collapse down with the container
+     *                    and disappear only when showPecContainer
+     *                    unmounts (inside templateSection).
      *   showSteps      — activated (post-turn-on steps rendered)
      *   pecStepsHydrated — pecSteps with each step's `completed`
      *                    flag overlaid from the per-template set,
@@ -557,7 +568,16 @@ export default class Feature extends LightningElement {
             const loading = this._templateLoadingIds.has(t.id);
             const expanded = this._templateExpandedIds.has(t.id);
             const pecExpanded = this._templatePecExpandedIds.has(t.id);
-            const showPecSteps = hasPec && !pecCompleted;
+            // hasPec (not hasPec && !pecCompleted) so the steps
+            // stay projected into the `pec` slot for the full
+            // duration of sfg-templateSection's collapse animation
+            // — otherwise the yellow container would empty out
+            // the instant the last step ticks over, then sit
+            // there hollow for the 1600ms hold+shrink window
+            // before finally unmounting. Slot content unmounts
+            // naturally with its host slot when showPecContainer
+            // flips false inside templateSection.
+            const showPecSteps = hasPec;
             const showSteps = activated;
 
             // Header badge = "Completed" once every post-turn-on
@@ -639,6 +659,31 @@ export default class Feature extends LightningElement {
      *  Background Section body slot. */
     get hasAgentforceTemplates() {
         return this.agentforceTemplates.length > 0;
+    }
+
+    /**
+     * Whether every template's Turn On toggle should be blocked
+     * because the main feature Turn On section on the Agentforce
+     * page hasn't been activated yet.
+     *
+     * Product rule: on Agentforce pages the feature-level Turn On
+     * (Turn on Agentforce for <Cloud>) is the gate for every
+     * per-template Turn On below. Until the user clicks that
+     * button, every template renders with its toggle in the
+     * "Disabled" state — the same visual we already use when a
+     * template's own PEC is incomplete, so both blockers read as
+     * one "can't do this yet" pattern.
+     *
+     * Templates that have already been activated pre-block (e.g.
+     * seeded demo data, or a re-visit where activation was
+     * persisted) stay "On" — the block only prevents new
+     * activations, it doesn't retroactively lock earlier ones.
+     * The templateSection component enforces that itself via the
+     * `if (isTurnOnActivated) return 'on'` short-circuit in
+     * toggleState.
+     */
+    get templatesBlockedByFeatureTurnOn() {
+        return this.isAgentforce && !this.isTurnOnActivated;
     }
 
     get headerState() {
@@ -1758,6 +1803,12 @@ export default class Feature extends LightningElement {
         ) {
             return;
         }
+        // Belt: the template's own toggleInteractive check already
+        // suppresses the click while `blocked` is true. Suspenders:
+        // re-check the gate here so a future consumer that
+        // programmatically dispatches `turnon` can't slip past the
+        // dependency on the main feature Turn On section.
+        if (this.templatesBlockedByFeatureTurnOn) return;
         // Mark loading + schedule the activation. We keep the
         // per-template loading timer bag so a rapid nav-away
         // clears it in disconnectedCallback without touching

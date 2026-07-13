@@ -156,6 +156,24 @@
     min-width: 0;
     overflow: auto;
     position: relative;
+    /* Disable the browser's scroll-anchoring on the app's main
+       scroll container. Rationale: the prototype has several
+       collapse/expand animations (PEC card in sfg-templateSection,
+       feature-page section toggles, monitor-card insertion when a
+       feature completes) that continuously shift layout while
+       animating. With scroll anchoring on, the browser silently
+       adjusts scrollTop to keep whichever element it picked as
+       its anchor pinned in the viewport — and if the anchor sits
+       BELOW the collapsing element, that compensating scroll makes
+       the page content ABOVE the collapse appear to drift DOWN
+       through the animation. Per the CSS Scroll Anchoring spec,
+       `overflow-anchor: none` set on a scroll container itself
+       opts the whole container out (bypassing the shadow-DOM
+       reach limitations of a descendant `*` selector), so no
+       compensation fires anywhere in the app and animated
+       collapses read as: below-content slides up, above-content
+       sits perfectly still. */
+    overflow-anchor: none;
 }
 
 .slds-section {

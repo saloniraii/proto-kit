@@ -183,6 +183,19 @@ export default class Step extends LightningElement {
      *  finishes. All click handlers no-op while loading is true. */
     @api loading = false;
 
+    /** When true, the step is a "soft" disabled — no state change
+     *  (still renders as 'active' / 'complete' / whatever the parent
+     *  passed), but the checkbox, primary/secondary buttons, and
+     *  toggle become uninteractive and the whole step visually
+     *  mutes via .sfg-step_disabled (opacity + pointer-events).
+     *  Distinct from state='blocked' which changes the indicator to
+     *  an amber warning triangle and shows the "Blocked Reason"
+     *  copy — this prop is for pure gating with no visual state
+     *  change (e.g. Agentforce template PEC steps gated behind the
+     *  main Turn On section: nothing about the PEC itself is
+     *  blocked, we just haven't unlocked the flow yet). */
+    @api disabled = false;
+
     /** Text shown next to the spinner during the loading state.
      *  Defaults to the same copy as sfg-section so the two surfaces
      *  read as one system. */
@@ -295,12 +308,25 @@ export default class Step extends LightningElement {
         return !!this._localCompleted;
     }
 
+    /** Coerced view of the @api `disabled` flag. Attributes arrive
+     *  as string 'true' / 'false' when set from HTML, so a strict
+     *  boolean check would silently ignore attribute usage; mirror
+     *  the same coercion pattern used for `transparent`. */
+    get isDisabled() {
+        return (
+            this.disabled !== false &&
+            this.disabled != null &&
+            this.disabled !== 'false'
+        );
+    }
+
     /** Checkbox is disabled while the step is blocked or errored —
      *  the user shouldn't be able to check off work that hasn't been
      *  unblocked. Consumers can still visually see the checkbox but
-     *  clicks are no-ops. */
+     *  clicks are no-ops. Also disabled by the @api `disabled` prop
+     *  (soft gate — no state change, just no interaction). */
     get isCheckboxDisabled() {
-        return this.isBlocked || this.isError;
+        return this.isBlocked || this.isError || this.isDisabled;
     }
 
     get checkboxClass() {
@@ -419,11 +445,13 @@ export default class Step extends LightningElement {
         return this.loading;
     }
 
-    /** Primary action is disabled either via explicit prop OR when
-     *  state === 'blocked' per Figma's Blocked variant. Error state
-     *  keeps the button enabled so the user can retry the fix. */
+    /** Primary action is disabled either via explicit prop, when
+     *  state === 'blocked' (Figma's Blocked variant), or when the
+     *  @api `disabled` prop is set (soft gate — no state change,
+     *  just no interaction). Error state keeps the button enabled
+     *  so the user can retry the fix. */
     get isPrimaryActionDisabled() {
-        return this.primaryActionDisabled || this.isBlocked;
+        return this.primaryActionDisabled || this.isBlocked || this.isDisabled;
     }
 
     get rootClass() {
@@ -433,6 +461,12 @@ export default class Step extends LightningElement {
         // would silently ignore attribute usage.
         if (this.transparent !== false && this.transparent != null && this.transparent !== 'false') {
             parts.push('sfg-step_transparent');
+        }
+        // Same coercion via the shared getter — pushes the muted
+        // visual (opacity + pointer-events:none) that pairs with
+        // the checkbox/primary-action disabling above.
+        if (this.isDisabled) {
+            parts.push('sfg-step_disabled');
         }
         return parts.join(' ');
     }
@@ -594,7 +628,7 @@ export default class Step extends LightningElement {
     }
 
     handleToggle(event) {
-        if (this.loading || !this.isToggleAction) {
+        if (this.loading || !this.isToggleAction || this.isDisabled) {
             event.preventDefault();
             return;
         }
