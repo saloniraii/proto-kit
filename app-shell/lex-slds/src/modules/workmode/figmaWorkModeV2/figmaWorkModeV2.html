@@ -1,0 +1,2135 @@
+<template>
+  <div
+    class={workModeClass}
+    onprioritycollapse={handlePriorityCollapse}
+    onpriorityexpand={handlePriorityExpand}
+  >
+    <div class="version-bar">
+      <div class="version-dropdown" onclick={toggleVersionMenu}>
+        <button
+          class="version-btn"
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={versionMenuOpen}
+        >
+          <span class="version-label">Versions: {versionLabel}</span>
+          <lightning-icon
+            icon-name="utility:chevrondown"
+            size="xx-small"
+          ></lightning-icon>
+        </button>
+        <template lwc:if={versionMenuOpen}>
+          <ul class="version-menu" role="listbox">
+            <template for:each={versionOptions} for:item="v">
+              <li
+                key={v.id}
+                class={v.className}
+                role="option"
+                aria-selected={v.ariaSelected}
+                data-version={v.id}
+                onclick={handleVersionSelect}
+              >
+                {v.label}
+              </li>
+            </template>
+          </ul>
+        </template>
+      </div>
+    </div>
+    <div class="priority-col">
+      <template lwc:if={showQueueStrip}>
+        <workmode-figma-queue-strip-v2 class="queue-strip"></workmode-figma-queue-strip-v2>
+      </template>
+      <template lwc:if={isVersion6}>
+        <workmode-figma-priority-list-v6
+          version={version}
+          onpriorityselect={handlePrioritySelect}
+        ></workmode-figma-priority-list-v6>
+      </template>
+      <template lwc:else>
+        <workmode-figma-priority-list-v2
+          version={version}
+          onpriorityselect={handlePrioritySelect}
+        ></workmode-figma-priority-list-v2>
+      </template>
+    </div>
+    <div class="work-mode-main">
+      <template lwc:if={hasSelection}>
+        <!-- Version 7: VoiceDialer UI (center + right panels) -->
+        <template lwc:if={isVersion7Or8}>
+          <div class="work-mode-body">
+            <!-- CENTER PANEL: Active Call Console -->
+            <div class="middle-col">
+              <main class="vd-console">
+                <!-- ===== OUTBOUND ENGAGEMENT VIEW ===== -->
+                <template lwc:if={isOutboundView}>
+                  <!-- CALL VIEW (Phone leads) -->
+                  <template lwc:if={isCallAction}>
+                    <div class="vd-center-col">
+                      <!-- ══ CONVERSATION FEED ══ -->
+                      <div class="vd-conversation-card">
+                        <!-- Header -->
+                        <div class="vd-conversation-card__header">
+                          <div class="vd-conversation-card__header-left">
+                            <span class="vd-conversation-card__title"
+                              >Conversation</span
+                            >
+                          </div>
+                          <div class="vd-conversation-card__header-right">
+                            <template lwc:if={aiNotesActive}>
+                              <span class="vd-ai-notes-badge">
+                                <lightning-icon
+                                  icon-name="utility:einstein"
+                                  size="xx-small"
+                                  alternative-text="AI"
+                                ></lightning-icon>
+                                AI Autofill On
+                              </span>
+                            </template>
+                          </div>
+                        </div>
+
+                        <!-- Conversation feed: transcript blocks + interlaced AI suggestions -->
+                        <div class="vd-conversation-card__transcript">
+                          <template
+                            for:each={conversationFeedItems}
+                            for:item="item"
+                          >
+                            <div key={item.id} class={item.wrapperClass}>
+                              <template lwc:if={item.isPregame}>
+                                <div class="vd-inline-pregame__header">
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    alternative-text="Pre-Game"
+                                    class="vd-inline-pregame__icon"
+                                  ></lightning-icon>
+                                  <span class="vd-inline-pregame__label"
+                                    >Opening Line</span
+                                  >
+                                </div>
+                                <template lwc:if={item.whyNow}>
+                                  <p class="vd-inline-pregame__why">
+                                    {item.whyNow}
+                                  </p>
+                                </template>
+                                <p class="vd-inline-pregame__section">
+                                  Opening Line
+                                </p>
+                                <p class="vd-inline-pregame__body">
+                                  {item.body}
+                                </p>
+                              </template>
+                              <template lwc:if={item.isTranscript}>
+                                <div class="vd-transcript__bubble">
+                                  <span class="vd-transcript__text"
+                                    >{item.text}</span
+                                  >
+                                </div>
+                                <div class="vd-transcript__meta">
+                                  <span class="vd-transcript__speaker"
+                                    >{item.speaker}</span
+                                  >
+                                  <span
+                                    class="vd-transcript__dot"
+                                    aria-hidden="true"
+                                    >·</span
+                                  >
+                                  <span class="vd-transcript__time"
+                                    >{item.time}</span
+                                  >
+                                </div>
+                              </template>
+                              <template lwc:if={item.isSuggestion}>
+                                <div
+                                  class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:einstein"
+                                    size="xx-small"
+                                    alternative-text="AI suggestion"
+                                    class="vd-inline-suggestion__icon"
+                                  ></lightning-icon>
+                                  <span class="vd-inline-suggestion__label"
+                                    >Suggested reply</span
+                                  >
+                                  <span class="vd-inline-suggestion__trigger"
+                                    >{item.title}</span
+                                  >
+                                </div>
+                                <p class="vd-inline-suggestion__body">
+                                  {item.body}
+                                </p>
+                                <div class="vd-inline-suggestion__actions">
+                                  <button
+                                    type="button"
+                                    class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_up"
+                                    data-id={item.suggestionId}
+                                    onclick={handleUseCallSuggestion}
+                                    title="Great suggestion"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:like"
+                                      size="xx-small"
+                                      alternative-text="Great suggestion"
+                                      class="vd-inline-suggestion__thumb-icon"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_down"
+                                    data-id={item.suggestionId}
+                                    onclick={handleDismissCallSuggestion}
+                                    title="Not helpful"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:dislike"
+                                      size="xx-small"
+                                      alternative-text="Not helpful"
+                                      class="vd-inline-suggestion__thumb-icon"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-inline-suggestion__dismiss"
+                                    data-id={item.suggestionId}
+                                    onclick={handleDismissCallSuggestion}
+                                    title="Dismiss"
+                                  >
+                                    Dismiss
+                                  </button>
+                                </div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+
+                        <!-- Notes input -->
+                        <div class="vd-conversation-card__notes">
+                          <textarea
+                            class="vd-notes-area__input"
+                            placeholder="Type a note and press Enter to log…"
+                            value={manualNote}
+                            oninput={handleNoteChange}
+                            rows="2"
+                          >
+                          </textarea>
+                        </div>
+
+                        <!-- Call Result -->
+                        <div class="vd-conversation-card__outcome">
+                          <div class="vd-outcome-logger__header">
+                            <span class="vd-outcome-logger__title"
+                              >Call Result</span
+                            >
+                            <span class="vd-outcome-logger__step"
+                              >1 of {totalLeadCount}</span
+                            >
+                          </div>
+
+                          <!-- AI auto-logging status banner + progress bar -->
+                          <template lwc:if={isAutoSubmitActive}>
+                            <div class="vd-autolog-banner">
+                              <div class="vd-autolog-banner__body">
+                                <span class="vd-autolog-banner__dot"></span>
+                                <span class="vd-autolog-banner__text"
+                                  >AI detected outcome — logging to CRM in
+                                  <strong>{autoSubmitCountdown}s</strong> unless
+                                  you change it</span
+                                >
+                                <button
+                                  type="button"
+                                  class="vd-autolog-banner__cancel"
+                                  onclick={handleCancelAutoSubmit}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                              <div class="vd-countdown-bar">
+                                <div
+                                  class="vd-countdown-bar__fill"
+                                  style={autoSubmitProgressStyle}
+                                ></div>
+                              </div>
+                            </div>
+                          </template>
+
+                          <div class="vd-outcome-logger__pills">
+                            <template for:each={dispositions} for:item="d">
+                              <button
+                                key={d.value}
+                                type="button"
+                                class={d.pillClass}
+                                data-value={d.value}
+                                onclick={handleDisposition}
+                              >
+                                {d.label}
+                              </button>
+                            </template>
+                          </div>
+
+                          <div class="vd-outcome-logger__footer">
+                            <!-- Auto-submit countdown button (State A & C) -->
+                            <template lwc:if={isAutoSubmitActive}>
+                              <button
+                                type="button"
+                                class={autoSubmitBtnClass}
+                                onclick={handleSubmitToCRM}
+                              >
+                                <span class="vd-auto-submit-btn__label">
+                                  <lightning-icon
+                                    icon-name="utility:upload"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="vd-auto-submit-btn__icon"
+                                  ></lightning-icon>
+                                  {autoSubmitButtonLabel}
+                                </span>
+                              </button>
+                            </template>
+                            <!-- Manual submit button (State B — overridden) -->
+                            <template lwc:else>
+                              <lightning-button
+                                label="Submit to CRM"
+                                variant="brand"
+                                icon-name="utility:upload"
+                                disabled={noDispositionSelected}
+                                onclick={handleSubmitToCRM}
+                              ></lightning-button>
+                            </template>
+                            <div style="margin-left: auto">
+                              <lightning-button
+                                label="Next Lead"
+                                variant="brand"
+                                icon-name="utility:forward"
+                                onclick={handleNextLead}
+                              ></lightning-button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- /vd-conversation-card -->
+                    </div>
+                    <!-- /vd-center-col -->
+                  </template>
+
+                  <!-- MESSAGE COMPOSER VIEW (Email, LinkedIn, SMS, WhatsApp) -->
+                  <template lwc:else>
+                    <!-- VERSION 8 / 9: Conversation Feed Layout -->
+                    <template lwc:if={isVersion8Or9}>
+                      <div class="v8-feed-layout">
+                        <!-- Card Header -->
+                        <div class="v8-card-header">
+                          <div class="v8-card-header-left">
+                            <span class="v8-card-title">Lead History</span>
+                          </div>
+                        </div>
+
+                        <!-- Scrollable Conversation Feed -->
+                        <div class="v8-conversation-feed">
+                          <!-- Historical Messages (Chronological) — hidden in V9 -->
+                          <template if:true={v8ShowHistoricalMessages}>
+                            <template
+                              for:each={v8HistoricalMessages}
+                              for:item="msg"
+                            >
+                              <div key={msg.id} class={msg.bubbleClass}>
+                                <div class="v8-bubble-header">
+                                  <div class={msg.avatarClass}>
+                                    <span class="v8-avatar-text"
+                                      >{msg.initials}</span
+                                    >
+                                  </div>
+                                  <div class="v8-bubble-meta">
+                                    <div class="v8-bubble-meta-row">
+                                      <span class="v8-bubble-sender"
+                                        >{msg.sender}</span
+                                      >
+                                      <template if:true={msg.isGmail}>
+                                        <span class="v8-channel-logo-wrapper">
+                                          <svg
+                                            class="v8-channel-logo"
+                                            viewBox="0 0 24 24"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                          >
+                                            <path
+                                              fill="#EA4335"
+                                              d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
+                                            />
+                                            <path
+                                              fill="#FBBC04"
+                                              d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
+                                            />
+                                            <path
+                                              fill="#34A853"
+                                              d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
+                                            />
+                                            <path
+                                              fill="#C5221F"
+                                              d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
+                                            />
+                                            <path
+                                              fill="#4285F4"
+                                              d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
+                                            />
+                                          </svg>
+                                        </span>
+                                      </template>
+                                      <template if:true={msg.isLinkedIn}>
+                                        <span class="v8-channel-logo-wrapper">
+                                          <svg
+                                            class="v8-channel-logo"
+                                            viewBox="0 0 24 24"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                          >
+                                            <path
+                                              fill="#0A66C2"
+                                              d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                                            />
+                                          </svg>
+                                        </span>
+                                      </template>
+                                      <template if:true={msg.isPhone}>
+                                        <span class="v8-channel-logo-wrapper">
+                                          <svg
+                                            class="v8-channel-logo"
+                                            viewBox="0 0 24 24"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                          >
+                                            <path
+                                              fill="#10B981"
+                                              d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"
+                                            />
+                                          </svg>
+                                        </span>
+                                      </template>
+                                      <span class="v8-bubble-time"
+                                        >{msg.timestamp}</span
+                                      >
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="v8-bubble-content">
+                                  <template if:true={msg.subject}>
+                                    <div class="v8-msg-subject">
+                                      {msg.subject}
+                                    </div>
+                                  </template>
+                                  <div class="v8-msg-body">{msg.body}</div>
+                                </div>
+                              </div>
+                            </template>
+                          </template>
+
+                          <!-- Latest Activity Bubble (Blue bubble above Lead Brief) -->
+                          <div class="v8-message-bubble v8-activity-bubble">
+                            <!-- V8/V9: stacked, icon inline with title -->
+                            <template lwc:if={isVersion8Or9}>
+                              <div class="v8-activity-stacked-content">
+                                <div class="v9-activity-title-row">
+                                  <template lwc:if={v9ActivityIsEmail}>
+                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
+                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"/>
+                                        <path fill="#FBBC04" d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"/>
+                                        <path fill="#34A853" d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"/>
+                                        <path fill="#C5221F" d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"/>
+                                        <path fill="#4285F4" d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"/>
+                                      </svg>
+                                    </span>
+                                  </template>
+                                  <template lwc:if={v9ActivityIsLinkedIn}>
+                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
+                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                                      </svg>
+                                    </span>
+                                  </template>
+                                  <template lwc:if={v9ActivityIsSms}>
+                                    <span class="v9-activity-channel-icon v9-activity-sms-icon">
+                                      <lightning-icon icon-name="utility:sms" size="x-small"></lightning-icon>
+                                    </span>
+                                  </template>
+                                  <template lwc:if={v9ActivityIsCall}>
+                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
+                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path fill="#10B981" d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
+                                      </svg>
+                                    </span>
+                                  </template>
+                                  <span class="v8-activity-label">Latest Activity</span>
+                                </div>
+                                <span class="v8-activity-text"><a href={v9ActivityData.url} target="_blank" class="v9-activity-link">{v9ActivityData.linkedText}</a><template lwc:if={v9ActivityData.timestamp}><span class="v9-activity-timestamp"> {v9ActivityData.timestamp}</span></template></span>
+                              </div>
+                            </template>
+                          </div>
+
+                          <!-- Lead Brief Summary Bubble (At bottom with glass gradient) -->
+                          <div class="v8-message-bubble v8-brief-bubble">
+                            <div class="v8-bubble-header">
+                              <div class="v8-bubble-avatar v8-avatar-system">
+                                <lightning-icon
+                                  icon-name="utility:sparkles"
+                                  size="x-small"
+                                ></lightning-icon>
+                              </div>
+                              <div class="v8-bubble-meta">
+                                <div class="v8-brief-header-row">
+                                  <span class="v8-bubble-sender"
+                                    >Why This Lead</span
+                                  >
+                                </div>
+                              </div>
+                            </div>
+                            <div class="v8-bubble-content">
+                              <div class="v8-brief-section">
+                                <ul class="v8-why-list">
+                                  <template
+                                    for:each={v8WhyPoints}
+                                    for:item="point"
+                                  >
+                                    <li key={point.id} class="v8-why-item">
+                                      {point.text}
+                                    </li>
+                                  </template>
+                                </ul>
+                              </div>
+                              <div class="v8-brief-sources">
+                                <div
+                                  class="v8-brief-sources__header"
+                                  onclick={handleBriefSourcesToggle}
+                                >
+                                  <lightning-icon
+                                    icon-name={briefSourcesToggleIcon}
+                                    size="xx-small"
+                                    class="v8-brief-sources__arrow"
+                                  ></lightning-icon>
+                                  <span class="v8-brief-sources__label">Sources ({v8BriefSourceCount})</span>
+                                </div>
+                                <template lwc:if={briefSourcesExpanded}>
+                                  <div class="v8-brief-sources__body">
+                                    <template for:each={v8BriefSources} for:item="src">
+                                      <span
+                                        key={src.id}
+                                        class="v8-brief-source-badge"
+                                        title={src.title}
+                                        style={src.style}
+                                      >{src.label}</span>
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <!-- /v8-conversation-feed -->
+
+                        <!-- Composer Fixed at Bottom (Inside feed layout, sticky) -->
+                        <div class="v8-composer-fixed">
+                          <div class="v8-composer-card">
+                            <!-- Composer Header -->
+                            <div class="v8-composer-header">
+                              <span class="v8-composer-channel">
+                                {outboundChannelLabel}
+                              </span>
+                              <template lwc:if={outboundShowAgentBadge}>
+                                <span class="v8-ai-badge" data-tooltip="Generative AI can produce inaccurate responses. Review responses carefully.">
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                  ></lightning-icon>
+                                  AI-Generated
+                                </span>
+                              </template>
+                            </div>
+
+                            <!-- EMAIL Composer -->
+                            <template lwc:if={isObEmail}>
+                              <div class="v8-compose-area">
+                                <div class="v8-field-row-compact">
+                                  <div class="v8-field-group v8-field-group-to">
+                                    <span class="v8-field-label">To</span>
+                                    <span class="v8-recipient">
+                                      <span class="v8-recipient-avatar"
+                                        >{outboundRecipientInitials}</span
+                                      >
+                                      {outboundRecipientEmail}
+                                    </span>
+                                  </div>
+                                  <div class="v8-field-group">
+                                    <span class="v8-field-label">Subject</span>
+                                    <input
+                                      type="text"
+                                      class="v8-subject-input"
+                                      placeholder="Add a subject…"
+                                      value={outboundSubject}
+                                      oninput={handleOutboundSubjectInput}
+                                    />
+                                  </div>
+                                </div>
+
+                                <!-- Rich Text Formatting Toolbar -->
+                                <div class="v8-rte-toolbar">
+                                  <div class="v8-rte-toolbar-row">
+                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
+                                      Font
+                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
+                                      Size
+                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
+                                    </button>
+                                    <span class="v8-rte-divider"></span>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:bold" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:italic" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:underline" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
+                                      <span class="v8-rte-color-a">A</span>
+                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
+                                    </button>
+                                    <span class="v8-rte-divider"></span>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:image" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <span class="v8-rte-divider"></span>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:richtextnumberedlist" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:richtextbulletedlist" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:left_align_text" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:center_align_text" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:right_align_text" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <span class="v8-rte-divider"></span>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:link" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:quick_text" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <span class="v8-rte-divider"></span>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:attach" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:merge_field" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:insert_template" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button type="button" class="v8-rte-btn">
+                                      <lightning-icon icon-name="utility:preview" size="xx-small"></lightning-icon>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <!-- Tone Selection -->
+                                <div class="v8-tone-section">
+                                  <span class="v8-tone-label">Tone</span>
+                                  <div class="v8-tone-pills">
+                                    <button
+                                      type="button"
+                                      class="v8-tone-pill v8-tone-pill-active"
+                                    >
+                                      Professional
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Casual
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Friendly
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Direct
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <textarea
+                                  class="v8-body-textarea"
+                                  placeholder="Write your message…"
+                                  oninput={handleOutboundBodyInput}
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+
+                            <!-- LINKEDIN Composer -->
+                            <template lwc:elseif={isObLinkedIn}>
+                              <div class="v8-compose-area">
+                                <div class="v8-field-group v8-field-group-to">
+                                  <span class="v8-field-label">To</span>
+                                  <span class="v8-recipient">
+                                    <span class="v8-recipient-avatar"
+                                      >{outboundRecipientInitials}</span
+                                    >
+                                    {outboundLead.name}
+                                  </span>
+                                </div>
+
+                                <!-- Tone Selection -->
+                                <div class="v8-tone-section">
+                                  <span class="v8-tone-label">Tone</span>
+                                  <div class="v8-tone-pills">
+                                    <button
+                                      type="button"
+                                      class="v8-tone-pill v8-tone-pill-active"
+                                    >
+                                      Professional
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Casual
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Friendly
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Direct
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <textarea
+                                  class="v8-body-textarea"
+                                  placeholder={outboundComposerPlaceholder}
+                                  oninput={handleOutboundBodyInput}
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+
+                            <!-- SMS/WhatsApp Composer -->
+                            <template lwc:elseif={isObSms}>
+                              <div class="v8-compose-area">
+                                <div class="v8-field-group v8-field-group-to">
+                                  <span class="v8-field-label">To</span>
+                                  <span class="v8-recipient">
+                                    <span class="v8-recipient-avatar"
+                                      >{outboundRecipientInitials}</span
+                                    >
+                                    {outboundLead.name}
+                                  </span>
+                                </div>
+
+                                <!-- Tone Selection -->
+                                <div class="v8-tone-section">
+                                  <span class="v8-tone-label">Tone</span>
+                                  <div class="v8-tone-pills">
+                                    <button
+                                      type="button"
+                                      class="v8-tone-pill v8-tone-pill-active"
+                                    >
+                                      Professional
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Casual
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Friendly
+                                    </button>
+                                    <button type="button" class="v8-tone-pill">
+                                      Direct
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <textarea
+                                  class="v8-body-textarea"
+                                  placeholder={outboundComposerPlaceholder}
+                                  oninput={handleOutboundBodyInput}
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+
+                            <!-- FLOW Composer (Event/Task) -->
+                            <template lwc:elseif={isFlowEvent}>
+                              <div class="v8-compose-area v8-flow-composer">
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label">Subject</span>
+                                  <input
+                                    type="text"
+                                    class="v8-flow-input"
+                                    placeholder="Add a subject…"
+                                    value={outboundSubject}
+                                    oninput={handleOutboundSubjectInput}
+                                  />
+                                </div>
+
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label"
+                                    >Description</span
+                                  >
+                                  <textarea
+                                    class="v8-flow-textarea"
+                                    placeholder="Add description…"
+                                    oninput={handleFlowDescriptionInput}
+                                    rows="3"
+                                  >
+{flowDescription}</textarea
+                                  >
+                                </div>
+
+                                <div class="v8-flow-datetime-group">
+                                  <div
+                                    class="v8-field-group v8-field-group-inline"
+                                  >
+                                    <span
+                                      class="v8-field-label v8-field-required"
+                                      >Start</span
+                                    >
+                                    <input
+                                      type="date"
+                                      class="v8-flow-date-input"
+                                      value={flowStartDate}
+                                      oninput={handleFlowStartDateInput}
+                                    />
+                                    <input
+                                      type="time"
+                                      class="v8-flow-time-input"
+                                      value={flowStartTime}
+                                      oninput={handleFlowStartTimeInput}
+                                    />
+                                  </div>
+
+                                  <div
+                                    class="v8-field-group v8-field-group-inline"
+                                  >
+                                    <span
+                                      class="v8-field-label v8-field-required"
+                                      >End</span
+                                    >
+                                    <input
+                                      type="date"
+                                      class="v8-flow-date-input"
+                                      value={flowEndDate}
+                                      oninput={handleFlowEndDateInput}
+                                    />
+                                    <input
+                                      type="time"
+                                      class="v8-flow-time-input"
+                                      value={flowEndTime}
+                                      oninput={handleFlowEndTimeInput}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- FLOW Composer (Case) -->
+                            <template lwc:elseif={isFlowCase}>
+                              <div class="v8-compose-area v8-flow-composer">
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label"
+                                    >Contact Name</span
+                                  >
+                                  <input
+                                    type="text"
+                                    class="v8-flow-input v8-flow-search-input"
+                                    placeholder="Search Contacts…"
+                                    value={flowContactName}
+                                    oninput={handleFlowContactNameInput}
+                                  />
+                                </div>
+
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label"
+                                    >Account Name</span
+                                  >
+                                  <input
+                                    type="text"
+                                    class="v8-flow-input v8-flow-search-input"
+                                    placeholder="Search Accounts…"
+                                    value={flowAccountName}
+                                    oninput={handleFlowAccountNameInput}
+                                  />
+                                </div>
+
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label v8-field-required"
+                                    >Status</span
+                                  >
+                                  <select
+                                    class="v8-flow-select"
+                                    value={flowStatus}
+                                    onchange={handleFlowStatusChange}
+                                  >
+                                    <option value="">--None--</option>
+                                    <option value="new">New</option>
+                                    <option value="working">Working</option>
+                                    <option value="escalated">Escalated</option>
+                                    <option value="closed">Closed</option>
+                                  </select>
+                                </div>
+
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label">Subject</span>
+                                  <input
+                                    type="text"
+                                    class="v8-flow-input"
+                                    placeholder="Add a subject…"
+                                    value={outboundSubject}
+                                    oninput={handleOutboundSubjectInput}
+                                  />
+                                </div>
+
+                                <div class="v8-field-group">
+                                  <span class="v8-field-label"
+                                    >Description</span
+                                  >
+                                  <textarea
+                                    class="v8-flow-textarea"
+                                    placeholder="Add description…"
+                                    oninput={handleFlowDescriptionInput}
+                                    rows="3"
+                                  >
+{flowDescription}</textarea
+                                  >
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- Composer Footer -->
+                            <div class="v8-composer-footer">
+                              <div class="v8-composer-actions-left">
+                                <template lwc:if={outboundShowAgentBadge}>
+                                  <button
+                                    type="button"
+                                    class="v8-action-btn v8-regenerate-btn"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                    Refine
+                                  </button>
+                                </template>
+                              </div>
+                              <div class="v8-composer-actions-right">
+                                <div class="v8-send-split-wrap">
+                                  <template lwc:if={sendDropdownOpen}>
+                                    <div class="v8-send-dropdown">
+                                      <button type="button" class="v8-send-dropdown-item" onclick={handleOutboundSchedule}>
+                                        Send Later
+                                      </button>
+                                    </div>
+                                  </template>
+                                  <div class="v8-send-split-btn">
+                                    <button
+                                      type="button"
+                                      class={sendBtnClass}
+                                      onclick={handleOutboundSend}
+                                    >
+                                      {outboundSendLabel}
+                                    </button>
+                                    <template lwc:if={isObEmail}>
+                                      <button type="button" class="v8-send-split-toggle" onclick={handleSendDropdownToggle}>
+                                        <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                      </button>
+                                    </template>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <!-- /v8-composer-card -->
+                        </div>
+                        <!-- /v8-composer-fixed -->
+                      </div>
+                      <!-- /v8-feed-layout -->
+                    </template>
+                    <!-- /VERSION 8 -->
+
+                    <!-- VERSION 7 AND BELOW: Original Layout -->
+                    <template lwc:else>
+                      <div class="vd-center-col">
+                        <!-- ── Signal Brief (with latest activity) ── -->
+                        <workmode-figma-signal-brief-v7
+                          selection={selection}
+                          latest-activity={latestActivityForBrief}
+                        ></workmode-figma-signal-brief-v7>
+
+                        <!-- ── Composer card ── -->
+                        <div class="vd-ob-card vd-ob-compose-card">
+                          <!-- Composer -->
+                          <div class="vd-ob-compose">
+                            <!-- Channel selector row -->
+                            <div class="vd-ob-channel-row">
+                              <span class="vd-ob-channel-name"
+                                >{outboundChannelLabel}</span
+                              >
+                              <template lwc:if={outboundShowAgentBadge}>
+                                <span class="vd-ob-ai-badge">
+                                  AI-Generated
+                                </span>
+                              </template>
+                            </div>
+
+                            <!-- EMAIL body -->
+                            <template lwc:if={isObEmail}>
+                              <div class="vd-ob-compose-email">
+                                <div class="vd-ob-to-row">
+                                  <span class="vd-ob-to-label">To</span>
+                                  <span class="vd-ob-recipient-pill">
+                                    <span class="vd-ob-recipient-avatar"
+                                      >{outboundRecipientInitials}</span
+                                    >
+                                    <span>{outboundRecipientEmail}</span>
+                                  </span>
+                                </div>
+                                <div class="vd-ob-to-row vd-ob-subject-row">
+                                  <span class="vd-ob-to-label">Subject</span>
+                                  <input
+                                    type="text"
+                                    class="vd-ob-subject-input"
+                                    placeholder="Add a subject…"
+                                    value={outboundSubject}
+                                    oninput={handleOutboundSubjectInput}
+                                    aria-label="Email subject"
+                                  />
+                                </div>
+                                <!-- Format toolbar — between subject and body -->
+                                <div
+                                  class="vd-ob-format-bar"
+                                  role="toolbar"
+                                  aria-label="Formatting"
+                                >
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Text style"
+                                  >
+                                    <span class="vd-ob-format-glyph"
+                                      >A<sub>a</sub></span
+                                    >
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Snippet"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:button_choice"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Heading"
+                                  >
+                                    <span class="vd-ob-format-glyph">H</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Section"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:section"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <span class="vd-ob-format-divider"></span>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="List"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:rows"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Image"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:image"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Link"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:link"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <span class="vd-ob-format-divider"></span>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Merge field"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:insert_tag_field"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Code"
+                                  >
+                                    <span
+                                      class="vd-ob-format-glyph vd-ob-format-mono"
+                                      >&lt;/&gt;</span
+                                    >
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn"
+                                    title="Palette"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:palette"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="vd-ob-format-btn vd-ob-format-btn_trail"
+                                    title="Preview"
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:preview"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                </div>
+                                <textarea
+                                  class="vd-ob-body-textarea"
+                                  placeholder="Write your email…"
+                                  oninput={handleOutboundBodyInput}
+                                  aria-label="Email body"
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+
+                            <!-- LINKEDIN body -->
+                            <template lwc:elseif={isObLinkedIn}>
+                              <div class="vd-ob-compose-message">
+                                <div class="vd-ob-to-row">
+                                  <span class="vd-ob-to-label">To</span>
+                                  <span class="vd-ob-recipient-pill">
+                                    <span class="vd-ob-recipient-avatar"
+                                      >{outboundRecipientInitials}</span
+                                    >
+                                    <span>{outboundLead.name}</span>
+                                  </span>
+                                </div>
+                                <textarea
+                                  class="vd-ob-body-textarea"
+                                  placeholder={outboundComposerPlaceholder}
+                                  oninput={handleOutboundBodyInput}
+                                  aria-label="LinkedIn message"
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+
+                            <!-- SMS body -->
+                            <template lwc:elseif={isObSms}>
+                              <div class="vd-ob-compose-message">
+                                <div class="vd-ob-to-row">
+                                  <span class="vd-ob-to-label">To</span>
+                                  <span class="vd-ob-recipient-pill">
+                                    <span class="vd-ob-recipient-avatar"
+                                      >{outboundRecipientInitials}</span
+                                    >
+                                    <span>{outboundLead.name}</span>
+                                  </span>
+                                </div>
+                                <textarea
+                                  class="vd-ob-body-textarea"
+                                  placeholder={outboundComposerPlaceholder}
+                                  oninput={handleOutboundBodyInput}
+                                  aria-label="SMS message"
+                                >
+{outboundBody}</textarea
+                                >
+                              </div>
+                            </template>
+                          </div>
+                          <!-- /vd-ob-compose -->
+
+                          <!-- Change Tone bar (when AI Autofill on) -->
+                          <template lwc:if={aiNotesActive}>
+                            <div class="vd-ob-tone-bar">
+                              <span class="vd-ob-tone-bar__label"
+                                >Change Tone</span
+                              >
+                              <button
+                                type="button"
+                                class="vd-ob-tone-btn"
+                                onclick={handleToneShorter}
+                              >
+                                Shorter
+                              </button>
+                              <button
+                                type="button"
+                                class="vd-ob-tone-btn"
+                                onclick={handleToneCasual}
+                              >
+                                Casual
+                              </button>
+                            </div>
+                          </template>
+
+                          <!-- Footer -->
+                          <div class="vd-ob-footer">
+                            <div class="vd-ob-footer__left">
+                              <template lwc:if={outboundShowAgentBadge}>
+                                <button
+                                  type="button"
+                                  class="vd-ob-regen-btn"
+                                  title="Regenerate content"
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    class="vd-ob-regen-btn__icon"
+                                  ></lightning-icon>
+                                  <span class="vd-ob-regen-btn__label"
+                                    >Regenerate</span
+                                  >
+                                </button>
+                              </template>
+                            </div>
+                            <div class="vd-ob-footer__actions">
+                              <template lwc:if={isObEmail}>
+                                <button
+                                  type="button"
+                                  class="vd-ob-footer__schedule-btn"
+                                  onclick={handleOutboundSchedule}
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:clock"
+                                    size="xx-small"
+                                    class="vd-ob-footer__schedule-icon"
+                                  ></lightning-icon>
+                                  Schedule
+                                </button>
+                              </template>
+                              <button
+                                type="button"
+                                class="vd-ob-footer__send-btn"
+                                onclick={handleOutboundSend}
+                              >
+                                Send
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        <!-- /vd-ob-compose-card -->
+                      </div>
+                      <!-- /vd-center-col -->
+                    </template>
+                    <!-- /VERSION 7 AND BELOW --> </template
+                  ><!-- /lwc:else (message composer) --> </template
+                ><!-- /lwc:if isOutboundView -->
+              </main>
+            </div>
+
+            <!-- RIGHT PANEL: Contact + Brief + History -->
+            <div class="briefing-col">
+              <template lwc:if={showRightCol}>
+                <div class="vd-right-col vd-right-col_context">
+                  <template lwc:if={viewedContact}>
+                    <!-- ── Card 0: Propensity to Act (collapsible) ── -->
+                    <template lwc:if={hasPropensityCard}>
+                      <div class="vd-ctx-card vd-propensity-card">
+                        <div
+                          class="vd-propensity-header"
+                          onclick={handleTogglePropensity}
+                        >
+                          <h3 class="vd-propensity-title">Propensity to Act</h3>
+                          <div class="vd-propensity-score-badge">
+                            <span class="vd-propensity-score"
+                              >{propensityData.score}</span
+                            >
+                            <span class="vd-propensity-total"
+                              >/{propensityData.total}</span
+                            >
+                          </div>
+                          <button
+                            type="button"
+                            class="vd-propensity-toggle"
+                            aria-label="Toggle propensity details"
+                          >
+                            <lightning-icon
+                              icon-name={propensityToggleIcon}
+                              size="xx-small"
+                            ></lightning-icon>
+                          </button>
+                        </div>
+                        <template lwc:if={propensityExpanded}>
+                          <div class="vd-propensity-body">
+                            <template
+                              for:each={propensityData.signals}
+                              for:item="sig"
+                            >
+                              <div key={sig.id} class="vd-propensity-row">
+                                <span class={sig.pillClass}>{sig.points}</span>
+                                <div class="vd-propensity-row__content">
+                                  <div class="vd-propensity-row__label">
+                                    {sig.label}
+                                  </div>
+                                  <div class="vd-propensity-row__detail">
+                                    {sig.detail}
+                                  </div>
+                                </div>
+                                <div class="vd-propensity-row__time">
+                                  {sig.time}
+                                </div>
+                              </div>
+                            </template>
+                            <template lwc:if={propensityData.hasMore}>
+                              <button
+                                type="button"
+                                class="vd-propensity-show-more"
+                              >
+                                Show {propensityData.moreCount} more
+                              </button>
+                            </template>
+                            <div class="vd-propensity-disclaimer">
+                              {propensityData.disclaimer}
+                            </div>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+
+                    <!-- ── Card 1: Contact (always visible) ── -->
+                    <div class="vd-ctx-card vd-ctx-card_contact">
+                      <!-- Avatar + Name + Title -->
+                      <div class="vd-ctx-contact__header">
+                        <div class="vd-ctx-contact__identity">
+                          <h2 class="vd-ctx-contact__name">
+                            <a
+                              href={viewedContact.recordUrl}
+                              class="vd-ctx-contact__name-link"
+                              >{viewedContact.name}</a
+                            >
+                          </h2>
+                          <p class="vd-ctx-contact__meta">
+                            {viewedContact.title} · {viewedContact.company}
+                          </p>
+                        </div>
+                        <!-- Overflow menu -->
+                        <div class="vd-ctx-contact__menu-wrap">
+                          <button
+                            type="button"
+                            class="vd-ctx-contact__menu-btn"
+                            onclick={handleContactMenuToggle}
+                            aria-label="More actions"
+                          >
+                            <lightning-icon
+                              icon-name="utility:threedots_vertical"
+                              size="x-small"
+                            ></lightning-icon>
+                          </button>
+                          <template lwc:if={contactMenuOpen}>
+                            <div class="vd-ctx-menu-dropdown">
+                              <button
+                                type="button"
+                                class="vd-ctx-menu-item"
+                                onclick={handleFollowContact}
+                              >
+                                <lightning-icon
+                                  icon-name="utility:adduser"
+                                  size="x-small"
+                                ></lightning-icon>
+                                Follow
+                              </button>
+                              <button
+                                type="button"
+                                class="vd-ctx-menu-item"
+                                onclick={handleEditContact}
+                              >
+                                <lightning-icon
+                                  icon-name="utility:edit"
+                                  size="x-small"
+                                ></lightning-icon>
+                                Edit
+                              </button>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+
+                      <!-- Signal · Inbound/Outbound · Step badges -->
+                      <div class="vd-ctx-contact__divider"></div>
+
+                      <!-- Info rows: location/time, phone, email -->
+                      <div class="vd-ctx-contact__info">
+                        <template lwc:if={viewedContact.location}>
+                          <div class="vd-ctx-contact__info-row">
+                            <lightning-icon
+                              icon-name="utility:clock"
+                              size="xx-small"
+                              alternative-text="Local time"
+                              class="vd-ctx-contact__info-icon"
+                            ></lightning-icon>
+                            <span>{viewedContactTimeString}</span>
+                          </div>
+                        </template>
+                        <template lwc:if={viewedContact.phone}>
+                          <div class="vd-ctx-contact__info-row">
+                            <lightning-icon
+                              icon-name="utility:call"
+                              size="xx-small"
+                              alternative-text="Call"
+                              class="vd-ctx-contact__info-icon vd-ctx-contact__info-icon_call"
+                            ></lightning-icon>
+                            <button
+                              type="button"
+                              class="vd-ctx-contact__info-link"
+                              onclick={handleCallContact}
+                            >
+                              {viewedContact.phone}
+                            </button>
+                          </div>
+                        </template>
+                        <template lwc:if={viewedContact.email}>
+                          <div class="vd-ctx-contact__info-row">
+                            <lightning-icon
+                              icon-name="utility:email"
+                              size="xx-small"
+                              alternative-text="Email"
+                              class="vd-ctx-contact__info-icon"
+                            ></lightning-icon>
+                            <span>{viewedContact.email}</span>
+                          </div>
+                        </template>
+                      </div>
+
+                      <!-- Sequence Indicator (Expandable) -->
+                      <template lwc:if={hasActiveSequences}>
+                        <div class="vd-ctx-contact__divider"></div>
+                        <div class="vd-ctx-sequences">
+                          <div
+                            class="vd-ctx-sequences__header"
+                            onclick={handleSequenceToggle}
+                          >
+                            <lightning-icon
+                              icon-name={sequenceToggleIcon}
+                              size="xx-small"
+                              class="vd-ctx-sequences__arrow"
+                            ></lightning-icon>
+                            <span class="vd-ctx-sequences__count"
+                              >Cadences ({activeSequenceCount})</span
+                            >
+                          </div>
+
+                          <template lwc:if={sequencesExpanded}>
+                            <div class="vd-ctx-sequences__body">
+                              <template for:each={allSequences} for:item="seq">
+                                <div key={seq.id} class="vd-ctx-seq-item">
+                                  <h4 class="vd-ctx-seq-item__title">
+                                    <a href={seq.cadenceUrl} class="vd-ctx-seq-item__link" target="_blank">{seq.name}</a>
+                                  </h4>
+                                  <div class="vd-ctx-seq-steps-wrapper">
+                                    <div class="vd-ctx-seq-item__steps">
+                                      <template
+                                        for:each={seq.steps}
+                                        for:item="step"
+                                      >
+                                        <div key={step.id} class={step.stepClass}>
+                                          <template lwc:if={step.isCurrent}>
+                                            <lightning-icon
+                                              icon-name={step.icon}
+                                              size="xx-small"
+                                              class="vd-ctx-seq-step-icon"
+                                            ></lightning-icon>
+                                          </template>
+                                        </div>
+                                      </template>
+                                    </div>
+                                    <div class="vd-ctx-seq-tooltip">{seq.tooltipText}</div>
+                                  </div>
+                                </div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+
+                      <div class="vd-ctx-contact__divider"></div>
+                    </div>
+
+                    <!-- ── Relationship Map ── -->
+                    <div class="vd-ctx-card vd-ctx-tab-card">
+                      <div class="vd-rel-map__card-title">Relationship Map</div>
+                      <!-- V7/V8: flat list, hardcoded -->
+                      <template lwc:if={hasRelationshipMap}>
+                        <div class="vd-rel-map vd-ctx-tab-body">
+                          <div class="vd-rel-map__center">
+                            <span
+                              class="vd-rel-map__avatar vd-rel-map__avatar_filled"
+                              >{relationshipMapData.centerContact.initials}</span
+                            >
+                            <div class="vd-rel-map__identity">
+                              <div class="vd-rel-map__name">
+                                {relationshipMapData.centerContact.name}
+                              </div>
+                              <div class="vd-rel-map__meta">
+                                {relationshipMapData.centerContact.title}
+                              </div>
+                            </div>
+                          </div>
+                          <template
+                            for:each={relationshipMapData.stakeholders}
+                            for:item="sh"
+                          >
+                            <div key={sh.id} class="vd-rel-map__row">
+                              <span
+                                class="vd-rel-map__avatar vd-rel-map__avatar_outline"
+                                >{sh.initials}</span
+                              >
+                              <div class="vd-rel-map__identity">
+                                <div class="vd-rel-map__name">{sh.name}</div>
+                                <div class="vd-rel-map__meta">{sh.title}</div>
+                              </div>
+                            </div>
+                          </template>
+                          <div class="vd-rel-map__footer">
+                            {relationshipMapData.footer}
+                          </div>
+                        </div>
+                      </template>
+                      <!-- V9: per-lead data, known-aware avatars, badge pills -->
+                      <template lwc:if={hasV9RelMap}>
+                        <div class="vd-rel-map vd-ctx-tab-body">
+                          <div class="vd-rel-map__center">
+                            <span
+                              class="vd-rel-map__avatar vd-rel-map__avatar_filled"
+                              >{v9RelMapData.centerContact.initials}</span
+                            >
+                            <div class="vd-rel-map__identity">
+                              <div class="vd-rel-map__name">
+                                {v9RelMapData.centerContact.name}
+                              </div>
+                              <div class="vd-rel-map__meta">
+                                {v9RelMapData.centerContact.title}
+                              </div>
+                            </div>
+                          </div>
+                          <template
+                            for:each={v9RelMapData.stakeholders}
+                            for:item="sh"
+                          >
+                            <div key={sh.id} class="vd-rel-map__row">
+                              <span class={sh.avatarClass}>{sh.initials}</span>
+                              <div class="vd-rel-map__identity">
+                                <div class="vd-rel-map__name">{sh.name}</div>
+                                <div class="vd-rel-map__meta">{sh.displayTitle}</div>
+                              </div>
+                            </div>
+                          </template>
+                          <div class="vd-rel-map__footer">
+                            {v9RelMapData.footer}
+                          </div>
+                        </div>
+                      </template>
+                    </div> </template
+                  ><!-- /viewedContact -->
+                </div>
+                <!-- /vd-right-col --> </template
+              ><!-- /showRightCol -->
+            </div>
+          </div>
+        </template>
+        <!-- Version 5: Use center console instead of traditional layout -->
+        <template lwc:elseif={isPlistVersion}>
+          <div class="work-mode-body">
+            <div class="middle-col">
+              <!-- CENTER CONSOLE for V5 -->
+              <main class="vd-console">
+                <div class="vd-center-col">
+                  <!-- ── Conversation History card ── -->
+                  <div class="vd-ob-card vd-conv-hist-card">
+                    <!-- Header -->
+                    <div class="vd-conversation-card__header">
+                      <div class="vd-conversation-card__header-left">
+                        <span class="vd-conversation-card__title"
+                          >Conversation History</span
+                        >
+                        <span class="vd-conversation-card__lead-name"
+                          >{selection.name}</span
+                        >
+                      </div>
+                    </div>
+
+                    <div class="vd-ob-thread vd-conv-hist-thread">
+                      <!-- Collapsed: Apple Intelligence-style summary card -->
+                      <template lwc:if={convCollapsed}>
+                        <div class="vd-conv-summary-card">
+                          <lightning-icon
+                            icon-name={lastMessageSummary.channelIcon}
+                            size="small"
+                            alternative-text={lastMessageSummary.channelLabel}
+                            class="vd-conv-summary-card__icon"
+                          ></lightning-icon>
+                          <div class="vd-conv-summary-card__text">
+                            {conversationSummaryText}
+                          </div>
+                          <button
+                            type="button"
+                            class="vd-conv-summary-card__expand-btn"
+                            onclick={handleToggleConvHistory}
+                          >
+                            View history
+                            <lightning-icon
+                              icon-name="utility:chevrondown"
+                              size="xx-small"
+                            ></lightning-icon>
+                          </button>
+                        </div>
+                      </template>
+                      <template lwc:else>
+                        <!-- Expanded: full conversation feed -->
+                        <div class="vd-conv-expanded-header">
+                          <button
+                            type="button"
+                            class="vd-conv-collapse-btn"
+                            onclick={handleToggleConvHistory}
+                          >
+                            <lightning-icon
+                              icon-name="utility:chevronup"
+                              size="xx-small"
+                            ></lightning-icon>
+                            Collapse history
+                          </button>
+                        </div>
+                        <template
+                          for:each={conversationFeedItems}
+                          for:item="item"
+                        >
+                          <div key={item.id} class={item.wrapperClass}>
+                            <!-- Pregame Brief -->
+                            <template lwc:if={item.isPregame}>
+                              <div class="vd-inline-pregame__content">
+                                <div class="vd-inline-pregame__why-now">
+                                  {item.whyNow}
+                                </div>
+                                <div class="vd-inline-pregame__body">
+                                  {item.body}
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- Transcript Line -->
+                            <template lwc:if={item.isTranscript}>
+                              <div class="vd-transcript-line">
+                                <div class="vd-transcript-line__speaker">
+                                  {item.speaker}
+                                </div>
+                                <div class="vd-transcript-line__text">
+                                  {item.text}
+                                </div>
+                                <div class="vd-transcript-line__time">
+                                  {item.time}
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- AI Suggestion -->
+                            <template lwc:if={item.isSuggestion}>
+                              <div class="vd-inline-suggestion__content">
+                                <div class="vd-inline-suggestion__title">
+                                  {item.title}
+                                </div>
+                                <div class="vd-inline-suggestion__body">
+                                  {item.body}
+                                </div>
+                                <div class="vd-inline-suggestion__actions">
+                                  <button
+                                    class="vd-inline-suggestion__btn vd-inline-suggestion__btn_use"
+                                    data-id={item.suggestionId}
+                                    onclick={handleUseCallSuggestion}
+                                  >
+                                    Use
+                                  </button>
+                                  <button
+                                    class="vd-inline-suggestion__btn vd-inline-suggestion__btn_dismiss"
+                                    data-id={item.suggestionId}
+                                    onclick={handleDismissCallSuggestion}
+                                  >
+                                    Dismiss
+                                  </button>
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- Email Message -->
+                            <template lwc:if={item.isEmail}>
+                              <div class="vd-email-thread-item">
+                                <div class="vd-email-header">
+                                  <lightning-icon
+                                    icon-name="utility:email"
+                                    size="xx-small"
+                                    class="vd-email-icon"
+                                  ></lightning-icon>
+                                  <span class="vd-email-from">{item.from}</span>
+                                  <span class="vd-email-timestamp"
+                                    >{item.timestamp}</span
+                                  >
+                                </div>
+                                <template lwc:if={item.subject}>
+                                  <div class="vd-email-subject">
+                                    {item.subject}
+                                  </div>
+                                </template>
+                                <div class="vd-email-body">{item.body}</div>
+                              </div>
+                            </template>
+
+                            <!-- LinkedIn Message -->
+                            <template lwc:if={item.isLinkedin}>
+                              <div class="vd-social-thread-item">
+                                <div class="vd-social-header">
+                                  <lightning-icon
+                                    icon-name="utility:socialshare"
+                                    size="xx-small"
+                                    class="vd-social-icon"
+                                  ></lightning-icon>
+                                  <span class="vd-social-from"
+                                    >{item.from}</span
+                                  >
+                                  <span class="vd-social-timestamp"
+                                    >{item.timestamp}</span
+                                  >
+                                </div>
+                                <div class="vd-social-body">{item.body}</div>
+                              </div>
+                            </template>
+
+                            <!-- SMS Message -->
+                            <template lwc:if={item.isSms}>
+                              <div class="vd-sms-thread-item">
+                                <div class="vd-sms-header">
+                                  <lightning-icon
+                                    icon-name="utility:sms"
+                                    size="xx-small"
+                                    class="vd-sms-icon"
+                                  ></lightning-icon>
+                                  <span class="vd-sms-from">{item.from}</span>
+                                  <span class="vd-sms-timestamp"
+                                    >{item.timestamp}</span
+                                  >
+                                </div>
+                                <div class="vd-sms-body">{item.text}</div>
+                              </div>
+                            </template>
+                          </div>
+                        </template>
+                      </template>
+                    </div>
+
+                    <template lwc:if={convCollapsed}>
+                      <button
+                        type="button"
+                        class="vd-conv-hist-toggle"
+                        onclick={handleToggleConv}
+                      >
+                        <lightning-icon
+                          icon-name="utility:chevrondown"
+                          size="xx-small"
+                          alternative-text="Expand"
+                        ></lightning-icon>
+                        View history
+                      </button>
+                    </template>
+                    <template lwc:else>
+                      <button
+                        type="button"
+                        class="vd-conv-hist-toggle"
+                        onclick={handleToggleConv}
+                      >
+                        <lightning-icon
+                          icon-name="utility:chevronup"
+                          size="xx-small"
+                          alternative-text="Collapse"
+                        ></lightning-icon>
+                        Collapse history
+                      </button>
+                    </template>
+                  </div>
+                  <!-- /vd-conv-hist-card -->
+
+                  <!-- ── Composer card ── -->
+                  <div class="vd-ob-card vd-ob-compose-card">
+                    <!-- Composer -->
+                    <div class="vd-ob-compose">
+                      <!-- Channel selector row -->
+                      <div class="vd-ob-channel-row">
+                        <span class="vd-ob-channel-name"
+                          >{outboundChannelLabel}</span
+                        >
+                        <template lwc:if={outboundShowAgentBadge}>
+                          <span class="vd-ob-ai-badge">
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="xx-small"
+                              alternative-text="AI generated"
+                              class="vd-ob-ai-badge__icon"
+                            ></lightning-icon>
+                            AI-Generated Content
+                          </span>
+                        </template>
+                      </div>
+
+                      <!-- EMAIL body -->
+                      <template lwc:if={isObEmail}>
+                        <div class="vd-ob-compose-email">
+                          <div class="vd-ob-to-row">
+                            <span class="vd-ob-to-label">To</span>
+                            <span class="vd-ob-recipient-pill">
+                              <span class="vd-ob-recipient-avatar"
+                                >{outboundRecipientInitials}</span
+                              >
+                              <span>{outboundRecipientEmail}</span>
+                            </span>
+                          </div>
+                          <div class="vd-ob-to-row vd-ob-subject-row">
+                            <span class="vd-ob-to-label">Subject</span>
+                            <input
+                              type="text"
+                              class="vd-ob-subject-input"
+                              placeholder="Add a subject…"
+                              value={outboundSubject}
+                              oninput={handleOutboundSubjectInput}
+                              aria-label="Email subject"
+                            />
+                          </div>
+                          <textarea
+                            class="vd-ob-body-textarea"
+                            placeholder="Write your email…"
+                            oninput={handleOutboundBodyInput}
+                            aria-label="Email body"
+                          >
+{outboundBody}</textarea
+                          >
+                        </div>
+                      </template>
+
+                      <!-- LINKEDIN body -->
+                      <template lwc:elseif={isObLinkedIn}>
+                        <div class="vd-ob-compose-message">
+                          <div class="vd-ob-to-row">
+                            <span class="vd-ob-to-label">To</span>
+                            <span class="vd-ob-recipient-pill">
+                              <span class="vd-ob-recipient-avatar"
+                                >{outboundRecipientInitials}</span
+                              >
+                              <span>{selection.name}</span>
+                            </span>
+                          </div>
+                          <textarea
+                            class="vd-ob-body-textarea"
+                            placeholder={outboundComposerPlaceholder}
+                            oninput={handleOutboundBodyInput}
+                            aria-label="LinkedIn message"
+                          >
+{outboundBody}</textarea
+                          >
+                        </div>
+                      </template>
+
+                      <!-- WHATSAPP / SMS body -->
+                      <template lwc:else>
+                        <div class="vd-ob-to-row vd-ob-to-row_inset">
+                          <span class="vd-ob-to-label">To</span>
+                          <span class="vd-ob-recipient-pill">
+                            <span class="vd-ob-recipient-avatar"
+                              >{outboundRecipientInitials}</span
+                            >
+                            <span>{selection.name}</span>
+                          </span>
+                        </div>
+                        <div class="vd-ob-compose__chat-wrap">
+                          <textarea
+                            class="vd-ob-compose__chat-input"
+                            placeholder={outboundComposerPlaceholder}
+                            oninput={handleOutboundBodyInput}
+                            aria-label="Message body"
+                            rows="3"
+                          >
+{outboundBody}</textarea
+                          >
+                        </div>
+                      </template>
+                    </div>
+                    <!-- /vd-ob-compose -->
+
+                    <!-- Change Tone bar (when AI Autofill on) -->
+                    <template lwc:if={aiNotesActive}>
+                      <div class="vd-ob-tone-bar">
+                        <span class="vd-ob-tone-bar__label">Change Tone</span>
+                        <button
+                          type="button"
+                          class="vd-ob-tone-btn"
+                          onclick={handleToneShorter}
+                        >
+                          Shorter
+                        </button>
+                        <button
+                          type="button"
+                          class="vd-ob-tone-btn"
+                          onclick={handleToneCasual}
+                        >
+                          Casual
+                        </button>
+                      </div>
+                    </template>
+
+                    <!-- Footer -->
+                    <div class="vd-ob-footer">
+                      <div class="vd-ob-footer__left">
+                        <template lwc:if={outboundShowAgentBadge}>
+                          <button
+                            type="button"
+                            class="vd-ob-regen-btn"
+                            title="Regenerate"
+                          >
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="xx-small"
+                              class="vd-ob-regen-btn__icon"
+                            ></lightning-icon>
+                            <span class="vd-ob-regen-btn__label"
+                              >Regenerate</span
+                            >
+                          </button>
+                        </template>
+                      </div>
+                      <div class="vd-ob-footer__actions">
+                        <template lwc:if={isObEmail}>
+                          <button
+                            type="button"
+                            class="vd-ob-footer__schedule-btn"
+                            onclick={handleOutboundSchedule}
+                          >
+                            <lightning-icon
+                              icon-name="utility:clock"
+                              size="xx-small"
+                              class="vd-ob-footer__schedule-icon"
+                            ></lightning-icon>
+                            Schedule
+                          </button>
+                        </template>
+                        <button
+                          type="button"
+                          class="vd-ob-footer__send-btn"
+                          onclick={handleOutboundSend}
+                        >
+                          Send
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- /vd-ob-compose-card -->
+                </div>
+              </main>
+            </div>
+            <div class="briefing-col">
+              <!-- V5: Contact card above other cards -->
+              <div class="vd-ctx-card vd-ctx-card_contact">
+                <!-- Avatar + Name + Title -->
+                <div class="vd-ctx-contact__header">
+                  <div
+                    class="vd-ctx-contact__avatar"
+                    style={viewedContactAvatarStyle}
+                  >
+                    {viewedContactInitials}
+                  </div>
+                  <div class="vd-ctx-contact__identity">
+                    <h2 class="vd-ctx-contact__name">{viewedContactName}</h2>
+                    <p class="vd-ctx-contact__meta">
+                      {viewedContactTitle} · {viewedContactCompany}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Signal · Inbound/Outbound · Step badges -->
+                <div class="vd-ctx-contact__badges">
+                  <!-- 1. Signal heat badge -->
+                  <template lwc:if={viewedContactHasSignals}>
+                    <div class="vd-ctx-heat-wrap">
+                      <span class={viewedContactSignalClass}>
+                        {viewedContactSignalBadge}
+                      </span>
+                    </div>
+                  </template>
+                  <!-- 2. Inbound/Outbound -->
+                  <template lwc:if={viewedContactStepLabel}>
+                    <span class={viewedContactStepLabelClass}>
+                      {viewedContactStepLabel}
+                    </span>
+                  </template>
+                  <!-- 3. Step X of Y -->
+                  <template lwc:if={viewedContactCadenceStep}>
+                    <div class="vd-ctx-step-wrap">
+                      <span class="vd-ctx-contact__step-pill">
+                        Step {viewedContactCadenceStep} of
+                        {viewedContactCadenceTotal}
+                      </span>
+                    </div>
+                  </template>
+                </div>
+
+                <div class="vd-ctx-contact__divider"></div>
+
+                <!-- Info rows: location/time, phone, email -->
+                <div class="vd-ctx-contact__info">
+                  <template lwc:if={viewedContactLocation}>
+                    <div class="vd-ctx-contact__info-row">
+                      <lightning-icon
+                        icon-name="utility:clock"
+                        size="xx-small"
+                        alternative-text="Local time"
+                        class="vd-ctx-contact__info-icon"
+                      ></lightning-icon>
+                      <span>{viewedContactTimeString}</span>
+                    </div>
+                  </template>
+                  <template lwc:if={viewedContactPhone}>
+                    <div class="vd-ctx-contact__info-row">
+                      <lightning-icon
+                        icon-name="utility:call"
+                        size="xx-small"
+                        alternative-text="Call"
+                        class="vd-ctx-contact__info-icon vd-ctx-contact__info-icon_call"
+                      ></lightning-icon>
+                      <button
+                        type="button"
+                        class="vd-ctx-contact__info-link"
+                        onclick={handleCallContact}
+                      >
+                        {viewedContactPhone}
+                      </button>
+                    </div>
+                  </template>
+                  <template lwc:if={viewedContactEmail}>
+                    <div class="vd-ctx-contact__info-row">
+                      <lightning-icon
+                        icon-name="utility:email"
+                        size="xx-small"
+                        alternative-text="Email"
+                        class="vd-ctx-contact__info-icon"
+                      ></lightning-icon>
+                      <span>{viewedContactEmail}</span>
+                    </div>
+                  </template>
+                </div>
+
+                <div class="vd-ctx-contact__divider"></div>
+
+                <!-- Action buttons -->
+                <div class="vd-ctx-contact__actions">
+                  <button type="button" class="vd-ctx-contact__action-btn">
+                    <lightning-icon
+                      icon-name="utility:adduser"
+                      size="x-small"
+                      alternative-text="Follow"
+                      class="vd-ctx-contact__action-icon"
+                    ></lightning-icon>
+                    Follow
+                  </button>
+                  <button type="button" class="vd-ctx-contact__action-btn">
+                    <lightning-icon
+                      icon-name="utility:edit"
+                      size="x-small"
+                      alternative-text="Edit"
+                      class="vd-ctx-contact__action-icon"
+                    ></lightning-icon>
+                    Edit
+                  </button>
+                </div>
+              </div>
+
+              <workmode-figma-propensity-to-act-v2
+                selection={selection}
+                version={version}
+              ></workmode-figma-propensity-to-act-v2>
+              <workmode-figma-outreach-brief-v3
+                selection={selection}
+                version={version}
+              ></workmode-figma-outreach-brief-v3>
+              <workmode-figma-relationship-map-v2
+                selection={selection}
+                version={version}
+              ></workmode-figma-relationship-map-v2>
+            </div>
+          </div>
+        </template>
+
+        <!-- All other versions: Traditional layout -->
+        <template lwc:else>
+          <workmode-figma-work-header-v2
+            selection={selection}
+            version={version}
+          ></workmode-figma-work-header-v2>
+          <div class="work-mode-body">
+            <div class="middle-col">
+              <workmode-figma-conversation-thread-v2
+                selection={selection}
+                version={version}
+                onclose={handleActionClose}
+                onadvancenext={handleAdvanceNext}
+              ></workmode-figma-conversation-thread-v2>
+            </div>
+            <div class="briefing-col">
+              <workmode-figma-propensity-to-act-v2
+                selection={selection}
+                version={version}
+              ></workmode-figma-propensity-to-act-v2>
+              <workmode-figma-outreach-brief-v3
+                selection={selection}
+                version={version}
+              ></workmode-figma-outreach-brief-v3>
+              <workmode-figma-relationship-map-v2
+                selection={selection}
+                version={version}
+              ></workmode-figma-relationship-map-v2>
+            </div>
+          </div>
+        </template>
+      </template>
+      <template lwc:else>
+        <workmode-figma-queue-dashboard-v2
+          onpriorityselect={handlePrioritySelect}
+        ></workmode-figma-queue-dashboard-v2>
+      </template>
+    </div>
+  </div>
+</template>
