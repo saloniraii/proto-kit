@@ -211,27 +211,23 @@ const TEMPLATE_CATALOG = {
                 'Auto-summarize sales calls and file next-step tasks so reps stay in the flow.',
         },
         {
-            // Sales Emails ranks last on the Sales page and is the
-            // only template that opts into the "Approach 2" PEC
-            // surfacing pattern (white surface, no unmount — the
-            // PEC card shrinks to a title-only row and swaps the
-            // copy to "Prerequisites Completed" with a green check
-            // glyph once every prerequisite ticks over). See
-            // sfg/templateSection for the state machine and
-            // animation timeline. Behaviour is opt-in strictly by
-            // this record field so no other template picks it up
-            // by accident.
             name: 'Sales Emails',
             description:
                 'Draft on-brand outbound emails that pick up conversation history and next steps.',
-            pecApproach: 'v2',
         },
     ],
     'agentforce-service': [
         {
+            // Case Triage opts into PEC "Approach 2" (white surface,
+            // shrink-to-title tile with the "Prerequisites
+            // Completed" click-to-expand affordance). Same opt-in
+            // marker as the Sales Emails template on the Sales
+            // page — see the block comment on Sales Emails for the
+            // full description.
             name: 'Case Triage',
             description:
                 'Auto-classify inbound cases and route them to the right queue with a first-response draft.',
+            pecApproach: 'v2',
         },
         {
             name: 'Service Responses',
