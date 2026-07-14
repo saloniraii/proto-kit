@@ -1,0 +1,155 @@
+<template>
+    <div class="work-mode-container">
+        <!-- Header with filters and progress -->
+        <div class="work-mode-header">
+            <div class="header-title">
+                <h1>Work Mode</h1>
+                <div class="progress-bar">
+                    <div class="progress-fill" style={progressStyle}></div>
+                    <span class="progress-text">{completedCount} completed • {leads.length} remaining</span>
+                </div>
+            </div>
+
+            <div class="filter-pills">
+                <button
+                    class={allFilterClass}
+                    data-filter="all"
+                    onclick={handleFilterChange}>
+                    All ({leads.length})
+                </button>
+                <button
+                    class={hotFilterClass}
+                    data-filter="hot"
+                    onclick={handleFilterChange}>
+                    <lightning-icon icon-name="utility:fire" size="xx-small"></lightning-icon>
+                    Hot ({hotCount})
+                </button>
+                <button
+                    class={warmFilterClass}
+                    data-filter="warm"
+                    onclick={handleFilterChange}>
+                    <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon>
+                    Warm ({warmCount})
+                </button>
+                <button
+                    class={dueSoonFilterClass}
+                    data-filter="due-soon"
+                    onclick={handleFilterChange}>
+                    <lightning-icon icon-name="utility:clock" size="xx-small"></lightning-icon>
+                    Due Soon ({dueSoonCount})
+                </button>
+            </div>
+        </div>
+
+        <!-- Main content area -->
+        <div class="work-mode-body">
+            <!-- Left: Priority list -->
+            <div class="priority-list">
+                <template for:each={filteredLeads} for:item="lead">
+                    <div key={lead.id}
+                         class={lead.cardClass}
+                         data-id={lead.id}
+                         onclick={handleLeadSelect}>
+                        <div class="lead-card-header">
+                            <span class={lead.statusBadgeClass}>{lead.status}</span>
+                            <span class="lead-score">{lead.score}</span>
+                        </div>
+                        <div class="lead-name">{lead.name}</div>
+                        <div class="lead-company">{lead.title} • {lead.company}</div>
+                        <div class="sequence-info">
+                            <lightning-icon icon-name={lead.channelIcon} size="xx-small"></lightning-icon>
+                            {lead.sequenceName} • Step {lead.sequenceStep}/{lead.sequenceTotalSteps}
+                        </div>
+                        <div class="due-time">Due in {lead.dueIn}</div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Right: Work area -->
+            <div class="work-area">
+                <template if:true={selectedLead}>
+                    <div class="work-card">
+                        <!-- Lead header -->
+                        <div class="lead-header">
+                            <div class="lead-info">
+                                <h2>{selectedLead.name}</h2>
+                                <p class="lead-subtitle">{selectedLead.title} • {selectedLead.company}</p>
+                                <span class={selectedLeadStatusClass}>{selectedLead.status}</span>
+                            </div>
+                            <div class="lead-score-large">{selectedLead.score}</div>
+                        </div>
+
+                        <!-- Sequence progress -->
+                        <div class="sequence-section">
+                            <div class="section-title">
+                                <lightning-icon icon-name="utility:steps" size="small"></lightning-icon>
+                                <span>{selectedLead.sequenceName}</span>
+                            </div>
+                            <div class="sequence-progress">
+                                <div class="sequence-step completed">1</div>
+                                <div class="sequence-line completed"></div>
+                                <div class={selectedLead.step2Class}>2</div>
+                                <div class={selectedLead.line2Class}></div>
+                                <div class={selectedLead.step3Class}>3</div>
+                                <div class={selectedLead.line3Class}></div>
+                                <div class="sequence-step">4</div>
+                            </div>
+                            <p class="sequence-current">
+                                Currently on step {selectedLead.sequenceStep} of {selectedLead.sequenceTotalSteps}
+                            </p>
+                        </div>
+
+                        <!-- Why Now -->
+                        <div class="why-now-section">
+                            <div class="section-title">
+                                <lightning-icon icon-name="utility:info" size="small"></lightning-icon>
+                                <span>Why Now</span>
+                            </div>
+                            <p class="why-now-text">{selectedLead.whyNow}</p>
+                        </div>
+
+                        <!-- Last Contact -->
+                        <div class="last-contact-section">
+                            <div class="section-title">
+                                <lightning-icon icon-name="utility:call" size="small"></lightning-icon>
+                                <span>Last Contact</span>
+                            </div>
+                            <p>{selectedLead.lastContact}</p>
+                        </div>
+
+                        <!-- Next Action -->
+                        <div class="next-action-section">
+                            <div class="section-title">
+                                <lightning-icon icon-name={selectedLeadChannelIcon} size="small"></lightning-icon>
+                                <span>Next Action ({selectedLead.channel})</span>
+                            </div>
+                            <div class="next-action-box">
+                                <p>{selectedLead.nextAction}</p>
+                                <p class="due-indicator">Due in {selectedLead.dueIn}</p>
+                            </div>
+                        </div>
+
+                        <!-- Action buttons -->
+                        <div class="action-buttons">
+                            <button class="btn-skip" onclick={handleSkip}>
+                                Skip for Now
+                            </button>
+                            <button class="btn-complete" onclick={handleComplete}>
+                                <lightning-icon icon-name="utility:check" size="small"></lightning-icon>
+                                Mark Complete & Next
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <template if:false={selectedLead}>
+                    <div class="empty-state">
+                        <lightning-icon icon-name="utility:success" size="large"></lightning-icon>
+                        <h2>All caught up!</h2>
+                        <p>You've completed all tasks in your queue.</p>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>
