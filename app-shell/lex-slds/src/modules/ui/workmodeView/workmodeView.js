@@ -3305,9 +3305,9 @@ export default class WorkmodeView extends LightningElement {
         // and mentions bars elsewhere in the app. Higher block-rate =
         // darker blue.
         const severityFill = {
-            high:   '#032d60', // electric-blue-20 — darkest
-            medium: '#0250d9', // accent-2 / electric-blue-40
-            low:    '#98cbfa'  // electric-blue-80 — lightest
+            high:   'var(--slds-g-color-palette-electric-blue-40, #0250d9)', // darkest
+            medium: 'var(--slds-g-color-palette-electric-blue-55, #2a7efe)',
+            low:    'var(--slds-g-color-palette-electric-blue-70, #7cb1fe)'  // lightest
         };
 
         const cells = svg
@@ -3321,7 +3321,7 @@ export default class WorkmodeView extends LightningElement {
             .append('rect')
             .attr('width', (d) => Math.max(0, d.x1 - d.x0))
             .attr('height', (d) => Math.max(0, d.y1 - d.y0))
-            .attr('fill', (d) => severityFill[d.data.severity] || '#0250d9')
+            .attr('fill', (d) => severityFill[d.data.severity] || 'var(--slds-g-color-palette-electric-blue-60, #4992fe)')
             .attr('fill-opacity', 0.85)
             .attr('rx', 4)
             .append('title')
