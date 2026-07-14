@@ -40,7 +40,7 @@ export const apps = [
     icon: 'standard:home',
     description:
       'The default developer/gallery app. Showcases Lightning Base Components, icons, and routing primitives.',
-    pages: ['home', 'icons', 'user', 'contacts', 'accounts', 'leads', 'opportunities', 'cases', 'reports', 'dashboards', 'quotes', 'gateGallery'],
+    pages: ['home', 'workMode', 'icons', 'user', 'contacts', 'accounts', 'leads', 'opportunities', 'cases', 'reports', 'dashboards', 'quotes', 'gateGallery'],
   },
   {
     id: 'sales',
@@ -54,7 +54,7 @@ export const apps = [
     icon: 'standard:opportunity',
     description:
       'App shell for sales cloud experiences to vibe into. Standard horizontal nav with leads, opportunities, accounts, and contacts.',
-    pages: ['home', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
+    pages: ['home', 'workMode', 'leads', 'opportunities', 'accounts', 'contacts', 'reports', 'dashboards', 'user'],
   },
   {
     id: 'console',
