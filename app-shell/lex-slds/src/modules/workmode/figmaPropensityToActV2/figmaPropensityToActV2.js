@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 const RUBRIC = [
@@ -31,7 +31,6 @@ function scoreBand(score) {
 const COLLAPSED_COUNT = 3;
 
 export default class FigmaPropensityToActV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     @api version = 1;
     _subscription = null;
     _selection = null;

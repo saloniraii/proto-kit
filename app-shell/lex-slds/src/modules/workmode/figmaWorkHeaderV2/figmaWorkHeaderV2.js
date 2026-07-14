@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 const CHANNEL_TO_BADGE = {
@@ -35,7 +35,6 @@ function nextId() {
 }
 
 export default class FigmaWorkHeaderV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     @api version = 1;
     _subscription = null;
     _selection = null;

@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from "lwc";
+import { LightningElement, api } from "lwc";
 import {
   subscribe,
   unsubscribe,
@@ -119,7 +119,6 @@ function toEmail(name) {
 }
 
 export default class FigmaConversationThreadV2 extends LightningElement {
-  @wire(MessageContext) messageContext;
   @api version = 1;
   _subscription = null;
   _selection = null;

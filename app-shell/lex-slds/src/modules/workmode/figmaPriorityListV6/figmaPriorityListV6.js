@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from "lwc";
+import { LightningElement, api } from "lwc";
 import {
   publish,
   subscribe,
@@ -1601,7 +1601,6 @@ function computeEffectiveScore(lead, enabledKinds) {
 }
 
 export default class FigmaPriorityListV6 extends LightningElement {
-  @wire(MessageContext) messageContext;
 
   // V6 is a duplicate of V5 for independent iteration.
   // Accept the prop for API parity, but internally force V5 gating

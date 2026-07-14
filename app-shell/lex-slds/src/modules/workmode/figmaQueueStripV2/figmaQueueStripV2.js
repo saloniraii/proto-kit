@@ -1,4 +1,4 @@
-import { LightningElement, wire } from 'lwc';
+import { LightningElement } from 'lwc';
 import { subscribe, unsubscribe, publish, MessageContext } from 'lightning/messageService';
 
 const PILL_DEFS = [
@@ -9,7 +9,6 @@ const PILL_DEFS = [
 ];
 
 export default class FigmaQueueStripV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     _subscription = null;
     stats = null;
     activeFilterId = 'all';

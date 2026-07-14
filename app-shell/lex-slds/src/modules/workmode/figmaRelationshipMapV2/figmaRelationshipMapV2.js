@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 // Mock graphs. Each node: { id, name, title, initials, known (blue/grey), badge, x, y }
@@ -55,7 +55,6 @@ const GRAPHS = {
 };
 
 export default class FigmaRelationshipMapV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     @api version = 1;
     _subscription = null;
 

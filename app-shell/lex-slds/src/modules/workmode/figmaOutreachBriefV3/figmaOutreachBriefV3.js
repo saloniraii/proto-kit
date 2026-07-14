@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 // Narrative briefs per prospect. Tokens (names/companies/entities we want
@@ -201,7 +201,6 @@ const DEFAULT_BRIEF = {
 };
 
 export default class FigmaOutreachBriefV3 extends LightningElement {
-    @wire(MessageContext) messageContext;
     @api version = 1;
     _subscription = null;
 

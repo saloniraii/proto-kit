@@ -1,4 +1,4 @@
-import { LightningElement, wire } from 'lwc';
+import { LightningElement } from 'lwc';
 import { publish, subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 const CHANNEL_ORDER = [
@@ -10,7 +10,6 @@ const CHANNEL_ORDER = [
 ];
 
 export default class FigmaQueueDashboardV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     _subscription = null;
     stats = null;
     activeFilterId = 'all';

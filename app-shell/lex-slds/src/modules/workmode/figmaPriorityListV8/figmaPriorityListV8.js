@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from "lwc";
+import { LightningElement, api } from "lwc";
 import {
   publish,
   subscribe,
@@ -1208,7 +1208,6 @@ function computeEffectiveScore(lead, enabledKinds) {
 }
 
 export default class FigmaPriorityListV8 extends LightningElement {
-  @wire(MessageContext) messageContext;
 
   @api version = 1;
 
