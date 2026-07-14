@@ -41,7 +41,8 @@ Once that's done, come back here, open the repo in Claude Code, and you're ready
 proto-kit/
 ├── app-shell/                  ← the actual prototype UI lives here (once you start a project)
 │   ├── lex-slds/               ← Lightning Experience app shell, SLDS design system
-│   └── slack/                  ← Slack app shell (for Slack prototypes)
+│   ├── slack/                  ← Slack app shell (for Slack prototypes)
+│   └── ms-teams/               ← Microsoft Teams app shell (Agentforce/Coworker)
 ├── project.yaml                ← info about the current project (Claude maintains this)
 ├── mock-data/                  ← fake users, orgs, records your prototype uses
 ├── configs/                    ← environment settings for the app shells
@@ -65,6 +66,7 @@ This repo isn't for:
 - **App shell sources** — read-only upstreams we pull from:
   - [scg-design-engineering/lex-slds](https://git.soma.salesforce.com/scg-design-engineering/lex-slds) — Lightning Experience, SLDS design system
   - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
+  - [scg-design-engineering/ms-teams](https://git.soma.salesforce.com/scg-design-engineering/ms-teams) — Microsoft Teams (Agentforce/Coworker)
 
 ## For engineers and tooling maintainers
 
