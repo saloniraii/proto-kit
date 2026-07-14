@@ -27,6 +27,15 @@ export const routes = [
     navDescription: 'Review your day with dashboards and productive actions.',
   },
   {
+    path: '/work-mode',
+    component: 'page-work-mode',
+    title: 'Work Mode',
+    navPage: 'workMode',
+    navLabel: 'Work Mode',
+    navIcon: 'utility:work_order',
+    navDescription: 'WorkMode and Sequences prototype - move through tasks quickly.',
+  },
+  {
     path: '/icons',
     component: 'page-icon-test',
     title: 'Icons',

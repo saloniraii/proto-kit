@@ -1,0 +1,727 @@
+<template>
+  <article class={priorityClass}>
+    <!-- Header -->
+    <header class="priority-header">
+      <div class="priority-header-title">
+        <span class="priority-icon">
+          <lightning-icon
+            icon-name="utility:list"
+            size="xx-small"
+            variant="inverse"
+          ></lightning-icon>
+        </span>
+        <span class="priority-title">Live Priority List</span>
+      </div>
+      <template lwc:if={showSettingsGear}>
+        <div class="settings-wrap">
+          <button
+            class="icon-btn settings-gear-btn"
+            title="Adjust propensity factors"
+            aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
+            onclick={handleToggleSettings}
+          >
+            <lightning-icon
+              icon-name="utility:settings"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+          <template lwc:if={settingsOpen}>
+            <div
+              class="settings-popover"
+              role="dialog"
+              aria-label="Propensity factors"
+            >
+              <div class="settings-header">
+                <div class="settings-title-block">
+                  <span class="settings-title">Propensity factors</span>
+                  <span class="settings-eyebrow"
+                    >Tune what feeds the score</span
+                  >
+                </div>
+                <div class="settings-header-actions">
+                  <button
+                    class="settings-reset"
+                    type="button"
+                    onclick={handleResetFactors}
+                  >
+                    Reset
+                  </button>
+                  <button
+                    class="settings-close"
+                    type="button"
+                    title="Close"
+                    aria-label="Close"
+                    onclick={handleCloseSettings}
+                  >
+                    <lightning-icon
+                      icon-name="utility:close"
+                      size="xx-small"
+                    ></lightning-icon>
+                  </button>
+                </div>
+              </div>
+              <ul class="settings-factor-list">
+                <template for:each={scoreFactorOptions} for:item="f">
+                  <li key={f.id} class={f.rowClass}>
+                    <span class="settings-factor-body">
+                      <span class="settings-factor-label">{f.label}</span>
+                      <span class="settings-factor-desc">{f.description}</span>
+                    </span>
+                    <label class="settings-toggle">
+                      <input
+                        type="checkbox"
+                        class="settings-toggle-input"
+                        data-factor={f.id}
+                        checked={f.enabled}
+                        onchange={handleToggleFactor}
+                        aria-label={f.label}
+                      />
+                      <span class="settings-toggle-track">
+                        <span class="settings-toggle-knob"></span>
+                      </span>
+                    </label>
+                  </li>
+                </template>
+              </ul>
+              <p class="settings-foot-hint">
+                List re-sorts as factors change. Disabled signals are dimmed in
+                the breakdown.
+              </p>
+            </div>
+          </template>
+        </div>
+      </template>
+      <template lwc:elseif={showDummySettingsGear}>
+        <button class="icon-btn" title="Settings">
+          <lightning-icon
+            icon-name="utility:settings"
+            size="xx-small"
+          ></lightning-icon>
+        </button>
+      </template>
+    </header>
+
+    <!-- Search -->
+    <template lwc:if={showSearch}>
+      <div class="priority-search-row">
+        <div class="priority-search">
+          <lightning-icon
+            icon-name="utility:search"
+            size="xx-small"
+          ></lightning-icon>
+          <input
+            type="text"
+            placeholder="Search leads, titles, signals..."
+            value={searchTerm}
+            oninput={handleSearch}
+          />
+        </div>
+      </div>
+    </template>
+
+    <!-- Primary filters: segmented control -->
+    <template lwc:if={isCombinedFilterRow}>
+      <!-- PList V5 + CDX V4: Segmented control + icon buttons on same row -->
+      <div class="filter-row-combined">
+        <!-- Hide segmented filter for V5, show for V4 -->
+        <template lwc:if={isVersion4}>
+          <div
+            class="filter-segment"
+            role="tablist"
+            aria-label="Filter priority list"
+          >
+            <template for:each={filters} for:item="f">
+              <button
+                key={f.id}
+                class={f.className}
+                data-id={f.id}
+                onclick={handleFilter}
+                role="tab"
+                aria-selected={f.ariaSelected}
+              >
+                {f.label}
+              </button>
+            </template>
+          </div>
+        </template>
+        <div
+          class="channel-filter-buttons"
+          role="group"
+          aria-label="Filter by channel"
+        >
+          <template for:each={channelFilters} for:item="f">
+            <button
+              key={f.id}
+              class={f.channelStandaloneClass}
+              data-id={f.id}
+              onclick={handleFilter}
+              title={f.label}
+              aria-label={f.label}
+              aria-pressed={f.ariaSelected}
+            >
+              <template lwc:if={f.icon}>
+                <lightning-icon
+                  icon-name={f.icon}
+                  size="xx-small"
+                ></lightning-icon>
+              </template>
+              <template lwc:else>
+                <span class="channel-btn-text">{f.label}</span>
+              </template>
+            </button>
+          </template>
+          <!-- Cadence filter button for V5 -->
+          <template lwc:if={isPlistVersion}>
+            <div class="cadence-filter-inline-container">
+              <button
+                class="channel-btn cadence-filter-btn"
+                onclick={handleFilterClick}
+                title="Filter by cadence"
+                aria-label="Filter by cadence"
+                aria-haspopup="true"
+                aria-expanded={cadenceFilterOpen}
+              >
+                <lightning-icon
+                  icon-name="utility:filter"
+                  size="xx-small"
+                ></lightning-icon>
+                <span class="channel-btn-text">Cadence</span>
+                <template lwc:if={isCadenceFilterActive}>
+                  <span class="cadence-filter-count-badge"
+                    >{cadenceFilterCount}</span
+                  >
+                </template>
+              </button>
+              <template lwc:if={cadenceFilterOpen}>
+                <div class="cadence-filter-dropdown" style={cadenceFilterStyle}>
+                  <div class="cadence-filter-header">
+                    <span>Filter by Cadence</span>
+                    <template lwc:if={isCadenceFilterActive}>
+                      <button
+                        class="cadence-filter-clear"
+                        onclick={handleClearCadenceFilter}
+                      >
+                        Clear all
+                      </button>
+                    </template>
+                  </div>
+                  <template for:each={cadenceFilterOptions} for:item="option">
+                    <button
+                      key={option.value}
+                      class={option.buttonClass}
+                      data-cadence={option.value}
+                      onclick={handleCadenceFilterSelect}
+                    >
+                      {option.label}
+                    </button>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+    <template lwc:else>
+      <!-- Other versions: Separate rows -->
+      <div
+        class="filter-segment"
+        role="tablist"
+        aria-label="Filter priority list"
+      >
+        <template for:each={filters} for:item="f">
+          <button
+            key={f.id}
+            class={f.className}
+            data-id={f.id}
+            onclick={handleFilter}
+            role="tab"
+            aria-selected={f.ariaSelected}
+          >
+            {f.label}
+          </button>
+        </template>
+      </div>
+
+      <!-- Channel filters: icon-only -->
+      <div
+        class="filter-channel-row"
+        role="group"
+        aria-label="Filter by channel"
+      >
+        <template for:each={channelFilters} for:item="f">
+          <button
+            key={f.id}
+            class={f.className}
+            data-id={f.id}
+            onclick={handleFilter}
+            title={f.label}
+            aria-label={f.label}
+            aria-pressed={f.ariaSelected}
+          >
+            <template lwc:if={f.icon}>
+              <lightning-icon
+                icon-name={f.icon}
+                size="xx-small"
+              ></lightning-icon>
+            </template>
+            <template lwc:else>
+              <span class="channel-btn-text">{f.label}</span>
+            </template>
+          </button>
+        </template>
+      </div>
+    </template>
+
+    <!-- V4 Cadence dropdown (Outreach tab only) -->
+    <template lwc:if={showCadenceChips}>
+      <div class="cadence-filter-row">
+        <lightning-combobox
+          name="cadence"
+          label=""
+          placeholder="All cadences"
+          value={activeCadenceName}
+          options={cadenceOptions}
+          onchange={handleCadenceChange}
+          class="cadence-filter-dropdown"
+        ></lightning-combobox>
+      </div>
+    </template>
+
+    <!-- Meta -->
+    <div class="meta-row">
+      <span class="meta-count"
+        >{itemCount} items &middot; {metaRefreshLabel}</span
+      >
+    </div>
+
+    <template lwc:if={statFilterActive}>
+      <div class="clear-filter-row">
+        <button
+          type="button"
+          class="clear-filter-chip"
+          onclick={handleClearStatFilter}
+          title="Clear filter"
+        >
+          <span class="clear-filter-label">Filtered: {activeFilterLabel}</span>
+          <lightning-icon
+            icon-name="utility:close"
+            size="xx-small"
+          ></lightning-icon>
+        </button>
+      </div>
+    </template>
+
+    <!-- List -->
+    <ul class="row-list">
+      <template for:each={items} for:item="item">
+        <li
+          key={item.id}
+          class={item.rowClass}
+          data-id={item.id}
+          onclick={handleSelectRow}
+        >
+          <span class={item.railClass}></span>
+          <template lwc:if={showScorePill}>
+            <div class="score-pill-wrap">
+              <button
+                class={item.scorePillClass}
+                data-id={item.id}
+                onclick={handleScorePillClick}
+                aria-haspopup="dialog"
+                aria-expanded={item.popoverAriaExpanded}
+                aria-controls={item.popoverId}
+                title="View propensity breakdown"
+              >
+                {item.score}
+              </button>
+              <template lwc:if={item.isPopoverOpen}>
+                <div
+                  class="score-popover"
+                  id={item.popoverId}
+                  role="dialog"
+                  aria-label="Propensity breakdown"
+                >
+                  <div class="score-popover-header">
+                    <span class="score-popover-eyebrow">Propensity to Act</span>
+                    <span class="score-popover-score">
+                      <strong>{item.score}</strong
+                      ><span class="score-popover-total">/100</span>
+                    </span>
+                  </div>
+                  <ul class="score-popover-list">
+                    <template for:each={item.decoratedSignals} for:item="sig">
+                      <li key={sig.id} class={sig.rowClass}>
+                        <span class={sig.pillClass}>{sig.pointsLabel}</span>
+                        <span class="signal-body">
+                          <span class="signal-label">{sig.label}</span>
+                          <span class="signal-detail">{sig.detail}</span>
+                        </span>
+                        <span class="signal-age">{sig.ageLabel}</span>
+                      </li>
+                    </template>
+                  </ul>
+                  <p class="score-popover-footer">
+                    Signals decay over time. Score refreshes as new activity
+                    lands.
+                  </p>
+                </div>
+              </template>
+            </div>
+          </template>
+          <template lwc:elseif={isPlistVersion}>
+            <div class="score-pill-wrap">
+              <button
+                class={item.propensityBadgeLeftClass}
+                data-id={item.id}
+                onclick={handlePriorityBadgeClick}
+                aria-haspopup="dialog"
+                aria-expanded={item.priorityPopoverAriaExpanded}
+                title="Why this priority"
+              >
+                {item.propensityBadgeText}
+              </button>
+              <template lwc:if={item.isPriorityPopoverOpen}>
+                <div
+                  class="priority-why-popover slds-popover"
+                  role="dialog"
+                  aria-label="Priority reasons"
+                  style={priorityPopoverStyle}
+                >
+                  <div class="slds-popover__header">
+                    <h2 class="slds-truncate slds-text-heading_small">
+                      {item.priorityPopoverTitle}
+                    </h2>
+                  </div>
+                  <div class="slds-popover__body">
+                    <ul class="priority-why-popover__list">
+                      <template
+                        for:each={item.priorityReasons}
+                        for:item="reason"
+                      >
+                        <li key={reason.id}>{reason.text}</li>
+                      </template>
+                    </ul>
+                  </div>
+                  <span class="priority-why-nubbin"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <div class="row-content">
+            <div class="row-line-1">
+              <template lwc:if={item.v4ActionLabel}>
+                <span class="row-name">{item.v4ActionLabel}</span>
+              </template>
+              <template lwc:else>
+                <span class="row-name">{item.name}</span>
+                <template lwc:if={item.isCampaign}>
+                  <span class="row-tag">Campaign</span>
+                </template>
+              </template>
+            </div>
+            <template lwc:if={item.showTitleCompany}>
+              <div class="row-line-2">{item.title} &middot; {item.company}</div>
+            </template>
+            <!-- V5: Cadence sequence visualization with hover tooltip -->
+            <template lwc:if={item.showCadenceSequenceV5}>
+              <div class="row-cadence-sequence-wrapper">
+                <div class="row-cadence-sequence">
+                  <template
+                    for:each={item.cadenceSequenceSteps}
+                    for:item="step"
+                  >
+                    <div key={step.stepNum} class={step.className}>
+                      <template lwc:if={step.isCurrent}>
+                        <lightning-icon
+                          icon-name={step.icon}
+                          size="xx-small"
+                          class="cadence-step-icon"
+                        ></lightning-icon>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+                <div class="cadence-tooltip">{item.touchSummaryText}</div>
+              </div>
+            </template>
+            <!-- V5: Show touch summary for leads without cadence -->
+            <template lwc:if={item.showTouchSummaryLine}>
+              <div class="row-line-3 row-touch-summary">
+                <span class="row-touch-text">{item.touchSummaryText}</span>
+              </div>
+            </template>
+            <template lwc:if={item.showCadenceLineV2}>
+              <div class={item.cadenceLineClass}>
+                <span class="row-cadence-text">{item.cadenceLineText}</span>
+              </div>
+            </template>
+            <template lwc:if={item.showWhyNowLine}>
+              <div class="row-line-3">
+                <template lwc:if={item.whyNowTextV4}> </template>
+                <template lwc:else>
+                  <lightning-icon
+                    icon-name={item.whyNowIcon}
+                    size="xx-small"
+                    class="whynow-icon"
+                  ></lightning-icon>
+                </template>
+                <template lwc:if={item.whyNowTextV4}>
+                  <span class="row-whynow">{item.whyNowTextV4}</span>
+                </template>
+                <template lwc:else>
+                  <span class="row-whynow">{item.whyNowText}</span>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <div class="row-right">
+            <!-- V4 cadence due badge -->
+            <template lwc:if={isVersion4}>
+              <template lwc:if={item.cadenceDueBadge}>
+                <span class={item.cadenceDueBadge.className}
+                  >{item.cadenceDueBadge.label}</span
+                >
+              </template>
+            </template>
+
+            <!-- V5: Horizontal badge + overflow menu row -->
+            <template lwc:if={isPlistVersion}>
+              <div class="row-badges-actions">
+                <template lwc:if={item.showNewPill}>
+                  <span class="row-new-pill" title="New lead from your agent">
+                    <lightning-icon
+                      icon-name="utility:new"
+                      size="xx-small"
+                    ></lightning-icon>
+                    New
+                  </span>
+                </template>
+                <template lwc:if={item.showEscalationPill}>
+                  <span
+                    class={item.escalationPillClass}
+                    title="Agent is transferring a live call"
+                  >
+                    <lightning-icon
+                      icon-name="utility:priority"
+                      size="xx-small"
+                    ></lightning-icon>
+                    {item.escalationLabel}
+                  </span>
+                </template>
+                <template lwc:if={item.showCadenceDueBadge}>
+                  <span class={item.cadenceDueBadge.className}>
+                    <lightning-icon
+                      icon-name="utility:clock"
+                      size="xx-small"
+                    ></lightning-icon>
+                    {item.cadenceDueBadge.label}
+                  </span>
+                </template>
+                <template lwc:if={item.showSlaPillV4}>
+                  <span class={item.slaPillClass}>
+                    <lightning-icon
+                      icon-name="utility:clock"
+                      size="xx-small"
+                      class="sla-icon"
+                    ></lightning-icon>
+                    {item.slaShortLabel}
+                  </span>
+                </template>
+                <template lwc:elseif={item.showSlaPill}>
+                  <span class={item.slaPillClass}>
+                    <lightning-icon
+                      icon-name="utility:clock"
+                      size="xx-small"
+                      class="sla-icon"
+                    ></lightning-icon>
+                    {item.sla.label}
+                  </span>
+                </template>
+                <template lwc:if={item.showSourcePill}>
+                  <span class={item.sourcePillClass}>{item.source}</span>
+                </template>
+                <template lwc:if={item.showDueText}>
+                  <span class={item.dueTextClass}>
+                    <lightning-icon
+                      icon-name="utility:clock"
+                      size="xx-small"
+                    ></lightning-icon>
+                    {item.dueLabel}
+                  </span>
+                </template>
+
+                <div class="overflow-menu-container">
+                  <button
+                    class="overflow-menu-btn"
+                    data-id={item.id}
+                    onclick={handleOverflowMenuClick}
+                    aria-haspopup="true"
+                    aria-expanded={item.overflowMenuAriaExpanded}
+                    title="More actions"
+                  >
+                    <lightning-icon
+                      icon-name="utility:threedots_vertical"
+                      size="xx-small"
+                    ></lightning-icon>
+                  </button>
+                  <template lwc:if={item.isOverflowMenuOpen}>
+                    <div class="overflow-menu" role="menu">
+                      <button
+                        class="overflow-menu-item"
+                        data-id={item.id}
+                        data-action="complete"
+                        onclick={handleOverflowMenuAction}
+                        role="menuitem"
+                      >
+                        Mark Complete
+                      </button>
+                      <button
+                        class="overflow-menu-item"
+                        data-id={item.id}
+                        data-action="skip"
+                        onclick={handleOverflowMenuAction}
+                        role="menuitem"
+                      >
+                        Skip Step
+                      </button>
+                      <button
+                        class="overflow-menu-item"
+                        data-id={item.id}
+                        data-action="reassign"
+                        onclick={handleOverflowMenuAction}
+                        role="menuitem"
+                      >
+                        Change Target Assignee
+                      </button>
+                      <button
+                        class="overflow-menu-item"
+                        data-id={item.id}
+                        data-action="adjust"
+                        onclick={handleOverflowMenuAction}
+                        role="menuitem"
+                      >
+                        Adjust Step Timing
+                      </button>
+                      <button
+                        class="overflow-menu-item"
+                        data-id={item.id}
+                        data-action="remove"
+                        onclick={handleOverflowMenuAction}
+                        role="menuitem"
+                      >
+                        Remove from Cadence
+                      </button>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <!-- V2/V4: Original badge layout -->
+            <template lwc:else>
+              <template lwc:if={item.showNewPill}>
+                <span class="row-new-pill" title="New lead from your agent">
+                  <lightning-icon
+                    icon-name="utility:new"
+                    size="xx-small"
+                  ></lightning-icon>
+                  New
+                </span>
+              </template>
+              <template lwc:if={item.showEscalationPill}>
+                <span
+                  class={item.escalationPillClass}
+                  title="Agent is transferring a live call"
+                >
+                  <lightning-icon
+                    icon-name="utility:priority"
+                    size="xx-small"
+                  ></lightning-icon>
+                  {item.escalationLabel}
+                </span>
+              </template>
+              <template lwc:if={item.showCadenceDueBadge}>
+                <span class={item.cadenceDueBadge.className}>
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="xx-small"
+                  ></lightning-icon>
+                  {item.cadenceDueBadge.label}
+                </span>
+              </template>
+              <template lwc:if={item.showSlaPillV4}>
+                <span class={item.slaPillClass}>
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="xx-small"
+                    class="sla-icon"
+                  ></lightning-icon>
+                  {item.slaShortLabel}
+                </span>
+              </template>
+              <template lwc:elseif={item.showSlaPill}>
+                <span class={item.slaPillClass}>
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="xx-small"
+                    class="sla-icon"
+                  ></lightning-icon>
+                  {item.sla.label}
+                </span>
+              </template>
+              <template lwc:if={item.showSourcePill}>
+                <span class={item.sourcePillClass}>{item.source}</span>
+              </template>
+              <template lwc:if={item.showDueText}>
+                <span class={item.dueTextClass}>
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="xx-small"
+                  ></lightning-icon>
+                  {item.dueLabel}
+                </span>
+              </template>
+            </template>
+
+            <div class="send-row">
+              <template lwc:if={item.showAgentSparkle}>
+                <lightning-icon
+                  icon-name={item.agentSparkleIcon}
+                  size="xx-small"
+                  class={item.agentSparkleClass}
+                  title="Agent-drafted email — written with web + LinkedIn context"
+                ></lightning-icon>
+              </template>
+              <template lwc:if={item.showActionRing}>
+                <button
+                  class="action-ring"
+                  data-id={item.id}
+                  onclick={handleAction}
+                  title="Take next action"
+                >
+                  <lightning-icon
+                    icon-name={item.actionIcon}
+                    size="xx-small"
+                  ></lightning-icon>
+                </button>
+              </template>
+            </div>
+          </div>
+        </li>
+      </template>
+    </ul>
+
+    <template lwc:if={showEmpty}>
+      <div class="empty-state">
+        <p>No leads match this filter.</p>
+        <p class="empty-state-sub">
+          Broaden your view or wait for fresh signals.
+        </p>
+      </div>
+    </template>
+  </article>
+</template>
