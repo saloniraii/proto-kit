@@ -1,0 +1,98 @@
+<template>
+    <article class="qd-card">
+        <header class="qd-header">
+            <span class="qd-eyebrow">Today's Queue</span>
+            <h1 class="qd-title">{greeting}.</h1>
+        </header>
+
+        <template lwc:if={hasStats}>
+            <template lwc:if={hasTop}>
+                <button type="button" class="qd-top" onclick={handleStartTop} aria-label="Start with top priority">
+                    <span class="qd-top-accent" aria-hidden="true"></span>
+                    <span class="qd-top-body">
+                        <span class="qd-section-label">Start with top priority</span>
+                        <span class="qd-top-name-row">
+                            <span class="qd-top-name">Accept Live Call with Hot Lead</span>
+                            <lightning-badge label="Accept in 60 s" class="qd-top-score-badge"></lightning-badge>
+                        </span>
+                        <span class="qd-top-sub">{topLeadSubtitle}</span>
+                        <span class="qd-top-why">{topLeadWhy}</span>
+                    </span>
+                    <lightning-icon icon-name="utility:forward" size="small" class="qd-top-chevron"></lightning-icon>
+                </button>
+            </template>
+
+            <section class="qd-overview-group" aria-labelledby="qd-overview-heading">
+                <header class="qd-group-header">
+                    <h2 id="qd-overview-heading" class="qd-group-title">At a glance</h2>
+                    <p class="qd-group-sub">Click any number to filter the live priority list.</p>
+                </header>
+
+                <div class="qd-overview-grid">
+                    <section class="qd-stats-card">
+                        <span class="qd-section-label">Queue overview</span>
+                        <div class="qd-stats">
+                            <button type="button" class={slaStatClass} data-filter="sla-at-risk" onclick={handleStatClick} aria-pressed={slaPressed} title="Filter the live priority list to SLA at risk">
+                                <lightning-icon icon-name="utility:warning" size="x-small" class="qd-stat-icon qd-stat-icon-urgent"></lightning-icon>
+                                <span class="qd-stat-num qd-stat-num-urgent">{slaAtRiskCount}</span>
+                                <span class="qd-stat-label">SLA at risk</span>
+                            </button>
+                            <button type="button" class={hotStatClass} data-filter="hot" onclick={handleStatClick} aria-pressed={hotPressed} title="Filter the live priority list to Hot">
+                                <lightning-icon icon-name="utility:fire" size="x-small" class="qd-stat-icon qd-stat-icon-hot"></lightning-icon>
+                                <span class="qd-stat-num qd-stat-num-hot">{hotCount}</span>
+                                <span class="qd-stat-label">Hot</span>
+                            </button>
+                            <button type="button" class={needsReplyStatClass} data-filter="needs-reply" onclick={handleStatClick} aria-pressed={needsReplyPressed} title="Filter the live priority list to Needs reply">
+                                <lightning-icon icon-name="utility:reply" size="x-small" class="qd-stat-icon"></lightning-icon>
+                                <span class="qd-stat-num">{needsReplyCount}</span>
+                                <span class="qd-stat-label">Needs reply</span>
+                            </button>
+                            <button type="button" class={lastTouchStatClass} data-filter="last-touch" onclick={handleStatClick} aria-pressed={lastTouchPressed} title="Filter the live priority list to Last touch">
+                                <lightning-icon icon-name="utility:clock" size="x-small" class="qd-stat-icon"></lightning-icon>
+                                <span class="qd-stat-num">{lastTouchCount}</span>
+                                <span class="qd-stat-label">Last touch</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="qd-perf-card">
+                        <header class="qd-perf-head">
+                            <span class="qd-section-label">My performance</span>
+                            <span class="qd-perf-timeframe">This week</span>
+                        </header>
+                        <div class="qd-perf-grid">
+                            <template for:each={perfTiles} for:item="p">
+                                <div key={p.id} class="qd-perf-tile">
+                                    <div class="qd-perf-tile-head">
+                                        <lightning-icon icon-name={p.icon} size="x-small" class={p.iconClass}></lightning-icon>
+                                        <span class="qd-perf-label">{p.label}</span>
+                                    </div>
+                                    <div class="qd-perf-tile-value-row">
+                                        <span class="qd-perf-value">{p.value}</span>
+                                        <template lwc:if={p.hasDelta}>
+                                            <span class={p.deltaClass}>
+                                                <lightning-icon icon-name={p.deltaIcon} size="xx-small" class="qd-perf-delta-icon"></lightning-icon>
+                                                {p.delta}
+                                            </span>
+                                        </template>
+                                    </div>
+                                    <template lwc:if={p.hasQuota}>
+                                        <div class="qd-perf-quota">
+                                            <div class="qd-perf-quota-bar">
+                                                <div class={p.quotaFillClass} style={p.quotaFillStyle}></div>
+                                            </div>
+                                            <span class="qd-perf-quota-label">{p.quotaLabel}</span>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={p.hasSub}>
+                                        <span class="qd-perf-sub">{p.sub}</span>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </template>
+    </article>
+</template>

@@ -1,0 +1,500 @@
+<template>
+  <article class={ctCardClass}>
+    <header class="ct-header">
+      <h2 class="ct-title">Conversation</h2>
+      <template lwc:if={leadName}>
+        <span class="ct-header-meta">{leadName}</span>
+      </template>
+    </header>
+
+    <section class="ct-thread" role="log" aria-label="Conversation history">
+      <!-- V5: Collapsed summary view (default) -->
+      <template lwc:if={isPlistVersion}>
+        <template lwc:if={historyExpanded}>
+          <!-- V5: Expanded conversation view -->
+          <div class="ct-v5-header">
+            <button
+              type="button"
+              class="ct-v5-toggle"
+              onclick={handleToggleHistory}
+            >
+              <lightning-icon
+                icon-name="utility:chevronup"
+                size="xx-small"
+              ></lightning-icon>
+              Collapse history
+            </button>
+          </div>
+          <template lwc:if={hasMessages}>
+            <template for:each={decoratedMessages} for:item="m">
+              <div key={m.id} class={m.rowClass}>
+                <div class={m.bubbleClass}>
+                  <div class="ct-bubble-meta-v5">
+                    <lightning-icon
+                      icon-name={m.channelIcon}
+                      size="xx-small"
+                      class="ct-bubble-icon"
+                    ></lightning-icon>
+                    <span>{m.channelLabel}</span>
+                    <span>·</span>
+                    <span>{m.timestamp}</span>
+                  </div>
+                  <template lwc:if={m.subject}>
+                    <div class="ct-bubble-subject">{m.subject}</div>
+                  </template>
+                  <div class="ct-bubble-body">{m.previewText}</div>
+                </div>
+              </div>
+            </template>
+          </template>
+          <template lwc:else>
+            <div class="ct-empty-thread">
+              <p>No prior messages — this will be the first touch.</p>
+            </div>
+          </template>
+        </template>
+        <template lwc:else>
+          <!-- V5: Collapsed summary card -->
+          <div class="ct-v5-summary">
+            <lightning-icon
+              icon-name={lastMessageIcon}
+              size="small"
+              class="ct-v5-summary-icon"
+            ></lightning-icon>
+            <div class="ct-v5-summary-text">{conversationSummary}</div>
+            <button
+              type="button"
+              class="ct-v5-expand-btn"
+              onclick={handleToggleHistory}
+            >
+              View history
+              <lightning-icon
+                icon-name="utility:chevrondown"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+          </div>
+        </template>
+      </template>
+      <!-- All other versions: existing view -->
+      <template lwc:else>
+        <template lwc:if={hasMessages}>
+          <template for:each={decoratedMessages} for:item="m">
+            <div key={m.id} class={m.rowClass}>
+              <template lwc:if={m.isCall}>
+                <div class="ct-event-card">
+                  <div class="ct-event-header">
+                    <lightning-icon
+                      icon-name={m.channelIcon}
+                      size="xx-small"
+                      class="ct-event-icon"
+                    ></lightning-icon>
+                    <span class="ct-event-title">{m.channelLabel}</span>
+                    <template lwc:if={m.duration}>
+                      <span class="ct-event-meta">· {m.duration}</span>
+                    </template>
+                    <span class="ct-event-meta">· {m.timestamp}</span>
+                    <template lwc:if={m.outcome}>
+                      <span class={m.outcomeClass}>{m.outcome}</span>
+                    </template>
+                    <span class="ct-event-ai">
+                      <svg
+                        class="ct-sparkle"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M9 2 C9 7 10.5 8.5 15.5 8.5 C10.5 8.5 9 10 9 15 C9 10 7.5 8.5 2.5 8.5 C7.5 8.5 9 7 9 2 Z"
+                        />
+                      </svg>
+                      <span>AI summary</span>
+                    </span>
+                  </div>
+                  <template lwc:if={m.hasSummary}>
+                    <ul class="ct-event-summary">
+                      <template for:each={m.summaryItems} for:item="s">
+                        <li key={s.id}>{s.text}</li>
+                      </template>
+                    </ul>
+                  </template>
+                </div>
+              </template>
+              <template lwc:else>
+                <div class={m.bubbleClass}>
+                  <div class="ct-bubble-meta">
+                    <lightning-icon
+                      icon-name={m.channelIcon}
+                      size="xx-small"
+                      class="ct-bubble-icon"
+                    ></lightning-icon>
+                    <span>{m.channelLabel}</span>
+                    <span>·</span>
+                    <span>{m.timestamp}</span>
+                    <template lwc:if={m.from}>
+                      <span>·</span>
+                      <span class="ct-bubble-author">{m.from}</span>
+                    </template>
+                    <template lwc:if={m.isAgent}>
+                      <lightning-icon
+                        icon-name="utility:sparkles"
+                        size="xx-small"
+                        class="ct-bubble-agent-mark"
+                        title="Agentforce"
+                      ></lightning-icon>
+                    </template>
+                  </div>
+                  <template lwc:if={m.subject}>
+                    <div class="ct-bubble-subject">{m.subject}</div>
+                  </template>
+                  <div class="ct-bubble-body">{m.previewText}</div>
+                  <template lwc:if={m.collapsible}>
+                    <button
+                      class="ct-bubble-toggle"
+                      type="button"
+                      data-id={m.id}
+                      onclick={handleToggleMessage}
+                    >
+                      {m.toggleLabel}
+                    </button>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </template>
+        <template lwc:else>
+          <div class="ct-empty-thread">
+            <p>No prior messages — this will be the first touch.</p>
+          </div>
+        </template>
+      </template>
+    </section>
+
+    <section class="ct-composer">
+      <div class="ct-channel-row">
+        <span class="ct-channel-label">Channel</span>
+        <lightning-combobox
+          class="ct-channel-combobox"
+          name="responseChannel"
+          label="Channel"
+          variant="label-hidden"
+          value={activeChannel}
+          options={channelSelectOptions}
+          onchange={handleChannelChange}
+        >
+        </lightning-combobox>
+        <template lwc:if={isLiveEscalation}>
+          <div class="ct-live-actions">
+            <lightning-badge
+              label={escalationBadgeLabel}
+              icon-name={escalationBadgeIcon}
+              class={escalationBadgeClass}
+            ></lightning-badge>
+            <lightning-button
+              variant="destructive"
+              label="End Chat"
+              icon-name="utility:end_call"
+              onclick={handleEndChat}
+              disabled={chatEnded}
+              class="ct-end-chat-btn"
+            >
+            </lightning-button>
+          </div>
+        </template>
+        <template lwc:if={isComposerEmail}>
+          <div class="ct-format-toolbar" role="toolbar" aria-label="Formatting">
+            <button type="button" class="ct-format-btn" title="Text style">
+              <span class="ct-format-glyph">A<sub>a</sub></span>
+            </button>
+            <button type="button" class="ct-format-btn" title="Insert snippet">
+              <lightning-icon
+                icon-name="utility:button_choice"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button type="button" class="ct-format-btn" title="Heading">
+              <span class="ct-format-glyph">H</span>
+            </button>
+            <button type="button" class="ct-format-btn" title="Section">
+              <lightning-icon
+                icon-name="utility:section"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <span class="ct-format-divider"></span>
+            <button type="button" class="ct-format-btn" title="List">
+              <lightning-icon
+                icon-name="utility:rows"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button type="button" class="ct-format-btn" title="Image">
+              <lightning-icon
+                icon-name="utility:image"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button type="button" class="ct-format-btn" title="Link">
+              <lightning-icon
+                icon-name="utility:link"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <span class="ct-format-divider"></span>
+            <button
+              type="button"
+              class="ct-format-btn"
+              title="Insert merge field"
+            >
+              <lightning-icon
+                icon-name="utility:insert_tag_field"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button type="button" class="ct-format-btn" title="Insert code">
+              <span class="ct-format-glyph ct-format-mono">&lt;/&gt;</span>
+            </button>
+            <button type="button" class="ct-format-btn" title="Palette">
+              <lightning-icon
+                icon-name="utility:palette"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button
+              type="button"
+              class="ct-format-btn ct-format-btn-trailing"
+              title="Preview"
+            >
+              <lightning-icon
+                icon-name="utility:preview"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+          </div>
+        </template>
+      </div>
+
+      <template lwc:if={isComposerEmail}>
+        <div class="ct-compose-email">
+          <div class="ct-to-row">
+            <span class="ct-label">To</span>
+            <span class="ct-recipient-pill">
+              <span class="ct-recipient-avatar">{recipientInitials}</span>
+              <span>{recipientEmail}</span>
+            </span>
+          </div>
+          <lightning-input
+            class="ct-slds-input"
+            variant="label-hidden"
+            label="Subject"
+            placeholder="Subject"
+            value={composerSubject}
+          >
+          </lightning-input>
+          <textarea class="ct-body-textarea" aria-label="Email body">
+{composerBodyText}</textarea
+          >
+        </div>
+      </template>
+
+      <template lwc:if={isComposerCall}>
+        <div class="ct-compose-call">
+          <lightning-input
+            class="ct-slds-input"
+            label="Subject"
+            value={composerCallSubject}
+          >
+          </lightning-input>
+          <label class="ct-label" for="ct-call-notes">Notes</label>
+          <textarea
+            id="ct-call-notes"
+            class="ct-body-textarea"
+            placeholder="Capture key points, outcome, next step…"
+          ></textarea>
+        </div>
+      </template>
+
+      <template lwc:if={isComposerLinkedIn}>
+        <div class="ct-compose-message">
+          <div class="ct-to-row">
+            <span class="ct-label">To</span>
+            <span class="ct-recipient-pill">
+              <span class="ct-recipient-avatar">{recipientInitials}</span>
+              <span>{leadName}</span>
+            </span>
+          </div>
+          <textarea
+            class="ct-body-textarea"
+            aria-label="Message"
+            placeholder={composerPlaceholder}
+          ></textarea>
+        </div>
+      </template>
+
+      <template lwc:if={isComposerShortMessage}>
+        <div class="ct-compose-message">
+          <div class="ct-to-row">
+            <span class="ct-label">To</span>
+            <span class="ct-recipient-pill">
+              <span class="ct-recipient-avatar">{recipientInitials}</span>
+              <span>{leadName}</span>
+            </span>
+          </div>
+          <textarea
+            class="ct-body-textarea"
+            aria-label="Message"
+            placeholder={composerPlaceholder}
+          ></textarea>
+        </div>
+      </template>
+
+      <template lwc:if={sentConfirmation}>
+        <footer class="ct-footer ct-footer-sent">
+          <div class="ct-footer-left">
+            <lightning-icon
+              icon-name="utility:check"
+              size="x-small"
+              class="ct-sent-icon"
+            ></lightning-icon>
+            <span class="ct-sent-text">Sent to {leadName}</span>
+          </div>
+          <div class="ct-footer-actions">
+            <lightning-button
+              variant="neutral"
+              label="Undo"
+              onclick={handleUndo}
+            ></lightning-button>
+            <lightning-button
+              variant="brand"
+              label="Next task"
+              icon-name="utility:forward"
+              icon-position="right"
+              onclick={handleNextTask}
+            ></lightning-button>
+          </div>
+        </footer>
+        <div
+          class="ct-countdown-bar"
+          role="progressbar"
+          aria-label="Auto-advance countdown"
+        >
+          <div class="ct-countdown-fill" style={countdownStyle}></div>
+        </div>
+      </template>
+      <template lwc:else>
+        <footer class="ct-footer">
+          <div class="ct-footer-left">
+            <template lwc:if={cadenceMeta}>
+              <span class="ct-footer-meta">{cadenceMeta}</span>
+            </template>
+            <template lwc:if={isComposerCall}>
+              <div
+                class="ct-result-group"
+                role="group"
+                aria-label="Call result"
+              >
+                <template for:each={callOutcomeOptions} for:item="o">
+                  <lightning-button
+                    key={o.key}
+                    variant={o.variant}
+                    label={o.label}
+                    class={o.className}
+                    data-outcome={o.key}
+                    onclick={handleCallOutcome}
+                  >
+                  </lightning-button>
+                </template>
+              </div>
+            </template>
+            <template lwc:if={showAgenticBadge}>
+              <div class="ct-ai-wrap">
+                <button
+                  type="button"
+                  class="ct-ai-trigger"
+                  aria-haspopup="dialog"
+                  aria-expanded={aiPopoverExpanded}
+                  title="See how this draft was generated"
+                  onclick={handleToggleAiPopover}
+                >
+                  <lightning-badge
+                    label="AI generated"
+                    icon-name="utility:sparkles"
+                    class="ct-ai-badge"
+                  ></lightning-badge>
+                </button>
+                <template lwc:if={aiPopoverOpen}>
+                  <section
+                    class="slds-popover slds-popover_feedback slds-nubbin_bottom-left ct-ai-popover"
+                    role="dialog"
+                    aria-label="How this email was generated"
+                  >
+                    <lightning-button-icon
+                      icon-name="utility:close"
+                      variant="bare"
+                      size="small"
+                      alternative-text="Close dialog"
+                      class="slds-button slds-button_icon slds-button_icon-small slds-float_right slds-popover__close ct-ai-popover-close"
+                      onclick={handleCloseAiPopover}
+                    >
+                    </lightning-button-icon>
+                    <header class="slds-popover__header">
+                      <h2
+                        class="slds-truncate slds-text-heading_small"
+                        title={aiPopoverTitle}
+                      >
+                        {aiPopoverTitle}
+                      </h2>
+                    </header>
+                    <div class="slds-popover__body">
+                      <ul class="slds-list_dotted ct-ai-reasons">
+                        <template for:each={aiReasons} for:item="r">
+                          <li key={r.id}>
+                            <span class="ct-ai-reason-label">{r.label}:</span>
+                            <span class="ct-ai-reason-value">{r.value}</span>
+                          </li>
+                        </template>
+                      </ul>
+                      <lightning-button
+                        variant="base"
+                        label="See more"
+                        class="ct-ai-seemore"
+                        onclick={handleSeeMore}
+                      >
+                      </lightning-button>
+                    </div>
+                  </section>
+                </template>
+              </div>
+              <lightning-button-icon
+                icon-name="utility:refresh"
+                variant="border"
+                alternative-text="Reprompt AI draft"
+                title="Reprompt AI"
+                class="ct-reprompt-btn"
+                onclick={handleReprompt}
+              >
+              </lightning-button-icon>
+            </template>
+          </div>
+          <div class="ct-footer-actions">
+            <template lwc:if={showScheduleButton}>
+              <lightning-button
+                variant="neutral"
+                icon-name="utility:clock"
+                label="Schedule"
+                title="Schedule send"
+              >
+              </lightning-button>
+            </template>
+            <lightning-button
+              variant="brand"
+              label={primaryCtaLabel}
+              onclick={handleSend}
+            >
+            </lightning-button>
+          </div>
+        </footer>
+      </template>
+    </section>
+  </article>
+</template>

@@ -1,0 +1,44 @@
+<template>
+    <article class={mapCardClass}>
+        <header class="map-header">
+            <h3>Relationship map</h3>
+            <button class="expand-btn" title="Expand">
+                <lightning-icon icon-name="utility:expand" size="xx-small"></lightning-icon>
+            </button>
+        </header>
+
+        <template lwc:if={showEmptyState}>
+            <p class="empty-state">
+                No relationship graph available for {prospectName}. Select a prospect with historical deal data.
+            </p>
+        </template>
+
+        <template lwc:if={hasGraph}>
+            <ul class="colleagues-list">
+                <li class="center-row">
+                    <span class="row-avatar center-avatar">{centerNode.initials}</span>
+                    <div class="row-text">
+                        <span class="row-name">{centerNode.name}</span>
+                        <span class="row-title">{centerNode.title} &middot; selected prospect</span>
+                    </div>
+                </li>
+                <template for:each={colleagues} for:item="c">
+                    <li key={c.id} class="colleague-row" data-id={c.id} onclick={handleNodeClick}>
+                        <span class={c.nodeClass}>
+                            <span class="row-avatar">{c.initials}</span>
+                        </span>
+                        <div class="row-text">
+                            <span class="row-name">{c.name}</span>
+                            <span class="row-title">{c.title}</span>
+                        </div>
+                        <template lwc:if={c.badge}>
+                            <span class={c.badgeClass}>{c.badge}</span>
+                        </template>
+                    </li>
+                </template>
+            </ul>
+
+            <p class="footer-line">{footerText}</p>
+        </template>
+    </article>
+</template>
