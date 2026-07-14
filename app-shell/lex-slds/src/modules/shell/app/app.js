@@ -135,23 +135,15 @@ export default class App extends LightningElement {
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
         const current = this.currentNavPage;
-        const useCoworkerBranding = this._iaState?.appName === 'coworker';
         return app.pages
             .map((pageId) => NAV_PAGE_TO_ROUTE[pageId])
             .filter(Boolean)
             .map((r) => {
                 const path = r.navPath ?? r.path;
-                // When app name is "Coworker": override the Home rail item
-                let label = r.navLabel;
-                let icon = r.navIcon;
-                if (useCoworkerBranding && r.navPage === 'home') {
-                    label = 'Coworker';
-                    icon = 'utility:einstein';
-                }
                 return {
                     page: r.navPage,
-                    label,
-                    icon,
+                    label: r.navLabel,
+                    icon: r.navIcon,
                     path,
                     href: linkHref(path),
                     isCurrent: r.navPage === current,

@@ -181,9 +181,12 @@ export const routes = [
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
   {
-    path: '/ask',
+    path: '/coworker',
     component: 'page-coworker',
-    title: 'Ask',
-    /* No navPage — this is a transient tab opened by the Ask button, not a permanent nav item. */
+    title: 'Coworker',
+    navPage: 'coworker',
+    navLabel: 'Coworker',
+    navIcon: 'utility:einstein',
+    navDescription: 'Your AI-powered coworker — ask questions, get context, plan your day.',
   },
 ];

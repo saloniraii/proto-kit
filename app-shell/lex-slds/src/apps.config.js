@@ -62,13 +62,14 @@ export const apps = [
     variant: 'suite',
     shell: 'vertical',
     pathPrefix: '/starter',
-    defaultPath: '/starter',
+    defaultPath: '/starter/coworker',
     edition: 'starter',
     brandColor: 'cloud-blue',
     icon: 'standard:opportunity',
     description:
       'For Starter orgs: manage your sales process with accounts, leads, opportunities, and more. Left-rail navigation, Home, and Spotlight.',
     pages: [
+      'coworker',
       'home',
       'contacts',
       'accounts',

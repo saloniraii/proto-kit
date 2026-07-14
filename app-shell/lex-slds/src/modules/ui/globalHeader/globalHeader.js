@@ -1,6 +1,18 @@
 import { LightningElement } from 'lwc';
 
 export default class GlobalHeader extends LightningElement {
+    /** Salesforce logo path.
+     *  - Deploy (hash mode): resolve relative to the document base
+     *    (…/lex-slds/) so it works under a gh-pages subdirectory.
+     *  - Dev (pathname mode): anchor to the server root, since the
+     *    document path varies with the active route (e.g. /starter/coworker)
+     *    and a relative path would 404. */
+    get logoSrc() {
+        return import.meta.env.VITE_ROUTER_MODE === 'hash'
+            ? new URL('./images/salesforce.svg', document.baseURI).href
+            : '/images/salesforce.svg';
+    }
+
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
 

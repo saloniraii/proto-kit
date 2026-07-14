@@ -16,13 +16,8 @@ import { getAllOpportunities } from 'data/opportunities';
  * Guided Tours two-up. For Standard/Console (edition=full), renders the
  * original LBC gallery.
  *
- * IA Mode support: When an IA mode is set via the proto-menu, the tab
- * strip reconfigures to show different tab orders/content per mode.
- * See iaOptionsPanel for mode definitions.
  */
 
-const IA_MODE_KEY = 'proto-kit-ia-mode';
-const IA_MODE_EVENT = 'ia-mode-change';
 
 const PRIMARY_TILE_ICONSTYLES = {
     'import-contacts': 'educationIcon',
@@ -84,57 +79,19 @@ export default class Home extends LightningElement {
     _edition = getCurrentEdition();
     _unsub;
     activeTab = 'home';
-    _isAskOpen = false;
-    /** IA mode decisions: { defaultTab, showHome, appName } or null */
-    _iaState = null;
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
-        this._handleAskOpenBound = this._handleAskOpenEvent.bind(this);
-        window.addEventListener('coworker-ask-open', this._handleAskOpenBound);
-
-        // IA mode: restore from localStorage and listen for changes
-        const saved = localStorage.getItem(IA_MODE_KEY);
-        if (saved) {
-            try { this._iaState = JSON.parse(saved); } catch (e) { /* ignore */ }
-        }
-        if (this._iaState) {
-            this._applyIaModeDefault();
-        }
-        this._handleIaModeBound = this._handleIaModeChange.bind(this);
-        window.addEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+        this._handleActivateGsBound = this._handleActivateGs.bind(this);
+        window.addEventListener('activate-getting-started', this._handleActivateGsBound);
     }
     disconnectedCallback() {
         this._unsub?.();
-        window.removeEventListener('coworker-ask-open', this._handleAskOpenBound);
-        window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+        window.removeEventListener('activate-getting-started', this._handleActivateGsBound);
     }
 
-    _handleIaModeChange(event) {
-        this._iaState = event.detail || null;
-        this._isAskOpen = false;
-        this._applyIaModeDefault();
-    }
-
-    /** Set the active tab to the configured default landing tab */
-    _applyIaModeDefault() {
-        if (!this._iaState) {
-            this.activeTab = 'home';
-            return;
-        }
-        this.activeTab = this._iaState.defaultTab || 'getting-started';
-    }
-
-    _handleAskOpenEvent() {
-        this._isAskOpen = true;
-        this.activeTab = '__ask__';
-    }
-
-    get showAskTab() { return this._isAskOpen && this.activeTab === '__ask__'; }
-
-    handleAskClose() {
-        this._isAskOpen = false;
-        this.activeTab = 'home';
+    _handleActivateGs() {
+        this.activeTab = 'getting-started';
     }
 
     get isSuiteEdition() { return this._edition !== 'full'; }
@@ -142,80 +99,22 @@ export default class Home extends LightningElement {
     get isFreemium() { return this._edition === 'freemium'; }
 
     get tabs() {
-        // If an IA state is active, build tabs from decisions
-        if (this._iaState) {
-            return this._iaModeTabConfig;
-        }
-        // Default: original Home + Getting Started
-        const items = [
+        return [
             { name: 'home', label: 'Home' },
             { name: 'getting-started', label: 'Getting Started' },
         ];
-        if (this._isAskOpen) {
-            items.push({ name: '__ask__', label: '* Ask: Home' });
-        }
-        return items;
     }
 
-    /** Build tab config from IA decision state */
-    get _iaModeTabConfig() {
-        const s = this._iaState;
-        const defaultTab = s.defaultTab || 'getting-started';
-        const otherTab = defaultTab === 'coworker' ? 'getting-started' : 'coworker';
-        const defaultLabel = defaultTab === 'coworker' ? 'Coworker' : 'Getting Started';
-        const otherLabel = otherTab === 'coworker' ? 'Coworker' : 'Getting Started';
-
-        const items = [
-            { name: defaultTab, label: defaultLabel },
-            { name: otherTab, label: otherLabel },
-        ];
-        if (s.showHome) {
-            items.push({ name: 'home', label: 'Home' });
-        }
-        return items;
-    }
-
-    get hasIaMode() { return !!this._iaState; }
-
-    /** Page title shown in the sub-tab strip — changes based on app name decision */
     get pageTitle() {
-        if (this._iaState?.appName === 'coworker') {
-            return 'Coworker';
-        }
         return 'Home';
     }
 
-    get showHomeTab() { return !this._isAskOpen && this.activeTab === 'home'; }
-    get showGettingStartedTab() { return !this._isAskOpen && this.activeTab === 'getting-started'; }
-    get showCoworkerTab() { return this.activeTab === 'coworker'; }
-
-    /** Show the standalone IA proto-menu only when no page-coworker is rendered (it has its own) */
-    get showIaProtoMenu() {
-        return this.activeTab !== 'coworker' && !this.showAskTab;
-    }
-
-    // ─── IA Options panel (standalone, when not on Coworker tab) ─────
-    _isIaOptionsOpen = false;
-
-    get isIaOptionsOpen() {
-        return this._isIaOptionsOpen;
-    }
-
-    handleIaOptionsToggle() {
-        this._isIaOptionsOpen = !this._isIaOptionsOpen;
-    }
-
-    handleIaOptionsClose() {
-        this._isIaOptionsOpen = false;
-    }
+    get showHomeTab() { return this.activeTab === 'home'; }
+    get showGettingStartedTab() { return this.activeTab === 'getting-started'; }
 
     handleTabChange(event) {
         const name = event.detail.name;
         this.activeTab = name;
-        // If switching away from Ask, close it
-        if (name !== '__ask__') {
-            this._isAskOpen = false;
-        }
     }
 
     get userFirstName() { return 'Admin'; }

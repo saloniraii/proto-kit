@@ -1,4 +1,5 @@
 import { LightningElement } from 'lwc';
+import { navigate } from '../../../router';
 
 /**
  * Agentforce Coworker landing page — the "Ask" experience.
@@ -54,6 +55,9 @@ export default class Coworker extends LightningElement {
         // Initialize usage tracking
         this._initUsage();
 
+        // Initialize nudge style from prototype options
+        this._initNudgeStyle();
+
         // Sync setup state from localStorage (may have been set by the panel)
         if (!this._aiEnabled) {
             const saved = localStorage.getItem(PANEL_STATE_KEY);
@@ -75,6 +79,7 @@ export default class Coworker extends LightningElement {
     disconnectedCallback() {
         document.removeEventListener('click', this._handleDocClickBound);
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
+        window.removeEventListener('gs-nudge-change', this._handleNudgeChangeBound);
     }
 
     /** Handle state changes triggered by the panel */
@@ -752,6 +757,52 @@ export default class Coworker extends LightningElement {
         window.dispatchEvent(new CustomEvent(STATE_CHANGE_EVENT, {
             detail: { state: 'turnon', source: 'coworker' }
         }));
+    }
+
+    // ─── Getting Started nudge ─────────────────────────────────────────
+
+    _nudgeStyle = 'pill';
+
+    _initNudgeStyle() {
+        const saved = localStorage.getItem('proto-kit-gs-nudge');
+        if (saved) {
+            try {
+                this._nudgeStyle = JSON.parse(saved).style || 'pill';
+            } catch (e) { /* ignore */ }
+        }
+        this._handleNudgeChangeBound = this._handleNudgeStyleChange.bind(this);
+        window.addEventListener('gs-nudge-change', this._handleNudgeChangeBound);
+    }
+
+    _handleNudgeStyleChange(event) {
+        this._nudgeStyle = event.detail?.style || 'pill';
+    }
+
+    /** Show any nudge when AI is enabled and on the home screen */
+    get showNudge() {
+        return this._aiEnabled && !this._inConversation && !this.isAtLimit && this._nudgeStyle !== 'hidden';
+    }
+
+    get showNudgePill() {
+        return this.showNudge && this._nudgeStyle === 'pill';
+    }
+
+    get showNudgeTextLink() {
+        return this.showNudge && this._nudgeStyle === 'text-link';
+    }
+
+    get showNudgeBanner() {
+        return this._aiEnabled && !this._inConversation && !this.isAtLimit && this._nudgeStyle === 'banner';
+    }
+
+    handleNudgeGettingStarted() {
+        // Navigate to Home page and tell it to activate Getting Started tab
+        navigate('/');
+        // Dispatch after a tick so the Home page has time to mount
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('activate-getting-started'));
+        }, 100);
     }
 
     // ─── IA Options panel ────────────────────────────────────────────

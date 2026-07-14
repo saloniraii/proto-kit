@@ -30,7 +30,7 @@ export default class Panel extends LightningElement {
 
     get panelTitle() {
         const titles = {
-            'agentforce_panel': 'Agentforce',
+            'agentforce_panel': 'Coworker',
             'trailhead_panel': 'Guidance Center',
             'notification_panel': 'Notifications',
             'settings_panel': 'Setup'
