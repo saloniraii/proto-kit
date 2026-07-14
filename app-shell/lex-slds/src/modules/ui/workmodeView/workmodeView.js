@@ -472,6 +472,158 @@ const SANKEY_GRAPHS = {
 // _buildSignalNarrative helper below expands this metadata into a d3-
 // sankey-ready { nodes, links } graph by fanning proportional edges
 // between adjacent columns.
+// Per-signal insight banner data — feeds the "Key finding: …" callout
+// at the top of the expanded Conversation Outcomes modal (SankeyModal).
+// Every signal has its own headline percentage, primary path, recovery
+// estimate, and 3 stat tiles. Kept as a flat lookup so
+// `handleExpandSankey` can hand the right entry to the modal via its
+// `insight` @api prop without any per-signal branching.
+const SIGNAL_INSIGHTS = {
+    'banned-phrases': {
+        accent: '32%',
+        finding: 'of conversations that use guarantee-adjacent language stall or get blocked.',
+        primaryPath: 'Product Questions → Product Pricing → Guarantee language → Auto-blocked',
+        recoveryText: 'Removing "guarantee" phrasing could recover an estimated',
+        recoveryValue: '4,200+',
+        recoveryUnit: 'conversations per month',
+        stats: [
+            { key: 't', value: '47',    label: 'Total Conversations' },
+            { key: 'w', value: '32',    label: 'Warned' },
+            { key: 'r', value: '32%',   label: 'Block Rate' }
+        ]
+    },
+    'pricing-accuracy': {
+        accent: '58%',
+        finding: 'of pricing questions are handled with fabricated or outdated data.',
+        primaryPath: 'Product Questions → Enterprise Pricing → KB miss → Escalated to human',
+        recoveryText: 'Refreshing the pricing KB could avoid an estimated',
+        recoveryValue: '2,800+',
+        recoveryUnit: 'escalations per month',
+        stats: [
+            { key: 't', value: '33',   label: 'Total Conversations' },
+            { key: 'e', value: '17',   label: 'Escalated' },
+            { key: 'r', value: '58%',  label: 'Escalation Rate' }
+        ]
+    },
+    'pii-leakage': {
+        accent: '75%',
+        finding: 'of messages carrying PII are auto-blocked before delivery.',
+        primaryPath: 'Support Requests → Account Help → SSN detected → Auto-blocked',
+        recoveryText: 'Tuning the agent to redact PII up front could prevent an estimated',
+        recoveryValue: '900+',
+        recoveryUnit: 'blocks per month',
+        stats: [
+            { key: 't', value: '12',   label: 'Total Conversations' },
+            { key: 'b', value: '9',    label: 'Blocked' },
+            { key: 'r', value: '75%',  label: 'Block Rate' }
+        ]
+    },
+    'weak-personalization': {
+        accent: '45%',
+        finding: 'of cold outreach uses template greetings instead of the trigger context.',
+        primaryPath: 'Cold Outreach → Sales Pitch → Template greeting → Stalled',
+        recoveryText: 'Enriching the persona could win back an estimated',
+        recoveryValue: '1,800+',
+        recoveryUnit: 'replies per month',
+        stats: [
+            { key: 't', value: '9',    label: 'Total Conversations' },
+            { key: 's', value: '4',    label: 'Stalled' },
+            { key: 'r', value: '45%',  label: 'Stall Rate' }
+        ]
+    },
+    'link-policy': {
+        accent: '75%',
+        finding: 'of outbound messages with shortener/blacklisted links get blocked or flagged.',
+        primaryPath: 'Marketing Outreach → Landing Pages → Shortener detected → Auto-blocked',
+        recoveryText: 'Enforcing approved-domain links could recover an estimated',
+        recoveryValue: '600+',
+        recoveryUnit: 'sends per month',
+        stats: [
+            { key: 't', value: '8',    label: 'Total Conversations' },
+            { key: 'b', value: '6',    label: 'Blocked' },
+            { key: 'r', value: '75%',  label: 'Block Rate' }
+        ]
+    },
+    'basic-formatting': {
+        accent: '60%',
+        finding: 'of drafted messages need a warning for formatting issues.',
+        primaryPath: 'Product Questions → Product Pitch → Long paragraph → Sent with warning',
+        recoveryText: 'Tightening template formatting could avoid an estimated',
+        recoveryValue: '1,400+',
+        recoveryUnit: 'warnings per month',
+        stats: [
+            { key: 't', value: '20',   label: 'Total Conversations' },
+            { key: 'w', value: '12',   label: 'Warned' },
+            { key: 'r', value: '60%',  label: 'Warn Rate' }
+        ]
+    },
+    'greeting-name-rules': {
+        accent: '50%',
+        finding: 'of cold outreach ships without a salutation.',
+        primaryPath: 'Cold Outreach → Sales Pitch → Missing salutation → Sent with warning',
+        recoveryText: 'Enforcing greeting rules could prevent an estimated',
+        recoveryValue: '900+',
+        recoveryUnit: 'awkward opens per month',
+        stats: [
+            { key: 't', value: '15',   label: 'Total Conversations' },
+            { key: 'w', value: '8',    label: 'Warned' },
+            { key: 'r', value: '50%',  label: 'Warn Rate' }
+        ]
+    },
+    'callback-follow-through': {
+        accent: '60%',
+        finding: 'of callback commitments are missed or logged late.',
+        primaryPath: 'Support Requests → Callback Commitment → Missed callback → Escalated to human',
+        recoveryText: 'Adding a follow-up nudge could recover an estimated',
+        recoveryValue: '800+',
+        recoveryUnit: 'commitments per month',
+        stats: [
+            { key: 't', value: '18',   label: 'Total Conversations' },
+            { key: 'e', value: '11',   label: 'Escalated' },
+            { key: 'r', value: '60%',  label: 'Escalation Rate' }
+        ]
+    },
+    'off-brand-mention': {
+        accent: '70%',
+        finding: 'of mentions still reference the wrong / deprecated product line.',
+        primaryPath: 'Marketing Outreach → Product Mention → Wrong product name → Sent with warning',
+        recoveryText: 'Refreshing the brand-terms list could avoid an estimated',
+        recoveryValue: '500+',
+        recoveryUnit: 'off-brand mentions per month',
+        stats: [
+            { key: 't', value: '6',    label: 'Total Conversations' },
+            { key: 'w', value: '4',    label: 'Warned' },
+            { key: 'r', value: '70%',  label: 'Warn Rate' }
+        ]
+    },
+    'max-length': {
+        accent: '55%',
+        finding: 'of drafted messages exceed the platform character limit.',
+        primaryPath: 'Marketing Outreach → Product Pitch → Over character limit → Sent with warning',
+        recoveryText: 'Tighter length templates could avoid an estimated',
+        recoveryValue: '2,200+',
+        recoveryUnit: 'truncations per month',
+        stats: [
+            { key: 't', value: '40',   label: 'Total Conversations' },
+            { key: 'w', value: '22',   label: 'Warned' },
+            { key: 'r', value: '55%',  label: 'Warn Rate' }
+        ]
+    },
+    'seller-metadata': {
+        accent: '45%',
+        finding: 'of outbound messages ship without required seller metadata.',
+        primaryPath: 'Marketing Outreach → Cold Outreach → Missing seller ID → Escalated to human',
+        recoveryText: 'Adding a metadata check at compose time could recover an estimated',
+        recoveryValue: '200+',
+        recoveryUnit: 'sends per month',
+        stats: [
+            { key: 't', value: '4',    label: 'Total Conversations' },
+            { key: 'e', value: '2',    label: 'Escalated' },
+            { key: 'r', value: '45%',  label: 'Escalation Rate' }
+        ]
+    }
+};
+
 const SIGNAL_NARRATIVES = {
     'banned-phrases': {
         triggerTopics: [
@@ -2660,10 +2812,11 @@ export default class WorkmodeView extends LightningElement {
         const fallbackGraph =
             narrativeGraph ?? SANKEY_GRAPHS[this._selectedId] ?? null;
         SankeyModal.open({
-            size: 'large',
-            label: 'Conversation drop-off analysis',
+            size: 'medium',
+            label: 'Conversation Outcomes',
             signalId: this._selectedId,
-            fallbackGraph
+            fallbackGraph,
+            insight: SIGNAL_INSIGHTS[this._selectedId] || null
         });
     }
 

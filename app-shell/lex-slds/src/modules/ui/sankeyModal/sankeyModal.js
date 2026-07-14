@@ -236,11 +236,68 @@ const COMPETITOR_PRICING_FULL = {
 export default class SankeyModal extends LightningModal {
     @api signalId;
     @api fallbackGraph;
+    /** Optional per-signal insight banner data — when present, renders
+     * the "Key finding: …" callout + 3 stat tiles above the sankey.
+     * Shape:
+     *   {
+     *     accent: '22.4%',                       // headline % (colored)
+     *     finding: 'of conversations that …',    // rest of the finding
+     *     primaryPath: 'Step 1 → Step 2 → …',    // bolded path
+     *     recoveryText: 'Addressing … could recover an estimated',
+     *     recoveryValue: '4,200+',               // bold number
+     *     recoveryUnit: 'conversations per month',
+     *     stats: [
+     *       { value: '47', label: 'Total Conversations' },
+     *       { value: '33', label: 'Warned' },
+     *       { value: '22.4%', label: 'Stalled Rate' }
+     *     ]
+     *   }
+     * Falls back to the legacy competitor-pricing hardcoded banner when
+     * signalId === 'competitor-pricing' and no explicit insight is passed. */
+    @api insight;
 
     _rendered = false;
 
     get isCompetitorPricing() {
         return this.signalId === 'competitor-pricing';
+    }
+
+    /** Renders the insight banner when either an explicit insight prop
+     * is passed OR when the legacy competitor-pricing signal is open. */
+    get hasInsight() {
+        return Boolean(this.insight) || this.isCompetitorPricing;
+    }
+
+    /** Shape used by the template — either the caller-provided insight
+     * or the hardcoded competitor-pricing insight. Both use the same
+     * property names so the HTML only needs one branch. */
+    get insightData() {
+        if (this.insight) return this.insight;
+        // Legacy competitor-pricing insight — kept so the demo signal
+        // still lights up even when no `insight` prop is passed.
+        if (!this.isCompetitorPricing) return null;
+        const total = SANKEY_TOTAL;
+        const lost = this._negSum();
+        return {
+            accent: '34.2%',
+            finding: 'of conversations that mention a competitor result in drop-off.',
+            primaryPath: 'Competitor Mention → Pricing & Packaging → Cost Comparison → Lost to Competitor',
+            recoveryText: 'Addressing pricing transparency could recover an estimated',
+            recoveryValue: '4,200+',
+            recoveryUnit: 'conversations per month',
+            stats: [
+                { key: 't', value: fmtNum(total), label: 'Total Conversations' },
+                { key: 'l', value: fmtNum(lost),  label: 'Lost to Competitor' },
+                { key: 'r', value: fmtPct(lost, total), label: 'Drop-off Rate' }
+            ]
+        };
+    }
+
+    get insightStats() {
+        return (this.insightData?.stats || []).map((s, i) => ({
+            ...s,
+            key: s.key || `st-${i}`
+        }));
     }
 
     get totalLabel() {
@@ -483,10 +540,22 @@ export default class SankeyModal extends LightningModal {
 
         const moveTooltip = (event) => {
             if (!tooltip) return;
-            let x = event.clientX + 14;
-            let y = event.clientY - 8;
-            if (x + 240 > window.innerWidth) {
-                x = event.clientX - 250;
+            // lightning-modal-body sits inside a transformed ancestor,
+            // so `position: fixed` on the tooltip anchors to THAT
+            // ancestor rather than the viewport — offsetting the
+            // tooltip visibly from the cursor. Compute coordinates
+            // relative to the tooltip's actual offsetParent (the same
+            // element `position: absolute` resolves against) so the
+            // tooltip tracks the cursor no matter where lightning-
+            // modal decides to render.
+            const anchor = tooltip.offsetParent || tooltip.parentElement;
+            const aRect = anchor
+                ? anchor.getBoundingClientRect()
+                : { left: 0, top: 0 };
+            let x = event.clientX - aRect.left + 14;
+            let y = event.clientY - aRect.top - 8;
+            if (event.clientX + 240 > window.innerWidth) {
+                x = event.clientX - aRect.left - 250;
             }
             if (y < 8) y = 8;
             tooltip.style.left = `${x}px`;

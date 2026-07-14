@@ -1,13 +1,17 @@
-/* Insight banner — warning-tinted alert block above the sankey. */
+/* Insight banner — narrative "Key finding: …" callout above the
+ * sankey. Warning icon removed; layout is now text on the left, stats
+ * on the right (stats currently hidden — see .wm-modal-stats). */
 .wm-modal-insight {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
     grid-template-rows: auto;
     gap: var(--slds-g-spacing-3, 0.75rem);
     align-items: center;
-    padding: var(--slds-g-spacing-3, 0.75rem) 0;
+    /* Horizontal padding matches .wm-modal-body (spacing-4 / 1rem) so
+     * the insight text lines up with the sankey diagram below. */
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem) 0 var(--slds-g-spacing-4, 1rem);
     border-radius: var(--slds-g-radius-border-2, 0.5rem);
-    margin-bottom: var(--slds-g-spacing-3, 0.75rem);
+    margin-bottom: 0;
 }
 .wm-modal-insight__icon {
     color: var(--slds-g-color-palette-red-40, #ea001e);
@@ -25,7 +29,12 @@
 }
 
 .wm-modal-stats {
-    display: flex;
+    /* Hidden — the stat tiles were showing numbers derived from mock
+     * per-signal insight data that doesn't line up with the sankey's
+     * own flow counts. The "Key finding: …" text remains so the
+     * narrative context is still visible. Re-enable by swapping
+     * `display: none` back to `display: flex`. */
+    display: none;
     gap: var(--slds-g-spacing-5, 1.25rem);
     align-items: center;
     padding-inline: var(--slds-g-spacing-4, 1rem);
@@ -51,9 +60,11 @@
 /* Full sankey inside the modal — coordinate space is 1180×560. */
 .wm-modal-body {
     background-color: var(--slds-g-color-surface-1, #ffffff);
-    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
-    border-radius: var(--slds-g-radius-border-2, 0.5rem);
     padding: var(--slds-g-spacing-4, 1rem);
+    /* Positioned so the .wm-sk-tooltip inside this modal-body anchors
+     * to it (position: absolute) — see the tooltip CSS + moveTooltip
+     * comment below. */
+    position: relative;
 }
 .wm-sankey-full {
     width: 100%;
@@ -67,9 +78,14 @@
  * they can reach elements d3 appends at runtime (LWC synthetic shadow's
  * CSS scoping otherwise skips over dynamically-created descendants). */
 
-/* Floating tooltip — position: fixed so it can escape the modal container. */
+/* Floating tooltip — position: absolute anchored to the modal-body
+ * (its offsetParent). Was `position: fixed` before, but LWC's
+ * lightning-modal wraps its body in a `transform`ed ancestor which
+ * makes `fixed` anchor to THAT ancestor instead of the viewport, so
+ * the tooltip appeared offset from the cursor. Coords are computed
+ * relative to `tooltip.offsetParent` in sankeyModal.js#moveTooltip. */
 .wm-sk-tooltip {
-    position: fixed;
+    position: absolute;
     z-index: 9500;
     display: none;
     max-width: 240px;
