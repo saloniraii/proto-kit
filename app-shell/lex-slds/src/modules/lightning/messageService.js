@@ -8,6 +8,11 @@ let subscriberId = 0;
 
 export const MessageContext = {};
 
+// Message channel definitions
+export const PRIORITY_SELECTION_CHANNEL = { __channel: 'PrioritySelection__c' };
+export const QUEUE_STATS_CHANNEL = { __channel: 'QueueStats__c' };
+export const PRIORITY_FILTER_CHANNEL = { __channel: 'PriorityFilter__c' };
+
 export function publish(messageContext, messageChannel, message) {
   const channelName = messageChannel?.__channel || 'unknown';
   const subs = subscribers.get(channelName) || [];

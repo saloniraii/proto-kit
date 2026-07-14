@@ -1,7 +1,5 @@
 import { LightningElement, wire } from 'lwc';
 import { subscribe, unsubscribe, publish, MessageContext } from 'lightning/messageService';
-import QUEUE_STATS_CHANNEL from '@salesforce/messageChannel/QueueStats__c';
-import PRIORITY_FILTER_CHANNEL from '@salesforce/messageChannel/PriorityFilter__c';
 
 const PILL_DEFS = [
     { id: 'sla-at-risk', countKey: 'slaAtRiskCount',  label: 'SLA',        icon: 'utility:clock',    variant: 'urgent', title: 'Inbound leads with SLA <= 15 min' },

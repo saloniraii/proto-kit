@@ -1,6 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import PRIORITY_CHANNEL from '@salesforce/messageChannel/PrioritySelection__c';
 
 const CHANNEL_TO_BADGE = {
     Email: { className: 'work-header-badge-email', label: 'Email Step' },
@@ -64,7 +63,7 @@ export default class WorkHeaderV2 extends LightningElement {
 
     renderedCallback() {
         if (!this._subscription && this.messageContext) {
-            this._subscription = subscribe(this.messageContext, PRIORITY_CHANNEL, (msg) => {
+            this._subscription = subscribe(this.messageContext, PRIORITY_SELECTION_CHANNEL, (msg) => {
                 this._selection = msg;
             });
         }

@@ -1,8 +1,5 @@
 import { LightningElement, wire } from 'lwc';
 import { publish, subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import PRIORITY_CHANNEL from '@salesforce/messageChannel/PrioritySelection__c';
-import QUEUE_STATS_CHANNEL from '@salesforce/messageChannel/QueueStats__c';
-import PRIORITY_FILTER_CHANNEL from '@salesforce/messageChannel/PriorityFilter__c';
 
 const CHANNEL_ORDER = [
     { channel: 'Email', icon: 'utility:email' },
@@ -204,7 +201,7 @@ export default class FigmaQueueDashboardV2 extends LightningElement {
     handleStartTop() {
         const top = this.stats?.topLead;
         if (!top || !this.messageContext) return;
-        publish(this.messageContext, PRIORITY_CHANNEL, top);
+        publish(this.messageContext, PRIORITY_SELECTION_CHANNEL, top);
         this.dispatchEvent(new CustomEvent('priorityselect', { detail: top }));
     }
 

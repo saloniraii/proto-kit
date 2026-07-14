@@ -1,6 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import PRIORITY_CHANNEL from '@salesforce/messageChannel/PrioritySelection__c';
 
 // Narrative briefs per prospect. Tokens (names/companies/entities we want
 // visually highlighted) are wrapped inline in the rendered bullets via
@@ -227,7 +226,7 @@ export default class FigmaOutreachBriefV3 extends LightningElement {
 
     renderedCallback() {
         if (!this._subscription && this.messageContext) {
-            this._subscription = subscribe(this.messageContext, PRIORITY_CHANNEL, (msg) => {
+            this._subscription = subscribe(this.messageContext, PRIORITY_SELECTION_CHANNEL, (msg) => {
                 this._selection = msg;
             });
         }

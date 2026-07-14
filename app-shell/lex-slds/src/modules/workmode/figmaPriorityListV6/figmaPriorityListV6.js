@@ -5,9 +5,7 @@ import {
   unsubscribe,
   MessageContext
 } from "lightning/messageService";
-import PRIORITY_CHANNEL from "@salesforce/messageChannel/PrioritySelection__c";
-import QUEUE_STATS_CHANNEL from "@salesforce/messageChannel/QueueStats__c";
-import PRIORITY_FILTER_CHANNEL from "@salesforce/messageChannel/PriorityFilter__c";
+import { PRIORITY_SELECTION_CHANNEL, QUEUE_STATS_CHANNEL, PRIORITY_FILTER_CHANNEL } from "lightning/messageService";
 
 /*
  * Signal-based Smart Queue.
@@ -1670,7 +1668,7 @@ export default class FigmaPriorityListV6 extends LightningElement {
     this.selectedItemId = payload.id;
     this.openPopoverId = null;
     if (this.messageContext) {
-      publish(this.messageContext, PRIORITY_CHANNEL, payload);
+      publish(this.messageContext, PRIORITY_SELECTION_CHANNEL, payload);
     }
     this.dispatchEvent(new CustomEvent("priorityselect", { detail: payload }));
   }
@@ -1759,7 +1757,7 @@ export default class FigmaPriorityListV6 extends LightningElement {
             new CustomEvent("priorityselect", { detail: payload })
           );
           if (this.messageContext) {
-            publish(this.messageContext, PRIORITY_CHANNEL, payload);
+            publish(this.messageContext, PRIORITY_SELECTION_CHANNEL, payload);
           }
         }
       }
@@ -2527,7 +2525,7 @@ export default class FigmaPriorityListV6 extends LightningElement {
     const payload = this.toSelectionPayload(item);
     this.dispatchEvent(new CustomEvent("priorityselect", { detail: payload }));
     if (this.messageContext) {
-      publish(this.messageContext, PRIORITY_CHANNEL, payload);
+      publish(this.messageContext, PRIORITY_SELECTION_CHANNEL, payload);
     }
   }
 

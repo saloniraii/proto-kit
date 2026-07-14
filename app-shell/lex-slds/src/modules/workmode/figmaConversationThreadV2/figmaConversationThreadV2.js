@@ -4,7 +4,7 @@ import {
   unsubscribe,
   MessageContext
 } from "lightning/messageService";
-import PRIORITY_CHANNEL from "@salesforce/messageChannel/PrioritySelection__c";
+import { PRIORITY_SELECTION_CHANNEL, QUEUE_STATS_CHANNEL, PRIORITY_FILTER_CHANNEL } from "lightning/messageService";
 
 // Tailored drafts keyed by lead id — lifted verbatim from figmaActionExperience.
 const CONTENT = {
@@ -185,7 +185,7 @@ export default class FigmaConversationThreadV2 extends LightningElement {
     if (!this._subscription && this.messageContext) {
       this._subscription = subscribe(
         this.messageContext,
-        PRIORITY_CHANNEL,
+        PRIORITY_SELECTION_CHANNEL,
         (msg) => {
           this._selection = msg;
           this._userOverrodeChannel = false;

@@ -1,6 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import PRIORITY_CHANNEL from '@salesforce/messageChannel/PrioritySelection__c';
 
 const RUBRIC = [
     { id: 'r1', kind: 'intent',     points: 40, label: 'Inbound form / demo request' },
@@ -58,7 +57,7 @@ export default class FigmaPropensityToActV2 extends LightningElement {
 
     renderedCallback() {
         if (!this._subscription && this.messageContext) {
-            this._subscription = subscribe(this.messageContext, PRIORITY_CHANNEL, (msg) => {
+            this._subscription = subscribe(this.messageContext, PRIORITY_SELECTION_CHANNEL, (msg) => {
                 this._selection = msg;
                 this.isExpanded = false;
             });

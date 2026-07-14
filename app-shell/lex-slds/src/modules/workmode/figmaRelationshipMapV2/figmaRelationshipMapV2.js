@@ -1,6 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
-import PRIORITY_CHANNEL from '@salesforce/messageChannel/PrioritySelection__c';
 
 // Mock graphs. Each node: { id, name, title, initials, known (blue/grey), badge, x, y }
 // Canvas is 320 x 260; center node at 160,130.
@@ -81,7 +80,7 @@ export default class FigmaRelationshipMapV2 extends LightningElement {
 
     renderedCallback() {
         if (!this._subscription && this.messageContext) {
-            this._subscription = subscribe(this.messageContext, PRIORITY_CHANNEL, (msg) => {
+            this._subscription = subscribe(this.messageContext, PRIORITY_SELECTION_CHANNEL, (msg) => {
                 this._selection = msg;
             });
         }
