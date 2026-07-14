@@ -75,6 +75,7 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      external: (id) => id.startsWith('@salesforce/messageChannel/'),
       onwarn(warning, defaultHandler) {
         if (isLightningBaseComponentsLwcRollupWarning(warning)) return;
         defaultHandler(warning);
