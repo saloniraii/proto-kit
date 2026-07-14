@@ -1045,18 +1045,18 @@ const SIGNAL_TIMING = {
 // (utility:email / utility:call / utility:sms / utility:desktop) with
 // the count next to it. `null` means "no channels — render em-dash".
 const SIGNAL_FACTS = {
-    'opt-out-spike':          { arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 140 }],                                                                       state: 'Active' },
-    'banned-phrases':         { arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 32 }, { channel: 'voice', count: 11 }, { channel: 'sms', count: 4 }],         state: 'Active' },
-    'pricing-accuracy':       { arrivalRate: '~2 / day',   channelMix: [{ channel: 'email', count: 21 }, { channel: 'voice', count: 8 }, { channel: 'web', count: 4 }],          state: 'Active' },
-    'pii-leakage':            { arrivalRate: '~1 / day',   channelMix: [{ channel: 'email', count: 7 },  { channel: 'sms', count: 3 },   { channel: 'web', count: 2 }],          state: 'Active' },
-    'weak-personalization':   { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 6 },  { channel: 'web', count: 3 }],                                          state: 'Active' },
-    'link-policy':            { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 8 }],                                                                         state: 'Active' },
-    'basic-formatting':       { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 3 }],                                                                         state: 'Emerging' },
-    'greeting-name-rules':    { arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 2 }],                                                                         state: 'Emerging' },
-    'callback-follow-through':{ arrivalRate: '< 1 / day',  channelMix: [{ channel: 'voice', count: 1 }],                                                                         state: 'Emerging' },
-    'off-brand-mention':      { arrivalRate: '0.4 / day',  channelMix: null,                                                                                                     state: 'Fixed' },
-    'max-length':             { arrivalRate: '~1.6 / day', channelMix: null,                                                                                                     state: 'Fixed' },
-    'seller-metadata':        { arrivalRate: '—',          channelMix: null,                                                                                                     state: 'Dismissed' }
+    'opt-out-spike':          { totalConversations: 140, arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 140 }],                                                                       state: 'Active' },
+    'banned-phrases':         { totalConversations: 47,  arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 32 }, { channel: 'voice', count: 11 }, { channel: 'sms', count: 4 }],         state: 'Active' },
+    'pricing-accuracy':       { totalConversations: 33,  arrivalRate: '~2 / day',   channelMix: [{ channel: 'email', count: 21 }, { channel: 'voice', count: 8 }, { channel: 'web', count: 4 }],          state: 'Active' },
+    'pii-leakage':            { totalConversations: 12,  arrivalRate: '~1 / day',   channelMix: [{ channel: 'email', count: 7 },  { channel: 'sms', count: 3 },   { channel: 'web', count: 2 }],          state: 'Active' },
+    'weak-personalization':   { totalConversations: 9,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 6 },  { channel: 'web', count: 3 }],                                          state: 'Active' },
+    'link-policy':            { totalConversations: 8,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 8 }],                                                                         state: 'Active' },
+    'basic-formatting':       { totalConversations: 3,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 3 }],                                                                         state: 'Emerging' },
+    'greeting-name-rules':    { totalConversations: 2,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'email', count: 2 }],                                                                         state: 'Emerging' },
+    'callback-follow-through':{ totalConversations: 1,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'voice', count: 1 }],                                                                         state: 'Emerging' },
+    'off-brand-mention':      { totalConversations: 22,  arrivalRate: '0.4 / day',  channelMix: null,                                                                                                     state: 'Fixed' },
+    'max-length':             { totalConversations: 18,  arrivalRate: '~1.6 / day', channelMix: null,                                                                                                     state: 'Fixed' },
+    'seller-metadata':        { totalConversations: 4,   arrivalRate: '—',          channelMix: null,                                                                                                     state: 'Dismissed' }
 };
 
 // Channel → utility icon name for the Channel mix tile. Falls back to
@@ -1996,11 +1996,11 @@ export default class WorkmodeView extends LightningElement {
                 const startedDays = timing.startedDays ?? 0;
                 const startedLabel =
                     startedDays > 0 ? `started ${startedDays} days ago` : '';
-                // convCount is the raw number (rendered next to the
-                // utility:comments icon). convCountLabel keeps the older
-                // "N conversations" string in case any other consumer
-                // still needs it.
-                const convCount = signal.kpiValue ?? '';
+                // convCount is the total-conversation count for this signal,
+                // read from SIGNAL_FACTS so it stays consistent with the
+                // arrivals card KPI and "View all N" label.
+                const facts = SIGNAL_FACTS[signal.id] || {};
+                const convCount = facts.totalConversations ?? signal.kpiValue ?? '';
                 const convCountLabel = convCount !== ''
                     ? `${convCount} conversations`
                     : '';
@@ -2157,12 +2157,9 @@ export default class WorkmodeView extends LightningElement {
     }
 
     get selectedConversationsTotal() {
-        const n =
-            this.selected.totalConversations ??
-            Number.parseInt(this.selected.kpiValue, 10);
-        return Number.isFinite(n) && n > 0
-            ? n
-            : (this.selected.conversations || []).length;
+        const facts = SIGNAL_FACTS[this.selected.id] || {};
+        const n = facts.totalConversations ?? (this.selected.conversations || []).length;
+        return Number.isFinite(n) && n > 0 ? n : (this.selected.conversations || []).length;
     }
 
     get selectedConversationsViewAllLabel() {
@@ -2207,9 +2204,12 @@ export default class WorkmodeView extends LightningElement {
                 : '14 days ago';
         const state = facts.state || 'Active';
 
-        // Shape the channel-mix array into icon+count parts. `hasSep` is
-        // true for every entry except the last so the template can drop
-        // in a "·" divider between adjacent chips.
+        // Shape the channel-mix array into icon+count parts. The "·" divider
+        // is ALWAYS rendered (last one hidden via a class) so every for:each
+        // iteration emits a fixed set of keyed elements — a conditional
+        // separator inside the loop breaks LWC's keyed-list reconciler on
+        // signal switch (removeChild-on-wrong-node crash). Same rationale as
+        // the arrivals segbar separators in selectedArrivalsSummary.
         const channelParts = (facts.channelMix || []).map((c, i, arr) => ({
             key: `${id}-ch-${i}`,
             sepKey: `${id}-ch-${i}-sep`,
@@ -2217,7 +2217,9 @@ export default class WorkmodeView extends LightningElement {
             iconName: CHANNEL_ICON[c.channel] || 'utility:record',
             altText: c.channel,
             count: c.count,
-            hasSep: i < arr.length - 1
+            sepClass: i < arr.length - 1
+                ? 'wm-channel-part__sep'
+                : 'wm-channel-part__sep wm-channel-part__sep_hidden'
         }));
 
         // Keys are namespaced by signal id (not bare 'oldest' / 'channels' /
@@ -2305,11 +2307,21 @@ export default class WorkmodeView extends LightningElement {
                 style: `width: ${widthPct}%; z-index: ${segZ};`,
                 sepStyle: `z-index: ${segZ + 1};`,
                 segClass: `wm-arrivals-seg wm-arrivals-seg_${colorKey}${i !== 0 ? ' wm-arrivals-seg_no-left-round' : ''}`,
-                hasSep: true
+                sepClass: 'wm-arrivals-seg-sep'
             };
         }).reverse();
-        // After reverse, last item in DOM is tone1 (Email) — no sep after it
-        if (segments.length > 0) segments[segments.length - 1] = { ...segments[segments.length - 1], hasSep: false };
+        // After reverse, last item in DOM is tone1 (Email) — hide its trailing
+        // separator. The separator span is ALWAYS rendered (never conditional)
+        // so every for:each iteration emits a fixed number of keyed elements —
+        // a variable-shape iteration breaks LWC's keyed-list reconciler on
+        // signal switch (removeChild-on-wrong-node crash). We hide instead.
+        if (segments.length > 0) {
+            const last = segments[segments.length - 1];
+            segments[segments.length - 1] = {
+                ...last,
+                sepClass: 'wm-arrivals-seg-sep wm-arrivals-seg-sep_hidden'
+            };
+        }
         const legendItems = channelMix.map((c, i) => {
             const colorKey = ARRIVALS_TONE_PALETTE[i % ARRIVALS_TONE_PALETTE.length];
             return {
@@ -2321,7 +2333,6 @@ export default class WorkmodeView extends LightningElement {
         });
 
         return {
-            kpiValue: this.selected.kpiValue,
             arrivalRateLabel: facts.arrivalRate || '< 1 / day',
             startedLabel: timing.startedDays
                 ? `Started ${timing.startedDays} days ago`
@@ -2669,10 +2680,26 @@ export default class WorkmodeView extends LightningElement {
     }
 
     renderedCallback() {
+        // Each d3 render is wrapped so a throw in one visualization can't
+        // halt the whole reactive lifecycle. Before this guard, an
+        // exception here poisoned LWC's render cycle — template bindings
+        // (e.g. the Arrivals KPI value) updated on the first signal switch
+        // and then froze on every switch afterward. Errors are logged so a
+        // genuine d3 failure is still surfaced during development.
         if (this._renderedSignalId !== this._selectedId) {
             this._renderedSignalId = this._selectedId;
-            this._renderSankey();
-            this._renderCloud();
+            try {
+                this._renderSankey();
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error('workmodeView: _renderSankey failed', e);
+            }
+            try {
+                this._renderCloud();
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error('workmodeView: _renderCloud failed', e);
+            }
             // Force treemap re-render when the signal changes.
             this._renderedTriggerMode = null;
         }
@@ -2683,7 +2710,12 @@ export default class WorkmodeView extends LightningElement {
             this._triggerViewMode === 'treemap' &&
             this._renderedTriggerMode !== `${this._selectedId}|treemap`
         ) {
-            this._renderTriggerTreemap();
+            try {
+                this._renderTriggerTreemap();
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.error('workmodeView: _renderTriggerTreemap failed', e);
+            }
             this._renderedTriggerMode = `${this._selectedId}|treemap`;
         }
         // One-shot ResizeObserver on the compact Conversation Outcomes
