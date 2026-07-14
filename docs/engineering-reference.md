@@ -31,7 +31,8 @@ On `main`: submodules pinned to each upstream's `main`. Clean pointer-only refer
 ```
 app-shell/
 ├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+└── ms-teams/            ← submodule → git.soma.salesforce.com/scg-design-engineering/ms-teams:main
 ```
 
 On project branches: subtrees. The first commit on a new project branch runs `git subtree add` against each upstream to materialize real tree content, then removes `.gitmodules`. All subsequent app-shell edits are normal commits.
@@ -139,7 +140,7 @@ Two implications for new flow additions:
 
 #### `git -C <path>` is anchored separately
 
-`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
+`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)`, `Bash(git -C app-shell/slack *)`, and `Bash(git -C app-shell/ms-teams *)` are the patterns currently in use, scoped to the three known app-shell paths.
 
 Path-narrowed `git -C` patterns are officially flagged as "fragile" by Claude Code docs (quoted args, variables, extra spaces, and trailing redirects can all cause the pattern to miss). They work here because the workflow controls the exact form. Don't propagate this pattern style outside proto-kit's known call sites.
 
@@ -167,8 +168,8 @@ cd proto-kit
 
 # Start a project (manual equivalent of "Work on project <name>" → Create new)
 git switch -c p/alpha
-git submodule deinit -f app-shell/lex-slds app-shell/slack
-git rm app-shell/lex-slds app-shell/slack
+git submodule deinit -f app-shell/lex-slds app-shell/slack app-shell/ms-teams
+git rm app-shell/lex-slds app-shell/slack app-shell/ms-teams
 rm -rf .git/modules/app-shell
 git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
 
@@ -176,9 +177,12 @@ git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineer
 git remote set-url --push lex-slds-upstream no-push
 git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
 git remote set-url --push slack-upstream no-push
+git remote add ms-teams-upstream git@git.soma.salesforce.com:scg-design-engineering/ms-teams.git
+git remote set-url --push ms-teams-upstream no-push
 
 git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash
 git subtree add --prefix=app-shell/slack slack-upstream main --squash
+git subtree add --prefix=app-shell/ms-teams ms-teams-upstream main --squash
 
 cp _template/project.yaml ./project.yaml
 cp -r _template/mock-data ./mock-data
@@ -196,6 +200,7 @@ gh pr create --base p/alpha --head rev/alpha/<user>/<rev> --fill
 
 # Refresh app shell from upstream
 git subtree pull --prefix=app-shell/lex-slds lex-slds-upstream main --squash
+git subtree pull --prefix=app-shell/ms-teams ms-teams-upstream main --squash
 
 # Mark ready for review
 # ... edit project.yaml → status: ready_for_review ...
