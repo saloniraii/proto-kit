@@ -6,7 +6,8 @@
 const subscribers = new Map();
 let subscriberId = 0;
 
-export const MessageContext = {};
+// Create a proper wire adapter for MessageContext
+export const MessageContext = Symbol('MessageContext');
 
 // Message channel definitions
 export const PRIORITY_SELECTION_CHANNEL = { __channel: 'PrioritySelection__c' };
