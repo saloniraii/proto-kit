@@ -23,29 +23,64 @@
                  slides up in lockstep. See the pecCompleted setter
                  and _runPecHeightAnimation in templateSection.js. -->
             <div class="sfg-tsec__pec-wrap">
-                <section class="sfg-tsec__pec" aria-label={resolvedPecTitle}>
+                <section class={pecContainerClass} aria-label={resolvedPecTitle}>
                     <!-- Header row — warning icon + inline title copy.
                          The title reads as a single sentence with only
                          the "Enable {templateName}" clause bolded, per
-                         Figma 22374:865300. The 16px orange
+                         Figma 22374:865300. The 18px orange
                          priority-glyph is inline SVG (rather than
                          lightning-icon) so we can pin the amber
                          warning tint (#dd7a01) without wrestling with
-                         the icon component's fill overrides. -->
-                    <header class="sfg-tsec__pec-header">
+                         the icon component's fill overrides.
+
+                         v2 collapsed state: the same header row
+                         becomes a click-to-expand button. The
+                         warning glyph is swapped out for a green
+                         success check and the title collapses to
+                         "Prerequisites Completed" (see
+                         showPecWarningIcon / showPecCheckIcon and
+                         pecTitleLead in templateSection.js). -->
+                    <header class={pecHeaderClass}
+                            onclick={handlePecV2HeaderClick}>
                         <span class="sfg-tsec__pec-icon" aria-hidden="true">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 52 52"
-                                width="22"
-                                height="22"
-                                focusable="false"
-                            >
-                                <path
-                                    fill="#dd7a01"
-                                    d="M26 0C11.6 0 0 11.6 0 26s11.6 26 26 26 26-11.6 26-26S40.4 0 26 0zm-2 12c0-1.1.9-2 2-2h.1c1.1 0 2 .9 2 2v16.5c0 1.1-.9 2-2 2H26c-1.1 0-2-.9-2-2V12zm2.1 30c-1.7 0-3-1.4-3-3s1.3-3 3-3c1.7 0 3 1.4 3 3s-1.3 3-3 3z"
-                                ></path>
-                            </svg>
+                            <template lwc:if={showPecWarningIcon}>
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 52 52"
+                                    width="18"
+                                    height="18"
+                                    focusable="false"
+                                >
+                                    <path
+                                        fill="#dd7a01"
+                                        d="M26 0C11.6 0 0 11.6 0 26s11.6 26 26 26 26-11.6 26-26S40.4 0 26 0zm-2 12c0-1.1.9-2 2-2h.1c1.1 0 2 .9 2 2v16.5c0 1.1-.9 2-2 2H26c-1.1 0-2-.9-2-2V12zm2.1 30c-1.7 0-3-1.4-3-3s1.3-3 3-3c1.7 0 3 1.4 3 3s-1.3 3-3 3z"
+                                    ></path>
+                                </svg>
+                            </template>
+                            <template lwc:if={showPecCheckIcon}>
+                                <!-- Success-tint filled circle + white
+                                     check. Green mirrors the sfg-
+                                     pageHeader "Completed" pill and
+                                     the sfg-section header "Completed"
+                                     badge so all three surfaces read
+                                     as one system. Fill is
+                                     hard-coded (#2e844a — SLDS
+                                     success-1) so the glyph colour
+                                     stays put regardless of
+                                     surrounding CSS. -->
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 52 52"
+                                    width="18"
+                                    height="18"
+                                    focusable="false"
+                                >
+                                    <path
+                                        fill="#2e844a"
+                                        d="M26 0C11.6 0 0 11.6 0 26s11.6 26 26 26 26-11.6 26-26S40.4 0 26 0zm14 20L22 38 12 28l3-3 7 7 15-15z"
+                                    ></path>
+                                </svg>
+                            </template>
                         </span>
                         <p class="sfg-tsec__pec-title">
                             <span class="sfg-tsec__pec-title-lead">{pecTitleLead}</span>

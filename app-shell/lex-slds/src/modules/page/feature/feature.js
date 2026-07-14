@@ -933,13 +933,30 @@ export default class Feature extends LightningElement {
         return this.pecIncomplete;
     }
 
+    /** Whether the standard feature page renders a PEC section for
+     *  this feature. Default true; features can opt out entirely by
+     *  setting `hasPec: false` on their record (see Partner Connect
+     *  in data/features/features.js). Consumed by the template (to
+     *  gate the PEC <sfg-section> render) and by `pecIncomplete`
+     *  (to short-circuit the Turn-On dependency check when there's
+     *  nothing to gate on). */
+    get hasPec() {
+        return this.feature?.hasPec !== false;
+    }
+
     /** Whether any step in the PEC section is still not complete. A
      *  step counts as complete if it's a manual step the user has
      *  checked off OR a system step currently in the 'complete' state
      *  — both cases land the step's id in _completedPecStepIds via
      *  connectedCallback (seed) or the checkedchange / primaryaction
-     *  handlers (user interaction). */
+     *  handlers (user interaction).
+     *
+     *  Short-circuit: features that opt out of PEC (`hasPec: false`)
+     *  have nothing to complete, so Turn On is enabled with no
+     *  dependency icon and _checkAllStepsComplete's PEC gate passes
+     *  trivially. */
     get pecIncomplete() {
+        if (!this.hasPec) return false;
         for (const s of getFeatureSteps(this.feature)) {
             if (!this._completedPecStepIds.has(s.id)) return true;
         }
@@ -1055,8 +1072,18 @@ export default class Feature extends LightningElement {
         return this.isTurnOnActivated;
     }
 
+    /** Whether the standard feature page renders an Advanced
+     *  Functionality section for this feature. Default true;
+     *  features can opt out entirely by setting `hasAdvanced: false`
+     *  on their record (see Partner Connect in data/features).
+     *  Consumed by `showAdvancedSection` so the render gate stays a
+     *  single expression on the template side. */
+    get hasAdvanced() {
+        return this.feature?.hasAdvanced !== false;
+    }
+
     get showAdvancedSection() {
-        return this.isTurnOnActivated;
+        return this.isTurnOnActivated && this.hasAdvanced;
     }
 
     /**

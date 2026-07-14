@@ -133,23 +133,28 @@
 }
 
 .sfg-tsec__pec-icon {
-    /* 22px glyph, sized to match the manual step's progress checkbox
-       (.sfg-step__checkbox is 22×22) so the header icon and the
-       status boxes in the rows below read at the same visual weight.
-       The inline SVG's fill is hard-coded to Icon/Warning #dd7a01
-       so the glyph colour stays put regardless of surrounding CSS. */
+    /* 24px slot with a centered 18px glyph — the slot width
+       mirrors the sfg-step rail (.sfg-step__rail is 24px), so
+       the header icon lands on the same vertical axis as the
+       check-mark circles / checkboxes in the PEC step rows
+       below.  Since the header uses the same 12px flex gap as
+       .sfg-step__row, the title copy also lines up with each
+       step's title column for a clean two-column read.
+       The inline SVG's fill is hard-coded to Icon/Warning
+       #dd7a01 so the glyph colour stays put regardless of
+       surrounding CSS. */
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 18px;
 }
 
 .sfg-tsec__pec-icon svg {
     display: block;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 }
 
 .sfg-tsec__pec-title {
@@ -195,6 +200,70 @@
        stack without drawing a second heavy horizontal line. */
     padding-top: var(--slds-g-spacing-4, 16px);
     border-top: 1px solid var(--slds-g-color-neutral-base-90, #e5e5e5);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   PEC container — v2 (Approach 2) variant
+   Sales Emails template only. Two intentional deltas vs. v1:
+
+     1. Surface is white (surface-1) instead of the warning-95 amber.
+        The hairline border stays so the card still reads as a
+        distinct container against the outer template card.
+
+     2. Once completed, the card doesn't unmount — it shrinks to a
+        header-only tile ("Prerequisites Completed" + green check)
+        that the user can click to re-expand.  All clipping lives
+        on the wrapper's inline max-height (already declared on
+        .sfg-tsec__pec-wrap with a 600ms ease-in-out transition);
+        this file adds no additional height rules for the collapsed
+        state — instead the JS animation clamps max-height to
+        header.offsetHeight + 32 (matching the container's
+        16px-top + 16px-gap default breathing) so the tile reads
+        as a compact single-line row.
+
+   We deliberately DON'T hide the body via display:none while
+   collapsed: the re-collapse animation needs to measure the
+   natural full height right before it fires, and a hidden body
+   would read as already-collapsed. overflow:hidden on the
+   wrapper handles the visual clipping without touching the
+   child DOM layout.
+   ───────────────────────────────────────────────────────────────── */
+
+.sfg-tsec__pec_v2 {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Clickable header — applied whenever the v2 card is in its
+   collapsed state (also stays applied in the expanded state
+   since clicking the header toggles it closed again).  Cursor
+   + a subtle title colour-shift on hover / focus signal the
+   click affordance to both mouse and keyboard users. */
+.sfg-tsec__pec-header_clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.sfg-tsec__pec-header_clickable:hover .sfg-tsec__pec-title,
+.sfg-tsec__pec-header_clickable:focus-visible .sfg-tsec__pec-title {
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Underline treatment — the collapsed v2 title reads as a
+   link-like click target ("Prerequisites Completed"), so we
+   underline it exactly like a text link.  Applied to the
+   underlying `text-decoration` on the two title spans so the
+   line hugs both the lead ("Prerequisites Completed") and the
+   emphasis (empty in the collapsed state, populated when the
+   card is expanded back to its non-completed layout) without
+   drawing an underline gap between them.  Kept for both the
+   collapsed AND expanded states so the affordance is
+   consistent — the user always knows the header itself is the
+   thing they click. */
+.sfg-tsec__pec-header_clickable .sfg-tsec__pec-title-lead,
+.sfg-tsec__pec-header_clickable .sfg-tsec__pec-title-emph {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
 }
 
 /* ─────────────────────────────────────────────────────────────────

@@ -126,6 +126,33 @@ export default class TemplateSection extends LightningElement {
     @api pecExpanded = false;
     @api turnOnActivated = false;
     @api loading = false;
+    // Surfacing approach for the PEC card. Two variants today:
+    //
+    //   'v1' (default) : Yellow warning surface. Once every PEC
+    //                    step ticks over, the card holds for 800ms
+    //                    then shrinks to zero over 600ms and
+    //                    unmounts. A read-only mini "Prerequisite
+    //                    Steps" collapsible then appears in the
+    //                    main body. (Every existing template.)
+    //
+    //   'v2'           : White surface. Once every PEC step ticks
+    //                    over, the card shrinks to a title-only
+    //                    row over 600ms (max-height animation from
+    //                    natural → header + 32px padding), holds
+    //                    400ms, then swaps the header copy to
+    //                    "Prerequisites Completed" and the amber
+    //                    warning glyph to a green success check.
+    //                    The card stays mounted forever; clicking
+    //                    the collapsed header expands it back to
+    //                    natural height to show the completed
+    //                    steps in read-only form. Currently used
+    //                    only on the Sales Emails template on the
+    //                    Agentforce for Sales feature page.
+    //
+    // Parent supplies via the template record's `pecApproach`
+    // field; sfg-templateSection reads via the pec-approach
+    // attribute. Unrecognized values fall back to v1 behaviour.
+    @api pecApproach = 'v1';
     // Parent-side gate. When true, the toggle reads as
     // "Disabled" no matter what PEC says — the parent has decided
     // this template isn't allowed to turn on yet. Used by the
@@ -176,6 +203,63 @@ export default class TemplateSection extends LightningElement {
     _needsPecHeightAnimation = false;
     _pecPreDelayTimer = null;
     _pecCollapseEndTimer = null;
+    // Fires 400ms AFTER the v1 collapse ends. If the template is
+    // still collapsed at that point, we auto-expand it by firing
+    // the existing `toggle` event so the parent's
+    // handleTemplateToggle handler opens the body. Rationale: the
+    // user just watched the yellow PEC card slide away — surface
+    // the newly-unlocked Turn On + step list right below without
+    // making them hunt for the chevron.
+    _pecAutoExpandTimer = null;
+
+    // ─────────────────────────────────────────────────────────────
+    // v2 PEC state
+    //
+    // Separate from the v1 fields so the two paths never step on
+    // each other. Only meaningful when `pecApproach === 'v2'`.
+    //
+    // Timeline (v2, kicked off inside pecCompleted setter):
+    //   0ms    → 600ms  Shrink animation. Inline max-height on
+    //                   .sfg-tsec__pec-wrap runs from measured
+    //                   natural height → (header + 32px padding).
+    //                   Same CSS transition on max-height that v1
+    //                   already declares — no CSS additions here.
+    //   600ms          Shrink lands. Card is now title-only, but
+    //                   still reads as the amber warning surface —
+    //                   the label + icon swap hasn't happened yet.
+    //                   Toggle stays "Disabled".
+    //   1000ms         Label swap. `_v2Collapsed` flips true; the
+    //                   header title becomes "Prerequisites
+    //                   Completed" and the warning glyph becomes
+    //                   a green success check. The toggle
+    //                   simultaneously unlocks ("Disabled" → "Off")
+    //                   so the "prerequisites done" moment reads
+    //                   as one visual beat.
+    //
+    // After the collapse lands, clicking the header (now rendered
+    // as a button) toggles `_v2Expanded`. Two more JS-driven
+    // max-height animations (`_runV2ExpandAnimation` /
+    // `_runV2ReCollapseAnimation`) carry those transitions home.
+    //
+    // Nothing in this block is persisted back to the parent — the
+    // parent only owns `pecCompleted` (the fact of completion);
+    // whether the v2 card is currently expanded is purely UI state
+    // and resets to "collapsed" on refresh, which matches user
+    // expectation for a completed prerequisites summary.
+    // ─────────────────────────────────────────────────────────────
+    _v2Collapsed = false;
+    _v2Expanded = false;
+    _needsV2ShrinkAnimation = false;
+    // Hydration-only flag — set by connectedCallback when the
+    // component mounts already in v2-collapsed state (e.g. user
+    // reloaded a page where PEC was completed on a prior visit).
+    // On the next render pass we clamp the wrap's max-height
+    // WITHOUT a transition so the compact tile shows up on first
+    // paint instead of momentarily rendering at full natural
+    // height.
+    _needsV2InitialClamp = false;
+    _v2ShrinkEndTimer = null;
+    _v2LabelSwapTimer = null;
 
     @api
     get pecCompleted() {
@@ -195,19 +279,29 @@ export default class TemplateSection extends LightningElement {
         }
         if (next === this._pecCompletedInternal) return;
         this._pecCompletedInternal = next;
-        // false → true: 800ms pre-delay, then 600ms collapse.
-        // Kept in sync with the transition duration in
-        // templateSection.css (.sfg-tsec__pec-wrap) — if that
-        // duration changes, the second setTimeout below has to
-        // change with it or showPecContainer will unmount the
-        // wrapper mid-animation.
-        // hasPec is required — without a PEC block there's
-        // nothing to collapse and the transition is a no-op.
-        if (next && this._bool(this.hasPec)) {
+        if (!this._bool(this.hasPec)) return;
+        // v2 branch: run the shrink-to-title-row sequence instead
+        // of the v1 unmount collapse. Kept as an early return so
+        // the v1 timeline below stays untouched for every other
+        // template. v2 doesn't have a defined "reset" (parent
+        // never flips completed back to false) — if that ever
+        // changes we can add a mirror-image restoration path.
+        if (this.pecApproach === 'v2') {
+            if (next) this._runV2CollapseSequence();
+            return;
+        }
+        // v1 timeline (default): 800ms pre-delay hold → 600ms
+        // shrink to zero → wrapper unmounts.  Kept in sync with
+        // the transition duration in templateSection.css
+        // (.sfg-tsec__pec-wrap) — if that duration changes, the
+        // second setTimeout below has to change with it or
+        // showPecContainer will unmount the wrapper mid-animation.
+        if (next) {
             this._pecInPreDelay = true;
             this._pecCollapsing = false;
             clearTimeout(this._pecPreDelayTimer);
             clearTimeout(this._pecCollapseEndTimer);
+            clearTimeout(this._pecAutoExpandTimer);
             this._pecPreDelayTimer = setTimeout(() => {
                 // 800ms elapsed. Flip into the collapse phase in
                 // one atomic tick: card starts shrinking AND the
@@ -224,7 +318,29 @@ export default class TemplateSection extends LightningElement {
             this._pecCollapseEndTimer = setTimeout(() => {
                 this._pecCollapsing = false;
             }, 800 + 600);
-        } else if (!next) {
+            // 800 (pre-delay) + 600 (shrink) + 400 (settle) =
+            // 1800ms. At this point the yellow PEC card has been
+            // gone from the DOM for 400ms; auto-expand the
+            // template body so the newly-unlocked Turn On row
+            // and post-turn-on step preview slide into view. We
+            // fire the same `toggle` event the chevron button
+            // fires, so the parent's existing handler is the one
+            // source of truth for expand state. Guard against
+            // firing when the user has ALREADY expanded the
+            // template themselves (say by clicking the chevron
+            // while the collapse animation was running) — that
+            // would collapse it and reverse their intent.
+            this._pecAutoExpandTimer = setTimeout(() => {
+                if (this.isExpanded) return;
+                this.dispatchEvent(
+                    new CustomEvent('toggle', {
+                        detail: { templateId: this.templateId },
+                        bubbles: true,
+                        composed: true,
+                    }),
+                );
+            }, 800 + 600 + 400);
+        } else {
             // true → false: cancel any in-flight sequence and
             // snap back to the PEC-visible / toggle-disabled
             // baseline. Belts + suspenders — the current UX
@@ -235,6 +351,60 @@ export default class TemplateSection extends LightningElement {
             this._needsPecHeightAnimation = false;
             clearTimeout(this._pecPreDelayTimer);
             clearTimeout(this._pecCollapseEndTimer);
+            clearTimeout(this._pecAutoExpandTimer);
+        }
+    }
+
+    /**
+     * v2 collapse sequence — mirrors the v1 timeline but shrinks to
+     * a header-only row instead of zero, and holds the amber-warning
+     * surface for the full 600ms shrink before flipping the label +
+     * icon to their "completed" variants.
+     *
+     * Split into two setTimeouts so the shrink and the label swap
+     * can be adjusted independently, and so the renderedCallback
+     * dispatcher runs the JS-driven max-height animation on the
+     * very next commit rather than blocking the setter.
+     */
+    _runV2CollapseSequence() {
+        this._needsV2ShrinkAnimation = true;
+        clearTimeout(this._v2ShrinkEndTimer);
+        clearTimeout(this._v2LabelSwapTimer);
+        // 600ms is the shrink duration; matches the same CSS
+        // transition on .sfg-tsec__pec-wrap that v1 already uses.
+        this._v2ShrinkEndTimer = setTimeout(() => {
+            // No-op today — kept as a hook in case a future
+            // variant wants to fire an event right when the
+            // shrink lands (e.g. to focus the collapsed header
+            // for keyboard users).
+        }, 600);
+        // 600ms shrink + 400ms hold = 1000ms total before the
+        // "Prerequisites Completed" copy lands and the toggle
+        // simultaneously unlocks (see toggleState).
+        this._v2LabelSwapTimer = setTimeout(() => {
+            this._v2Collapsed = true;
+        }, 600 + 400);
+    }
+
+    connectedCallback() {
+        // v2 hydration: a template that was already PEC-completed
+        // on a prior visit lands here with pecCompleted=true
+        // already set on the FIRST setter call, which the
+        // _pecInitialized guard silences (no animation). Once the
+        // element is connected and every @api prop has settled,
+        // check the (v2, hasPec, pecCompleted) triple and jump
+        // straight to the fully-collapsed visual so revisits open
+        // in the "Prerequisites Completed" summary — no animation
+        // replay. Kept in connectedCallback (not the setter) so
+        // we don't have to worry about the @api attribute order
+        // in the parent's template.
+        if (
+            this.pecApproach === 'v2' &&
+            this._bool(this.hasPec) &&
+            this._bool(this.pecCompleted)
+        ) {
+            this._v2Collapsed = true;
+            this._needsV2InitialClamp = true;
         }
     }
 
@@ -246,6 +416,29 @@ export default class TemplateSection extends LightningElement {
         if (this._needsPecHeightAnimation) {
             this._needsPecHeightAnimation = false;
             this._runPecHeightAnimation();
+        }
+        // v2 dispatchers — same pattern as v1: setters set a flag,
+        // the next render commits, then we measure + animate.
+        // Deferring the measurement to renderedCallback guarantees
+        // the wrapper is attached and its offsetHeight reflects
+        // the current visual state.
+        //
+        // The initial clamp must run BEFORE the shrink dispatcher
+        // so the hydration path (mount already collapsed) doesn't
+        // race with a same-tick completion event.
+        //
+        // The expand / re-collapse animations are dispatched
+        // directly from handlePecV2HeaderClick (not via flags on
+        // this callback), because that mutation doesn't affect
+        // any getter the template reads and therefore doesn't
+        // reliably trigger a re-render.
+        if (this._needsV2InitialClamp) {
+            this._needsV2InitialClamp = false;
+            this._runV2InitialClamp();
+        }
+        if (this._needsV2ShrinkAnimation) {
+            this._needsV2ShrinkAnimation = false;
+            this._runV2ShrinkAnimation();
         }
     }
 
@@ -290,12 +483,142 @@ export default class TemplateSection extends LightningElement {
         });
     }
 
+    /**
+     * Compute the wrap's target max-height for the v2 collapsed
+     * ("Prerequisites Completed" tile) state.
+     *
+     * We measure the header's bottom edge relative to the pec
+     * container's top edge — that captures the pec container's
+     * own border-top (1px) + padding-top (16px) + header height
+     * accurately, no matter how the CSS pads/borders evolve —
+     * then add 20px of bottom breathing so the tile reads as a
+     * balanced row.
+     *
+     * The +20px is a deliberate over-shoot vs. the natural 16px
+     * of visual bottom padding: the header title has a text
+     * underline (2px offset + 1px thickness, see
+     * .sfg-tsec__pec-header_clickable in templateSection.css),
+     * and browsers render underlines OUTSIDE the line-box for
+     * 14px SF Pro at 24px line-height — the stroke lands right
+     * at pixels 24-26 of the 24px-tall line-box.  Clipping at
+     * pec.padding-top + header.offsetHeight + 16 would shave
+     * the underline; +20 keeps it fully visible with a couple of
+     * pixels to spare.
+     */
+    _computeV2CollapsedHeight(wrap) {
+        const pec = wrap.querySelector('.sfg-tsec__pec');
+        const header = wrap.querySelector('.sfg-tsec__pec-header');
+        if (!pec || !header) return null;
+        const pecTop = pec.getBoundingClientRect().top;
+        const headerBottom = header.getBoundingClientRect().bottom;
+        return headerBottom - pecTop + 20;
+    }
+
+    /**
+     * v2 initial clamp — hydration path only. Runs on the first
+     * render after connectedCallback flags this template as
+     * "mounted already collapsed" (e.g. user reloaded a page
+     * where PEC was completed on a prior visit within this
+     * session). Freezes the wrap at the collapsed target height
+     * WITHOUT running the CSS transition, so first paint shows
+     * the compact tile instead of momentarily rendering at full
+     * natural height and then snapping down.
+     */
+    _runV2InitialClamp() {
+        const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+        if (!wrap) return;
+        const target = this._computeV2CollapsedHeight(wrap);
+        if (target == null) return;
+        // Suppress the transition for exactly one commit — we
+        // want a hard clamp, not an animated one. Restore the
+        // stylesheet's declared transition afterward so
+        // subsequent user-driven expand / collapse still animate.
+        const prev = wrap.style.transition;
+        wrap.style.transition = 'none';
+        wrap.style.maxHeight = `${target}px`;
+        void wrap.offsetHeight;
+        wrap.style.transition = prev;
+    }
+
+    /**
+     * v2 shrink — max-height animation from the wrap's current
+     * natural height down to the header-only "Prerequisites
+     * Completed" tile height. Uses the same 600ms ease-in-out
+     * CSS transition on .sfg-tsec__pec-wrap that v1 uses — no
+     * CSS additions needed for the animation itself.
+     *
+     * Unlike v1, we do NOT collapse the sibling flex gap via a
+     * negative margin-bottom: the v2 card stays mounted forever
+     * and the 16px gap between it and the header row below is
+     * exactly what we want.
+     */
+    _runV2ShrinkAnimation() {
+        const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+        if (!wrap) return;
+        const target = this._computeV2CollapsedHeight(wrap);
+        if (target == null) return;
+        const full = wrap.offsetHeight;
+        wrap.style.maxHeight = `${full}px`;
+        void wrap.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!wrap.isConnected) return;
+            wrap.style.maxHeight = `${target}px`;
+        });
+    }
+
+    /**
+     * v2 expand — user clicked the collapsed header. Animate the
+     * inline max-height from its current (collapsed) value up to
+     * the wrap's natural full height, then leave max-height set
+     * so subsequent renders don't jump. Standard "measure while
+     * momentarily unclamped, restore, transition" accordion
+     * pattern.
+     */
+    _runV2ExpandAnimation() {
+        const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+        if (!wrap) return;
+        const startHeight = wrap.offsetHeight;
+        // Snapshot the starting height as the transition origin;
+        // temporarily unclamp to measure natural; restore.
+        wrap.style.maxHeight = `${startHeight}px`;
+        wrap.style.maxHeight = 'none';
+        const natural = wrap.offsetHeight;
+        wrap.style.maxHeight = `${startHeight}px`;
+        void wrap.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!wrap.isConnected) return;
+            wrap.style.maxHeight = `${natural}px`;
+        });
+    }
+
+    /**
+     * v2 re-collapse — user clicked the expanded header. Animate
+     * back from natural height down to the same collapsed target
+     * the initial shrink lands on.
+     */
+    _runV2ReCollapseAnimation() {
+        const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+        if (!wrap) return;
+        const target = this._computeV2CollapsedHeight(wrap);
+        if (target == null) return;
+        const full = wrap.offsetHeight;
+        wrap.style.maxHeight = `${full}px`;
+        void wrap.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!wrap.isConnected) return;
+            wrap.style.maxHeight = `${target}px`;
+        });
+    }
+
     disconnectedCallback() {
         // Clear collapse-sequence timers so a mid-flight navigate
         // away doesn't fire a state mutation against a detached
         // component and leave a stale timer running.
         clearTimeout(this._pecPreDelayTimer);
         clearTimeout(this._pecCollapseEndTimer);
+        clearTimeout(this._pecAutoExpandTimer);
+        clearTimeout(this._v2ShrinkEndTimer);
+        clearTimeout(this._v2LabelSwapTimer);
     }
     // Post-turn-on completion — parent flips this to true when
     // every post-turn-on step for this template has been marked
@@ -352,6 +675,29 @@ export default class TemplateSection extends LightningElement {
         return this._bool(this.blocked);
     }
 
+    /** True when this template uses the v2 (white surface, shrink-
+     *  to-title) PEC surfacing pattern. Every other value falls
+     *  back to the classic v1 timeline. */
+    get isV2() {
+        return this.pecApproach === 'v2';
+    }
+
+    /** True once the v2 sequence has fully landed: shrink + 400ms
+     *  hold complete, header copy has swapped to "Prerequisites
+     *  Completed" and the icon to a green check. Toggle unlocks
+     *  at this same moment. */
+    get isV2Collapsed() {
+        return this.isV2 && this._v2Collapsed;
+    }
+
+    /** True when the v2 collapsed card has been clicked open to
+     *  reveal the read-only completed steps. False by default —
+     *  the card opens collapsed after completion (and stays
+     *  collapsed on refresh). */
+    get isV2Expanded() {
+        return this.isV2Collapsed && this._v2Expanded;
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Header badge — mirrors sfg-pageHeader's In Progress /
     // Completed pill vocabulary so both surfaces read as one
@@ -395,8 +741,25 @@ export default class TemplateSection extends LightningElement {
     // ─────────────────────────────────────────────────────────────
     get showPecContainer() {
         if (!this.isHasPec) return false;
+        // v2 keeps the PEC card mounted for the entire lifetime
+        // of the template — the "completed" state is a visual
+        // transform of the same card (title-only row with the
+        // swapped copy + icon), not an unmount.
+        if (this.isV2) return true;
         if (!this.isPecCompleted) return true;
         return this._pecInPreDelay || this._pecCollapsing;
+    }
+
+    /** CSS class list for the outer PEC container. `_v2` swaps the
+     *  amber warning tint for a white surface (Sales Emails only).
+     *  Collapsed vs. expanded body visibility is driven entirely
+     *  by the wrapper's max-height clipping (declared inline by
+     *  the JS animation), so we don't need per-state modifier
+     *  classes here — the class only differentiates v1 vs. v2. */
+    get pecContainerClass() {
+        const classes = ['sfg-tsec__pec'];
+        if (this.isV2) classes.push('sfg-tsec__pec_v2');
+        return classes.join(' ');
     }
 
     /** Header for the yellow PEC container. Consumers can override
@@ -418,6 +781,10 @@ export default class TemplateSection extends LightningElement {
      *  of the split-weight treatment. */
     get pecTitleLead() {
         if (this.pecTitle) return this.pecTitle;
+        // v2 collapsed: the whole title collapses to a single
+        // "Prerequisites Completed" phrase, rendered in the lead
+        // span only (emphasis stays empty).
+        if (this.isV2Collapsed) return 'Prerequisites Completed';
         // Trailing space is intentional: the emphasis span sits
         // inline immediately after, and browsers collapse runs of
         // whitespace so this reads as one sentence.
@@ -425,16 +792,47 @@ export default class TemplateSection extends LightningElement {
     }
 
     /** Bold portion of the PEC title — "Enable {templateName}". Empty
-     *  when a custom `pec-title` was provided. */
+     *  when a custom `pec-title` was provided or when the v2
+     *  card has landed in its collapsed state (whole title lives
+     *  in the lead span). */
     get pecTitleEmphasis() {
         if (this.pecTitle) return '';
+        if (this.isV2Collapsed) return '';
         return `Enable ${this.sectionTitle}`;
+    }
+
+    /** True while the header should render the amber warning glyph
+     *  (the default). Swaps to the green success check the instant
+     *  v2 lands its collapsed state. */
+    get showPecWarningIcon() {
+        return !this.isV2Collapsed;
+    }
+
+    /** True once the v2 collapse has finished — the header renders
+     *  a green filled-circle check to signal "prerequisites done"
+     *  and reinforce the swapped copy. */
+    get showPecCheckIcon() {
+        return this.isV2Collapsed;
+    }
+
+    /** Root class for the .sfg-tsec__pec-header — when the v2 card
+     *  is collapsed the whole header becomes clickable (button-like
+     *  hover / focus treatment) so the user knows they can expand
+     *  it. Non-v2 cards render the same header as a plain header
+     *  row (no interactivity). */
+    get pecHeaderClass() {
+        const classes = ['sfg-tsec__pec-header'];
+        if (this.isV2Collapsed) classes.push('sfg-tsec__pec-header_clickable');
+        return classes.join(' ');
     }
 
     /** Mini "Prerequisite Steps" collapsible — shown inside the
      *  expanded body once PEC has been completed. Gives the user a
-     *  read-only history of the prerequisite steps that were done. */
+     *  read-only history of the prerequisite steps that were done.
+     *  Suppressed for v2 since the PEC card itself never unmounts
+     *  and takes on the "collapsed history" role directly. */
     get showPecMini() {
+        if (this.isV2) return false;
         return this.isExpanded && this.isHasPec && this.isPecCompleted;
     }
 
@@ -507,9 +905,23 @@ export default class TemplateSection extends LightningElement {
         if (this.isTurnOnActivated) return 'on';
         if (this.isBlocked) return 'disabled';
         if (this.isHasPec && !this.isPecCompleted) return 'disabled';
-        // Pre-delay hold: keep the toggle disabled until the
+        // v1 pre-delay hold: keep the toggle disabled until the
         // first frame of the collapse animation fires.
         if (this.isHasPec && this._pecInPreDelay) return 'disabled';
+        // v2 shrink + label-swap hold: keep the toggle disabled
+        // for the full 1000ms window that runs from "last PEC
+        // step ticks over" to "'Prerequisites Completed' copy
+        // lands". Unlocks the instant the header swap fires
+        // (_v2Collapsed goes true), so the visual "prerequisites
+        // done" moment and the toggle unlock read as one beat.
+        if (
+            this.isHasPec &&
+            this.isV2 &&
+            this.isPecCompleted &&
+            !this._v2Collapsed
+        ) {
+            return 'disabled';
+        }
         return 'off';
     }
 
@@ -626,5 +1038,38 @@ export default class TemplateSection extends LightningElement {
                 composed: true,
             }),
         );
+    }
+
+    /**
+     * v2 PEC header click — toggles the click-to-expand state of
+     * the collapsed "Prerequisites Completed" tile, then runs
+     * the matching max-height animation IMMEDIATELY (not via
+     * renderedCallback).
+     *
+     * Direct-run rationale: the click fires only when the user
+     * is interacting with a fully-rendered header, so we don't
+     * need to defer measurement to the next render pass. And
+     * because the template DOM doesn't currently read
+     * `_v2Expanded` (all v2 state that affects rendering lives
+     * on `_v2Collapsed` — see pecTitleLead / showPecCheckIcon),
+     * LWC wouldn't reliably re-render on that mutation alone.
+     * Running the animation here sidesteps the reactivity
+     * question entirely.
+     *
+     * Kept as component-local state (no event to the parent) —
+     * whether the completed PEC summary is currently expanded is
+     * purely UI polish and resets to "collapsed" on refresh,
+     * which matches the "done, out of the way" mental model.
+     */
+    handlePecV2HeaderClick(event) {
+        event.preventDefault();
+        if (!this.isV2Collapsed) return;
+        if (this._v2Expanded) {
+            this._v2Expanded = false;
+            this._runV2ReCollapseAnimation();
+        } else {
+            this._v2Expanded = true;
+            this._runV2ExpandAnimation();
+        }
     }
 }

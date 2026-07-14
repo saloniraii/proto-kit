@@ -206,14 +206,25 @@ const TEMPLATE_CATALOG = {
             description: 'Deliver AI-powered targeted coaching to your reps.',
         },
         {
-            name: 'Sales Emails',
-            description:
-                'Draft on-brand outbound emails that pick up conversation history and next steps.',
-        },
-        {
             name: 'Meeting Follow-ups',
             description:
                 'Auto-summarize sales calls and file next-step tasks so reps stay in the flow.',
+        },
+        {
+            // Sales Emails ranks last on the Sales page and is the
+            // only template that opts into the "Approach 2" PEC
+            // surfacing pattern (white surface, no unmount — the
+            // PEC card shrinks to a title-only row and swaps the
+            // copy to "Prerequisites Completed" with a green check
+            // glyph once every prerequisite ticks over). See
+            // sfg/templateSection for the state machine and
+            // animation timeline. Behaviour is opt-in strictly by
+            // this record field so no other template picks it up
+            // by accident.
+            name: 'Sales Emails',
+            description:
+                'Draft on-brand outbound emails that pick up conversation history and next steps.',
+            pecApproach: 'v2',
         },
     ],
     'agentforce-service': [
@@ -333,10 +344,28 @@ function buildTemplatesForFeature(featureId) {
             steps: samplePostTurnOnSteps(id),
             resources: DEFAULT_RESOURCES,
         };
-        // Slot 0 gets PEC (mirrors Figma Sales Coaching reference);
-        // slots 1 and 2 are "ready to turn on" no-PEC templates.
-        if (index === 0) {
+        // PEC assignment rules:
+        //   • Slot 0 always gets PEC (mirrors Figma Sales Coaching
+        //     reference — "first template on the page has PEC" is
+        //     the product default).
+        //   • Any other slot that opts into `pecApproach: 'v2'` in
+        //     the catalog also gets PEC — v2 is defined as an
+        //     alternate surfacing pattern for a PEC block, so it
+        //     only makes sense on a template that has one. Today
+        //     this hand-picks the Sales Emails template only; if
+        //     more v2 templates appear the same rule keeps them
+        //     honest.
+        //   • All other slots are treated as "ready to turn on
+        //     immediately" — no PEC card at all.
+        if (index === 0 || entry.pecApproach === 'v2') {
             record.pecSteps = samplePecSteps(id);
+        }
+        // Pass the surfacing approach through to the record so
+        // sfg-templateSection can branch its rendering + animation
+        // on it. Default is undefined (== v1) for every template
+        // that doesn't explicitly opt in.
+        if (entry.pecApproach) {
+            record.pecApproach = entry.pecApproach;
         }
         return record;
     });

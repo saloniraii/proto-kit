@@ -366,6 +366,83 @@ export const FEATURES = [
         resources: SAMPLE_RESOURCES,
     },
     {
+        // Partner-cloud native. Opts out of the PEC section entirely
+        // via `hasPec: false` — the feature-page for Partner Connect
+        // opens straight into Turn On (no prerequisites to complete),
+        // then Required and Advanced below. Demonstrates the PEC-less
+        // variant of the standard feature-page setup stack.
+        //
+        // Required steps override the shared SAMPLE_REQUIRED_STEPS to
+        // reflect the real Partner Connect setup script:
+        //   1. Manage User Access for Channel Managers and Admins
+        //      — system-active, Manage button
+        //   2. Manage User Access for Partners
+        //      — system-active, Manage button
+        //   3. Create Connection for a Partner
+        //      — manual (checkbox), external-link CTA (opens the
+        //        integration-user credential exchange flow in a new
+        //        window per convention)
+        //   4. Map Partner's Account to a Connection
+        //      — manual (checkbox), Manage button
+        id: 'partner-connect',
+        cloud: 'partner',
+        section: 'set-up-sales',
+        title: 'Partner Connect',
+        description: SAMPLE_DESCRIPTION,
+        state: 'not-started',
+        hasPec: false,
+        hasAdvanced: false,
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+        requiredSteps: [
+            {
+                id: 'partner-connect-manage-access-channel',
+                type: 'system',
+                state: 'active',
+                actionType: 'button',
+                title: 'Manage User Access for Channel Managers and Admins',
+                description:
+                    'Give channel managers and admins access to update field mappings and create flows for data sync.',
+                primaryActionLabel: 'Manage',
+                primaryActionHref: '#',
+            },
+            {
+                id: 'partner-connect-manage-access-partners',
+                type: 'system',
+                state: 'active',
+                actionType: 'button',
+                title: 'Manage User Access for Partners',
+                description:
+                    'Give partners access to sync vendor records to their CRM.',
+                primaryActionLabel: 'Manage',
+                primaryActionHref: '#',
+            },
+            {
+                id: 'partner-connect-create-connection',
+                type: 'manual',
+                state: 'active',
+                actionType: 'button',
+                title: 'Create Connection for a Partner',
+                description:
+                    'Create a Salesforce connection by using the integration user credentials shared by your partner.',
+                primaryActionLabel: 'Create Connection for a Partner',
+                primaryActionHref: '#',
+                primaryActionExternal: true,
+            },
+            {
+                id: 'partner-connect-map-account',
+                type: 'manual',
+                state: 'active',
+                actionType: 'button',
+                title: "Map Partner's Account to a Connection",
+                description:
+                    'Map a partner account to a connection so objects and fields can be synced between vendor and partner CRMs.',
+                primaryActionLabel: 'Manage',
+                primaryActionHref: '#',
+            },
+        ],
+    },
+    {
         id: 'territory-management',
         cloud: 'field-service',
         section: 'set-up-sales',
