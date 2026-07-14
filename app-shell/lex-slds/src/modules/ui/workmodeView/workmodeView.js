@@ -41,21 +41,37 @@ const SANKEY_NEG_NODES = new Set([
 // four states so reps see a shared vocabulary across the workmode. Colors
 // match the "Signals across all categories" widget on the Overview tab
 // (Auto-blocked = pink, warning = amber, escalated = teal, ignored = gray).
+// ── Canonical outcome palette ────────────────────────────────────────
+// Locked-in colors for the workmode Sankey (compact card + expanded
+// modal + insight banner accents + Featured Mentions related surfaces).
+// The palette is intentionally mostly-blue with one pink (danger) and
+// one gray (inert) so blues read as "how the AI handled it":
+//   Auto-blocked        → pink #e3066a    (danger — hard stop)
+//   Sent with warning   → blue #0081FF    (unified blue for all "sent-like" paths)
+//   Escalated to human  → blue #0081FF    (same unified blue)
+//   Sent                → blue #0081FF    (same unified blue)
+//   Ignored             → gray #aeaeae    (inaction)
+// Business outcomes (col 4 in the modal): negatives use pink #e3066a,
+// positives (Booked Meeting / Quote) use the same #0081FF.
+// Intermediate pipeline nodes fall back to #0081FF via nodeColor(name).
+// If any of these change, mirror the update in
+// ui/sankeyModal/sankeyModal.js — both files hold their own copy so
+// the modal keeps working when opened standalone.
 const CANONICAL_OUTCOME_META = {
     // Col 3 — canonical actions
     'Auto-blocked':       { color: '#e3066a', order: 0 },
-    'Sent with warning':  { color: '#da9401', order: 1 },
-    'Escalated to human': { color: '#03b4a7', order: 2 },
-    'Sent':               { color: '#0250d9', order: 3 },
+    'Sent with warning':  { color: '#0081FF', order: 1 },
+    'Escalated to human': { color: '#0081FF', order: 2 },
+    'Sent':               { color: '#0081FF', order: 3 },
     'Ignored':            { color: '#aeaeae', order: 4 },
     // Col 4 — business outcomes: pink for negatives, brand-blue for
     // healthy resolutions. Mirrors the modal's CANONICAL_OUTCOME_META.
     'Stalled':                  { color: '#e3066a', order: 10 },
-    'Sent Competitive Pricing': { color: '#e3066a', order: 11 },
+    'Sent Competitive Pricing': { color: '#0081FF', order: 11 },
     'Lost to Competitor':       { color: '#e3066a', order: 12 },
     'Pricing Objection':        { color: '#e3066a', order: 13 },
-    'Booked Meeting':           { color: '#0250d9', order: 14 },
-    'Quote':                    { color: '#0250d9', order: 15 }
+    'Booked Meeting':           { color: '#0081FF', order: 14 },
+    'Quote':                    { color: '#0081FF', order: 15 }
 };
 // Legacy terminal-node names in the per-signal graphs → canonical outcome
 // names. Every terminal reference in SANKEY_GRAPHS below is remapped through
@@ -2184,7 +2200,10 @@ export default class WorkmodeView extends LightningElement {
                     startedCapLabel,
                     countBadgeClass: `wm-signal-card__count-badge wm-signal-card__count-badge_${badgeTone}`,
                     // "compliance · Started 48 days ago" (v1 / v3)
-                    metaLineCap: [categorySlug, startedCapLabel]
+                    // Use categoryTitle (Title-Case) not categorySlug so
+                    // the meta line reads "Personalization · Started 14
+                    // days ago" instead of "personalization · Started …".
+                    metaLineCap: [categoryTitle, startedCapLabel]
                         .filter(Boolean)
                         .join(' · '),
                     // "47 conversations · Started 48 days ago" (v2)
@@ -3048,7 +3067,10 @@ export default class WorkmodeView extends LightningElement {
         // blue for intermediate pipeline steps.
         const nodeColor = (name) => {
             const meta = CANONICAL_OUTCOME_META[name];
-            return meta ? meta.color : '#0176d3';
+            // Fallback = #0081FF (matches the canonical "Sent" color)
+            // so intermediate pipeline nodes read as part of the same
+            // blue palette instead of a competing cloud-blue tone.
+            return meta ? meta.color : '#0081FF';
         };
         const isCanonical = (name) => Boolean(CANONICAL_OUTCOME_META[name]);
 

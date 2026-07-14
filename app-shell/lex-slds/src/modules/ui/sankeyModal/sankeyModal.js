@@ -55,9 +55,9 @@ const SANKEY_WARN_NODES = new Set([
 const CANONICAL_OUTCOME_META = {
     // Col 3 — canonical actions (4 states)
     'Auto-blocked':       { color: '#e3066a', order: 0 },
-    'Sent with warning':  { color: '#da9401', order: 1 },
-    'Escalated to human': { color: '#03b4a7', order: 2 },
-    'Sent':               { color: '#0250d9', order: 3 },
+    'Sent with warning':  { color: '#0081FF', order: 1 },
+    'Escalated to human': { color: '#0081FF', order: 2 },
+    'Sent':               { color: '#0081FF', order: 3 },
     'Ignored':            { color: '#aeaeae', order: 4 },
     // Col 4 — business outcomes: pink for negatives, brand-blue for the
     // ones we treat as healthy resolutions (Booked Meeting / Quote).
@@ -65,8 +65,8 @@ const CANONICAL_OUTCOME_META = {
     'Sent Competitive Pricing': { color: '#e3066a', order: 11 },
     'Lost to Competitor':       { color: '#e3066a', order: 12 },
     'Pricing Objection':        { color: '#e3066a', order: 13 },
-    'Booked Meeting':           { color: '#0250d9', order: 14 },
-    'Quote':                    { color: '#0250d9', order: 15 }
+    'Booked Meeting':           { color: '#0081FF', order: 14 },
+    'Quote':                    { color: '#0081FF', order: 15 }
 };
 const TERMINAL_REMAP = {
     'Flagged':                 'Escalated to human',
@@ -438,7 +438,10 @@ export default class SankeyModal extends LightningModal {
             if (SANKEY_NEG_NODES.has(name) || SANKEY_WARN_NODES.has(name)) {
                 return '#e3066a';
             }
-            return '#0176d3';
+            // Fallback = electric-blue-40 (matches the canonical "Sent"
+            // color) so intermediate pipeline nodes read as part of the
+            // same blue palette instead of a competing cloud-blue tone.
+            return '#0081FF';
         };
 
         const defs = svg.append('defs');
