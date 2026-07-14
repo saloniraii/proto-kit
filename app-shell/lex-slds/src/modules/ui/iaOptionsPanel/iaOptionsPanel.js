@@ -14,6 +14,9 @@ import { LightningElement, api } from 'lwc';
 const NUDGE_KEY = 'proto-kit-gs-nudge';
 const NUDGE_EVENT = 'gs-nudge-change';
 
+const ACCESS_KEY = 'proto-kit-coworker-access';
+const ACCESS_EVENT = 'coworker-access-change';
+
 const LONG_TERM_LINK = 'https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/coworker-onboarding/base/lex-slds/#/starter/coworker';
 
 /**
@@ -29,6 +32,7 @@ export default class IaOptionsPanel extends LightningElement {
     @api isOpen = false;
 
     _style = DEFAULTS.style;
+    _access = 'admin'; // 'admin' (admin setup screen) | 'enduser' (end user setup screen)
 
     connectedCallback() {
         const saved = localStorage.getItem(NUDGE_KEY);
@@ -39,6 +43,10 @@ export default class IaOptionsPanel extends LightningElement {
             } catch (e) {
                 localStorage.removeItem(NUDGE_KEY);
             }
+        }
+        const savedAccess = localStorage.getItem(ACCESS_KEY);
+        if (savedAccess === 'admin' || savedAccess === 'enduser') {
+            this._access = savedAccess;
         }
     }
 
@@ -74,6 +82,36 @@ export default class IaOptionsPanel extends LightningElement {
         this._broadcast();
     }
 
+    // ─── Setup states by persona ──────────────────────────────────────
+
+    get accessAdminClass() {
+        return `ia-toggle__option ia-toggle__option_vertical${this._access === 'admin' ? ' ia-toggle__option_active' : ''}`;
+    }
+    get accessEndUserClass() {
+        return `ia-toggle__option ia-toggle__option_vertical${this._access === 'enduser' ? ' ia-toggle__option_active' : ''}`;
+    }
+
+    handleAccessAdmin() {
+        this._access = 'admin';
+        this._broadcastAccess();
+    }
+    handleAccessEndUser() {
+        this._access = 'enduser';
+        this._broadcastAccess();
+    }
+
+    /** Contextual hint explaining the active persona's setup screen. */
+    get accessHint() {
+        return this._access === 'enduser'
+            ? 'End User: sees a screen asking their Salesforce admin to turn on Agentforce (no self-enable). Shown full-screen and in the Agentforce panel.'
+            : 'Admin: sees the "Turn on AI" consent screen and can self-enable via "Agree and Enable" (the default turn-on flow).';
+    }
+
+    _broadcastAccess() {
+        localStorage.setItem(ACCESS_KEY, this._access);
+        window.dispatchEvent(new CustomEvent(ACCESS_EVENT, { detail: { mode: this._access } }));
+    }
+
     /** Contextual hint explaining the active style. */
     get styleHint() {
         switch (this._style) {
@@ -99,7 +137,8 @@ export default class IaOptionsPanel extends LightningElement {
             'banner': 'Banner strip',
             'hidden': 'Hidden',
         };
-        return `Nudge: ${labels[this._style] || 'pill'}`;
+        const persona = this._access === 'enduser' ? 'End User' : 'Admin';
+        return `Nudge: ${labels[this._style] || 'pill'} · Setup: ${persona}`;
     }
 
     // ─── Broadcast / persist ──────────────────────────────────────────
@@ -114,6 +153,10 @@ export default class IaOptionsPanel extends LightningElement {
         this._style = DEFAULTS.style;
         localStorage.removeItem(NUDGE_KEY);
         window.dispatchEvent(new CustomEvent(NUDGE_EVENT, { detail: { style: DEFAULTS.style } }));
+
+        this._access = 'admin';
+        localStorage.removeItem(ACCESS_KEY);
+        window.dispatchEvent(new CustomEvent(ACCESS_EVENT, { detail: { mode: 'admin' } }));
     }
 
     handleOpenLongTerm() {

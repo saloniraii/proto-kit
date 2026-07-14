@@ -35,6 +35,8 @@ const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
 const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
 const USAGE_KEY = 'proto-kit-agentforce-usage';
+const ACCESS_KEY = 'proto-kit-coworker-access';
+const ACCESS_CHANGE_EVENT = 'coworker-access-change';
 const TOTAL_MESSAGES = 50;
 const APPROACHING_THRESHOLD = 0.8;
 const WARNING_THRESHOLD = 0.95;
@@ -58,6 +60,9 @@ export default class Coworker extends LightningElement {
         // Initialize nudge style from prototype options
         this._initNudgeStyle();
 
+        // Initialize access mode (user-enable vs. admin-gated) from prototype options
+        this._initAccessMode();
+
         // Sync setup state from localStorage (may have been set by the panel)
         if (!this._aiEnabled) {
             const saved = localStorage.getItem(PANEL_STATE_KEY);
@@ -80,6 +85,7 @@ export default class Coworker extends LightningElement {
         document.removeEventListener('click', this._handleDocClickBound);
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
         window.removeEventListener('gs-nudge-change', this._handleNudgeChangeBound);
+        window.removeEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChangeBound);
     }
 
     /** Handle state changes triggered by the panel */
@@ -116,7 +122,17 @@ export default class Coworker extends LightningElement {
     }
 
     get showTurnOn() {
-        return !this._aiEnabled && this._setupState === 'turnon';
+        return !this._aiEnabled && this._setupState === 'turnon' && !this.showEndUserSetup;
+    }
+
+    /**
+     * End-user setup screen: end users who can't self-enable Coworker see an
+     * informational screen asking them to have their Salesforce admin turn it
+     * on. The admin persona instead sees the "Turn on AI" consent screen.
+     * Only relevant before AI is enabled and while awaiting first turn-on.
+     */
+    get showEndUserSetup() {
+        return !this._aiEnabled && this._setupState === 'turnon' && this._accessMode === 'enduser';
     }
 
     get showOnTheWay() {
@@ -803,6 +819,25 @@ export default class Coworker extends LightningElement {
         setTimeout(() => {
             window.dispatchEvent(new CustomEvent('activate-getting-started'));
         }, 100);
+    }
+
+    // ─── Access persona (which setup screen an end user sees) ─────────
+    //   'admin'   — admin persona: sees the "Turn on AI" consent screen
+    //               and can self-enable via "Agree and Enable"
+    //   'enduser' — end-user persona: sees the "ask your admin" screen
+    _accessMode = 'admin';
+
+    _initAccessMode() {
+        const saved = localStorage.getItem(ACCESS_KEY);
+        if (saved === 'admin' || saved === 'enduser') {
+            this._accessMode = saved;
+        }
+        this._handleAccessChangeBound = this._handleAccessModeChange.bind(this);
+        window.addEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChangeBound);
+    }
+
+    _handleAccessModeChange(event) {
+        this._accessMode = event.detail?.mode === 'enduser' ? 'enduser' : 'admin';
     }
 
     // ─── IA Options panel ────────────────────────────────────────────

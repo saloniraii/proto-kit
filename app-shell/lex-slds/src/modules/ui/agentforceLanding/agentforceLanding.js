@@ -4,6 +4,10 @@ const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
 const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
 
+// Access persona (shared with the Coworker page + prototype options menu)
+const ACCESS_KEY = 'proto-kit-coworker-access';
+const ACCESS_CHANGE_EVENT = 'coworker-access-change';
+
 // Credit limit simulation constants
 const USAGE_KEY = 'proto-kit-agentforce-usage';
 const TOTAL_MESSAGES = 50;
@@ -26,6 +30,9 @@ const WARNING_THRESHOLD = 0.95; // 95%
 export default class AgentforceLanding extends LightningElement {
     /** State machine: 'turnon' → 'ontheway' → 'ready' → 'chat' */
     _panelState = 'turnon';
+
+    /** Access persona: 'admin' (self-enable turn-on) | 'enduser' (ask-your-admin) */
+    _accessMode = 'admin';
 
     connectedCallback() {
         // One-time migration: clear stale state from prior prototype versions
@@ -56,11 +63,25 @@ export default class AgentforceLanding extends LightningElement {
         // Listen for usage/limit state changes from the shared proto menu
         this._handleUsageChange = this._onUsageChange.bind(this);
         window.addEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
+
+        // Initialize access persona and listen for changes from the proto menu
+        const savedAccess = localStorage.getItem(ACCESS_KEY);
+        if (savedAccess === 'admin' || savedAccess === 'enduser') {
+            this._accessMode = savedAccess;
+        }
+        this._handleAccessChange = this._onAccessModeChange.bind(this);
+        window.addEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
     }
 
     disconnectedCallback() {
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
         window.removeEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
+        window.removeEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
+    }
+
+    /** Handle access-persona changes from the prototype options menu */
+    _onAccessModeChange(event) {
+        this._accessMode = event.detail?.mode === 'enduser' ? 'enduser' : 'admin';
     }
 
     /** Handle state changes triggered by the Coworker page */
@@ -104,7 +125,16 @@ export default class AgentforceLanding extends LightningElement {
     // ─── State visibility ─────────────────────────────────────────────
 
     get showTurnOn() {
-        return this._panelState === 'turnon';
+        return this._panelState === 'turnon' && this._accessMode !== 'enduser';
+    }
+
+    /**
+     * End-user setup screen: mirrors the full-screen "ask your admin" state.
+     * Replaces the turn-on/consent screen when the prototype is set to the
+     * End User persona (the user can't self-enable Agentforce).
+     */
+    get showEndUserSetup() {
+        return this._panelState === 'turnon' && this._accessMode === 'enduser';
     }
 
     get showOnTheWay() {
