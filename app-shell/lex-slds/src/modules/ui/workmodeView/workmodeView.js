@@ -2174,8 +2174,8 @@ export default class WorkmodeView extends LightningElement {
     handleViewAllConversations(event) {
         event?.preventDefault();
         ReviewConversationsModal.open({
-            size: 'large',
-            label: `Review Agent-Drafted Emails — ${this.selected?.title || ''}`.trim(),
+            size: 'medium',
+            label: 'View Conversations',
             totalCount: this.selectedConversationsTotal
         });
     }
@@ -3317,6 +3317,14 @@ export default class WorkmodeView extends LightningElement {
             .join('g')
             .attr('transform', (d) => `translate(${d.x0},${d.y0})`);
 
+        // Grand total + per-severity totals used in the hover tooltip.
+        const grandTotal = rows.reduce((s, r) => s + (r.count || 0), 0);
+        const severityMeta = {
+            high:   { label: 'High severity',   color: '#0250d9' },
+            medium: { label: 'Medium severity', color: '#2a7efe' },
+            low:    { label: 'Low severity',    color: '#7cb1fe' }
+        };
+
         cells
             .append('rect')
             .attr('width', (d) => Math.max(0, d.x1 - d.x0))
@@ -3324,11 +3332,62 @@ export default class WorkmodeView extends LightningElement {
             .attr('fill', (d) => severityFill[d.data.severity] || 'var(--slds-g-color-palette-electric-blue-60, #4992fe)')
             .attr('fill-opacity', 0.85)
             .attr('rx', 4)
-            .append('title')
-            .text(
-                (d) =>
-                    `${d.data.triggerLabel}\n${d.data.count} conversations · ${d.data.blockLabel}`
+            .attr('cursor', 'pointer');
+
+        // Custom floating tooltip — richer than a native <title>. Shows
+        // the trigger phrase, count + share-of-total, block-rate + blocked
+        // count, and the severity tier. Reuses .wm-sankey__tooltip
+        // styles for visual consistency with the Conversation Outcomes
+        // hover elsewhere on the same view.
+        const tooltip = this.template.querySelector(
+            '.wm-trigger-treemap__tooltip'
+        );
+        const moveTooltip = (event) => {
+            if (!tooltip) return;
+            let x = event.clientX + 14;
+            let y = event.clientY - 8;
+            if (x + 280 > window.innerWidth) x = event.clientX - 290;
+            if (y < 8) y = 8;
+            tooltip.style.left = `${x}px`;
+            tooltip.style.top = `${y}px`;
+        };
+        const showTooltip = (html) => {
+            if (!tooltip) return;
+            tooltip.innerHTML = html;
+            tooltip.style.display = 'block';
+        };
+        const hideTooltip = () => {
+            if (tooltip) tooltip.style.display = 'none';
+        };
+        const cellHTML = (d) => {
+            const meta = severityMeta[d.data.severity] || severityMeta.medium;
+            const swatch = `<span class="wm-sankey__tt-swatch" style="background:${meta.color}"></span>`;
+            const sharePct = grandTotal > 0
+                ? ((d.data.count / grandTotal) * 100).toFixed(1)
+                : '0.0';
+            const blockedCount = Math.round(
+                (d.data.count || 0) * (d.data.blockRate || 0)
             );
+            return (
+                `<div class="wm-sankey__tt-title">${swatch}${d.data.triggerLabel}</div>` +
+                `<div class="wm-sankey__tt-sub">` +
+                    `<strong>${d.data.count}</strong> mentions ` +
+                    `<span style="opacity:.7">(${sharePct}% of trigger volume)</span>` +
+                `</div>` +
+                `<div class="wm-sankey__tt-sub">` +
+                    `<strong>${d.data.blockPct}%</strong> block rate ` +
+                    `<span style="opacity:.7">(${blockedCount} of ${d.data.count} blocked)</span>` +
+                `</div>` +
+                `<div class="wm-sankey__tt-sub">${meta.label}</div>`
+            );
+        };
+        cells
+            .on('mouseenter', function (event, d) {
+                showTooltip(cellHTML(d));
+                moveTooltip(event);
+            })
+            .on('mousemove', moveTooltip)
+            .on('mouseleave', hideTooltip);
 
         // Phrase label — only shown when the tile has enough room for a
         // reasonably readable line of text.
