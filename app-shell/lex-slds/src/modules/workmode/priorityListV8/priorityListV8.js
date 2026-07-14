@@ -1202,7 +1202,6 @@ function computeEffectiveScore(lead, enabledKinds) {
 }
 
 export default class PriorityListV8 extends LightningElement {
-  @wire(MessageContext) messageContext;
 
   @api version = 1;
 

@@ -35,7 +35,6 @@ function nextId() {
 }
 
 export default class WorkHeaderV2 extends LightningElement {
-    @wire(MessageContext) messageContext;
     @api version = 1;
     _subscription = null;
     _selection = null;
