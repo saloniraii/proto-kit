@@ -4,6 +4,45 @@
     gap: 0;
     background-color: var(--slds-g-color-surface-2, #f3f3f3);
     min-height: 100%;
+    /* Do NOT stretch the grid items to the row's tallest cell — we
+       want the nav cell to stay at its own declared (viewport-tall)
+       height so its `position: sticky` treatment has room to detach
+       from the grid row as .app-main scrolls. Without this, once the
+       main column grows past the viewport (e.g. the homepage lists
+       every feature card across all clouds, dividers, and monitor
+       cards), the grid row stretches so far that the sticky nav's
+       containing block outpaces the viewport, the sticky release
+       fires, and the whole rail starts scrolling with the page —
+       the exact symptom the user was seeing when wheeling over the
+       main body. Same fix feature.css uses on the feature page's
+       .feature-page grid. */
+    align-items: start;
+}
+
+/* Pin the setup nav to the top of the app scroll container. The
+   inner .sfg-nav already declares its own sticky treatment (see
+   sfg/setupNav.css) but relying on the nested sticky alone lets
+   the rail drift on tall homepages — the grid row's height chain
+   occasionally lets the inner sticky's containing block outpace
+   the viewport, releasing the sticky. Applying `position: sticky`
+   on the host itself (a direct grid child) gives the nav a
+   rock-solid sticky context that's independent of any grid-row
+   height quirks. `align-self: start` (belt to the grid-level
+   `align-items: start` suspenders above) prevents the grid from
+   stretching this cell so the sticky element has room to detach
+   from the row and glue to the scroll container's top edge.
+   Height/max-height match the inner .sfg-nav exactly so the outer
+   envelope and inner scroll region agree on what "visible" means.
+   z-index keeps the rail above any hero / tab overlaps on very
+   narrow viewports. Mirrors feature.css's `.feature-page >
+   sfg-setup-nav` rule. */
+.sfg-page > sfg-setup-nav {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: calc(100vh - 3.125rem);
+    max-height: calc(100vh - 3.125rem);
+    z-index: 1;
 }
 
 /* ---- Main content ---- */
@@ -353,5 +392,19 @@
 @media (max-width: 720px) {
     .sfg-page {
         grid-template-columns: 1fr;
+        /* Restore default stretch behaviour at this breakpoint — the
+           rail now sits above the content as a normal block, so the
+           `align-items: start` suspender above would leave a gap. */
+        align-items: stretch;
+    }
+
+    /* Drop the desktop host-level sticky treatment; the rail's own
+       responsive rule (setupNav.css) also flips to static so the
+       two stay in agreement. */
+    .sfg-page > sfg-setup-nav {
+        position: static;
+        height: auto;
+        max-height: none;
+        align-self: auto;
     }
 }

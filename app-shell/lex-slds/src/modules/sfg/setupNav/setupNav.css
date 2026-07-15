@@ -26,23 +26,43 @@
        pins the nav to the top of that container as the page scrolls.
        Height matches the container's visible height — viewport minus
        the 50px (3.125rem) global header — so the nav fills the
-       available column and only overflows internally when its own
-       content exceeds that height. */
+       available column. */
     position: sticky;
     top: 0;
     align-self: start;
     height: calc(100vh - 3.125rem);
     max-height: calc(100vh - 3.125rem);
-    overflow-y: auto;
 
-    /* overscroll-behavior: contain — critical for the two-region
-       scroll UX. When the user wheels over the nav and the nav has
-       scrollable content, ONLY the nav scrolls; hitting the top or
-       bottom of the nav does NOT chain the wheel event up to
-       .app-main so the page never scrolls while the cursor is over
-       the nav. When the cursor is over the main content, .app-main
-       scrolls as normal — the sticky nav sits still. */
-    overscroll-behavior: contain;
+    /* overflow-y: hidden (was: auto).  The rail is intentionally
+       NOT a scroll container.  Two bugs that go away with hidden:
+
+         1. "The side nav scrolls when the main body reaches its
+            bottom."  With `overflow-y: auto`, the browser treats the
+            nav as a fallback scroll target whenever .app-main can't
+            consume any more wheel delta — even though the cursor is
+            over the main body, the wheel input silently drains into
+            the nav's internal scrollTop.  Hidden overflow removes
+            the fallback target entirely, so wheel-over-body only
+            ever moves .app-main.
+
+         2. "Quick Find disappears when a template collapses."  Any
+            internal scroll container is subject to the browser's
+            scroll-anchoring adjustments during main-column layout
+            shifts (template expand/collapse under sfg-templateSection
+            being the noisiest example).  With no scroll container,
+            there's no scrollTop to adjust, so the search input stays
+            anchored to the top of the rail across every re-render.
+
+       The rail has ~9 top items + 2 collapsible sections; every
+       desktop viewport we support fits the collapsed layout.
+       Expanding both PLATFORM TOOLS (11 sub-items) + ADMINISTRATION
+       (3 sub-items) at 800px viewport can clip the bottom of
+       PLATFORM TOOLS — accepted trade-off for the prototype; those
+       sub-items are highlight-only stubs so accessibility isn't at
+       stake.  If we ever need to make the rail scrollable again,
+       drive it through a JS wheel handler scoped to `event.target`
+       inside the nav, so wheel-over-body can never route into it. */
+    overflow-y: hidden;
 }
 
 .sfg-nav__search {

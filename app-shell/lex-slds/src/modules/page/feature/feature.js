@@ -329,6 +329,46 @@ export default class Feature extends LightningElement {
         this._templatePecExpandedIds = pecExpanded;
         this._templateCompletedPecStepIds = completedPecByTemplate;
         this._templateCompletedStepIds = completedStepsByTemplate;
+        // Apply the "first template auto-expanded when unblocked"
+        // default. See _autoExpandFirstTemplate for the full rule.
+        this._autoExpandFirstTemplate();
+    }
+
+    /**
+     * Product rule (Agentforce feature pages only): when the main
+     * feature Turn On section is ON, the first template in the list
+     * should render expanded so the user always lands with visible
+     * content to work through. When the main Turn On is OFF every
+     * template stays collapsed (handled downstream in the
+     * agentforceTemplates getter via `templatesBlockedByFeatureTurnOn
+     * ? false : ...`) so the block reads as a hard gate.
+     *
+     * Behaviour:
+     *   • Only fires when the persisted expanded set is empty —
+     *     never overrides a user who has explicitly expanded /
+     *     collapsed templates before.
+     *   • On repeat visits where the user manually collapsed every
+     *     template (leaving the set empty again), we DO re-apply the
+     *     default. This is deliberate: the rule is "when main is on,
+     *     first template expanded on entry", not "expanded exactly
+     *     once ever".
+     *   • Persists the auto-populated id so a subsequent
+     *     handleTemplateToggle click correctly removes it via the
+     *     `if (next.has(tid)) next.delete(tid)` branch (rather than
+     *     re-adding it, which would leave the template stuck open).
+     *
+     * Called from _hydrateTemplateState (mount) and from the
+     * main-feature Turn On completion callback (mid-session
+     * activation) so both entry points stay in lockstep.
+     */
+    _autoExpandFirstTemplate() {
+        if (!this.isAgentforce) return;
+        if (this.templatesBlockedByFeatureTurnOn) return;
+        if (this._templateExpandedIds.size > 0) return;
+        const templates = getTemplatesForFeature(this.feature?.id);
+        if (!templates || templates.length === 0) return;
+        this._templateExpandedIds = new Set([templates[0].id]);
+        this._persistTemplateState();
     }
 
     /** Snapshot the full per-template state map onto the feature
@@ -566,7 +606,16 @@ export default class Feature extends LightningElement {
                 : true;
             const activated = this._templateActivatedIds.has(t.id);
             const loading = this._templateLoadingIds.has(t.id);
-            const expanded = this._templateExpandedIds.has(t.id);
+            // Blocked (main feature Turn On is OFF) collapses every
+            // template regardless of the user's persisted expanded
+            // set. The set itself is left untouched — when the user
+            // activates the main Turn On the templates re-open to
+            // whatever they were before the block (typically the
+            // auto-populated "first template" seeded by
+            // _autoExpandFirstTemplate below).
+            const expanded = this.templatesBlockedByFeatureTurnOn
+                ? false
+                : this._templateExpandedIds.has(t.id);
             const pecExpanded = this._templatePecExpandedIds.has(t.id);
             // hasPec (not hasPec && !pecCompleted) so the steps
             // stay projected into the `pec` slot for the full
@@ -578,7 +627,51 @@ export default class Feature extends LightningElement {
             // naturally with its host slot when showPecContainer
             // flips false inside templateSection.
             const showPecSteps = hasPec;
-            const showSteps = activated;
+            // Split by PEC approach so the parent template can
+            // project into the right named slot on
+            // sfg-templateSection:
+            //   • Outer (slot="pec")        → v1, v2 (no
+            //     pecApproach set, or 'v2')
+            //   • Inline (slot="pec-inline") → v3
+            //   • Flat  (slot="pec-flat")   → v4 (no PEC card;
+            //     prereqs render as bare sfg-step rows between
+            //     two hairline dividers inside the template body,
+            //     see the isV4 block in sfg/templateSection)
+            //   • v5    (slot="pec-v5")     → v5 (nested
+            //     "Complete the Prerequisites steps" collapsible
+            //     inside the body; the child's own chevron owns
+            //     show/hide, see the isV5 block in
+            //     sfg/templateSection)
+            // Kept mutually exclusive — same template never
+            // projects into more than one slot at once.
+            const isV3Pec = t.pecApproach === 'v3';
+            const isV4Pec = t.pecApproach === 'v4';
+            const isV5Pec = t.pecApproach === 'v5';
+            const showPecStepsOuter =
+                showPecSteps && !isV3Pec && !isV4Pec && !isV5Pec;
+            const showPecStepsInline = showPecSteps && isV3Pec;
+            const showPecStepsFlat = showPecSteps && isV4Pec;
+            const showPecStepsV5 = showPecSteps && isV5Pec;
+            // v4 renders post-turn-on steps inside its nested
+            // "Enable" sub-section, projected into the dedicated
+            // `v4-steps` slot (LWC rejects duplicate named slots,
+            // so we can't reuse `steps` for both the classic and
+            // v4 branches). Slot the steps unconditionally on v4
+            // so they're available for the sub-section to display
+            // — the child's showV4EnableSteps getter handles the
+            // actual show/hide via the sub-section's chevron.
+            //
+            // v5 renders post-turn-on steps ABOVE the nested PEC
+            // collapsible, in a dedicated `v5-steps` slot for the
+            // same LWC1137 reason. v5 keeps the classic "only
+            // after activation" gate so we project into `v5-steps`
+            // only when activated.
+            //
+            // Non-v4/v5 templates keep the classic behaviour,
+            // projected into `steps`.
+            const showSteps = !isV4Pec && !isV5Pec && activated;
+            const showV4Steps = isV4Pec;
+            const showV5Steps = isV5Pec && activated;
 
             // Header badge = "Completed" once every post-turn-on
             // step is done, "In Progress" otherwise. Only meaningful
@@ -642,7 +735,13 @@ export default class Feature extends LightningElement {
                 pecExpanded,
                 completed,
                 showPecSteps,
+                showPecStepsOuter,
+                showPecStepsInline,
+                showPecStepsFlat,
+                showPecStepsV5,
                 showSteps,
+                showV4Steps,
+                showV5Steps,
                 pecStepsHydrated,
                 pecStepsHistory,
                 // Overwrite the raw `steps` with the hydrated copy so
@@ -684,6 +783,22 @@ export default class Feature extends LightningElement {
      */
     get templatesBlockedByFeatureTurnOn() {
         return this.isAgentforce && !this.isTurnOnActivated;
+    }
+
+    /**
+     * Plain-text label shown inside the amber dependency tooltip on
+     * every blocked template header. Substitutes the current feature
+     * title (e.g. "Agentforce for Marketing") so the ask is
+     * self-explanatory even when the user hasn't scrolled up to see
+     * the disabled Turn On section. Kept as a computed getter so a
+     * future feature-rename automatically propagates. Consumed by
+     * sfg-template-section's `dependency-tooltip` @api prop, which
+     * itself accepts any plain text — no HTML, no inline links (per
+     * the sfg-tooltip contract).
+     */
+    get templateDependencyTooltip() {
+        const name = this.feature?.title || 'Agentforce';
+        return `Turn on ${name} first to activate this template.`;
     }
 
     get headerState() {
@@ -1770,6 +1885,14 @@ export default class Feature extends LightningElement {
                             // instead of waiting for a subsequent step
                             // event that will never fire.
                             this._checkAllStepsComplete();
+                            // Mid-session activation: the block on
+                            // templates just lifted, so apply the same
+                            // "first template auto-expands" default
+                            // that _hydrateTemplateState would run on
+                            // a fresh mount. No-op unless this is an
+                            // Agentforce feature with templates and
+                            // the user hasn't already expanded any.
+                            this._autoExpandFirstTemplate();
                         }
                     }
                 },

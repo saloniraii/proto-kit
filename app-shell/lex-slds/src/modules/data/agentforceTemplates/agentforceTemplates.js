@@ -242,9 +242,18 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-marketing': [
         {
+            // Campaign Brief Drafts opts into PEC "Approach 3":
+            // the yellow prerequisite card renders INSIDE the
+            // template body (at the top, above the post-turn-on
+            // steps) rather than as a sibling above the template
+            // header. The template auto-expands on mount whenever
+            // it has pending PEC so the user immediately sees
+            // what to complete first. See sfg/templateSection for
+            // the state machine and animation timeline.
             name: 'Campaign Brief Drafts',
             description:
                 'Turn a one-line ask into a full campaign brief with audience, channels, and success metrics.',
+            pecApproach: 'v3',
         },
         {
             name: 'Segment Recommendations',
@@ -276,9 +285,19 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-financial-services': [
         {
+            // Client Insights opts into PEC "Approach 4" — a flat
+            // prerequisite list (no coloured PEC card wrapper: the
+            // steps just sit directly under the template header
+            // between two hairline dividers) followed by a nested
+            // "Enable {templateName}" sub-collapsible that owns
+            // the template's Turn On toggle and hosts the
+            // post-turn-on automation steps. See sfg/templateSection
+            // (`isV4`, `showPecFlat`, `showEnableSubsection`) for
+            // the state machine + layout.
             name: 'Client Insights',
             description:
                 'Summarize household context and flag next-best actions before every advisor meeting.',
+            pecApproach: 'v4',
         },
         {
             name: 'Advisor Emails',
@@ -293,9 +312,23 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-field-service': [
         {
+            // Job Triage opts into PEC "Approach 5" — the PEC
+            // steps live inside the template body as a NESTED
+            // "Complete the Prerequisites steps" collapsible (own
+            // chevron + title + sub-description + step list) with
+            // no coloured card wrapper at all. Before activation
+            // the collapsible defaults to expanded so users see
+            // what they need to do. After the main Turn On flips
+            // on, the collapsible auto-collapses to a chevron row
+            // and the post-turn-on steps slide in ABOVE it,
+            // making them the visual focus. Users can re-expand
+            // the PEC collapsible any time to review completed
+            // prereqs. See sfg/templateSection (`isV5`, `showPecV5`,
+            // `showV5PostTurnOnSteps`) for the state machine.
             name: 'Job Triage',
             description:
                 'Match every incoming job to the best-fit technician based on skills, location, and load.',
+            pecApproach: 'v5',
         },
         {
             name: 'Technician Briefings',

@@ -86,6 +86,22 @@
                             <span class="sfg-tsec__pec-title-lead">{pecTitleLead}</span>
                             <span class="sfg-tsec__pec-title-emph">{pecTitleEmphasis}</span>
                         </p>
+                        <template lwc:if={showPecReadyBadge}>
+                            <!-- "Ready to activate" callout — filled
+                                 green pill shown next to the collapsed
+                                 "Prerequisites Completed" title so the
+                                 user has an obvious next-step cue. Auto-
+                                 hides the moment the template's Turn On
+                                 toggle flips on (isTurnOnActivated), at
+                                 which point the toggle itself signals
+                                 "template is live". margin-left: auto
+                                 pushes the badge to the right edge of
+                                 the header row so it never crowds the
+                                 title text on wider viewports. -->
+                            <span class="sfg-tsec__pec-ready-badge">
+                                You can now turn on the template
+                            </span>
+                        </template>
                     </header>
                     <div class="sfg-tsec__pec-body">
                         <slot name="pec"></slot>
@@ -123,7 +139,41 @@
                              so the two blocks read as distinct
                              groups. -->
                         <div class="sfg-tsec__titlestack">
-                            <h2 class="sfg-tsec__title">{headerTitle}</h2>
+                            <div class="sfg-tsec__title-row">
+                                <h2 class="sfg-tsec__title">{headerTitle}</h2>
+                                <template lwc:if={isHasDependency}>
+                                    <!-- Click-toggle tooltip trigger.
+                                         Wrapper is position:relative so the
+                                         absolutely-positioned sfg-tooltip
+                                         anchors under the icon (Figma SLDS
+                                         Tooltip node 2794-6214, Top-Middle
+                                         variant). Mirrors the sfg-section
+                                         dependency-icon pattern so the two
+                                         surfaces feel like one system. -->
+                                    <span class="sfg-tsec__dep-anchor">
+                                        <button
+                                            type="button"
+                                            class="sfg-tsec__dep-btn"
+                                            aria-label="Dependency required — click for details"
+                                            aria-haspopup="true"
+                                            aria-expanded={dependencyBtnAriaExpanded}
+                                            onclick={handleDependencyClick}>
+                                            <lightning-icon
+                                                class="sfg-tsec__icon-warning"
+                                                icon-name="utility:warning"
+                                                size="x-small"
+                                                alternative-text="">
+                                            </lightning-icon>
+                                        </button>
+                                        <template lwc:if={showDependencyTip}>
+                                            <sfg-tooltip
+                                                position="top-middle"
+                                                label={dependencyTooltip}>
+                                            </sfg-tooltip>
+                                        </template>
+                                    </span>
+                                </template>
+                            </div>
                             <template lwc:if={showBadge}>
                                 <span class={badgeClass}>{badgeLabel}</span>
                             </template>
@@ -219,9 +269,302 @@
              ──────────────────────────────────────────────────── -->
         <template lwc:if={showBody}>
             <div class="sfg-tsec__body">
+                <!-- ────────────────────────────────────────────────
+                     v3 inline PEC — same yellow warning card as v1,
+                     but rendered INSIDE the template body rather
+                     than as a sibling above the template header.
+                     Only rendered when `pecApproach === 'v3'`.
+
+                     Post-completion behaviour is identical to v2:
+                     the wrap stays mounted forever and shrinks to
+                     a "Prerequisites Completed" title-only tile
+                     that the user can click to expand and see the
+                     completed steps. All state (label / icon swap,
+                     header click handler, shrink / expand / re-
+                     collapse animations) is shared with v2 via
+                     the pecHeaderClass, showPecWarningIcon,
+                     showPecCheckIcon, pecTitleLead, and
+                     handlePecV2HeaderClick getters — the DOM
+                     query these methods use
+                     (`.sfg-tsec__pec-wrap`) matches the v3 wrap
+                     as well because it carries both the base
+                     class and the `_v3` modifier.
+                     ──────────────────────────────────────────── -->
+                <template lwc:if={showPecInline}>
+                    <div class="sfg-tsec__pec-wrap sfg-tsec__pec-wrap_v3">
+                        <section class={pecContainerClass} aria-label={resolvedPecTitle}>
+                            <header class={pecHeaderClass}
+                                    onclick={handlePecV2HeaderClick}>
+                                <!-- v3 uses a different icon
+                                     vocabulary than v2:
+                                       • Pending / warning slot:
+                                         SLDS utility:info glyph
+                                         in amber #dd7a01
+                                         (Figma 22486:73932) —
+                                         "here are prereqs to
+                                         complete" reads as info
+                                         rather than warning.
+                                       • Collapsed / check slot:
+                                         SLDS action:approval —
+                                         a solid blue #0176d3
+                                         circle with an inset
+                                         white check (Figma
+                                         22552:906078). v2 uses
+                                         a green check; v3
+                                         switches to blue to
+                                         match the action-icon
+                                         family the design
+                                         calls out. -->
+                                <span class="sfg-tsec__pec-icon sfg-tsec__pec-icon_v3" aria-hidden="true">
+                                    <template lwc:if={showPecWarningIcon}>
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 20 20"
+                                            width="20"
+                                            height="20"
+                                            focusable="false"
+                                        >
+                                            <circle fill="#dd7a01" cx="10" cy="10" r="10"></circle>
+                                            <circle fill="#ffffff" cx="10" cy="5.5" r="1.3"></circle>
+                                            <rect fill="#ffffff" x="8.6" y="8" width="2.8" height="7.5" rx="0.5"></rect>
+                                        </svg>
+                                    </template>
+                                    <template lwc:if={showPecCheckIcon}>
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 18 18"
+                                            width="18"
+                                            height="18"
+                                            focusable="false"
+                                        >
+                                            <circle fill="#0176d3" cx="9" cy="9" r="9"></circle>
+                                            <path
+                                                fill="none"
+                                                stroke="#ffffff"
+                                                stroke-width="1.6"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M4.6 9.2 L7.6 12.2 L13.4 6.2"></path>
+                                        </svg>
+                                    </template>
+                                </span>
+                                <p class="sfg-tsec__pec-title">
+                                    <span class="sfg-tsec__pec-title-lead">{pecTitleLead}</span>
+                                    <span class="sfg-tsec__pec-title-emph">{pecTitleEmphasis}</span>
+                                </p>
+                                <template lwc:if={showPecReadyBadge}>
+                                    <!-- v3 mirror of the outer "ready
+                                         to activate" callout — same
+                                         gating (isV2Collapsed &&
+                                         !isTurnOnActivated) so both
+                                         approaches read as one system
+                                         once their PEC card lands the
+                                         "Prerequisites Completed"
+                                         collapsed state. -->
+                                    <span class="sfg-tsec__pec-ready-badge">
+                                        You can now turn on the template
+                                    </span>
+                                </template>
+                            </header>
+                            <div class="sfg-tsec__pec-body">
+                                <slot name="pec-inline"></slot>
+                            </div>
+                        </section>
+                    </div>
+                </template>
+
                 <template lwc:if={showPostTurnOnSteps}>
                     <div class="sfg-tsec__steps">
                         <slot name="steps"></slot>
+                    </div>
+                </template>
+
+                <!-- ────────────────────────────────────────────────
+                     v4 — Approach 4 (Financial Services / Client
+                     Insights). Flat prerequisite list + nested
+                     "Enable {templateName}" sub-collapsible. See
+                     the isV4 / showPecFlat / showEnableSubsection
+                     block comment in templateSection.js for the
+                     full layout rationale, and Figma node
+                     22051-65800 for the visual reference.
+                     ──────────────────────────────────────────── -->
+                <template lwc:if={showPecFlat}>
+                    <!-- Flat prerequisite step list. Uses the same
+                         .sfg-tsec__steps outer container as the
+                         post-turn-on steps below so the vertical
+                         rhythm (border-top + 32px padding) matches
+                         — visually the two step blocks read as
+                         siblings, distinguished only by which
+                         sub-section they belong to. Steps arrive
+                         via the `pec-flat` slot; feature.js slots
+                         PEC records here for v4 templates. -->
+                    <div class="sfg-tsec__steps sfg-tsec__pec-flat">
+                        <slot name="pec-flat"></slot>
+                    </div>
+                </template>
+
+                <template lwc:if={showEnableSubsection}>
+                    <div class="sfg-tsec__enable-sub">
+                        <!-- Header row — chevron + title/desc
+                             stack + right-aligned Turn On toggle.
+                             onclick on the row toggles collapse;
+                             the toggle button inside stops
+                             propagation so it doesn't double-fire. -->
+                        <div class="sfg-tsec__enable-sub-header"
+                             onclick={handleV4EnableToggleClick}>
+                            <button
+                                type="button"
+                                class="sfg-tsec__enable-sub-chevron"
+                                aria-label="Toggle Enable section"
+                                aria-expanded={v4EnableExpanded}>
+                                <lightning-icon
+                                    icon-name={v4EnableChevronIcon}
+                                    size="x-small"
+                                    alternative-text=""
+                                ></lightning-icon>
+                            </button>
+                            <div class="sfg-tsec__enable-sub-meta">
+                                <h3 class="sfg-tsec__enable-sub-title">{v4EnableTitle}</h3>
+                                <p class="sfg-tsec__enable-sub-desc">{v4EnableDescription}</p>
+                            </div>
+
+                            <!-- Loading swap for v4 — same message
+                                 + spinner combo the header renders
+                                 in other approaches, just anchored
+                                 to the sub-section instead. -->
+                            <template lwc:if={showV4EnableLoading}>
+                                <div class="sfg-tsec__loading" role="status">
+                                    <p class="sfg-tsec__loading-msg">{turnOnLoadingMessage}</p>
+                                    <lightning-spinner
+                                        class="sfg-tsec__loading-spinner"
+                                        size="x-small"
+                                        alternative-text="Loading">
+                                    </lightning-spinner>
+                                </div>
+                            </template>
+
+                            <template lwc:if={showV4EnableToggle}>
+                                <button
+                                    type="button"
+                                    class={toggleClass}
+                                    role="switch"
+                                    aria-checked={isTurnOnActivated}
+                                    aria-label="Turn on template"
+                                    onclick={handleV4EnableTurnOnClick}>
+                                    <span class="sfg-tsec__toggle-track" aria-hidden="true">
+                                        <span class="sfg-tsec__toggle-check">
+                                            <svg
+                                                viewBox="0 0 12 12"
+                                                width="12"
+                                                height="12"
+                                                focusable="false"
+                                                aria-hidden="true">
+                                                <path
+                                                    fill="none"
+                                                    stroke="#ffffff"
+                                                    stroke-width="1.8"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    d="M2 6.4 L4.7 9 L10 3.4"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="sfg-tsec__toggle-thumb"></span>
+                                    </span>
+                                    <span class="sfg-tsec__toggle-label">{toggleLabel}</span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <template lwc:if={showV4EnableSteps}>
+                            <!-- Uses a dedicated `v4-steps` slot
+                                 (rather than the classic `steps`
+                                 slot above) because LWC's compiler
+                                 rejects duplicate named slots even
+                                 when they sit in mutually-
+                                 exclusive lwc:if branches (LWC1137).
+                                 Parent's feature.html projects
+                                 into `steps` for v1/v2/v3 and into
+                                 `v4-steps` for v4 — same records,
+                                 different name so the compiler
+                                 stays happy.  The sub-section owns
+                                 the collapse chrome so we don't
+                                 re-wrap in `.sfg-tsec__steps`
+                                 (that class adds a border-top +
+                                 padding-top that would double
+                                 with the sub-section's own body
+                                 padding). -->
+                            <div class="sfg-tsec__enable-sub-body">
+                                <slot name="v4-steps"></slot>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- ────────────────────────────────────────────────
+                     v5 — Approach 5 (Field Service / Job Triage).
+                     Post-turn-on steps at the top (only after
+                     activation), then the nested "Complete the
+                     Prerequisites steps" collapsible.  Figma node
+                     22558-69283 shows all three states side-by-
+                     side; see the isV5 block comment in
+                     templateSection.js for the state machine.
+                     ──────────────────────────────────────────── -->
+                <template lwc:if={showV5PostTurnOnSteps}>
+                    <!-- Post-turn-on steps use the .sfg-tsec__steps
+                         wrapper (border-top + pt-32) so they read
+                         as a normal peer block within the body.
+                         Own slot name because the classic `steps`
+                         slot above is already claimed for v1/v2/v3
+                         (LWC1137 rejects duplicate named slots
+                         even in mutually-exclusive branches). -->
+                    <div class="sfg-tsec__steps sfg-tsec__v5-steps">
+                        <slot name="v5-steps"></slot>
+                    </div>
+                </template>
+
+                <template lwc:if={showPecV5}>
+                    <div class="sfg-tsec__pec-v5">
+                        <!-- Header row — chevron + title stacked
+                             with the sub-description underneath.
+                             onclick on the header toggles the
+                             collapse; chevron button inside is
+                             purely visual (its aria-expanded
+                             mirrors the parent state). -->
+                        <div class="sfg-tsec__pec-v5-header"
+                             onclick={handleV5PecToggle}>
+                            <button
+                                type="button"
+                                class="sfg-tsec__pec-v5-chevron"
+                                aria-label="Toggle Prerequisites"
+                                aria-expanded={isV5PecExpanded}>
+                                <lightning-icon
+                                    icon-name={v5PecChevronIcon}
+                                    size="x-small"
+                                    alternative-text=""
+                                ></lightning-icon>
+                            </button>
+                            <div class="sfg-tsec__pec-v5-meta">
+                                <h3 class="sfg-tsec__pec-v5-title">{v5PecTitle}</h3>
+                                <template lwc:if={isV5PecExpanded}>
+                                    <p class="sfg-tsec__pec-v5-desc">{v5PecDescription}</p>
+                                </template>
+                            </div>
+                        </div>
+                        <template lwc:if={isV5PecExpanded}>
+                            <!-- PEC steps live in a dedicated
+                                 `pec-v5` slot (per the same
+                                 LWC1137 rule that split off
+                                 pec-flat / pec-inline).  Parent
+                                 slots the same sfg-step records
+                                 the yellow card / white pill
+                                 would receive in other approaches;
+                                 CSS strips the card chrome so
+                                 they read as bare rows aligned
+                                 with the header title above. -->
+                            <div class="sfg-tsec__pec-v5-body">
+                                <slot name="pec-v5"></slot>
+                            </div>
+                        </template>
                     </div>
                 </template>
 

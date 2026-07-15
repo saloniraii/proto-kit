@@ -108,6 +108,19 @@ import { LightningElement, api } from 'lwc';
  *                         Turn On is allowed. An already-activated
  *                         template stays "On" (the check runs
  *                         after the activated → 'on' short-circuit).
+ * @api hasDependency    : render an amber warning icon next to the
+ *                         section title. Click reveals an inline
+ *                         SLDS tooltip explaining what's blocking the
+ *                         template. Independent of `blocked` so the
+ *                         parent can drive the two on different
+ *                         conditions (e.g. `blocked` is a functional
+ *                         gate on the toggle, `hasDependency` is the
+ *                         visual explanation of why).
+ * @api dependencyTooltip : plain-text label rendered inside the
+ *                         tooltip pill. Default is a generic prompt;
+ *                         parents supply feature-specific copy
+ *                         (e.g. "Turn on Agentforce for Marketing to
+ *                         activate this template.").
  */
 
 // Chevron icon names — reused as-is from the standard SLDS utility
@@ -122,10 +135,104 @@ export default class TemplateSection extends LightningElement {
     @api assets;
     @api hasPec = false;
     @api pecTitle;
-    @api expanded = false;
     @api pecExpanded = false;
-    @api turnOnActivated = false;
     @api loading = false;
+
+    // ─────────────────────────────────────────────────────────────
+    // expanded — same edge-detection pattern as turnOnActivated
+    // (see below). Implemented as a get/set pair so we can catch
+    // the collapsed → expanded transition and slide the body open
+    // instead of popping it in at full height. The primary trigger
+    // is the main-feature Turn On auto-expanding the first
+    // template (see feature.js _autoExpandFirstTemplate), but the
+    // same animation covers manual chevron clicks too — one code
+    // path handles both.
+    //
+    // Mount-time hydration (a revisit to an already-expanded
+    // template) adopts silently via `_expandedInitialized` so we
+    // don't replay the reveal on every page entry.
+    // ─────────────────────────────────────────────────────────────
+    _expandedInternal = false;
+    _expandedInitialized = false;
+    // Flag consumed by renderedCallback to run the body-appear
+    // animation on the render after the false → true transition
+    // — the .sfg-tsec__body element only mounts once `showBody`
+    // (= isExpanded) commits, so we can't animate from the setter
+    // directly. Cleared inside _runBodyAppearAnimation once it
+    // finds the body element and kicks off the transition.
+    _needsBodyAppearAnimation = false;
+    _bodyAppearCleanupTimer = null;
+
+    @api
+    get expanded() {
+        return this._expandedInternal;
+    }
+    set expanded(value) {
+        const next = this._bool(value);
+        if (!this._expandedInitialized) {
+            // First set from the parent: adopt silently — a revisit
+            // to an already-expanded template shouldn't replay the
+            // reveal animation.
+            this._expandedInternal = next;
+            this._expandedInitialized = true;
+            return;
+        }
+        if (next === this._expandedInternal) return;
+        this._expandedInternal = next;
+        // Only the collapsed → expanded transition triggers the
+        // reveal; collapse is instant (a "put it away" gesture).
+        // If we ever want a symmetric collapse animation we can
+        // layer it here with a matching _needsBodyCollapseAnimation
+        // flag + animation method.
+        if (next) {
+            this._needsBodyAppearAnimation = true;
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // turnOnActivated — same edge-detection pattern as pecCompleted
+    // (see below). Implemented as a get/set pair so we can catch
+    // the false → true transition and kick off a smooth slide-in
+    // animation for the post-turn-on steps container instead of
+    // popping it into the DOM at full height. Mount-time hydration
+    // (revisit to an already-activated template) adopts silently
+    // via the `_turnOnActivatedInitialized` guard.
+    // ─────────────────────────────────────────────────────────────
+    _turnOnActivatedInternal = false;
+    _turnOnActivatedInitialized = false;
+    // Flag consumed by renderedCallback to run the steps-appear
+    // animation exactly once on the render after the false → true
+    // transition. Set from the setter, cleared inside
+    // _runStepsAppearAnimation once the animation kicks off.
+    _needsStepsAppearAnimation = false;
+    // Kept so disconnectedCallback can clear any pending cleanup
+    // timer if the user navigates away mid-animation.
+    _stepsAppearCleanupTimer = null;
+
+    @api
+    get turnOnActivated() {
+        return this._turnOnActivatedInternal;
+    }
+    set turnOnActivated(value) {
+        const next = this._bool(value);
+        if (!this._turnOnActivatedInitialized) {
+            // First set from the parent: adopt silently — a
+            // revisit to a template that was already activated on
+            // a prior visit shouldn't replay the reveal animation.
+            this._turnOnActivatedInternal = next;
+            this._turnOnActivatedInitialized = true;
+            return;
+        }
+        if (next === this._turnOnActivatedInternal) return;
+        this._turnOnActivatedInternal = next;
+        // Only the OFF → ON transition triggers the reveal. There
+        // is no ON → OFF flow today (parent never flips activated
+        // back to false); if that ever changes we can layer a
+        // matching collapse animation in here.
+        if (next) {
+            this._needsStepsAppearAnimation = true;
+        }
+    }
     // Surfacing approach for the PEC card. Two variants today:
     //
     //   'v1' (default) : Yellow warning surface. Once every PEC
@@ -160,6 +267,22 @@ export default class TemplateSection extends LightningElement {
     // section to activate before any template can. An already-
     // activated template ignores this (`activated → 'on'` wins).
     @api blocked = false;
+
+    // Dependency-icon controls. `hasDependency` renders the amber
+    // warning glyph next to the title; `dependencyTooltip` is the
+    // plain-text label shown inside the sfg-tooltip pill that
+    // appears on click. Default copy is intentionally generic —
+    // Agentforce pages override with feature-specific wording via
+    // the `dependency-tooltip` attribute.
+    @api hasDependency = false;
+    @api dependencyTooltip =
+        'Turn on the main section first to activate this template.';
+
+    // Click-toggle visibility state for the dependency tooltip.
+    // Owned internally so consumers only need to supply the label;
+    // click-away and Escape close via document listeners bound in
+    // connectedCallback below.
+    _showDependencyTip = false;
 
     // ─────────────────────────────────────────────────────────────
     // PEC-completion transition state (transient)
@@ -261,6 +384,31 @@ export default class TemplateSection extends LightningElement {
     _v2ShrinkEndTimer = null;
     _v2LabelSwapTimer = null;
 
+    // ─────────────────────────────────────────────────────────────
+    // v3 PEC — shares v2's state machine
+    //
+    // Approach 3 renders the same amber-warning PEC card as v1,
+    // but INSIDE the template body (top of body, above post-turn-
+    // on steps) rather than as a sibling above the template
+    // header. On mount, the template auto-expands (via a `toggle`
+    // event fired from connectedCallback) if it has pending PEC
+    // — otherwise the disabled Turn On toggle would sit there
+    // with no visible explanation.
+    //
+    // Post-completion behaviour is IDENTICAL to v2: the wrap
+    // stays mounted forever and shrinks to a "Prerequisites
+    // Completed" title-only tile that the user can click to
+    // expand and see the completed steps. The two paths share:
+    //   • `_v2Collapsed` / `_v2Expanded` state flags
+    //   • `_runV2CollapseSequence` / `_runV2ShrinkAnimation` /
+    //     `_runV2ExpandAnimation` / `_runV2ReCollapseAnimation`
+    //   • `handlePecV2HeaderClick` handler
+    // — all of which query `.sfg-tsec__pec-wrap`, a class that
+    // the v3 inline wrap carries alongside its own `_v3`
+    // modifier, so the same DOM query lands on either wrap
+    // interchangeably.
+    // ─────────────────────────────────────────────────────────────
+
     @api
     get pecCompleted() {
         return this._pecCompletedInternal;
@@ -286,7 +434,14 @@ export default class TemplateSection extends LightningElement {
         // template. v2 doesn't have a defined "reset" (parent
         // never flips completed back to false) — if that ever
         // changes we can add a mirror-image restoration path.
-        if (this.pecApproach === 'v2') {
+        // v2 and v3 share the same collapse-to-title-tile
+        // sequence. v2 renders the tile as a sibling above the
+        // template header; v3 renders it inside the template
+        // body. The DOM difference is handled by whichever wrap
+        // (outer for v2, inline for v3) exists at query time —
+        // both carry the `.sfg-tsec__pec-wrap` class the
+        // animation methods look for.
+        if (this.pecApproach === 'v2' || this.pecApproach === 'v3') {
             if (next) this._runV2CollapseSequence();
             return;
         }
@@ -387,6 +542,12 @@ export default class TemplateSection extends LightningElement {
     }
 
     connectedCallback() {
+        // Dependency-tooltip: bind window-level click + Escape
+        // listeners so a click anywhere outside the trigger closes
+        // an open tooltip, and Escape closes for keyboard users.
+        // Mirrors the sfg-section dependency-tooltip pattern.
+        window.addEventListener('click', this._handleWindowClick, true);
+        window.addEventListener('keydown', this._handleWindowKeydown);
         // v2 hydration: a template that was already PEC-completed
         // on a prior visit lands here with pecCompleted=true
         // already set on the FIRST setter call, which the
@@ -399,12 +560,52 @@ export default class TemplateSection extends LightningElement {
         // we don't have to worry about the @api attribute order
         // in the parent's template.
         if (
-            this.pecApproach === 'v2' &&
+            (this.pecApproach === 'v2' || this.pecApproach === 'v3') &&
             this._bool(this.hasPec) &&
             this._bool(this.pecCompleted)
         ) {
+            // Same "already done on a prior visit" hydration as
+            // v2 — mount straight into the collapsed
+            // "Prerequisites Completed" tile without playing the
+            // shrink animation. For v3 the actual initial-clamp
+            // only runs if the body is currently expanded (the
+            // inline wrap only exists in the DOM then); if the
+            // body is collapsed the renderedCallback safety
+            // re-clamp catches the wrap on the render pass
+            // where the user expands it later.
             this._v2Collapsed = true;
             this._needsV2InitialClamp = true;
+        }
+        // v3 auto-expand: on mount, if a v3 template has pending
+        // PEC and is currently collapsed, fire the same `toggle`
+        // event the chevron would fire so the parent opens the
+        // body. Deferred to microtask so the parent's initial
+        // render commits before we ask it to mutate state.
+        //
+        // Rationale: without this the user sees a disabled Turn
+        // On toggle with no visible reason. With auto-expand the
+        // yellow PEC card is right there the instant the page
+        // paints, making the "complete these first" ask obvious.
+        //
+        // Guard is one-shot per mount; if the user manually
+        // collapses the template afterward we respect that.
+        if (
+            this.pecApproach === 'v3' &&
+            this._bool(this.hasPec) &&
+            !this._bool(this.pecCompleted) &&
+            !this._bool(this.expanded)
+        ) {
+            Promise.resolve().then(() => {
+                if (!this.isConnected) return;
+                if (this._bool(this.expanded)) return;
+                this.dispatchEvent(
+                    new CustomEvent('toggle', {
+                        detail: { templateId: this.templateId },
+                        bubbles: true,
+                        composed: true,
+                    }),
+                );
+            });
         }
     }
 
@@ -439,6 +640,53 @@ export default class TemplateSection extends LightningElement {
         if (this._needsV2ShrinkAnimation) {
             this._needsV2ShrinkAnimation = false;
             this._runV2ShrinkAnimation();
+        }
+        // v3 remount safety re-clamp — when the template body
+        // was previously collapsed and the user re-expands it,
+        // the inline PEC wrap remounts as a fresh DOM node with
+        // no inline max-height. If we're already in the
+        // collapsed-tile state (`_v2Collapsed=true`) but the
+        // user hasn't clicked to expand the tile
+        // (`_v2Expanded=false`), re-apply the clamp so the tile
+        // renders at its collapsed height on this render pass
+        // instead of momentarily flashing at natural height and
+        // then snapping down.
+        //
+        // Only meaningful for v3 (v2's outer wrap never
+        // unmounts), but the check is cheap and safe for v2 too:
+        // v2's wrap already carries an inline max-height after
+        // its first shrink, so the `!wrap.style.maxHeight` guard
+        // short-circuits.
+        if (this._v2Collapsed && !this._v2Expanded) {
+            const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+            if (wrap && !wrap.style.maxHeight) {
+                this._runV2InitialClamp();
+            }
+        }
+        // Body-reveal animation. The setter flagged this on the
+        // false → true edge of `expanded`; we run it here because
+        // the .sfg-tsec__body element only mounts once `showBody`
+        // (= isExpanded) commits. Dispatched BEFORE the steps
+        // animation on purpose — if both flags happen to fire on
+        // the same tick (rare: activated + expanded flipping
+        // together), the outer body animation snapshots its
+        // natural height while the inner steps are still at
+        // their natural size, then the steps animation takes
+        // over on the child. Running them in the wrong order
+        // would have the body measure while the steps are
+        // already clamped to zero, undersizing the body's
+        // target.
+        if (this._needsBodyAppearAnimation) {
+            this._runBodyAppearAnimation();
+        }
+        // Steps-reveal animation. The setter flagged this on the
+        // false → true edge of turnOnActivated; we run it here
+        // because the .sfg-tsec__steps element only mounts once
+        // the render triggered by that state change commits. The
+        // method clears the flag itself (guarded on element
+        // presence) so a same-tick re-render can't double-fire it.
+        if (this._needsStepsAppearAnimation) {
+            this._runStepsAppearAnimation();
         }
     }
 
@@ -511,7 +759,18 @@ export default class TemplateSection extends LightningElement {
         if (!pec || !header) return null;
         const pecTop = pec.getBoundingClientRect().top;
         const headerBottom = header.getBoundingClientRect().bottom;
-        return headerBottom - pecTop + 20;
+        // v2 = +20 to leave breathing room for the underlined
+        // "Prerequisites Completed" title (2px underline-offset
+        // + 1px thickness + text descenders).
+        // v3 = +16 to match the v3 card's symmetric 16px
+        // padding-bottom (see `.sfg-tsec__pec-wrap_v3 > .sfg-tsec__pec`
+        // in templateSection.css).  Keeping buffer == padding-bottom
+        // means max-height clamps to pec.offsetHeight exactly — the
+        // tile shows the full 16px whitespace under the title without
+        // clipping, and the natural + clamped heights match so no
+        // sub-pixel rounding creates a visible seam.
+        const buffer = this.isV3 ? 16 : 20;
+        return headerBottom - pecTop + buffer;
     }
 
     /**
@@ -610,7 +869,194 @@ export default class TemplateSection extends LightningElement {
         });
     }
 
+    /**
+     * Steps-reveal — post-turn-on. Runs on the render that
+     * follows the turnOnActivated setter flipping the flag on the
+     * false → true edge. Slides the .sfg-tsec__steps container
+     * in from height 0 → natural + opacity 0 → 1 so the PEC card
+     * (v3, sitting below it in visual order via CSS `order: 1`)
+     * gets pushed down smoothly instead of jumping.
+     *
+     * Design:
+     *   • Measures the container's natural offsetHeight + its
+     *     computed padding-top / padding-bottom / border-top-width
+     *     so we can clamp all four to zero on the starting frame
+     *     and animate them back to natural on the target frame.
+     *     Clamping padding + border too (not just max-height) is
+     *     what makes the starting height _actually_ 0 — otherwise
+     *     the padding-top (32px in the v3-activated layout) would
+     *     hold the container open a fixed amount even with
+     *     max-height: 0 and overflow: hidden.
+     *   • Duration 400ms, ease-out. Long enough for the eye to
+     *     track the push-down, short enough to stay snappy.
+     *   • overflow: hidden during the animation keeps the
+     *     children clipped as the container grows; cleaned up
+     *     after so the finished layout can breathe normally
+     *     (some sfg-step children have focus rings that
+     *     legitimately extend beyond their box).
+     *   • Cleanup runs on `transitionend` (with a setTimeout
+     *     fallback) so we don't leave inline styles behind that
+     *     would compete with the stylesheet's normal rules.
+     */
+    _runStepsAppearAnimation() {
+        const steps = this.template.querySelector('.sfg-tsec__steps');
+        // Guard: the flag can fire before the element is on the
+        // page (e.g. body collapsed → post-turn-on steps aren't
+        // slotted in this render). Keep the flag set so the next
+        // renderedCallback (when the body opens) picks it up.
+        if (!steps) return;
+        this._needsStepsAppearAnimation = false;
+        // Snapshot the natural layout so we can restore it on the
+        // target frame. getComputedStyle reads the fully-resolved
+        // values, so we correctly capture whatever the cascade
+        // applied for this exact context (v3-activated is 32px
+        // top; other layouts may differ).
+        const cs = window.getComputedStyle(steps);
+        const naturalHeight = steps.offsetHeight;
+        const naturalPadTop = cs.paddingTop;
+        const naturalPadBottom = cs.paddingBottom;
+        const naturalBorderTopWidth = cs.borderTopWidth;
+        // Start frame: clamp everything to zero and hide.
+        // transition:none prevents the browser from animating the
+        // implicit style change from "unset" to "0" — we only want
+        // the second setter to be animated.
+        steps.style.transition = 'none';
+        steps.style.overflow = 'hidden';
+        steps.style.maxHeight = '0px';
+        steps.style.paddingTop = '0px';
+        steps.style.paddingBottom = '0px';
+        steps.style.borderTopWidth = '0px';
+        steps.style.opacity = '0';
+        // Force reflow so the browser commits the start frame as
+        // the transition origin BEFORE we set the target below.
+        void steps.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!steps.isConnected) return;
+            steps.style.transition =
+                'max-height 400ms ease-out, ' +
+                'padding-top 400ms ease-out, ' +
+                'padding-bottom 400ms ease-out, ' +
+                'border-top-width 400ms ease-out, ' +
+                'opacity 300ms ease-out';
+            steps.style.maxHeight = `${naturalHeight}px`;
+            steps.style.paddingTop = naturalPadTop;
+            steps.style.paddingBottom = naturalPadBottom;
+            steps.style.borderTopWidth = naturalBorderTopWidth;
+            steps.style.opacity = '1';
+        });
+        // Cleanup: strip every inline style once the animation
+        // lands so the stylesheet takes over normally. The
+        // fallback timer covers cases where the transitionend
+        // never fires (element removed mid-animation, tab
+        // backgrounded, etc.). 450ms = 400ms animation + 50ms
+        // slack for the final paint.
+        const cleanup = () => {
+            if (!steps.isConnected) return;
+            steps.style.transition = '';
+            steps.style.overflow = '';
+            steps.style.maxHeight = '';
+            steps.style.paddingTop = '';
+            steps.style.paddingBottom = '';
+            steps.style.borderTopWidth = '';
+            steps.style.opacity = '';
+        };
+        const onEnd = (event) => {
+            if (event.propertyName !== 'max-height') return;
+            steps.removeEventListener('transitionend', onEnd);
+            cleanup();
+        };
+        steps.addEventListener('transitionend', onEnd);
+        clearTimeout(this._stepsAppearCleanupTimer);
+        this._stepsAppearCleanupTimer = setTimeout(() => {
+            steps.removeEventListener('transitionend', onEnd);
+            cleanup();
+        }, 450);
+    }
+
+    /**
+     * Body-reveal — collapsed → expanded. Runs on the render
+     * that follows the `expanded` setter flipping the flag on
+     * the false → true edge. Slides the whole `.sfg-tsec__body`
+     * open from height 0 → natural, so the transition from
+     * "closed" to "open" (whether triggered by a manual chevron
+     * click, or by the main-feature Turn On auto-expanding the
+     * first template) plays as a smooth accordion rather than
+     * a pop.
+     *
+     * Same pattern as _runStepsAppearAnimation:
+     *   • Snapshot natural offsetHeight + computed
+     *     border-top-width so we can zero them on the starting
+     *     frame and restore them on the target frame. Padding is
+     *     always 0 on .sfg-tsec__body itself (children own their
+     *     leading padding), so we don't animate padding here.
+     *     margin-left is preserved (32px alignment to the header
+     *     text column, per templateSection.css).
+     *   • 400ms ease-out. Longer than a chevron-click accordion
+     *     would need (300ms), but the body typically contains
+     *     the PEC card + resources, so the extra 100ms gives the
+     *     eye time to track everything opening at once without
+     *     feeling laggy.
+     *   • overflow: hidden clips children as the container
+     *     grows; cleaned up on transitionend so focus rings and
+     *     tooltips can extend past the box afterwards.
+     */
+    _runBodyAppearAnimation() {
+        const body = this.template.querySelector('.sfg-tsec__body');
+        // Guard: if the body isn't in the DOM yet (edge case:
+        // parent gated the whole component behind a switch that
+        // hasn't flipped on this render), keep the flag set so
+        // the next renderedCallback picks it up.
+        if (!body) return;
+        this._needsBodyAppearAnimation = false;
+        const cs = window.getComputedStyle(body);
+        const naturalHeight = body.offsetHeight;
+        const naturalBorderTopWidth = cs.borderTopWidth;
+        // Start frame — clamp max-height + border to zero and
+        // hide. transition:none prevents an implicit animation
+        // from the "unset" prior value to the "0" we're setting.
+        body.style.transition = 'none';
+        body.style.overflow = 'hidden';
+        body.style.maxHeight = '0px';
+        body.style.borderTopWidth = '0px';
+        body.style.opacity = '0';
+        void body.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!body.isConnected) return;
+            body.style.transition =
+                'max-height 400ms ease-out, ' +
+                'border-top-width 400ms ease-out, ' +
+                'opacity 300ms ease-out';
+            body.style.maxHeight = `${naturalHeight}px`;
+            body.style.borderTopWidth = naturalBorderTopWidth;
+            body.style.opacity = '1';
+        });
+        const cleanup = () => {
+            if (!body.isConnected) return;
+            body.style.transition = '';
+            body.style.overflow = '';
+            body.style.maxHeight = '';
+            body.style.borderTopWidth = '';
+            body.style.opacity = '';
+        };
+        const onEnd = (event) => {
+            if (event.propertyName !== 'max-height') return;
+            body.removeEventListener('transitionend', onEnd);
+            cleanup();
+        };
+        body.addEventListener('transitionend', onEnd);
+        clearTimeout(this._bodyAppearCleanupTimer);
+        this._bodyAppearCleanupTimer = setTimeout(() => {
+            body.removeEventListener('transitionend', onEnd);
+            cleanup();
+        }, 450);
+    }
+
     disconnectedCallback() {
+        // Detach dependency-tooltip window listeners so multiple
+        // template sections don't leave stale click/keydown handlers
+        // attached after route changes.
+        window.removeEventListener('click', this._handleWindowClick, true);
+        window.removeEventListener('keydown', this._handleWindowKeydown);
         // Clear collapse-sequence timers so a mid-flight navigate
         // away doesn't fire a state mutation against a detached
         // component and leave a stale timer running.
@@ -619,6 +1065,8 @@ export default class TemplateSection extends LightningElement {
         clearTimeout(this._pecAutoExpandTimer);
         clearTimeout(this._v2ShrinkEndTimer);
         clearTimeout(this._v2LabelSwapTimer);
+        clearTimeout(this._stepsAppearCleanupTimer);
+        clearTimeout(this._bodyAppearCleanupTimer);
     }
     // Post-turn-on completion — parent flips this to true when
     // every post-turn-on step for this template has been marked
@@ -682,18 +1130,76 @@ export default class TemplateSection extends LightningElement {
         return this.pecApproach === 'v2';
     }
 
-    /** True once the v2 sequence has fully landed: shrink + 400ms
-     *  hold complete, header copy has swapped to "Prerequisites
-     *  Completed" and the icon to a green check. Toggle unlocks
-     *  at this same moment. */
-    get isV2Collapsed() {
-        return this.isV2 && this._v2Collapsed;
+    /** True when this template uses the v3 (PEC inside body) PEC
+     *  surfacing pattern. The outer sibling PEC card is
+     *  suppressed and the same yellow card is rendered at the
+     *  top of the template body instead. */
+    get isV3() {
+        return this.pecApproach === 'v3';
     }
 
-    /** True when the v2 collapsed card has been clicked open to
+    /** True when this template uses the v4 (flat PEC + nested
+     *  "Enable {templateName}" sub-collapsible) pattern. In this
+     *  variant:
+     *    • The PEC card WRAPPER is dropped entirely — prerequisite
+     *      steps sit directly under the template header between
+     *      two hairline dividers, styled as regular sfg-step rows.
+     *    • The template's Turn On toggle moves OUT of the main
+     *      header row and INTO a nested sub-section titled "Enable
+     *      {templateName}" that also hosts the post-turn-on
+     *      automation steps.
+     *    • Post-turn-on steps therefore render inside the sub-
+     *      section (not as the standard `.sfg-tsec__steps` block),
+     *      shown/hidden by the sub-section's own chevron. See
+     *      Figma node 22051-65800 for the reference layout. */
+    get isV4() {
+        return this.pecApproach === 'v4';
+    }
+
+    /** True when this template uses the v5 (nested PEC
+     *  collapsible with no card wrapper) pattern. In this
+     *  variant:
+     *    • The main header Turn On toggle is KEPT (unlike v4) —
+     *      the toggle still owns activation.
+     *    • Inside the template body the PEC renders as a nested
+     *      "Complete the Prerequisites steps" collapsible with its
+     *      own chevron + title + sub-description + step list. No
+     *      coloured card wrapper — just the chevron row and the
+     *      steps below.
+     *    • The PEC collapsible defaults to EXPANDED before
+     *      activation (so users can see what to complete) and
+     *      auto-collapses to a chevron-only row after activation
+     *      (so post-turn-on steps take visual focus). Users can
+     *      toggle either way manually.
+     *    • Post-turn-on steps render ABOVE the PEC collapsible
+     *      after activation, so the "active work" list sits at the
+     *      top of the body while the "history" of completed
+     *      prereqs sits beneath it.
+     *    See Figma node 22558-69283 for the three-state reference. */
+    get isV5() {
+        return this.pecApproach === 'v5';
+    }
+
+    /** True once the shrink-to-title-tile sequence has fully
+     *  landed: shrink + 400ms hold complete, header copy has
+     *  swapped to "Prerequisites Completed" and the icon to a
+     *  green check. Toggle unlocks at this same moment.
+     *
+     *  Semantically "the PEC tile is in its collapsed
+     *  Prerequisites-Completed form" — both v2 (outer sibling
+     *  tile) and v3 (inline-in-body tile) share this state.
+     *  Kept named `isV2Collapsed` to avoid churning every
+     *  downstream getter reference; extended to also fire for
+     *  v3 via the shared `_v2Collapsed` flag. */
+    get isV2Collapsed() {
+        return (this.isV2 || this.isV3) && this._v2Collapsed;
+    }
+
+    /** True when the collapsed tile has been clicked open to
      *  reveal the read-only completed steps. False by default —
-     *  the card opens collapsed after completion (and stays
-     *  collapsed on refresh). */
+     *  the tile opens collapsed after completion (and stays
+     *  collapsed on refresh). Applies to both v2 and v3 via
+     *  isV2Collapsed above. */
     get isV2Expanded() {
         return this.isV2Collapsed && this._v2Expanded;
     }
@@ -741,6 +1247,19 @@ export default class TemplateSection extends LightningElement {
     // ─────────────────────────────────────────────────────────────
     get showPecContainer() {
         if (!this.isHasPec) return false;
+        // v3 renders its PEC card INSIDE the template body via
+        // `showPecInline` — the outer sibling wrap is always
+        // suppressed. Bailing here is what visually distinguishes
+        // v3 from v1: same yellow card, different DOM home.
+        if (this.isV3) return false;
+        // v4 has NO PEC card at all — prerequisite steps render
+        // flatly inside the body via `showPecFlat`. Suppress the
+        // outer wrap so neither the yellow (v1) nor white (v2)
+        // card competes with the flat layout.
+        if (this.isV4) return false;
+        // v5 also has no outer PEC card — the PEC renders inside
+        // the body as a nested collapsible via `showPecV5`.
+        if (this.isV5) return false;
         // v2 keeps the PEC card mounted for the entire lifetime
         // of the template — the "completed" state is a visual
         // transform of the same card (title-only row with the
@@ -748,6 +1267,18 @@ export default class TemplateSection extends LightningElement {
         if (this.isV2) return true;
         if (!this.isPecCompleted) return true;
         return this._pecInPreDelay || this._pecCollapsing;
+    }
+
+    /** Mirror of showPecContainer but for the v3 inline PEC card
+     *  that lives at the top of the template body. Only v3 uses
+     *  this slot; v1/v2 always return false. Always true while
+     *  hasPec is true — v3 shares v2's "kept mounted, shrinks
+     *  to title tile" post-completion behaviour, so the same
+     *  wrap needs to be around for the tile to render into. */
+    get showPecInline() {
+        if (!this.isHasPec) return false;
+        if (!this.isV3) return false;
+        return true;
     }
 
     /** CSS class list for the outer PEC container. `_v2` swaps the
@@ -758,7 +1289,15 @@ export default class TemplateSection extends LightningElement {
      *  classes here — the class only differentiates v1 vs. v2. */
     get pecContainerClass() {
         const classes = ['sfg-tsec__pec'];
-        if (this.isV2) classes.push('sfg-tsec__pec_v2');
+        // `_v2` is the light/white-surface modifier — swaps the
+        // amber warning tint for pure white so the card reads as
+        // "info tile" rather than "warning".  Applied to v2
+        // (matches Sales Emails Figma) and v3 (user asked for
+        // the marketing page's inline card to share v2's visual
+        // treatment). The class name is kept as-is to avoid
+        // churning the many CSS references; think of it as
+        // "post-v1 light variant" that both approaches opt into.
+        if (this.isV2 || this.isV3) classes.push('sfg-tsec__pec_v2');
         return classes.join(' ');
     }
 
@@ -815,6 +1354,21 @@ export default class TemplateSection extends LightningElement {
         return this.isV2Collapsed;
     }
 
+    /** "You can now turn on the template" callout badge, shown
+     *  inside the PEC header row alongside the collapsed
+     *  "Prerequisites Completed" title. Visible only while the
+     *  collapsed tile is showing AND the template hasn't been
+     *  activated yet — the moment the user flips the toggle on,
+     *  the toggle itself becomes the visual proof the template is
+     *  live, so the callout would just be stale reassurance.
+     *
+     *  Shared across v2 (outer sibling card) and v3 (inline card
+     *  inside the body) because both share the same collapsed
+     *  header structure via `isV2Collapsed`. */
+    get showPecReadyBadge() {
+        return this.isV2Collapsed && !this.isTurnOnActivated;
+    }
+
     /** Root class for the .sfg-tsec__pec-header — when the v2 card
      *  is collapsed the whole header becomes clickable (button-like
      *  hover / focus treatment) so the user knows they can expand
@@ -833,6 +1387,20 @@ export default class TemplateSection extends LightningElement {
      *  and takes on the "collapsed history" role directly. */
     get showPecMini() {
         if (this.isV2) return false;
+        // v3 now shares v2's "kept mounted, shrinks to
+        // 'Prerequisites Completed' tile" post-completion UX.
+        // The tile itself IS the read-only history affordance
+        // (click to expand → completed steps), so a second
+        // "Prerequisite Steps" mini collapsible would double-
+        // count the same information.
+        if (this.isV3) return false;
+        // v4 puts prereqs in the flat list up top; there's no
+        // post-completion "history" affordance to render here.
+        if (this.isV4) return false;
+        // v5 owns its own nested PEC collapsible (which itself
+        // doubles as the post-completion history affordance),
+        // so the classic mini collapsible would double up.
+        if (this.isV5) return false;
         return this.isExpanded && this.isHasPec && this.isPecCompleted;
     }
 
@@ -908,15 +1476,17 @@ export default class TemplateSection extends LightningElement {
         // v1 pre-delay hold: keep the toggle disabled until the
         // first frame of the collapse animation fires.
         if (this.isHasPec && this._pecInPreDelay) return 'disabled';
-        // v2 shrink + label-swap hold: keep the toggle disabled
-        // for the full 1000ms window that runs from "last PEC
-        // step ticks over" to "'Prerequisites Completed' copy
-        // lands". Unlocks the instant the header swap fires
-        // (_v2Collapsed goes true), so the visual "prerequisites
-        // done" moment and the toggle unlock read as one beat.
+        // v2 / v3 shrink + label-swap hold: keep the toggle
+        // disabled for the full 1000ms window that runs from
+        // "last PEC step ticks over" to "'Prerequisites
+        // Completed' copy lands". Unlocks the instant the header
+        // swap fires (_v2Collapsed goes true), so the visual
+        // "prerequisites done" moment and the toggle unlock read
+        // as one beat. v2 and v3 share the same state flags so a
+        // single guard covers both.
         if (
             this.isHasPec &&
-            this.isV2 &&
+            (this.isV2 || this.isV3) &&
             this.isPecCompleted &&
             !this._v2Collapsed
         ) {
@@ -957,14 +1527,20 @@ export default class TemplateSection extends LightningElement {
      *  the same message + spinner row that sfg-section renders on
      *  the feature-page Turn On control. Keeps the two surfaces
      *  visually aligned so a user seeing both on the same page
-     *  reads them as one system. */
+     *  reads them as one system.
+     *
+     *  v4 note: the header-level loading swap is suppressed —
+     *  the same loading state renders inside the nested "Enable"
+     *  sub-section instead (see showV4EnableLoading). */
     get showTurnOnLoading() {
-        return this.isLoading;
+        return this.isLoading && !this.isV4;
     }
 
-    /** Toggle button renders whenever we're NOT in loading. */
+    /** Toggle button renders whenever we're NOT in loading.
+     *  v4 hides the header toggle entirely — it lives inside the
+     *  nested "Enable" sub-section. */
     get showTurnOnToggle() {
-        return !this.isLoading;
+        return !this.isLoading && !this.isV4;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -980,9 +1556,242 @@ export default class TemplateSection extends LightningElement {
 
     /** Post-turn-on step list — only visible once the toggle has
      *  flipped on. Before activation the body shows just optional
-     *  links and the resource row per Figma 22341-857447. */
+     *  links and the resource row per Figma 22341-857447.
+     *
+     *  v4 suppresses this rendering path entirely; post-turn-on
+     *  steps for v4 render inside the nested "Enable" sub-section
+     *  via `showV4EnableSteps` so the sub-section's chevron owns
+     *  their show/hide.
+     *
+     *  v5 also suppresses it — post-turn-on steps for v5 render
+     *  ABOVE the nested PEC collapsible via `showV5PostTurnOnSteps`,
+     *  so the "active work" list is the top of the body while the
+     *  completed prereqs collapse beneath it. */
     get showPostTurnOnSteps() {
-        return this.isExpanded && this.isTurnOnActivated;
+        return (
+            this.isExpanded &&
+            this.isTurnOnActivated &&
+            !this.isV4 &&
+            !this.isV5
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  v4 (Approach 4) — flat PEC + nested "Enable" sub-collapsible
+    //
+    //  Layout, top → bottom, inside .sfg-tsec__body when v4:
+    //    1. Flat PEC steps       (showPecFlat)      — pre-activation
+    //                                                  prereq list; no
+    //                                                  coloured card
+    //                                                  wrapper, just
+    //                                                  sfg-step rows
+    //                                                  between two
+    //                                                  hairline
+    //                                                  dividers.
+    //    2. Enable sub-section   (showEnableSubsection) — a self-
+    //                                                  contained mini
+    //                                                  accordion with
+    //                                                  its own chevron
+    //                                                  + title + desc
+    //                                                  + Turn On
+    //                                                  toggle, and the
+    //                                                  post-turn-on
+    //                                                  automation
+    //                                                  steps as its
+    //                                                  body.
+    //    3. Resources            (existing slot)
+    //
+    //  The sub-section's expanded state is component-local (`_v4
+    //  EnableExpanded`) — not persisted, since a fresh visit
+    //  should always land users on the actionable configuration
+    //  step. Default is `true` so the steps are immediately
+    //  visible when the template body opens.
+    // ─────────────────────────────────────────────────────────────
+
+    _v4EnableExpanded = true;
+
+    /** Whether the flat prerequisite step list renders in the
+     *  body. Only v4 templates that have PEC show it, and it
+     *  disappears once every prerequisite is complete — the
+     *  divider above/below collapses with it so the body flows
+     *  naturally into the Enable sub-section. */
+    get showPecFlat() {
+        return this.isV4 && this.isHasPec && !this.isPecCompleted;
+    }
+
+    /** Whether the nested Enable sub-collapsible renders inside
+     *  the body. v4 templates always show it; every other approach
+     *  suppresses it (their Turn On toggle lives in the header
+     *  row instead). */
+    get showEnableSubsection() {
+        return this.isV4;
+    }
+
+    get v4EnableExpanded() {
+        return this._v4EnableExpanded;
+    }
+
+    /** Chevron on the Enable sub-section header. Same icon
+     *  vocabulary as the main template chevron so the two
+     *  affordances feel like one system. */
+    get v4EnableChevronIcon() {
+        return this._v4EnableExpanded ? CHEVRON_DOWN : CHEVRON_RIGHT;
+    }
+
+    /** Title shown next to the sub-section chevron. Follows the
+     *  same "Enable {templateName}" pattern the yellow PEC card
+     *  uses for its emphasis clause, so v4 reads consistently
+     *  with the other approaches even though the visual shell
+     *  differs. */
+    get v4EnableTitle() {
+        return `Enable ${this.sectionTitle || 'Agent Template'}`;
+    }
+
+    /** Short one-liner rendered under the sub-section title.
+     *  Kept generic since v4 templates share the same "flip this
+     *  toggle to activate the automation steps below" story. */
+    get v4EnableDescription() {
+        return 'Turn on this template to run the setup steps below.';
+    }
+
+    /** Whether the steps inside the Enable sub-section render.
+     *  Requires both the outer template body AND the sub-section
+     *  to be expanded — collapsing either hides the steps. */
+    get showV4EnableSteps() {
+        return this.isV4 && this.isExpanded && this._v4EnableExpanded;
+    }
+
+    /** v4 counterpart to showTurnOnLoading — the same loading row
+     *  fires, but rendered inside the sub-section header instead
+     *  of the main template header. */
+    get showV4EnableLoading() {
+        return this.isV4 && this.isLoading;
+    }
+
+    /** v4 counterpart to showTurnOnToggle. */
+    get showV4EnableToggle() {
+        return this.isV4 && !this.isLoading;
+    }
+
+    /**
+     * Sub-section header click — toggle expand/collapse. The row
+     * itself is the click target (so users can hit the whole
+     * header, not just the chevron), which means the toggle
+     * button inside needs to stopPropagation to avoid double-
+     * firing. handleV4EnableTurnOnClick below already does that.
+     */
+    handleV4EnableToggleClick(event) {
+        event.preventDefault();
+        this._v4EnableExpanded = !this._v4EnableExpanded;
+    }
+
+    /**
+     * Sub-section Turn On toggle click — dispatches the same
+     * `turnon` event the header toggle would fire, so feature.js's
+     * `handleTemplateTurnOn` handler picks it up without needing
+     * to know the toggle moved. stopPropagation prevents the
+     * outer header row's click handler from also toggling the
+     * sub-section collapse on the same click.
+     */
+    handleV4EnableTurnOnClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!this.toggleInteractive) return;
+        this.dispatchEvent(
+            new CustomEvent('turnon', {
+                detail: { templateId: this.templateId },
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  v5 (Approach 5) — nested PEC collapsible inside body
+    //
+    //  Layout, top → bottom, inside .sfg-tsec__body when v5:
+    //    1. Post-turn-on steps (showV5PostTurnOnSteps) — only
+    //       after activation.  Sit ABOVE the PEC collapsible so
+    //       the "active work" list is what the user sees first.
+    //    2. Nested PEC collapsible (showPecV5) — chevron + title
+    //       "Complete the Prerequisites steps" + sub-description
+    //       + step list.  Defaults to expanded before activation
+    //       and to collapsed after activation; the user can flip
+    //       either way manually via `_v5PecExpandedOverride`.
+    //    3. Resources (existing slot).
+    //
+    //  The override is deliberately three-state (null / true /
+    //  false) rather than boolean so we can distinguish "user has
+    //  not touched this yet, follow the activation default" from
+    //  "user has explicitly opened / closed it".  Once the user
+    //  clicks once, their choice sticks — activation flipping
+    //  doesn't override it.
+    // ─────────────────────────────────────────────────────────────
+
+    /** null → follow activation default (expanded when !activated,
+     *  collapsed when activated); true/false → user has clicked
+     *  the collapsible and pinned it open / closed. Stays null
+     *  across the activation transition so the auto-collapse
+     *  after Turn On is smooth for users who never touched the
+     *  collapsible. */
+    _v5PecExpandedOverride = null;
+
+    get isV5PecExpanded() {
+        if (this._v5PecExpandedOverride !== null) {
+            return this._v5PecExpandedOverride;
+        }
+        // Default: expanded when the template is NOT yet
+        // activated (user needs to see the prereqs). Collapsed
+        // once activated (post-turn-on steps take focus; PEC
+        // stays around as a re-openable "history" view).
+        return !this.isTurnOnActivated;
+    }
+
+    /** Nested PEC collapsible only renders on v5 templates that
+     *  have PEC records. Once complete, the collapsible stays
+     *  mounted so users can re-expand to review what was done —
+     *  that's the whole "history" affordance in this approach
+     *  (v5 has no separate pec-mini). */
+    get showPecV5() {
+        return this.isV5 && this.isHasPec;
+    }
+
+    /** Post-turn-on step list for v5 — only visible once the
+     *  template has been activated. Positioned ABOVE the PEC
+     *  collapsible in the body so the active-work list is what
+     *  the user sees first when the template body opens. */
+    get showV5PostTurnOnSteps() {
+        return this.isV5 && this.isExpanded && this.isTurnOnActivated;
+    }
+
+    get v5PecChevronIcon() {
+        return this.isV5PecExpanded ? CHEVRON_DOWN : CHEVRON_RIGHT;
+    }
+
+    /** Title next to the v5 PEC chevron. Kept as a constant so
+     *  the same copy renders whether the collapsible is opened
+     *  or closed and regardless of PEC completion state — the
+     *  chevron itself carries the "expanded / collapsed" info. */
+    get v5PecTitle() {
+        return 'Complete the Prerequisites steps';
+    }
+
+    /** One-line sub-description shown only in the expanded state,
+     *  directly under the title (Figma "These steps to turn on
+     *  the template"). */
+    get v5PecDescription() {
+        return 'These steps to turn on the template';
+    }
+
+    /**
+     * v5 PEC collapsible click — flip the user override. Any
+     * subsequent state changes (e.g. main Turn On flipping on
+     * after user opened the collapsible manually) leave the
+     * user's pinned choice alone.
+     */
+    handleV5PecToggle(event) {
+        event.preventDefault();
+        this._v5PecExpandedOverride = !this.isV5PecExpanded;
     }
 
     /** Class for the outer card. Adds `_activated` once the
@@ -994,6 +1803,57 @@ export default class TemplateSection extends LightningElement {
         if (this.isLoading) classes.push('sfg-tsec_loading');
         return classes.join(' ');
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // Dependency-tooltip getters + handlers. Click the warning icon
+    // → toggle tooltip. Any subsequent click anywhere outside the
+    // trigger closes it (window listener bound in
+    // connectedCallback). Escape also closes for keyboard users.
+    // The trigger is rendered as a real <button> so it's tab-
+    // focusable and has a native keyboard-activated click.
+    // ─────────────────────────────────────────────────────────────
+
+    get isHasDependency() {
+        return this._bool(this.hasDependency);
+    }
+
+    get showDependencyTip() {
+        return this.isHasDependency && this._showDependencyTip;
+    }
+
+    get dependencyBtnAriaExpanded() {
+        return this._showDependencyTip ? 'true' : 'false';
+    }
+
+    handleDependencyClick(event) {
+        // The dependency icon lives inside the header row, whose
+        // parent element also toggles expand/collapse on click. Stop
+        // propagation so a tooltip open doesn't also toggle the
+        // section, and preventDefault so the button never submits
+        // an ambient form.
+        event.preventDefault();
+        event.stopPropagation();
+        this._showDependencyTip = !this._showDependencyTip;
+    }
+
+    _handleWindowClick = (event) => {
+        if (!this._showDependencyTip) return;
+        // event.composedPath() is required because the click may
+        // have originated inside our shadow root and we need to see
+        // whether the trigger or the tooltip itself is on the path.
+        const path = event.composedPath ? event.composedPath() : [];
+        const anchor = this.template.querySelector(
+            '.sfg-tsec__dep-anchor',
+        );
+        if (anchor && path.includes(anchor)) return;
+        this._showDependencyTip = false;
+    };
+
+    _handleWindowKeydown = (event) => {
+        if (event.key === 'Escape' && this._showDependencyTip) {
+            this._showDependencyTip = false;
+        }
+    };
 
     // ─────────────────────────────────────────────────────────────
     // Event handlers.

@@ -125,6 +125,8 @@
                                             loading={tpl.loading}
                                             completed={tpl.completed}
                                             blocked={templatesBlockedByFeatureTurnOn}
+                                            has-dependency={templatesBlockedByFeatureTurnOn}
+                                            dependency-tooltip={templateDependencyTooltip}
                                             ontoggle={handleTemplateToggle}
                                             onpectoggle={handleTemplatePecToggle}
                                             onturnon={handleTemplateTurnOn}>
@@ -143,7 +145,29 @@
                                                  Configure CTA is a no-op
                                                  and the step visually mutes
                                                  (opacity 0.5). -->
-                                            <template lwc:if={tpl.showPecSteps}>
+                                            <!-- PEC steps — projected into
+                                                 one of two named slots
+                                                 based on the template's
+                                                 PEC approach:
+                                                   • pec        → v1/v2
+                                                     (outer sibling card
+                                                     above the template
+                                                     header)
+                                                   • pec-inline → v3
+                                                     (yellow card lives
+                                                     INSIDE the template
+                                                     body, at the top)
+                                                 sfg-templateSection has
+                                                 a matching <slot> for
+                                                 each; only the one that
+                                                 matches the template's
+                                                 approach is mounted at
+                                                 any time.  Split into
+                                                 two lwc:if branches
+                                                 because named-slot
+                                                 elements must be unique
+                                                 per parent template. -->
+                                            <template lwc:if={tpl.showPecStepsOuter}>
                                                 <template for:each={tpl.pecStepsHydrated}
                                                           for:item="pstep">
                                                     <sfg-step
@@ -158,6 +182,110 @@
                                                         disabled={templatesBlockedByFeatureTurnOn}
                                                         title={pstep.title}
                                                         transparent
+                                                        learn-more-label={pstep.learnMoreLabel}
+                                                        learn-more-href={pstep.learnMoreHref}
+                                                        learn-more-external={pstep.learnMoreExternal}
+                                                        primary-action-label={pstep.primaryActionLabel}
+                                                        primary-action-href={pstep.primaryActionHref}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+                                            <template lwc:if={tpl.showPecStepsInline}>
+                                                <template for:each={tpl.pecStepsHydrated}
+                                                          for:item="pstep">
+                                                    <sfg-step
+                                                        slot="pec-inline"
+                                                        key={pstep.id}
+                                                        data-section="template-pec"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={pstep.id}
+                                                        type={pstep.type}
+                                                        state={pstep.state}
+                                                        completed={pstep.completed}
+                                                        disabled={templatesBlockedByFeatureTurnOn}
+                                                        title={pstep.title}
+                                                        transparent
+                                                        learn-more-label={pstep.learnMoreLabel}
+                                                        learn-more-href={pstep.learnMoreHref}
+                                                        learn-more-external={pstep.learnMoreExternal}
+                                                        primary-action-label={pstep.primaryActionLabel}
+                                                        primary-action-href={pstep.primaryActionHref}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+                                            <!-- v4 — Approach 4 flat
+                                                 PEC. Same sfg-step
+                                                 shape as the v1/v2/v3
+                                                 slots above, but no
+                                                 `transparent` prop
+                                                 because v4 steps don't
+                                                 sit on a coloured PEC
+                                                 surface — the default
+                                                 white step bg is what
+                                                 we want here. Slotted
+                                                 into `pec-flat` which
+                                                 the child renders in
+                                                 `.sfg-tsec__pec-flat`
+                                                 between the template
+                                                 header and the nested
+                                                 Enable sub-section. -->
+                                            <template lwc:if={tpl.showPecStepsFlat}>
+                                                <template for:each={tpl.pecStepsHydrated}
+                                                          for:item="pstep">
+                                                    <sfg-step
+                                                        slot="pec-flat"
+                                                        key={pstep.id}
+                                                        data-section="template-pec"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={pstep.id}
+                                                        type={pstep.type}
+                                                        state={pstep.state}
+                                                        completed={pstep.completed}
+                                                        disabled={templatesBlockedByFeatureTurnOn}
+                                                        title={pstep.title}
+                                                        learn-more-label={pstep.learnMoreLabel}
+                                                        learn-more-href={pstep.learnMoreHref}
+                                                        learn-more-external={pstep.learnMoreExternal}
+                                                        primary-action-label={pstep.primaryActionLabel}
+                                                        primary-action-href={pstep.primaryActionHref}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+                                            <!-- v5 — Approach 5 nested
+                                                 PEC collapsible. Same
+                                                 sfg-step records as
+                                                 the other PEC slots
+                                                 above; the child
+                                                 renders them inside
+                                                 the "Complete the
+                                                 Prerequisites steps"
+                                                 collapsible body. No
+                                                 `transparent` prop
+                                                 because v5 uses the
+                                                 default white step
+                                                 background (there's
+                                                 no coloured PEC card
+                                                 in this approach). -->
+                                            <template lwc:if={tpl.showPecStepsV5}>
+                                                <template for:each={tpl.pecStepsHydrated}
+                                                          for:item="pstep">
+                                                    <sfg-step
+                                                        slot="pec-v5"
+                                                        key={pstep.id}
+                                                        data-section="template-pec"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={pstep.id}
+                                                        type={pstep.type}
+                                                        state={pstep.state}
+                                                        completed={pstep.completed}
+                                                        disabled={templatesBlockedByFeatureTurnOn}
+                                                        title={pstep.title}
                                                         learn-more-label={pstep.learnMoreLabel}
                                                         learn-more-href={pstep.learnMoreHref}
                                                         learn-more-external={pstep.learnMoreExternal}
@@ -204,12 +332,113 @@
                                                 </template>
                                             </template>
 
-                                            <!-- Post-turn-on steps -->
+                                            <!-- Post-turn-on steps
+                                                 (v1/v2/v3 branch) —
+                                                 projected into the
+                                                 `steps` named slot on
+                                                 sfg-templateSection,
+                                                 which renders them
+                                                 inside .sfg-tsec__steps
+                                                 (a peer block of the
+                                                 PEC card + resources
+                                                 row).  showSteps is
+                                                 gated on activation. -->
                                             <template lwc:if={tpl.showSteps}>
                                                 <template for:each={tpl.steps}
                                                           for:item="step">
                                                     <sfg-step
                                                         slot="steps"
+                                                        key={step.id}
+                                                        data-section="template-post"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={step.id}
+                                                        type={step.type}
+                                                        state={step.state}
+                                                        completed={step.completed}
+                                                        title={step.title}
+                                                        primary-action-label={step.primaryActionLabel}
+                                                        primary-action-href={step.primaryActionHref}
+                                                        primary-action-external={step.primaryActionExternal}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+                                            <!-- Post-turn-on steps
+                                                 (v4 branch) —
+                                                 identical records to
+                                                 the block above but
+                                                 projected into the
+                                                 `v4-steps` slot on
+                                                 sfg-templateSection.
+                                                 The child renders
+                                                 them inside its
+                                                 nested "Enable
+                                                 {templateName}"
+                                                 sub-section body,
+                                                 whose own chevron
+                                                 owns show/hide (so
+                                                 they surface before
+                                                 activation as a
+                                                 preview list — not
+                                                 gated on activation
+                                                 here). Split slot
+                                                 name is required by
+                                                 LWC1137 (see the
+                                                 companion comment
+                                                 in
+                                                 templateSection.html). -->
+                                            <template lwc:if={tpl.showV4Steps}>
+                                                <template for:each={tpl.steps}
+                                                          for:item="step">
+                                                    <sfg-step
+                                                        slot="v4-steps"
+                                                        key={step.id}
+                                                        data-section="template-post"
+                                                        data-template-id={tpl.id}
+                                                        data-step-id={step.id}
+                                                        type={step.type}
+                                                        state={step.state}
+                                                        completed={step.completed}
+                                                        title={step.title}
+                                                        primary-action-label={step.primaryActionLabel}
+                                                        primary-action-href={step.primaryActionHref}
+                                                        primary-action-external={step.primaryActionExternal}
+                                                        oncheckedchange={handleStepCheckedChange}
+                                                        onprimaryaction={handleStepPrimaryAction}>
+                                                    </sfg-step>
+                                                </template>
+                                            </template>
+                                            <!-- Post-turn-on steps
+                                                 (v5 branch) —
+                                                 identical records to
+                                                 the blocks above but
+                                                 projected into the
+                                                 `v5-steps` slot on
+                                                 sfg-templateSection.
+                                                 The child renders
+                                                 them ABOVE the nested
+                                                 PEC collapsible so
+                                                 the active-work list
+                                                 is what users see
+                                                 first post-
+                                                 activation. Gated on
+                                                 `activated` here to
+                                                 match the classic
+                                                 behaviour — v5 hides
+                                                 post-turn-on steps
+                                                 until Turn On flips.
+                                                 Separate slot name
+                                                 required by LWC1137
+                                                 (see companion
+                                                 comments on the
+                                                 v4-steps and pec-v5
+                                                 blocks). -->
+                                            <template lwc:if={tpl.showV5Steps}>
+                                                <template for:each={tpl.steps}
+                                                          for:item="step">
+                                                    <sfg-step
+                                                        slot="v5-steps"
                                                         key={step.id}
                                                         data-section="template-post"
                                                         data-template-id={tpl.id}

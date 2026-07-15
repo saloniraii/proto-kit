@@ -121,6 +121,122 @@
     transition: max-height 600ms ease-in-out, margin-bottom 600ms ease-in-out;
 }
 
+/* v3 (PEC-inside-body) inline wrap.  Same collapse-to-title-
+   tile behaviour as v2 (shrinks from full natural height to a
+   header-only "Prerequisites Completed" row, then click-to-
+   expand); the wrap stays mounted forever after completion.
+   The only difference from v2 is DOM location — this wrap sits
+   INSIDE the template body rather than as a sibling above the
+   template header.  Because body has no gap and each sub-block
+   owns its own leading spacing, we declare the yellow card's
+   breathing room here as top + bottom margins on the wrapper
+   itself:
+     • margin-top: 32px sits the card the same distance below
+       the body's own top divider as post-turn-on steps and
+       resources would (they both use padding-top: 32px).
+     • margin-bottom: 24px opens a 24px gap to whatever renders
+       below (post-turn-on steps once activated, or nothing).
+   Margins are static — the card stays mounted forever, so we
+   never fold the spacer bands to zero the way the old shrink-
+   to-zero variant did.  The wrap inherits the base
+   `.sfg-tsec__pec-wrap` transition on max-height so the shared
+   v2/v3 shrink/expand/re-collapse animations still play.
+
+   Border + rounded corners + surface fill are declared on the
+   WRAP (rather than on the inner .sfg-tsec__pec) so the card
+   boundary stays visible at every clip height.  The base
+   .sfg-tsec__pec styling puts a 1px border on the card
+   itself, but the card's bottom border sits way below the
+   collapsed tile's max-height cut line — so in the "Prereq
+   Completed" tile state that border gets clipped out of view
+   and the tile reads as "not connected" (open-bottomed frame).
+   Hoisting the boundary to the wrap fixes that.
+
+   Uses INSET box-shadow rather than `border` for the stroke:
+     • The wrap has `overflow: hidden` (needed to clip the
+       collapsing pec content), and combined with the shrink
+       animation on max-height, an actual `border` was showing
+       a hairline of cropping on the top edge on some devices
+       — likely a sub-pixel interaction between the border-
+       radius rounding and the JS-driven max-height animation
+       landing frame.
+     • Inset box-shadow is a stroke DRAWN on top of the
+       element's background at the padding-box edge, following
+       border-radius. It's not part of the element's box
+       dimensions, so it never gets clipped by overflow, never
+       shifts under a max-height clamp, and always renders
+       every side identically.
+     • Same 1px + same #e5e5e5 as SLDS surface-container-3,
+       so it reads identical to a border visually. */
+.sfg-tsec__pec-wrap_v3 {
+    /* No top margin — the article's own 16px gap between the
+       chevron row and the body already provides breathing room
+       above the PEC card, and the body's leading divider is
+       suppressed in v3 (see the :has() rule below).  Adding a
+       32px wrap margin on top of that read as ~48px of empty
+       space between "Preview Default settings" and the PEC card,
+       which felt disconnected from the rest of the card's 16px
+       vertical rhythm.
+
+       No bottom margin either — the divider below the PEC card
+       is also suppressed in v3 (see the `+ *` rule below), and
+       the next sibling owns its own leading padding.  Letting
+       the sibling own the space keeps the vertical rhythm below
+       the card in one place instead of splitting it across two
+       properties. */
+    margin-top: 0;
+    margin-bottom: 0;
+    box-shadow: 0 0 0 1px inset
+        var(--slds-g-color-surface-container-3, #e5e5e5);
+    border-radius: 8px;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Suppress the card's own border + radius + fill when it's
+   inside a v3 wrap — those roles are now played by the wrap
+   above.  Without this the two borders would stack (wrap's
+   grey + card's grey, offset by any padding) and the collapsed
+   tile would double-line at every corner.
+
+   Padding is a symmetric 16px on all four sides.  The top +
+   bottom both match the 16px padding-top on `.sfg-tsec__pec-body`
+   below the divider (see line 301), so the whole PEC card lands
+   on one 16px grid — the space above the "Complete Prerequisite
+   Steps to Enable X" title, the space between the title and the
+   divider, the space below the divider above the first step,
+   and the space below the last step all read at the same
+   rhythm.  Also gives the collapsed "Prerequisites Completed"
+   tile a symmetric 16px above/below the title so the underlined
+   text sits visually centred in the tile. */
+.sfg-tsec__pec-wrap_v3 > .sfg-tsec__pec {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: var(--slds-g-spacing-4, 16px);
+}
+
+/* v3 text — matches Figma 22552:906078 typography:
+   14px / 24px line-height, weak grey #444.  Kept scoped so
+   v2 (which sits on a different vertical rhythm inside the
+   feature page) is unaffected. */
+.sfg-tsec__pec-wrap_v3 .sfg-tsec__pec-title {
+    font-size: var(--slds-g-font-scale-1, 14px);
+    line-height: 24px;
+    color: var(--slds-g-color-on-surface-2, #444444);
+}
+
+/* v3 icon slot — the base .sfg-tsec__pec-icon is 18px tall
+   to match v1/v2's 18px glyphs, but v3's amber info glyph
+   ships at 20px (Figma 22486:73932).  Bump the slot height
+   so the 20px SVG doesn't overflow above/below.  Width stays
+   at 24px (2px horizontal padding around a 20px icon, per
+   the Figma "px-[2px]" container spec) so the icon column
+   still lands on the same vertical axis as the sfg-step
+   rail everywhere else in the card. */
+.sfg-tsec__pec-icon_v3 {
+    height: 20px;
+}
+
 .sfg-tsec__pec-header {
     /* Icon + inline title, single row.  Header is just the title row —
        the divider lives above the steps (see .sfg-tsec__pec-body). */
@@ -187,6 +303,47 @@
     font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
         sans-serif);
     font-weight: 700;
+}
+
+/* "You can now turn on the template" — subtle inline chip that
+   sits directly next to the collapsed "Prerequisites Completed"
+   title, riding on the header's own 12px flex gap. Auto-hides
+   the instant the template's Turn On toggle flips on (see
+   showPecReadyBadge in templateSection.js) so the callout never
+   competes with the toggle's own visual state.
+
+   Subtle treatment (per user request):
+     • Very light neutral background (#f3f3f3) — reads as a
+       label, not a status pill. Sits comfortably against both
+       the amber PEC surface and the white v2/v3 surface without
+       fighting either for attention.
+     • Weak-text colour #6b6b6b so the chip reads as secondary
+       supporting copy rather than a call-to-action itself. The
+       toggle to the right of the whole card is the real CTA.
+     • Regular weight (400) instead of the 700-bold used by the
+       adjacent header progress badges — same rationale, we
+       don't want it to shout.
+
+   Kept `flex-shrink: 0` so the chip stays one-line even when
+   the title happens to wrap on a very narrow viewport, and
+   `text-decoration: none` so the clickable-header underline
+   pattern doesn't leak into the pill. */
+.sfg-tsec__pec-ready-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--slds-g-spacing-2, 8px);
+    min-height: 22px;
+    border-radius: 23px;
+    background: #f3f3f3;
+    color: #6b6b6b;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 400;
+    white-space: nowrap;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    text-decoration: none;
 }
 
 .sfg-tsec__pec-body {
@@ -330,6 +487,18 @@
     gap: var(--slds-g-spacing-2, 8px);
 }
 
+/* Title + optional dependency-icon share a single inline flex row so
+   the amber warning glyph sits to the right of the title on the same
+   baseline. Wraps on very narrow rows so a long title never overflows
+   past the icon. Mirrors sfg-section__title-row so the two surfaces
+   read as one system. */
+.sfg-tsec__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 8px);
+    flex-wrap: wrap;
+}
+
 .sfg-tsec__title {
     margin: 0;
     font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
@@ -338,6 +507,47 @@
     font-size: 1.125rem;
     line-height: 2rem;
     color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Dependency-tooltip trigger. Anchor is a plain inline-flex box that
+   establishes the positioning context for the absolutely-placed
+   sfg-tooltip; the button removes default UA chrome so only the icon
+   reads visually, but stays keyboard-focusable per SLDS convention.
+   Mirrors sfg-section__dep-anchor / __dep-btn / __icon-warning so
+   the two surfaces share the same amber-warning affordance. */
+.sfg-tsec__dep-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+}
+
+.sfg-tsec__dep-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    border-radius: 2px;
+    color: inherit;
+}
+
+.sfg-tsec__dep-btn:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+/* Amber warning glyph — same #ea001e as sfg-section so the "unmet
+   dependency" affordance reads identically across the feature page
+   and the Agentforce template list. flex-shrink guards against
+   long titles clipping the icon on narrow rows. */
+.sfg-tsec__icon-warning {
+    --sds-c-icon-color-foreground-default: #ea001e;
+    --slds-c-icon-color-foreground-default: #ea001e;
+    flex-shrink: 0;
 }
 
 /* Progress badge — Figma 22175:74631, data-name="Agent Template
@@ -620,6 +830,115 @@
     border-top: 0;
 }
 
+/* Suppress the body's own leading divider whenever the v3 inline
+   PEC wrap is a child of the body (Approach 3 templates). The
+   PEC card is a self-contained bordered container that sits
+   directly under the description, so the header divider would
+   read as a second horizontal line stacked immediately above
+   the PEC card's own top border. Applies to both the pending
+   (auto-expanded) and completed (title-only tile) states — the
+   wrap stays mounted through both, so the divider stays hidden
+   for the lifetime of the template.  Non-v3 templates (v1 amber
+   PEC above the header, v2 white PEC above the header, or no
+   PEC at all) keep the divider. */
+.sfg-tsec__body:has(> .sfg-tsec__pec-wrap_v3) {
+    border-top: 0;
+}
+
+/* Suppress the divider AND shrink the leading padding on
+   whatever sub-block sits directly under the v3 PEC card
+   (`.sfg-tsec__resources`, `.sfg-tsec__pec-mini-wrap`, or a
+   post-turn-on `.sfg-tsec__steps`).  Two changes bundled:
+
+     1. `border-top: 0` — the v3 PEC card is a bordered
+        container so a #c9c9c9 rule immediately below it
+        reads as a second horizontal line stacked against
+        the card's own bottom edge.
+     2. `padding-top: 16px` — with the rule gone the sibling
+        no longer needs its 32px leading padding to breathe
+        off a visible divider; 16px matches the article's
+        own 16px gap above the PEC card so the space above
+        and below the card land on the same rhythm.
+
+   Only applies in v3 — v1 (amber PEC lives above the header
+   as a sibling of the article) and v2 (white PEC also above
+   the header) don't have this adjacency inside the body. */
+.sfg-tsec__pec-wrap_v3 + * {
+    border-top: 0;
+    padding-top: var(--slds-g-spacing-4, 16px);
+}
+
+/* v3 + Turn On activated: reorder the body so the
+   post-turn-on steps sit ABOVE the completed PEC tile
+   ("PEC card should be pushed down; the setup steps
+   appear on top of it").  Body is `display: flex;
+   flex-direction: column`, so `order` re-stacks the
+   children without touching the DOM — the sibling
+   selectors above (which drive divider + padding rules)
+   still fire on DOM order, which is exactly what we want
+   for the visual neighbour to end up correct.
+
+   Visual stack after this rule (v3 + activated):
+     1. Post-turn-on steps        (order: 0, default)
+     2. Completed PEC tile        (order: 1)
+     3. Resources                 (order: 2)
+
+   Sibling-rule side effects to be aware of:
+     • Steps is DOM-adjacent to the PEC wrap so it still
+       inherits `border-top: 0; padding-top: 16px` from
+       the `+ *` rule above.  Since steps is now visually
+       FIRST (below the description), it needs to read
+       like the first body block does in every other
+       approach — i.e. with the body's leading #c9c9c9
+       divider above it and 32px of breathing room below
+       the divider before the first step.  The two rules
+       below undo the v3 pending-state suppressions to
+       restore that layout only in the activated state.
+     • Resources is now the visual neighbour BELOW the PEC
+       tile but is NOT DOM-adjacent to it (steps sits
+       between them in DOM), so the `+ *` rule doesn't
+       reach it.  Re-apply the divider + padding overrides
+       here so the tile → resources gap reads the same
+       16px as the tile → next-sibling gap did before the
+       reorder. */
+.sfg-tsec_activated
+    .sfg-tsec__body:has(> .sfg-tsec__pec-wrap_v3)
+    .sfg-tsec__pec-wrap_v3 {
+    order: 1;
+}
+
+.sfg-tsec_activated
+    .sfg-tsec__body:has(> .sfg-tsec__pec-wrap_v3)
+    .sfg-tsec__resources {
+    order: 2;
+    border-top: 0;
+    padding-top: var(--slds-g-spacing-4, 16px);
+}
+
+/* Restore the body's leading divider when v3 is activated —
+   steps is now visually first and needs a #c9c9c9 rule above
+   it, matching the divider every other approach (v1, v2,
+   no-PEC) shows between the description and its first body
+   block. */
+.sfg-tsec_activated
+    .sfg-tsec__body:has(> .sfg-tsec__pec-wrap_v3) {
+    border-top: 1px solid #c9c9c9;
+}
+
+/* And restore the 32px padding-top on the steps block so the
+   first step sits the same distance below the divider as it
+   does in the other approaches.  The `+ *` rule above tightens
+   it to 16px for the pending state (when steps happens to
+   render at all, e.g. mid-flight), but once activated the
+   steps block is the visual top of the body and should own
+   the full 32px header-to-step rhythm. */
+.sfg-tsec_activated
+    .sfg-tsec__body:has(> .sfg-tsec__pec-wrap_v3)
+    > .sfg-tsec__pec-wrap_v3
+    + .sfg-tsec__steps {
+    padding-top: var(--slds-g-spacing-6, 32px);
+}
+
 .sfg-tsec__steps {
     display: flex;
     flex-direction: column;
@@ -695,4 +1014,225 @@
     display: block;
     border-top: 1px solid #c9c9c9;
     padding-top: var(--slds-g-spacing-6, 32px);
+}
+
+/* ────────────────────────────────────────────────────────────────
+   v4 — Approach 4 (flat PEC + nested "Enable" sub-collapsible)
+
+   The .sfg-tsec__pec-flat wrapper piggybacks on .sfg-tsec__steps
+   (both classes co-live) so the vertical rhythm (border-top +
+   pt-32 above, 12px inter-step gap inside) matches the post-turn-
+   on steps block below.  This modifier is here in case future
+   tweaks want to distinguish PEC-flat from post-turn-on steps
+   (e.g. lighter text, muted CTAs); today it's a no-op class hook.
+   ──────────────────────────────────────────────────────────── */
+.sfg-tsec__pec-flat {
+    /* Reserved for v4-specific overrides. */
+}
+
+/* Nested "Enable {templateName}" sub-collapsible.  Sits inside
+   .sfg-tsec__body as a sibling of steps / resources, so it
+   inherits the same 32px content offset from the chevron column
+   as the rest of the body.  The border-top mirrors the divider
+   above post-turn-on steps and resources — visually the sub-
+   section reads as another peer section, just with its own
+   chevron + toggle in the header row. */
+.sfg-tsec__enable-sub {
+    border-top: 1px solid #c9c9c9;
+    padding-top: var(--slds-g-spacing-6, 32px);
+    display: flex;
+    flex-direction: column;
+    /* Vertical spacing between the sub-header and its expanded
+       body.  Matches the 24px gap between the header and steps
+       in the sfg-section pattern (Figma "Section" node
+       6763-12519), so the two accordions feel like one system. */
+    gap: var(--slds-g-spacing-5, 24px);
+}
+
+/* Header row — chevron + title/desc stack + right-aligned Turn
+   On toggle. flex row so all three sit on the same baseline;
+   `align-items: center` keeps the chevron centred against a
+   two-line title/description stack. */
+.sfg-tsec__enable-sub-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 8px);
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Chevron button — same visual treatment as the main template
+   chevron in .sfg-tsec__chevron (24px hit target with a 20px
+   glyph inside).  Kept as a real <button> so it's tab-focusable;
+   click activation happens via the parent header row's handler,
+   so the button itself doesn't need its own onclick. */
+.sfg-tsec__enable-sub-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    border-radius: 2px;
+    color: inherit;
+    flex-shrink: 0;
+}
+
+.sfg-tsec__enable-sub-chevron:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+/* Title / description stack.  flex: 1 lets it consume the row's
+   free space so the toggle stays pinned to the right. */
+.sfg-tsec__enable-sub-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 4px);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sfg-tsec__enable-sub-title {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-tsec__enable-sub-desc {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-weight: 400;
+    font-size: 0.875rem;
+    line-height: 1.3125rem;
+    color: var(--slds-g-color-on-surface-2-weak, #444444);
+}
+
+/* Body inside the sub-section — hosts the post-turn-on
+   automation steps.  Indented to match the sub-header's title
+   column (24px chevron + 8px gap = 32px), so the step rows
+   align with the title above instead of the chevron. */
+.sfg-tsec__enable-sub-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 12px);
+    margin-left: 32px;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   v5 — Approach 5 (nested "Complete the Prerequisites steps"
+   collapsible inside body).
+
+   Sits between the post-turn-on steps and the resources block, so
+   the border-top / pt-32 combo matches the other peer sub-blocks
+   in the body (same treatment as .sfg-tsec__resources and
+   .sfg-tsec__steps).  When post-turn-on steps aren't rendered yet
+   (pre-activation), this is the FIRST child of the body — the
+   .sfg-tsec__body's own border-top handles the divider above.
+   ──────────────────────────────────────────────────────────── */
+.sfg-tsec__pec-v5 {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 16px);
+    padding-top: var(--slds-g-spacing-6, 32px);
+    border-top: 1px solid #c9c9c9;
+}
+
+/* When the v5 PEC collapsible is the very first child of the
+   body (i.e. no post-turn-on steps above), drop its own
+   border-top so we don't double up with the body's leading
+   divider.  :first-child correctly identifies this via CSS
+   because LWC lwc:if branches remove the DOM node entirely. */
+.sfg-tsec__body > .sfg-tsec__pec-v5:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* Header row — chevron + title/desc stack.  Cursor pointer on
+   the whole row so the click target isn't limited to the tiny
+   chevron. */
+.sfg-tsec__pec-v5-header {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--slds-g-spacing-2, 8px);
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Chevron button — 24×24 hit target, same visual treatment as
+   the v4 sub-section chevron so the two accordions feel like
+   one system. Kept as a real <button> for tab-focusability;
+   click activation is handled by the row's onclick. */
+.sfg-tsec__pec-v5-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    border-radius: 2px;
+    color: inherit;
+    flex-shrink: 0;
+}
+
+.sfg-tsec__pec-v5-chevron:focus-visible {
+    outline: 2px solid #0176d3;
+    outline-offset: 2px;
+}
+
+/* Title / description stack.  flex: 1 lets it consume the
+   remaining row width; there's no right-aligned toggle here
+   (unlike v4) so the stack just runs edge-to-edge. */
+.sfg-tsec__pec-v5-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 4px);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sfg-tsec__pec-v5-title {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-tsec__pec-v5-desc {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-weight: 400;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--slds-g-color-on-surface-2-weak, #444444);
+}
+
+/* PEC steps body — indented under the title column (24px
+   chevron + 8px gap = 32px) so the sfg-step rows align with the
+   title above.  Vertical rhythm matches the v4 sub-section body
+   so both approaches read as one system. */
+.sfg-tsec__pec-v5-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 12px);
+    margin-left: 32px;
 }
