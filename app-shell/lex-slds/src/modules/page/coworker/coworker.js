@@ -49,6 +49,19 @@ export default class Coworker extends LightningElement {
 
     _greetingIndex = Math.floor(Math.random() * GREETINGS.length);
 
+    /** Agentforce astronaut illustration path.
+     *  - Deploy (hash mode): resolve relative to the document base
+     *    (…/lex-slds/) so it works under a gh-pages subdirectory.
+     *  - Dev (pathname mode): anchor to the server root, since the
+     *    document path varies with the active route (e.g. /starter/coworker)
+     *    and a relative "images/…" path would 404 → broken image.
+     *  Mirrors globalHeader.logoSrc. */
+    get illustrationSrc() {
+        return import.meta.env.VITE_ROUTER_MODE === 'hash'
+            ? new URL('./images/agentforce-astro.png', document.baseURI).href
+            : '/images/agentforce-astro.png';
+    }
+
     connectedCallback() {
         this._handleDocClickBound = this._handleDocClick.bind(this);
         document.addEventListener('click', this._handleDocClickBound);
@@ -655,7 +668,11 @@ export default class Coworker extends LightningElement {
     _isProtoMenuOpen = false;
 
     get showPrototypeControls() {
-        return this._aiEnabled;
+        // Prototype affordance: always expose the limit-state controls, even
+        // before AI is enabled, so the limit states can be previewed without
+        // sitting through the setup flow. Each limit handler bypasses setup
+        // (see _ensureEnabledForPreview). Not how it behaves in production.
+        return true;
     }
 
     get isProtoMenuOpen() {
@@ -715,7 +732,22 @@ export default class Coworker extends LightningElement {
         }));
     }
 
+    /**
+     * Prototype shortcut: jump straight into the enabled experience so a
+     * limit state can be previewed without stepping through setup. Marks AI
+     * enabled and broadcasts 'chat' so the panel stays in sync. No-op once
+     * already enabled. Not production behavior — real orgs must be set up.
+     */
+    _ensureEnabledForPreview() {
+        if (this._aiEnabled) return;
+        localStorage.setItem(AI_ENABLED_KEY, 'true');
+        this._aiEnabled = true;
+        this._setupState = 'chat';
+        this._broadcastState('chat');
+    }
+
     handleSetNormal() {
+        this._ensureEnabledForPreview();
         this._messagesUsed = 0;
         this._hitLimitInConversation = false;
         localStorage.setItem(USAGE_KEY, '0');
@@ -724,6 +756,7 @@ export default class Coworker extends LightningElement {
     }
 
     handleSetApproaching() {
+        this._ensureEnabledForPreview();
         this._messagesUsed = Math.ceil(TOTAL_MESSAGES * APPROACHING_THRESHOLD);
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         this._broadcastUsage(false);
@@ -731,6 +764,7 @@ export default class Coworker extends LightningElement {
     }
 
     handleSetWarning() {
+        this._ensureEnabledForPreview();
         this._messagesUsed = Math.ceil(TOTAL_MESSAGES * WARNING_THRESHOLD);
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         this._broadcastUsage(false);
@@ -738,6 +772,7 @@ export default class Coworker extends LightningElement {
     }
 
     handleSetAtLimitInline() {
+        this._ensureEnabledForPreview();
         this._messagesUsed = TOTAL_MESSAGES;
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         this._hitLimitInConversation = true;
@@ -750,6 +785,7 @@ export default class Coworker extends LightningElement {
     }
 
     handleSetAtLimitFull() {
+        this._ensureEnabledForPreview();
         this._messagesUsed = TOTAL_MESSAGES;
         localStorage.setItem(USAGE_KEY, String(this._messagesUsed));
         this._hitLimitInConversation = false;
