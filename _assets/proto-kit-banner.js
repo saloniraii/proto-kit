@@ -51,6 +51,7 @@
 
   var projHref = new URL(PROJECT + "/", ROOT).href;
   var projManifestUrl = new URL(PROJECT + "/manifest.json", ROOT).href;
+  var revManifestUrl = new URL(PROJECT + "/" + REV + "/manifest.json", ROOT).href;
 
   // --- Shadow host ----------------------------------------------------------
   var host = document.createElement("div");
@@ -86,8 +87,22 @@
     '.crumb .sep{color:#5b6478;}' +
     '.crumb .here{color:#fff;font-weight:600;white-space:nowrap;}' +
     '.spacer{flex:1 1 auto;}' +
+    /* surface switcher — segmented tabs with a sliding "thumb" behind them */
+    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:#232838;border:1px solid #333b4d;}' +
+    '.surfaces[hidden]{display:none;}' +
+    // the moving white pill; positioned/sized in JS. Transition is OFF until
+    // the switcher has placed it once (class .animate) so the initial paint
+    // doesn't slide in from the left.
+    '.surfaces .thumb{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:6px;background:#fff;' +
+    'transform:translateX(0);z-index:0;pointer-events:none;}' +
+    '.surfaces.animate .thumb{transition:transform ' + (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") + ',width ' + (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") + ';}' +
+    '.surfaces a{position:relative;z-index:1;padding:4px 11px;border-radius:6px;color:#aeb6c9;text-decoration:none;font-weight:600;white-space:nowrap;line-height:1.6;transition:color .18s;}' +
+    '.surfaces a:hover{color:#fff;}' +
+    '.surfaces a.current{color:#1b1f2b;cursor:default;}' +
+    '.surfaces a.current:hover{color:#1b1f2b;}' +
     /* dropdowns */
     '.menu{position:relative;}' +
+    '.menu[hidden]{display:none;}' +
     '.menu>button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;' +
     'border:1px solid #333b4d;background:#232838;color:#eef0f6;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}' +
     '.menu>button:hover{background:#2c3243;}' +
@@ -109,7 +124,6 @@
     'background:#fff7e6;border:1px solid #f2e2b8;color:#7a5b1e;font-size:12px;line-height:1.45;}' +
     '.pop .draftmsg.show{display:block;}' +
     '.pop .draftmsg code{background:#f0e6cd;border-radius:3px;padding:1px 5px;font-size:11px;color:#5c451a;}' +
-    '.pop .muted{padding:7px 10px;color:#858f9c;}' +
     '@media (max-width:640px){.crumb a{max-width:90px;}.brand span{display:none;}}' +
     '</style>' +
     '<div class="wrap">' +
@@ -124,6 +138,9 @@
     '<a href="' + projHref + '" id="pk-proj">' + esc(PROJECT) + '</a><span class="sep">/</span>' +
     '<span class="here" id="pk-rev">' + esc(REV) + '</span></nav>' +
     '<span class="spacer"></span>' +
+    // Surface switcher — segmented tabs, one per published shell of this rev.
+    // Hidden until populated (a rev with a single shell shows nothing).
+    '<div class="surfaces" id="pk-surfaces" role="group" aria-label="Switch surface" hidden></div>' +
     '<div class="menu" id="pk-ver"><button type="button" aria-haspopup="true" aria-expanded="false">' +
     'Version <span class="chev">▾</span></button><div class="pop" role="menu"></div></div>' +
     '</div></div>';
@@ -178,11 +195,15 @@
   });
 
   // --- Populate version swapper from the project manifest -------------------
+  var verMenu = root.querySelector("#pk-ver");
   var verPop = root.querySelector("#pk-ver .pop");
 
   fetchJson(projManifestUrl).then(function (pm) {
     var revs = (pm && (pm.revs || pm.revisions)) || [];
-    if (!revs.length) { verPop.innerHTML = '<div class="muted">No other versions</div>'; return; }
+    // Nothing to swap between when a project has 0 or 1 version — hide the whole
+    // menu (mirrors the surface switcher's < 2 rule). A one-version project is
+    // the common case for a brand-new project with only `base` published.
+    if (revs.length < 2) { verMenu.hidden = true; return; }
     verPop.innerHTML = revs
       .map(function (r, i) {
         var name = r.name != null ? r.name : r.rev;
@@ -232,6 +253,64 @@
       el.addEventListener("click", toggle);
       el.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") toggle(e);
+      });
+    });
+  });
+
+  // --- Populate surface switcher from the rev manifest ----------------------
+  // One segmented tab per published (ok) shell of THIS rev. Data-driven: it
+  // shows whatever shells the rev actually built — never a hardcoded surface
+  // list — so a future shell (e.g. teams) appears automatically. Hidden when a
+  // rev has 0–1 shells (nothing to switch between).
+  var surfaces = root.querySelector("#pk-surfaces");
+
+  fetchJson(revManifestUrl).then(function (rm) {
+    var shells = (rm && rm.shells || []).filter(function (s) { return s.ok !== false; });
+    if (shells.length < 2) return; // nothing to switch → leave hidden
+    surfaces.innerHTML =
+      '<span class="thumb"></span>' +
+      shells
+        .map(function (s) {
+          var path = s.path || (s.id + "/");
+          var id = path.replace(/\/+$/, "") || s.id;
+          var current = id === SHELL;
+          var href = new URL(PROJECT + "/" + REV + "/" + path, ROOT).href;
+          return (
+            '<a href="' + href + '"' +
+            (current ? ' class="current" aria-current="true"' : "") + '>' +
+            esc(s.label || s.id) + "</a>"
+          );
+        })
+        .join("");
+    surfaces.hidden = false;
+
+    var thumb = surfaces.querySelector(".thumb");
+    // Slide the white thumb under a given tab <a>. Positions are relative to
+    // the .surfaces box (offsetLeft already accounts for its 2px padding).
+    function moveThumb(a) {
+      thumb.style.width = a.offsetWidth + "px";
+      thumb.style.transform = "translateX(" + a.offsetLeft + "px)";
+    }
+    var currentTab = surfaces.querySelector("a.current") || surfaces.querySelector("a");
+    moveThumb(currentTab); // initial placement — no transition yet
+    // Enable the slide transition only after the first placement paints, so the
+    // thumb doesn't animate in from the left on load.
+    requestAnimationFrame(function () { surfaces.classList.add("animate"); });
+
+    // Clicking a (non-current) surface: slide the thumb to it, then navigate
+    // once the slide finishes — a full page load follows (separate built app),
+    // and the new page paints with the thumb already resting under its tab.
+    Array.prototype.forEach.call(surfaces.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", function (e) {
+        if (a.classList.contains("current")) { e.preventDefault(); return; }
+        e.preventDefault();
+        Array.prototype.forEach.call(surfaces.querySelectorAll("a"), function (x) { x.classList.remove("current"); });
+        moveThumb(a);
+        var go = function () { location.href = a.href; };
+        var done = false;
+        var nav = function () { if (!done) { done = true; go(); } };
+        thumb.addEventListener("transitionend", nav, { once: true });
+        setTimeout(nav, reduce ? 0 : 300); // fallback if transitionend doesn't fire
       });
     });
   });
