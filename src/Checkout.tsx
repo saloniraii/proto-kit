@@ -23,7 +23,7 @@ export function Checkout() {
         minHeight: '100vh',
       }}
     >
-      <CheckoutPage workspaceName="Weimannforce" planId={planId} seats={seats} />
+      <CheckoutPage workspaceName="Acme Inc" planId={planId} seats={seats} />
     </div>
   );
 }
