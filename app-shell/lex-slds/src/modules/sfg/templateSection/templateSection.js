@@ -221,6 +221,13 @@ export default class TemplateSection extends LightningElement {
             // a prior visit shouldn't replay the reveal animation.
             this._turnOnActivatedInternal = next;
             this._turnOnActivatedInitialized = true;
+            // v4 side effect: if the template is ALREADY activated
+            // at mount time (page revisit), auto-expand the Enable
+            // sub-section so the completed automation steps are
+            // visible without an extra chevron click.  Doesn't
+            // matter for non-v4 templates — `_v4EnableExpanded`
+            // isn't read outside the v4 rendering path.
+            if (next) this._v4EnableExpanded = true;
             return;
         }
         if (next === this._turnOnActivatedInternal) return;
@@ -231,6 +238,12 @@ export default class TemplateSection extends LightningElement {
         // matching collapse animation in here.
         if (next) {
             this._needsStepsAppearAnimation = true;
+            // v4: auto-expand the Enable sub-section on
+            // activation so the newly-revealed steps aren't
+            // hidden behind a collapsed chevron. Combines with
+            // the steps-appear animation above so the sub-
+            // section opens AND its steps slide in as one beat.
+            this._v4EnableExpanded = true;
         }
     }
     // Surfacing approach for the PEC card. Two variants today:
@@ -1416,6 +1429,14 @@ export default class TemplateSection extends LightningElement {
     }
 
     get headerTitle() {
+        // v4 templates split the "Turn On" verb off the outer
+        // header — the nested Enable sub-section owns the actual
+        // toggle, and its header reads "Turn On {templateName}".
+        // The outer header therefore drops the prefix and shows
+        // just the raw name (e.g. "Client Insights"), so the two
+        // rows don't stack two "Turn on ..." headings on top of
+        // each other.
+        if (this.isV4) return this.sectionTitle;
         // Figma renders the section title as "Turn on {templateName}"
         // in every state. Keeping the "Turn on " prefix here (rather
         // than baking it into the data) so the record's raw
@@ -1602,21 +1623,30 @@ export default class TemplateSection extends LightningElement {
     //    3. Resources            (existing slot)
     //
     //  The sub-section's expanded state is component-local (`_v4
-    //  EnableExpanded`) — not persisted, since a fresh visit
-    //  should always land users on the actionable configuration
-    //  step. Default is `true` so the steps are immediately
-    //  visible when the template body opens.
+    //  EnableExpanded`) — not persisted; each fresh mount starts
+    //  from the default.  Default is `false` (collapsed) so the
+    //  template-body auto-expand triggered by
+    //  `_autoExpandFirstTemplate` in feature.js doesn't cascade
+    //  into a second layer of open accordion.  The sub-section
+    //  header (chevron + title + description + toggle) stays
+    //  visible either way — the toggle remains reachable so the
+    //  user can activate without expanding — only the automation-
+    //  steps preview is gated by this flag.
     // ─────────────────────────────────────────────────────────────
 
-    _v4EnableExpanded = true;
+    _v4EnableExpanded = false;
 
     /** Whether the flat prerequisite step list renders in the
-     *  body. Only v4 templates that have PEC show it, and it
-     *  disappears once every prerequisite is complete — the
-     *  divider above/below collapses with it so the body flows
-     *  naturally into the Enable sub-section. */
+     *  body.  v4 templates that have PEC show it for the full
+     *  lifetime of the template — even after every prereq is
+     *  ticked over, the list stays put in-place so the user
+     *  sees the completed rows (blue-filled circle + checkmark)
+     *  rather than an empty gap where the list used to sit.
+     *  Feature.js keeps projecting the PEC steps into the
+     *  `pec-flat` slot regardless of completion, so nothing
+     *  else needs to change for the "keep them visible" ask. */
     get showPecFlat() {
-        return this.isV4 && this.isHasPec && !this.isPecCompleted;
+        return this.isV4 && this.isHasPec;
     }
 
     /** Whether the nested Enable sub-collapsible renders inside
@@ -1638,13 +1668,14 @@ export default class TemplateSection extends LightningElement {
         return this._v4EnableExpanded ? CHEVRON_DOWN : CHEVRON_RIGHT;
     }
 
-    /** Title shown next to the sub-section chevron. Follows the
-     *  same "Enable {templateName}" pattern the yellow PEC card
-     *  uses for its emphasis clause, so v4 reads consistently
-     *  with the other approaches even though the visual shell
-     *  differs. */
+    /** Title shown next to the sub-section chevron. Reads
+     *  "Turn On {templateName}" so it names the action the
+     *  toggle beside it performs — pairs with the outer header
+     *  dropping its own "Turn on " prefix (see `headerTitle`
+     *  for the v4 branch), so the two rows read as "{name}" +
+     *  "Turn On {name}" rather than doubling up the verb. */
     get v4EnableTitle() {
-        return `Enable ${this.sectionTitle || 'Agent Template'}`;
+        return `Turn On ${this.sectionTitle || 'Agent Template'}`;
     }
 
     /** Short one-liner rendered under the sub-section title.
@@ -1704,6 +1735,62 @@ export default class TemplateSection extends LightningElement {
                 composed: true,
             }),
         );
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  v4 sub-section dependency tooltip
+    //
+    //  Mirrors the main header's dependency-icon pattern
+    //  (`isHasDependency` / `showDependencyTip` /
+    //  `handleDependencyClick` up in the getter block below), but
+    //  scoped to the Enable sub-section:  visible only when this
+    //  is a v4 template with PEC and the PEC is not yet complete.
+    //  Independent state (`_showEnableDependencyTip`) so opening
+    //  the sub-section tooltip doesn't affect the main header
+    //  tooltip and vice-versa; both tooltips share the same
+    //  outside-click / Escape close semantics via
+    //  `_handleWindowClick` / `_handleWindowKeydown`.
+    // ─────────────────────────────────────────────────────────────
+
+    _showEnableDependencyTip = false;
+
+    /** True when the Enable sub-section should show the warning
+     *  icon.  Today that's "PEC exists AND is not yet complete";
+     *  the tooltip nudges the user to finish prereqs before the
+     *  Turn On toggle unlocks.  If more block reasons show up
+     *  later (e.g. explicit blocked prop), OR them in here. */
+    get isEnableDependencyBlocked() {
+        return this.isV4 && this.isHasPec && !this.isPecCompleted;
+    }
+
+    get showEnableDependencyTip() {
+        return this.isEnableDependencyBlocked && this._showEnableDependencyTip;
+    }
+
+    get enableDependencyBtnAriaExpanded() {
+        return this._showEnableDependencyTip ? 'true' : 'false';
+    }
+
+    /** Copy shown inside the sub-section dependency tooltip.
+     *  Kept short + imperative to match the sfg-tooltip visual
+     *  affordance (single-line pill, no rich content).  Uses
+     *  `sectionTitle` so it reads specifically ("...to enable
+     *  Client Insights") — falls back to "this template" if the
+     *  template name isn't provided. */
+    get enableDependencyTooltip() {
+        const name = this.sectionTitle || 'this template';
+        return `Complete the Prerequisites to enable ${name}`;
+    }
+
+    handleEnableDependencyClick(event) {
+        // The dependency icon lives inside the sub-header row,
+        // whose parent element also toggles expand/collapse on
+        // click. Stop propagation so a tooltip open doesn't also
+        // toggle the sub-section, and preventDefault so the
+        // button never submits an ambient form.
+        event.preventDefault();
+        event.stopPropagation();
+        this._showEnableDependencyTip = !this._showEnableDependencyTip;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -1837,21 +1924,39 @@ export default class TemplateSection extends LightningElement {
     }
 
     _handleWindowClick = (event) => {
-        if (!this._showDependencyTip) return;
+        // Two independent dependency tooltips coexist on a v4
+        // template: one on the main header (`.sfg-tsec__dep-
+        // anchor`) and one on the Enable sub-section (`.sfg-
+        // tsec__enable-dep-anchor`).  Close each independently
+        // when the click lands outside its own anchor.
+        if (!this._showDependencyTip && !this._showEnableDependencyTip) return;
         // event.composedPath() is required because the click may
         // have originated inside our shadow root and we need to see
         // whether the trigger or the tooltip itself is on the path.
         const path = event.composedPath ? event.composedPath() : [];
-        const anchor = this.template.querySelector(
-            '.sfg-tsec__dep-anchor',
-        );
-        if (anchor && path.includes(anchor)) return;
-        this._showDependencyTip = false;
+        if (this._showDependencyTip) {
+            const anchor = this.template.querySelector(
+                '.sfg-tsec__dep-anchor',
+            );
+            if (!anchor || !path.includes(anchor)) {
+                this._showDependencyTip = false;
+            }
+        }
+        if (this._showEnableDependencyTip) {
+            const enableAnchor = this.template.querySelector(
+                '.sfg-tsec__enable-dep-anchor',
+            );
+            if (!enableAnchor || !path.includes(enableAnchor)) {
+                this._showEnableDependencyTip = false;
+            }
+        }
     };
 
     _handleWindowKeydown = (event) => {
-        if (event.key === 'Escape' && this._showDependencyTip) {
-            this._showDependencyTip = false;
+        if (event.key !== 'Escape') return;
+        if (this._showDependencyTip) this._showDependencyTip = false;
+        if (this._showEnableDependencyTip) {
+            this._showEnableDependencyTip = false;
         }
     };
 

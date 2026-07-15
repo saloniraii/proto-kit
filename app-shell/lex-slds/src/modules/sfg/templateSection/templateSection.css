@@ -1039,7 +1039,13 @@
    chevron + toggle in the header row. */
 .sfg-tsec__enable-sub {
     border-top: 1px solid #c9c9c9;
+    /* Symmetric 32px vertical padding — matches the top space
+       between the divider and "Turn On {templateName}" with the
+       bottom space between the description ("Turn on this
+       template ...") and the next divider (resources' border-
+       top). */
     padding-top: var(--slds-g-spacing-6, 32px);
+    padding-bottom: var(--slds-g-spacing-6, 32px);
     display: flex;
     flex-direction: column;
     /* Vertical spacing between the sub-header and its expanded
@@ -1049,17 +1055,44 @@
     gap: var(--slds-g-spacing-5, 24px);
 }
 
+/* When the sub-section is EXPANDED (has a step body child),
+   zero the wrapper's padding-bottom.  Each sfg-step already
+   contributes its own 32px content padding-bottom internally
+   (`.sfg-step__content` in sfg/step), so stacking another 32px
+   on the wrapper doubles the space below the last step to 64px.
+   In the collapsed state (no body child) the 32px wrapper
+   padding-bottom stays put so the header row is symmetrically
+   framed by 32px top + 32px bottom. Mirror rule to the one on
+   `.sfg-tsec__pec-v5` below; both accordions share the same
+   spacing model. */
+.sfg-tsec__enable-sub:has(> .sfg-tsec__enable-sub-body) {
+    padding-bottom: 0;
+}
+
 /* Header row — chevron + title/desc stack + right-aligned Turn
-   On toggle. flex row so all three sit on the same baseline;
-   `align-items: center` keeps the chevron centred against a
-   two-line title/description stack. */
+   On toggle. `align-items: flex-start` on the row so the chevron
+   pins to the top of the title (matching v5 and the Figma
+   reference).  The title/description stack itself already grows
+   top-down naturally.  The right-aligned toggle (and its loading
+   swap) override with `align-self: center` below so the toggle
+   pill floats vertically centered between the title top and the
+   description bottom — reads as a "attached to the whole card"
+   affordance rather than a top-of-title label. */
 .sfg-tsec__enable-sub-header {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--slds-g-spacing-2, 8px);
     cursor: pointer;
     user-select: none;
+}
+
+/* Vertically centre the toggle (and its loading-state swap)
+   against the meta stack. `align-self: center` overrides the
+   row's `align-items: flex-start` for just these two children. */
+.sfg-tsec__enable-sub-header > .sfg-tsec__toggle,
+.sfg-tsec__enable-sub-header > .sfg-tsec__loading {
+    align-self: center;
 }
 
 /* Chevron button — same visual treatment as the main template
@@ -1108,6 +1141,31 @@
     color: var(--slds-g-color-on-surface-1, #181818);
 }
 
+/* Title + optional dependency icon share one row so the icon sits
+   immediately to the right of the title text. Same 8px gap as
+   the main header's title/dep-icon pair for visual consistency. */
+.sfg-tsec__enable-sub-titlerow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 8px);
+    min-width: 0;
+}
+
+/* Anchor for the sub-section's dependency tooltip. Same
+   position:relative + inline-flex chrome as the main header's
+   `.sfg-tsec__dep-anchor` so the tooltip anchors correctly under
+   the icon; different class so the JS window-click handler can
+   close the two tooltips independently. Reuses `.sfg-tsec__dep-
+   btn` and `.sfg-tsec__icon-warning` for the button + glyph so
+   both dep icons look identical. */
+.sfg-tsec__enable-dep-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 .sfg-tsec__enable-sub-desc {
     margin: 0;
     font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
@@ -1144,18 +1202,46 @@
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 16px);
+    /* Symmetric 32px padding — creates equal breathing room
+       between the "Complete the Prerequisites steps" title and
+       both dividers (the body's border-top above and the
+       resources' border-top below).  When the collapsible is
+       expanded and hosts steps, the same 32px sits below the
+       last step; the distance from the title to the top divider
+       therefore stays constant across every state
+       (collapsed / expanded / pre-activation / post-activation).
+    */
     padding-top: var(--slds-g-spacing-6, 32px);
+    padding-bottom: var(--slds-g-spacing-6, 32px);
     border-top: 1px solid #c9c9c9;
 }
 
 /* When the v5 PEC collapsible is the very first child of the
    body (i.e. no post-turn-on steps above), drop its own
    border-top so we don't double up with the body's leading
-   divider.  :first-child correctly identifies this via CSS
+   divider.  Padding-top is INTENTIONALLY preserved — the body's
+   border-top still needs its 32px of breathing room below it,
+   and zeroing padding here would push the title flush against
+   the divider.  :first-child correctly identifies this via CSS
    because LWC lwc:if branches remove the DOM node entirely. */
 .sfg-tsec__body > .sfg-tsec__pec-v5:first-child {
     border-top: 0;
-    padding-top: 0;
+}
+
+/* When the v5 PEC collapsible is EXPANDED (has a step body
+   child), zero the wrapper's padding-bottom.  Each sfg-step
+   already contributes its own 32px content padding-bottom
+   internally (`.sfg-step__content` in sfg/step), so stacking
+   another 32px on the wrapper doubles the space below the last
+   step to 64px — the exact asymmetry vs the 32px above the
+   title that this rule fixes.  In the collapsed state (no
+   body child) the wrapper keeps its 32px padding-bottom so the
+   title row stays symmetrically framed by 32px top + 32px
+   bottom.  :has() is safe here because pec-v5-body is only
+   ever rendered via an lwc:if, so its presence in the DOM
+   tracks the expanded state exactly. */
+.sfg-tsec__pec-v5:has(> .sfg-tsec__pec-v5-body) {
+    padding-bottom: 0;
 }
 
 /* Header row — chevron + title/desc stack.  Cursor pointer on
