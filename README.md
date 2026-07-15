@@ -53,6 +53,8 @@ proto-kit/
 
 When you're on `main`, `app-shell/` is mostly empty on purpose — it fills in when you start a project.
 
+> **Does the version on `main` matter?** No — every new project pulls the **latest** of each app shell fresh from its source repo, so you always start current no matter what `main` points at. (The pointer on `main` is just an audit-clean "here's the baseline" marker. Details: [docs/engineering-reference.md § Submodule vs subtree](docs/engineering-reference.md#submodule-vs-subtree).)
+
 ## Non-goals
 
 This repo isn't for:

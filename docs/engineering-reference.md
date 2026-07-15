@@ -48,6 +48,18 @@ Why submodule on `main`:
 - **Audit-clean baseline.** Main carries a specific upstream commit, nothing more. Anyone cloning can see exactly what version was the starting point.
 - **Impossible to accidentally commit app-shell changes to `main`.** Submodule gitlinks would need to be updated *inside* the submodule repo first, which is itself protected by `pushurl=no-push`.
 
+### The pinned commit does not gate project work
+
+A common worry: "if `main`'s submodule pin is stale, do projects start from an old app-shell?" **No.** The pin on `main` is a *bookmark, not a lock*.
+
+When `create-new-project` converts a shell to a subtree, it runs `git subtree add --prefix=app-shell/<x> <x>-upstream main --squash` — it pulls the **upstream's `main` ref (live from remote)**, not the gitlink pin. (The flow does `git submodule update --init` first, which checks out the pin — but only so it can immediately `deinit`/`git rm` it before the subtree-add.) So **every new project branch starts from the latest upstream `main`, whatever the pin says.** Refreshing mid-project (`git subtree pull … <x>-upstream main`) is upstream-driven too.
+
+What the pin *does* affect, both low-stakes:
+1. **The clean-clone baseline** — a `git clone --recurse-submodules` of `main` materializes the pinned commit (the "here's the starting point" audit reference above).
+2. **Nothing a contributor experiences** while working a project.
+
+Practical upshot: keeping the pin current is good hygiene (it keeps `main`'s baseline honest), but a shell can race ahead of its pin freely — prototypes always pick up the shell's real latest at branch-creation time. **Bumping a pin is never urgent, and a stale pin never holds a project back.**
+
 ## Prerequisites
 
 - macOS or Linux (Windows requires manual install; see canonical canvas)
