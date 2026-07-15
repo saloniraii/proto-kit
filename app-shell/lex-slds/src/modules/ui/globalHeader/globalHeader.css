@@ -1,0 +1,157 @@
+/*
+ * Global header — bespoke surface rules only.
+ *
+ * Production class names (slds-global-header*, slds-global-actions*,
+ * coreapp-oneHeader, coreapp-userProfileCardTrigger) are styled by the
+ * vendored CSS in src/styles/coreapp-canonical/. This file only adds rules
+ * that the vendored bundle doesn't cover:
+ *   - Header surface base layout (height, surface bg, shadow, padding)
+ *   - Search input pill radius via --slds-c-input-radius-border
+ *   - Inter-icon gap in the global-actions cluster
+ *   - Notification unread-count badge (production version is part of an
+ *     internal oneNotifications component we don't have CSS for yet)
+ *
+ * Class grammar follows production single-camelCase convention with the
+ * coreapp- prefix to mark prototype-specific bespoke rules.
+ */
+
+/* Header surface — fills production's base header.cmp role.
+ * Production source: webtemplate.css splashPage-global-header rule.
+ *
+ * Override SLDS's stock display: flex to a 3-column grid so logo / search /
+ * actions land in the expected positions without slds-grid_align-spread
+ * tricks. Higher specificity (.coreapp-globalHeader.slds-global-header) wins
+ * over the bare .slds-global-header SLDS 2 rule. */
+.coreapp-globalHeader.slds-global-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--slds-g-spacing-4, 1rem);
+    padding: 0 var(--slds-g-spacing-4, 1rem);
+    height: 3.125rem; /* 50px — production heightHeader */
+    background: var(--slds-g-color-surface-1, #ffffff);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.07);
+    box-sizing: border-box;
+}
+
+/* Search column flexes to fill the middle, capped at production's 37rem.
+ * Without max-width the search would stretch to fill the whole 1fr column. */
+.coreapp-globalHeader .slds-global-header__item_search {
+    max-width: 37rem;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* Logo cluster — flexible left, inherits sizing from production
+ * .slds-global-header__logo + clickableLogoSize. */
+.coreapp-globalHeader .slds-global-header__logo {
+    display: flex;
+    align-items: center;
+}
+
+.coreapp-globalHeader .slds-global-header__logo-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--slds-g-spacing-1, 0.25rem);
+    text-decoration: none;
+}
+
+.coreapp-globalHeader .logoImage {
+    display: block;
+    height: var(--slds-g-sizing-8, 1.75rem); /* 28px */
+    width: auto;
+}
+
+/* Search — production sets flex 0 1 37rem (header.css). The vendored rule
+ * fires once the markup is wrapped in coreapp-oneHeader; this just rounds
+ * the input. */
+.coreapp-globalHeader__search {
+    --slds-c-input-radius-border: 999px;
+    width: 100%;
+}
+
+.coreapp-globalHeader__search .slds-input {
+    border-radius: 999px;
+}
+
+/* Global-actions cluster gap — production uses ~12px between utility icons
+ * (squareIconMediumBoundary spacing). */
+.coreapp-globalHeader .slds-global-actions {
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.coreapp-globalHeader .slds-global-actions__item {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* The + button's <li> hosts the ui-global-actions-menu popover, which is
+ * absolute-positioned relative to this anchor. */
+.coreapp-globalHeader__create {
+    position: relative;
+}
+
+/*
+ * Avatar styling-hook overrides per Phase 7 Decision D (avatar visual gate).
+ *
+ * Production canonical (verified via codesearch lightning/avatar.slds.css):
+ *   - size="medium" → 32px (var(--slds-g-sizing-9, 2rem))
+ *   - variant="circle" → 50% border-radius
+ *   - .slds-avatar__initials → accent-container-2 background with text-shadow
+ *
+ * SLDS 2 alpha defaults the avatar host to its size= attribute, but we
+ * override the styling hooks for deterministic sizing across different
+ * LBC builds. Re-verified at 32px via chrome-devtools TreeWalker probe
+ * (research/coreapp-crawl/observations.md Phase 7 verified-values section).
+ */
+.coreapp-globalHeader__avatar {
+    --slds-c-avatar-sizing: var(--slds-g-sizing-9, 2rem);
+    --slds-c-avatar-radius-border: 50%;
+}
+
+/* Notification button + red unread-count badge.
+ * Production renders this through oneNotifications; we hand-build until
+ * that component's CSS is vendored. */
+.coreapp-globalHeader__notify {
+    position: relative;
+}
+
+.coreapp-globalHeader__notify-badge {
+    position: absolute;
+    top: -0.125rem;
+    right: -0.125rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0.875rem;
+    height: 0.875rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background-color: var(--slds-g-color-error-1, #ea001e);
+    color: var(--slds-g-color-on-accent-1, #ffffff);
+    font-size: 0.625rem;
+    font-weight: var(--slds-g-font-weight-7, 700);
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Avatar trigger — wraps <lightning-avatar> with role=button affordance.
+ * Production uses the vendored coreapp-userProfileCardTrigger composition
+ * (button > span.photoContainer.forceSocialPhoto > img), but in the prototype
+ * we ride directly on <lightning-avatar> for simplicity. */
+.coreapp-globalHeader__avatarTrigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+}
+
+.coreapp-globalHeader__avatarTrigger:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-1, #0176d3);
+    outline-offset: 2px;
+}
