@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maestro — Marketing Orchestration Agent</title>
+    <style>
+/* Slack Design Tokens (Dark Aubergine theme) */
+:root {
+    /* Spacing */
+    --dt_static_space-025: 4px;
+    --dt_static_space-050: 8px;
+    --dt_static_space-075: 12px;
+    --dt_static_space-100: 16px;
+    --dt_static_space-150: 24px;
+    --dt_static_space-200: 32px;
+    --dt_static_space-300: 48px;
+
+    /* Border radius */
+    --dt_static_radius-small: 2px;
+    --dt_static_radius-base: 4px;
+    --dt_static_radius-large: 8px;
+
+    /* Typography */
+    --dt_static_type-size-micro: 12px;
+    --dt_static_type-size-caption: 13px;
+    --dt_static_type-size-base: 15px;
+    --dt_static_type-size-subtitle: 18px;
+    --dt_static_type-size-title: 22px;
+    --dt_static_type-weight-base: 400;
+    --dt_static_type-weight-semibold: 600;
+    --dt_static_type-weight-bold: 700;
+
+    /* Colors - Dark Aubergine theme */
+    --dt_color-base-pry: #1a1d21;
+    --dt_color-base-sec: #222529;
+    --dt_color-base-hover: #2c2d30;
+    --dt_color-surf-base: #1a1d21;
+    --dt_color-surf-elevated: #222529;
+    --dt_color-content-pry: #d1d2d3;
+    --dt_color-content-sec: #949593;
+    --dt_color-content-ter: #78787a;
+    --dt_color-otl-base: #565856;
+    --dt_color-constants-white: #ffffff;
+
+    /* Aubergine palette (RGB triplets - use with rgb()) */
+    --dt_color-plt-aubergine-10: 248, 239, 249;
+    --dt_color-plt-aubergine-20: 225, 213, 226;
+    --dt_color-plt-aubergine-30: 190, 166, 193;
+    --dt_color-plt-aubergine-40: 156, 120, 161;
+    --dt_color-plt-aubergine-50: 142, 78, 146;
+    --dt_color-plt-aubergine-60: 97, 31, 105;
+    --dt_color-plt-aubergine-70: 122, 62, 126;
+    --dt_color-plt-aubergine-80: 74, 21, 75;
+    --dt_color-plt-aubergine-90: 45, 6, 46;
+    --dt_color-plt-aubergine-100: 35, 5, 36;
+
+    /* Grass palette for success states */
+    --dt_color-plt-grass-60: 0, 122, 90;
+    --dt_color-plt-grass-70: 0, 143, 106;
+
+    /* Font family */
+    --font-family-default: 'Slack-Lato', 'Lato', appleLogo, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-family-default);
+    background: var(--dt_color-base-pry);
+    color: var(--dt_color-content-pry);
+    height: 100vh;
+    overflow: hidden;
+    font-size: var(--dt_static_type-size-base);
+    line-height: 1.46668;
+}
+
+/* Root Container */
+.maestro-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--dt_color-base-pry);
+}
+
+/* Header - Slack style */
+.maestro-header {
+    display: flex;
+    align-items: center;
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    background: var(--dt_color-base-pry);
+    border-bottom: 1px solid var(--dt_color-otl-base);
+    gap: var(--dt_static_space-050);
+}
+
+.maestro-header-icon {
+    font-size: 20px;
+}
+
+.maestro-header-title {
+    font-size: var(--dt_static_type-size-subtitle);
+    font-weight: var(--dt_static_type-weight-bold);
+    color: var(--dt_color-constants-white);
+}
+
+/* Content Wrapper */
+.content-wrapper {
+    display: flex;
+    flex: 1;
+    gap: var(--dt_static_space-100);
+    padding: var(--dt_static_space-100);
+    overflow: hidden;
+}
+
+/* Left Panel - Slack message interface style */
+.left-panel {
+    flex: 0 0 635px;
+    display: flex;
+    flex-direction: column;
+    background: var(--dt_color-base-sec);
+    border-radius: var(--dt_static_radius-large);
+    overflow: hidden;
+}
+
+/* Conversation View */
+.conversation-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.message-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--dt_static_space-100);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-075);
+}
+
+.user-message {
+    align-self: flex-end;
+    max-width: 70%;
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    background: rgb(var(--dt_color-plt-aubergine-60));
+    color: var(--dt_color-constants-white);
+    border-radius: var(--dt_static_radius-large);
+    font-size: var(--dt_static_type-size-base);
+    line-height: 1.5;
+}
+
+.bot-message {
+    align-self: flex-start;
+    max-width: 70%;
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    background: var(--dt_color-surf-elevated);
+    color: var(--dt_color-content-pry);
+    border-radius: var(--dt_static_radius-large);
+    font-size: var(--dt_static_type-size-base);
+    line-height: 1.5;
+    border: 1px solid var(--dt_color-otl-base);
+}
+
+.input-area {
+    padding: var(--dt_static_space-100);
+    border-top: 1px solid var(--dt_color-otl-base);
+    background: var(--dt_color-base-sec);
+}
+
+.message-input {
+    width: 100%;
+    padding: var(--dt_static_space-075);
+    background: var(--dt_color-base-pry);
+    border: 1px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    color: var(--dt_color-content-pry);
+    font-size: var(--dt_static_type-size-base);
+    font-family: var(--font-family-default);
+    resize: none;
+}
+
+.message-input:focus {
+    outline: 2px solid rgb(var(--dt_color-plt-aubergine-60));
+    outline-offset: 2px;
+    border-color: var(--dt_color-otl-base);
+}
+
+/* Form View */
+.form-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.form-header {
+    display: flex;
+    align-items: center;
+    gap: var(--dt_static_space-075);
+    padding: var(--dt_static_space-100);
+    border-bottom: 1px solid var(--dt_color-otl-base);
+    background: var(--dt_color-base-sec);
+}
+
+.form-icon {
+    font-size: 24px;
+}
+
+.form-header h2 {
+    font-size: var(--dt_static_type-size-title);
+    font-weight: var(--dt_static_type-weight-bold);
+    color: var(--dt_color-constants-white);
+    margin: 0;
+}
+
+.form-content {
+    flex: 1;
+    padding: var(--dt_static_space-100);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-100);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-050);
+}
+
+.form-field label {
+    font-size: var(--dt_static_type-size-micro);
+    font-weight: var(--dt_static_type-weight-bold);
+    color: var(--dt_color-content-pry);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.textarea,
+.select {
+    width: 100%;
+    padding: var(--dt_static_space-075);
+    border: 1px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    color: var(--dt_color-content-pry);
+    background: var(--dt_color-base-pry);
+    font-family: var(--font-family-default);
+}
+
+.textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.textarea:focus,
+.select:focus {
+    outline: 2px solid rgb(var(--dt_color-plt-aubergine-60));
+    outline-offset: 2px;
+}
+
+/* Layout Options - Slack button group style */
+.layout-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--dt_static_space-075);
+}
+
+.layout-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--dt_static_space-050);
+    padding: var(--dt_static_space-075);
+    background: var(--dt_color-base-pry);
+    border: 2px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.layout-option:hover {
+    border-color: rgb(var(--dt_color-plt-aubergine-50));
+    background: var(--dt_color-base-hover);
+}
+
+.layout-option.selected {
+    border-color: rgb(var(--dt_color-plt-aubergine-60));
+    background: rgba(var(--dt_color-plt-aubergine-60), 0.15);
+}
+
+.layout-preview {
+    width: 100%;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dt_color-surf-base);
+    border-radius: var(--dt_static_radius-small);
+    padding: var(--dt_static_space-075);
+}
+
+.layout-single-column {
+    width: 80%;
+    height: 100%;
+    background: rgb(var(--dt_color-plt-aubergine-40));
+    border-radius: var(--dt_static_radius-small);
+}
+
+.layout-two-column {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--dt_static_space-025);
+    width: 80%;
+    height: 100%;
+}
+
+.layout-two-column .col {
+    background: rgb(var(--dt_color-plt-aubergine-40));
+    border-radius: var(--dt_static_radius-small);
+}
+
+.layout-hero-image {
+    width: 80%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-025);
+}
+
+.layout-hero-image .hero {
+    flex: 2;
+    background: rgb(var(--dt_color-plt-aubergine-40));
+    border-radius: var(--dt_static_radius-small);
+}
+
+.layout-hero-image .content {
+    flex: 1;
+    background: rgb(var(--dt_color-plt-aubergine-30));
+    border-radius: var(--dt_static_radius-small);
+}
+
+.layout-option span {
+    font-size: var(--dt_static_type-size-caption);
+    font-weight: var(--dt_static_type-weight-semibold);
+    color: var(--dt_color-content-pry);
+}
+
+/* Upload Area */
+.upload-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--dt_static_space-050);
+    padding: var(--dt_static_space-150);
+    border: 2px dashed var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    background: var(--dt_color-surf-base);
+}
+
+.upload-button {
+    padding: var(--dt_static_space-050) var(--dt_static_space-100);
+    background: rgb(var(--dt_color-plt-aubergine-60));
+    color: var(--dt_color-constants-white);
+    border: none;
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    font-weight: var(--dt_static_type-weight-semibold);
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: var(--font-family-default);
+}
+
+.upload-button:hover {
+    background: rgb(var(--dt_color-plt-aubergine-70));
+}
+
+.upload-hint {
+    font-size: var(--dt_static_type-size-caption);
+    color: var(--dt_color-content-sec);
+}
+
+/* Generate Button - Slack primary button style */
+.generate-button {
+    padding: var(--dt_static_space-075) var(--dt_static_space-150);
+    background: rgb(var(--dt_color-plt-aubergine-60));
+    color: var(--dt_color-constants-white);
+    border: none;
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    font-weight: var(--dt_static_type-weight-bold);
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: var(--dt_static_space-075);
+    font-family: var(--font-family-default);
+}
+
+.generate-button:hover:not(:disabled) {
+    background: rgb(var(--dt_color-plt-aubergine-70));
+}
+
+.generate-button:disabled {
+    background: var(--dt_color-surf-elevated);
+    color: var(--dt_color-content-ter);
+    cursor: not-allowed;
+}
+
+/* Preview Message */
+.preview-message {
+    padding: var(--dt_static_space-100);
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-100);
+}
+
+.approval-actions {
+    display: flex;
+    gap: var(--dt_static_space-075);
+    margin-top: var(--dt_static_space-075);
+}
+
+.send-test-button {
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    background: var(--dt_color-base-pry);
+    color: var(--dt_color-content-pry);
+    border: 1px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    font-weight: var(--dt_static_type-weight-semibold);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-family-default);
+}
+
+.send-test-button:hover {
+    background: var(--dt_color-base-hover);
+    border-color: rgb(var(--dt_color-plt-aubergine-50));
+}
+
+.approve-button {
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    background: rgb(var(--dt_color-plt-grass-60));
+    color: var(--dt_color-constants-white);
+    border: none;
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    font-weight: var(--dt_static_type-weight-bold);
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: var(--font-family-default);
+}
+
+.approve-button:hover {
+    background: rgb(var(--dt_color-plt-grass-70));
+}
+
+/* Right Panel */
+.right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--dt_color-base-sec);
+    border-radius: var(--dt_static_radius-large);
+    overflow: hidden;
+}
+
+.empty-preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dt_static_space-075);
+    padding: var(--dt_static_space-200);
+    text-align: center;
+    color: var(--dt_color-content-sec);
+}
+
+.empty-icon {
+    font-size: 64px;
+    opacity: 0.3;
+}
+
+.empty-preview p {
+    max-width: 400px;
+    line-height: 1.5;
+}
+
+/* Email Preview */
+.email-preview {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--dt_static_space-075) var(--dt_static_space-100);
+    border-bottom: 1px solid var(--dt_color-otl-base);
+    background: var(--dt_color-base-sec);
+}
+
+.preview-label {
+    font-size: var(--dt_static_type-size-micro);
+    font-weight: var(--dt_static_type-weight-bold);
+    color: var(--dt_color-content-sec);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.preview-toggles {
+    display: flex;
+    gap: var(--dt_static_space-025);
+}
+
+.preview-toggle {
+    padding: var(--dt_static_space-025);
+    background: var(--dt_color-base-pry);
+    border: 1px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-small);
+    font-size: var(--dt_static_type-size-base);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.preview-toggle:hover {
+    background: var(--dt_color-base-hover);
+}
+
+.preview-toggle.active {
+    background: rgb(var(--dt_color-plt-aubergine-60));
+    border-color: rgb(var(--dt_color-plt-aubergine-60));
+}
+
+.preview-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--dt_static_space-100);
+    background: var(--dt_color-surf-base);
+}
+
+/* Mock Email - white background for email preview */
+.mock-email {
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--dt_color-constants-white);
+    border: 1px solid var(--dt_color-otl-base);
+    border-radius: var(--dt_static_radius-base);
+    color: #1d1c1d;
+}
+
+.mock-email-header {
+    padding: var(--dt_static_space-150);
+    background: rgb(var(--dt_color-plt-aubergine-10));
+    border-bottom: 1px solid rgb(var(--dt_color-plt-aubergine-20));
+}
+
+.mock-email-header h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: var(--dt_static_type-weight-bold);
+    color: #1d1c1d;
+}
+
+.mock-email-content {
+    padding: var(--dt_static_space-150);
+}
+
+.mock-email-content p {
+    margin: 0 0 var(--dt_static_space-075) 0;
+    line-height: 1.6;
+    color: #1d1c1d;
+}
+
+.mock-email-cta {
+    margin: var(--dt_static_space-150) 0;
+    text-align: center;
+}
+
+.mock-email-cta button {
+    padding: var(--dt_static_space-075) var(--dt_static_space-200);
+    background: rgb(var(--dt_color-plt-aubergine-60));
+    color: var(--dt_color-constants-white);
+    border: none;
+    border-radius: var(--dt_static_radius-base);
+    font-size: var(--dt_static_type-size-base);
+    font-weight: var(--dt_static_type-weight-bold);
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: var(--font-family-default);
+}
+
+.mock-email-cta button:hover {
+    background: rgb(var(--dt_color-plt-aubergine-70));
+}
+
+.two-column-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--dt_static_space-150);
+    align-items: center;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dt_static_space-050);
+}
+
+.hero-image-placeholder {
+    height: 200px;
+    background: rgb(var(--dt_color-plt-aubergine-20));
+    border-radius: var(--dt_static_radius-base);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dt_color-content-ter);
+    font-weight: var(--dt_static_type-weight-semibold);
+    margin-bottom: var(--dt_static_space-150);
+}
+
+.mock-email-footer {
+    padding: var(--dt_static_space-150);
+    border-top: 1px solid rgb(var(--dt_color-plt-aubergine-20));
+    background: #f9f9f9;
+    text-align: center;
+}
+
+.mock-email-footer p {
+    margin: 0;
+    font-size: var(--dt_static_type-size-caption);
+    color: var(--dt_color-content-ter);
+}
+
+/* Hidden class */
+.hidden {
+    display: none !important;
+}
+    </style>
+</head>
+<body>
+    <div class="maestro-root">
+        <div class="maestro-header">
+            <span class="maestro-header-icon">📧</span>
+            <h1 class="maestro-header-title">Create Marketing Message</h1>
+        </div>
+
+        <div class="content-wrapper">
+            <!-- Left Panel -->
+            <div class="left-panel">
+                <!-- Conversation View -->
+                <div id="conversationView" class="conversation-view">
+                    <div class="message-list" id="messageList">
+                        <div class="bot-message">
+                            Hi! I'm Maestro, your marketing orchestration agent. I can help you create and send email campaigns. What would you like to create today?
+                        </div>
+                    </div>
+                    <div class="input-area">
+                        <textarea
+                            class="message-input"
+                            id="messageInput"
+                            placeholder="Type your message..."
+                            rows="3"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Form View -->
+                <div id="formView" class="form-view hidden">
+                    <div class="form-header">
+                        <div class="form-icon">📧</div>
+                        <h2>Email Configuration</h2>
+                    </div>
+
+                    <div class="form-content">
+                        <div class="form-field">
+                            <label for="goal">
+                                WHAT'S THIS EMAIL ABOUT? TELL US AS MUCH OR AS LITTLE AS YOU'D LIKE — THE MORE CONTEXT YOU GIVE, THE BETTER YOUR FIRST DRAFT WILL BE.
+                            </label>
+                            <textarea
+                                id="goal"
+                                class="textarea"
+                                placeholder="e.g. 'We're launching a summer sale with 20% off all plans. I want customers to feel excited and click through to redeem the deal.'"
+                                rows="4"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="tone">HOW SHOULD THIS EMAIL SOUND?</label>
+                            <select id="tone" class="select">
+                                <option value="">Select tone...</option>
+                                <option value="professional">Professional</option>
+                                <option value="friendly">Friendly</option>
+                                <option value="urgent">Urgent</option>
+                                <option value="casual">Casual</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="audience">WHO ARE YOU SENDING THIS TO?</label>
+                            <select id="audience" class="select">
+                                <option value="">Select an audience list...</option>
+                                <option value="leads-qualified">Qualified Leads (234 contacts)</option>
+                                <option value="customers-active">Active Customers (1,892 contacts)</option>
+                                <option value="prospects-enterprise">Enterprise Prospects (67 contacts)</option>
+                                <option value="newsletter-subscribers">Newsletter Subscribers (5,421 contacts)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label>CHOOSE LAYOUT</label>
+                            <div class="layout-options">
+                                <button type="button" class="layout-option" data-layout="single-column">
+                                    <div class="layout-preview">
+                                        <div class="layout-single-column"></div>
+                                    </div>
+                                    <span>Single Column</span>
+                                </button>
+                                <button type="button" class="layout-option" data-layout="two-column">
+                                    <div class="layout-preview">
+                                        <div class="layout-two-column">
+                                            <div class="col"></div>
+                                            <div class="col"></div>
+                                        </div>
+                                    </div>
+                                    <span>Two Column</span>
+                                </button>
+                                <button type="button" class="layout-option" data-layout="hero-image">
+                                    <div class="layout-preview">
+                                        <div class="layout-hero-image">
+                                            <div class="hero"></div>
+                                            <div class="content"></div>
+                                        </div>
+                                    </div>
+                                    <span>Hero Image</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <label>UPLOAD IMAGES (OPTIONAL)</label>
+                            <div class="upload-area">
+                                <button type="button" class="upload-button">⬆ Upload Files</button>
+                                <span class="upload-hint">Or drop files</span>
+                            </div>
+                        </div>
+
+                        <button type="button" class="generate-button" id="generateButton" disabled>
+                            Generate Email
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Preview Message -->
+                <div id="previewMessage" class="preview-message hidden">
+                    <div class="bot-message">
+                        ✓ Your email template is generated and ready!
+                    </div>
+                    <div class="bot-message">
+                        You can view it on the right. Feel free to make any changes by typing specific edits in the prompt bar below, or approve to send.
+                    </div>
+                    <div class="approval-actions">
+                        <button type="button" class="send-test-button">Send Test</button>
+                        <button type="button" class="approve-button">Approve & Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <div id="emptyPreview" class="empty-preview">
+                    <div class="empty-icon">📧</div>
+                    <p>Your email will show up here once you hit Generate — fill in the details on the left to get started.</p>
+                </div>
+
+                <div id="emailPreview" class="email-preview hidden">
+                    <div class="preview-header">
+                        <span class="preview-label">EMAIL/MESSAGE PREVIEW</span>
+                        <div class="preview-toggles">
+                            <button type="button" class="preview-toggle">💬</button>
+                            <button type="button" class="preview-toggle active">🖥️</button>
+                        </div>
+                    </div>
+                    <div class="preview-body">
+                        <div class="mock-email" id="mockEmail">
+                            <div class="mock-email-header">
+                                <h1>Summer Sale – 20% Off All Plans!</h1>
+                            </div>
+                            <div class="mock-email-content" id="emailContent">
+                                <!-- Content will be inserted here -->
+                            </div>
+                            <div class="mock-email-footer">
+                                <p>© 2026 Your Company. All rights reserved.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+// State
+let formData = {
+    goal: '',
+    tone: '',
+    audience: '',
+    layout: ''
+};
+
+// Elements
+const conversationView = document.getElementById('conversationView');
+const formView = document.getElementById('formView');
+const previewMessage = document.getElementById('previewMessage');
+const emptyPreview = document.getElementById('emptyPreview');
+const emailPreview = document.getElementById('emailPreview');
+const messageInput = document.getElementById('messageInput');
+const messageList = document.getElementById('messageList');
+const generateButton = document.getElementById('generateButton');
+const emailContent = document.getElementById('emailContent');
+
+// Form inputs
+const goalInput = document.getElementById('goal');
+const toneInput = document.getElementById('tone');
+const audienceInput = document.getElementById('audience');
+const layoutOptions = document.querySelectorAll('.layout-option');
+
+// Message input handler
+messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const text = messageInput.value.trim();
+        if (text) {
+            handleUserMessage(text);
+            messageInput.value = '';
+        }
+    }
+});
+
+function handleUserMessage(text) {
+    // Add user message
+    const userMsg = document.createElement('div');
+    userMsg.className = 'user-message';
+    userMsg.textContent = text;
+    messageList.appendChild(userMsg);
+
+    // Scroll to bottom
+    messageList.scrollTop = messageList.scrollHeight;
+
+    // Simulate bot response
+    setTimeout(() => {
+        const botMsg = document.createElement('div');
+        botMsg.className = 'bot-message';
+        botMsg.textContent = "Great! Let me set up the email creation form for you. This will take just a moment...";
+        messageList.appendChild(botMsg);
+        messageList.scrollTop = messageList.scrollHeight;
+
+        // Transition to form
+        setTimeout(() => {
+            conversationView.classList.add('hidden');
+            formView.classList.remove('hidden');
+        }, 1500);
+    }, 800);
+}
+
+// Form field handlers
+goalInput.addEventListener('input', (e) => {
+    formData.goal = e.target.value;
+    checkFormValid();
+});
+
+toneInput.addEventListener('change', (e) => {
+    formData.tone = e.target.value;
+    checkFormValid();
+});
+
+audienceInput.addEventListener('change', (e) => {
+    formData.audience = e.target.value;
+    checkFormValid();
+});
+
+layoutOptions.forEach(option => {
+    option.addEventListener('click', () => {
+        layoutOptions.forEach(opt => opt.classList.remove('selected'));
+        option.classList.add('selected');
+        formData.layout = option.dataset.layout;
+        checkFormValid();
+    });
+});
+
+function checkFormValid() {
+    const isValid = formData.goal && formData.tone && formData.audience && formData.layout;
+    generateButton.disabled = !isValid;
+}
+
+// Generate button handler
+generateButton.addEventListener('click', () => {
+    generateButton.textContent = 'Generating Email...';
+    generateButton.disabled = true;
+
+    setTimeout(() => {
+        // Hide form, show preview message
+        formView.classList.add('hidden');
+        previewMessage.classList.remove('hidden');
+
+        // Show email preview
+        emptyPreview.classList.add('hidden');
+        emailPreview.classList.remove('hidden');
+
+        // Generate email content based on layout
+        generateEmailContent();
+
+        generateButton.textContent = 'Generate Email';
+    }, 3000);
+});
+
+function generateEmailContent() {
+    let html = '';
+
+    if (formData.layout === 'single-column') {
+        html = `
+            <p>Hi there,</p>
+            <p>We're excited to announce our biggest sale of the season! For a limited time, get 20% off all plans when you use code SUMMER20 at checkout.</p>
+            <div class="mock-email-cta">
+                <button type="button">Shop Now</button>
+            </div>
+            <p>This offer expires soon, so don't miss out!</p>
+        `;
+    } else if (formData.layout === 'two-column') {
+        html = `
+            <div class="two-column-layout">
+                <div class="column">
+                    <p><strong>Limited Time Offer</strong></p>
+                    <p>Save 20% on all plans with code SUMMER20</p>
+                </div>
+                <div class="column">
+                    <div class="mock-email-cta">
+                        <button type="button">Shop Now</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (formData.layout === 'hero-image') {
+        html = `
+            <div class="hero-image-placeholder">[Hero Image]</div>
+            <p>Don't miss our summer sale – 20% off everything!</p>
+            <div class="mock-email-cta">
+                <button type="button">Shop Now</button>
+            </div>
+        `;
+    }
+
+    emailContent.innerHTML = html;
+}
+    </script>
+</body>
+</html>
