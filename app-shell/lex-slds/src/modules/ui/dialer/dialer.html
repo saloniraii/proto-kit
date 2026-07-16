@@ -1,0 +1,413 @@
+<template>
+    <template lwc:if={isOpen}>
+        <!-- Floating dialer widget -->
+        <section class="dialer" role="dialog" aria-label="Phone">
+
+            <!-- Header -->
+            <div class="dialer__header">
+                <div class="dialer__header-start">
+                    <lightning-icon icon-name="utility:call" size="x-small" class="dialer__phone-icon" alternative-text=""></lightning-icon>
+                    <span class="dialer__title">Phone</span>
+                </div>
+                <div class="dialer__header-end">
+                    <lightning-button-icon
+                        icon-name="utility:settings"
+                        size="small"
+                        variant="bare"
+                        alternative-text="Voicemail Drop Settings"
+                        title="Voicemail Drop Settings"
+                        class="dialer__settings-btn"
+                        onclick={handleOpenSettings}>
+                    </lightning-button-icon>
+                    <lightning-button-icon icon-name="utility:minimize_window" size="small" variant="bare" alternative-text="Minimize" onclick={handleClose}></lightning-button-icon>
+                    <lightning-button-icon icon-name="utility:new_window" size="small" variant="bare" alternative-text="Pop out"></lightning-button-icon>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="dialer__tabs" role="tablist" aria-label="Dialer views">
+                <button role="tab" class={tabClassCallHistory} aria-selected={isCallHistoryActive} onclick={handleTabClick} data-tab="callHistory">CALL HISTORY</button>
+                <button role="tab" class={tabClassKeypad} aria-selected={isKeypadActive} onclick={handleTabClick} data-tab="keypad">KEYPAD</button>
+                <button role="tab" class={tabClassMonitor} aria-selected={isMonitorActive} onclick={handleTabClick} data-tab="monitor">MONITOR</button>
+            </div>
+
+            <!-- KEYPAD tab -->
+            <template lwc:if={isKeypadActive}>
+                <div class="dialer__body">
+
+                    <!-- Combined call header: contact name/number + (while on a
+                         call) the live timer, in one blue box instead of two
+                         separate elements. -->
+                    <template lwc:if={showCallHeader}>
+                        <div class="dialer__call-header">
+                            <lightning-icon icon-name="utility:call" size="xx-small" alternative-text=""></lightning-icon>
+                            <span class="dialer__call-header-name">{callHeaderLabel}</span>
+                            <template lwc:if={isCallActive}>
+                                <span class="dialer__call-header-dot"></span>
+                                <span class="dialer__call-header-timer">{callTimer}</span>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Phone number input -->
+                    <div class="dialer__input-wrap">
+                        <input
+                            type="tel"
+                            class="dialer__input"
+                            placeholder="Enter phone number..."
+                            value={phoneNumber}
+                            oninput={handlePhoneInput}
+                            aria-label="Phone number">
+                    </div>
+
+                    <!-- Keypad grid -->
+                    <div class="dialer__keypad" role="group" aria-label="Dial pad">
+                        <template for:each={keypadRows} for:item="row">
+                            <div class="dialer__keypad-row" key={row.id}>
+                                <template for:each={row.keys} for:item="key">
+                                    <button key={key.digit} class="dialer__key" onclick={handleKeyPress} data-digit={key.digit} aria-label={key.digit}>
+                                        <span class="dialer__key-digit">{key.digit}</span>
+                                        <span class="dialer__key-letters">{key.letters}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Voicemail Drop (active call only) -->
+                    <template lwc:if={isCallActive}>
+                        <div class="dialer__vm-drop-section">
+                            <span class="dialer__vm-drop-label">Voicemail Drop</span>
+                            <template lwc:if={isVoicemailDropped}>
+                                <button class="slds-button slds-button_neutral dialer__vm-drop-btn dialer__vm-drop-btn--sent" disabled>
+                                    <lightning-icon icon-name="utility:check" size="x-small" class="slds-button__icon slds-button__icon_left"></lightning-icon>
+                                    Voicemail Sent — hang up anytime
+                                </button>
+                            </template>
+                            <template lwc:else>
+                                <div class="slds-form-element dialer__vm-select-wrap">
+                                    <div class="slds-form-element__control">
+                                        <div class="slds-select_container">
+                                            <select class="slds-select" onchange={handleVoicemailSelect} aria-label="Choose voicemail recording">
+                                                <template for:each={voicemailOptions} for:item="vm">
+                                                    <option key={vm.id} value={vm.id} selected={vm.isSelected}>{vm.label}</option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="slds-button slds-button_neutral dialer__vm-drop-btn" onclick={handleVoicemailDrop}>
+                                    <lightning-icon icon-name="utility:voicemail_drop" size="x-small" class="slds-button__icon slds-button__icon_left"></lightning-icon>
+                                    Drop &amp; Hang Up
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Call / End Call button — same position as the bottom
+                         of the body in the original short-term dialer. Ending
+                         the call closes this widget and hands off to the
+                         separate Log Call popup (see below). -->
+                    <template lwc:if={isCallActive}>
+                        <button class="slds-button slds-button_neutral dialer__call-btn--pill dialer__call-btn--end" onclick={handleCallToggle}>
+                            <lightning-icon icon-name="utility:end_call" size="x-small" class="slds-button__icon slds-button__icon_left"></lightning-icon>
+                            End Call
+                        </button>
+                    </template>
+                    <template lwc:else>
+                        <button class="slds-button slds-button_neutral dialer__call-btn--pill" onclick={handleCallToggle}>
+                            <lightning-icon icon-name="utility:call" size="x-small" class="slds-button__icon slds-button__icon_left"></lightning-icon>
+                            Call
+                        </button>
+                    </template>
+                </div>
+            </template>
+
+            <!-- CALL HISTORY tab -->
+            <template lwc:if={isCallHistoryActive}>
+                <div class="dialer__body dialer__body--history">
+                    <template for:each={callHistory} for:item="call">
+                        <div class="dialer__history-item" key={call.id}>
+                            <span class={call.dotClass}></span>
+                            <div class="dialer__history-info">
+                                <span class="dialer__history-name">{call.name}</span>
+                                <span class="dialer__history-number">{call.number}</span>
+                            </div>
+                            <span class="dialer__history-time">{call.time}</span>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- MONITOR tab -->
+            <template lwc:if={isMonitorActive}>
+                <div class="dialer__body dialer__body--empty">
+                    <p class="dialer__empty-msg">No active sessions to monitor.</p>
+                </div>
+            </template>
+
+        </section>
+    </template>
+
+    <!-- Log Call popup — appears once a call ends, as its own standalone
+         window (the dialer itself has closed by this point). Houses the
+         Outcome/disposition + Notes that used to live inside the dialer. -->
+    <template lwc:if={showPostCallPanel}>
+        <section class="log-call" role="dialog" aria-label="Log Call">
+            <div class="log-call__header">
+                <div class="log-call__header-start">
+                    <lightning-icon icon-name="utility:success" size="x-small" class="log-call__header-icon" alternative-text=""></lightning-icon>
+                    <span class="log-call__title">Log Call</span>
+                    <span class="log-call__subtitle">Call ended · {lastCallDuration}</span>
+                </div>
+                <lightning-button-icon icon-name="utility:close" size="small" variant="bare" alternative-text="Close" onclick={handleFinishPostCall}></lightning-button-icon>
+            </div>
+
+            <div class="log-call__body">
+                <div class="dialer__outcome-section">
+                    <span class="dialer__section-label">Outcome</span>
+                    <div class="dialer__outcome-pills">
+                        <template for:each={dispositionOptions} for:item="d">
+                            <button
+                                key={d.value}
+                                type="button"
+                                class={d.pillClass}
+                                data-value={d.value}
+                                onclick={handleSelectDisposition}>
+                                {d.label}
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="dialer__notes-section">
+                    <span class="dialer__section-label">Notes</span>
+                    <textarea
+                        class="dialer__notes-input"
+                        placeholder="Add notes about this call…"
+                        value={dialerNotes}
+                        oninput={handleNotesInput}
+                        rows="3">
+                    </textarea>
+                    <div class="dialer__autolog-row">
+                        <label class="dialer__autolog-checkbox">
+                            <input type="checkbox" checked={isAutoLogEnabled} onchange={handleToggleAutoLog}>
+                            Auto log
+                        </label>
+                        <span class="dialer__listening-indicator">
+                            <span class="dialer__listening-dot"></span>
+                            Listening
+                        </span>
+                    </div>
+                </div>
+
+                <button class="slds-button slds-button_brand log-call__done-btn" onclick={handleFinishPostCall}>
+                    Done
+                </button>
+            </div>
+        </section>
+    </template>
+
+    <template lwc:if={isOpen}>
+        <!-- Phone Settings Modal -->
+        <template lwc:if={isSettingsOpen}>
+            <div class="vm-modal-backdrop" onclick={handleBackdropClick}></div>
+            <div class="vm-modal" role="dialog" aria-label="Phone Settings" aria-modal="true">
+
+                <!-- Header -->
+                <div class="vm-modal__header">
+                    <div class="vm-modal__header-start">
+                        <lightning-icon icon-name="utility:settings" size="small" class="vm-modal__header-icon"></lightning-icon>
+                        <h2 class="vm-modal__title">Phone Settings</h2>
+                    </div>
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        size="small"
+                        variant="bare"
+                        alternative-text="Close"
+                        onclick={handleCloseSettings}>
+                    </lightning-button-icon>
+                </div>
+
+                <!-- Two-column layout -->
+                <div class="vm-modal__layout">
+
+                    <!-- Left nav -->
+                    <nav class="vm-modal__nav" aria-label="Settings sections">
+                        <button class={navClassDialer} onclick={handleNavSelect} data-section="dialer">
+                            <lightning-icon icon-name="utility:call" size="x-small" class="vm-modal__nav-icon"></lightning-icon>
+                            Dialer
+                        </button>
+                        <button class={navClassVoicemail} onclick={handleNavSelect} data-section="voicemail">
+                            <lightning-icon icon-name="utility:voicemail_drop" size="x-small" class="vm-modal__nav-icon"></lightning-icon>
+                            Voicemail
+                        </button>
+                    </nav>
+
+                    <!-- Right content -->
+                    <div class="vm-modal__content">
+
+                        <!-- Dialer section -->
+                        <template lwc:if={isDialerSection}>
+                            <h3 class="vm-modal__section-title">Dialer</h3>
+                            <p class="vm-modal__section-subtitle">Configure your outbound calling preferences.</p>
+
+                            <div class="vm-modal__card">
+                                <h4 class="vm-modal__card-title">Caller ID</h4>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label" for="caller-id-select">Default outbound number</label>
+                                    <div class="slds-form-element__control">
+                                        <div class="slds-select_container">
+                                            <select class="slds-select" id="caller-id-select">
+                                                <option>+1 (415) 555-0100 — Main Line</option>
+                                                <option>+1 (650) 555-0198 — Direct</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="vm-modal__card">
+                                <h4 class="vm-modal__card-title">General</h4>
+                                <div class="vm-modal__toggle-row">
+                                    <span class="vm-modal__toggle-label">Auto-answer incoming calls</span>
+                                    <label class="vm-modal__toggle-switch" aria-label="Auto-answer incoming calls">
+                                        <input type="checkbox" class="vm-modal__toggle-input">
+                                        <span class="vm-modal__toggle-track"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Voicemail section -->
+                        <template lwc:if={isVoicemailSection}>
+                            <h3 class="vm-modal__section-title">Voicemail</h3>
+                            <p class="vm-modal__section-subtitle">Set your personal greeting and manage voicemail drop recordings.</p>
+
+                            <!-- Personal Greeting card -->
+                            <div class="vm-modal__card">
+                                <div class="vm-modal__card-header">
+                                    <h4 class="vm-modal__card-title">Personal Greeting</h4>
+                                    <button class="slds-button slds-button_neutral vm-modal__ai-btn">
+                                        <lightning-icon icon-name="utility:einstein" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                        Generate with AI
+                                    </button>
+                                </div>
+                                <div class="slds-form-element">
+                                    <label class="slds-form-element__label" for="greeting-script">Script / Transcript</label>
+                                    <div class="slds-form-element__control">
+                                        <textarea
+                                            id="greeting-script"
+                                            class="slds-textarea vm-modal__greeting-textarea"
+                                            placeholder="Hi, you've reached [Your Name]. I'm currently helping another client. Please leave your name and best number — I'll call you back within the hour."
+                                            value={personalGreetingScript}
+                                            oninput={handleGreetingInput}>
+                                        </textarea>
+                                    </div>
+                                </div>
+                                <div class="vm-modal__greeting-actions">
+                                    <button class="slds-button slds-button_neutral">
+                                        <lightning-icon icon-name="utility:record" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                        Record Audio
+                                    </button>
+                                    <button class="slds-button slds-button_neutral">
+                                        <lightning-icon icon-name="utility:upload" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                        Upload File
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Voicemail Drop Recordings card -->
+                            <div class="vm-modal__card">
+                                <div class="vm-modal__card-header">
+                                    <h4 class="vm-modal__card-title">Voicemail Drop Recordings</h4>
+                                    <button class="slds-button slds-button_neutral" onclick={handleToggleAddForm}>
+                                        <lightning-icon icon-name="utility:add" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                        New Recording
+                                    </button>
+                                </div>
+
+                                <template lwc:if={hasVoicemails}>
+                                    <ul class="vm-modal__recordings-list" aria-label="Voicemail recordings">
+                                        <template for:each={processedVoicemails} for:item="vm">
+                                            <li class={vm.rowClass} key={vm.id}>
+                                                <button class="vm-modal__play-btn" title="Preview" aria-label="Preview recording">
+                                                    <lightning-icon icon-name="utility:play" size="x-small"></lightning-icon>
+                                                </button>
+                                                <div class="vm-modal__vm-text">
+                                                    <span class="vm-modal__vm-name">{vm.name}</span>
+                                                    <span class="vm-modal__vm-duration">{vm.duration}</span>
+                                                </div>
+                                                <template lwc:if={vm.isDefault}>
+                                                    <span class="vm-modal__badge">Default</span>
+                                                </template>
+                                                <template lwc:else>
+                                                    <button
+                                                        class="slds-button slds-button_neutral vm-modal__set-default-btn"
+                                                        onclick={handleSetDefault}
+                                                        data-id={vm.id}>
+                                                        Set Default
+                                                    </button>
+                                                </template>
+                                                <button
+                                                    class="vm-modal__delete-btn"
+                                                    onclick={handleDeleteVoicemail}
+                                                    data-id={vm.id}
+                                                    title="Delete recording"
+                                                    aria-label="Delete recording">
+                                                    <lightning-icon icon-name="utility:delete" size="x-small"></lightning-icon>
+                                                </button>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template lwc:else>
+                                    <p class="vm-modal__empty">No recordings yet. Click New Recording to add one.</p>
+                                </template>
+
+                                <!-- Inline add form -->
+                                <template lwc:if={isAddFormVisible}>
+                                    <div class="vm-modal__add-form">
+                                        <div class="slds-form-element">
+                                            <div class="slds-form-element__control">
+                                                <input
+                                                    type="text"
+                                                    class="slds-input"
+                                                    placeholder="Recording name..."
+                                                    value={newVoicemailName}
+                                                    oninput={handleNewNameInput}
+                                                    onkeydown={handleNameKeydown}>
+                                            </div>
+                                        </div>
+                                        <div class="vm-modal__add-actions">
+                                            <button class="slds-button slds-button_neutral" onclick={handleAddVoicemail} disabled={isAddDisabled} data-source="upload">
+                                                <lightning-icon icon-name="utility:upload" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                                Upload
+                                            </button>
+                                            <button class="slds-button slds-button_brand" onclick={handleAddVoicemail} disabled={isAddDisabled} data-source="record">
+                                                <lightning-icon icon-name="utility:record" size="x-small" class="vm-modal__btn-icon"></lightning-icon>
+                                                Record
+                                            </button>
+                                        </div>
+                                        <template lwc:if={showAddSuccess}>
+                                            <p class="vm-modal__add-success">Recording added successfully.</p>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="vm-modal__footer">
+                    <button class="slds-button slds-button_neutral" onclick={handleCloseSettings}>Cancel</button>
+                    <button class="slds-button slds-button_brand" onclick={handleCloseSettings}>Save Changes</button>
+                </div>
+
+            </div>
+        </template>
+
+    </template>
+</template>

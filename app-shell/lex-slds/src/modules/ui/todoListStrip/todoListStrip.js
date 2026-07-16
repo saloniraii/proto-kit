@@ -1,12 +1,17 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
 
-/**
- * To Do List bottom strip — production renders this as a fixed pill at
- * the bottom-left of the Suite home viewport. Click toggles a panel
- * (not implemented in the prototype yet — clicking just bubbles a custom
- * event for the parent to consume).
- */
 export default class TodoListStrip extends LightningElement {
+    @api isPhoneOpen = false;
+
+    get phoneActionClass() {
+        const base = 'slds-button slds-utility-bar__action';
+        return this.isPhoneOpen ? `${base} slds-is-active` : base;
+    }
+
+    handlePhoneClick() {
+        this.dispatchEvent(new CustomEvent('phonetoggle', { bubbles: true, composed: true }));
+    }
+
     handleClick() {
         this.dispatchEvent(new CustomEvent('todoclick', { bubbles: true, composed: true }));
     }

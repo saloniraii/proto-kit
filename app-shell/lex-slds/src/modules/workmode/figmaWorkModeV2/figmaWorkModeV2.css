@@ -90,7 +90,7 @@
   min-height: 0;
 }
 
-.work-mode > .priority-col > c-figma-priority-list-v2 {
+.work-mode > .priority-col > workmode-figma-priority-list-v2 {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -99,6 +99,39 @@
 
 .work-mode > .priority-col > .queue-strip {
   flex-shrink: 0;
+}
+
+/* V10 home state: no lead selected yet. Stack the welcome card (rendered
+   inside .work-mode-main via workmode-figma-queue-dashboard-v2) above the
+   live priority list, and let the list expand to fill the width of a
+   centered 1280px column instead of sitting in its normal fixed-width
+   column beside the dashboard (matches the .vd-idle-page centered-container
+   convention). */
+.work-mode.home-expanded {
+  flex-direction: column;
+  align-items: center;
+}
+
+.work-mode.home-expanded > .work-mode-main {
+  order: -1;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1280px;
+}
+
+.work-mode.home-expanded > .priority-col {
+  flex: 1 1 auto;
+  align-self: center;
+  width: 100%;
+  max-width: 1280px;
+  min-height: 0;
+}
+
+.work-mode.home-expanded > .priority-col > workmode-figma-priority-list-v2 {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: 1 1 auto;
 }
 
 .work-mode-main {
@@ -167,6 +200,10 @@
 }
 
 /* ── Conversation Card ── */
+/* Grows to fill the rest of .vd-center-col's height (same flex:1 1 auto
+   pattern as .v10-composer-standalone-card), so the card's bottom edge
+   always lines up with the bottom of the Priority List column instead of
+   shrink-wrapping to its content. */
 .vd-conversation-card {
   background: #fff;
   border: 1px solid #e5e5e5;
@@ -175,7 +212,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
 }
 
@@ -216,14 +253,14 @@
 }
 
 .vd-conversation-card__transcript {
-  flex: 1;
+  flex: 1 1 auto;
   overflow-y: auto;
   padding: 14px 20px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   border-bottom: 1px solid #e8e8e8;
-  max-height: 480px;
+  min-height: 0;
 }
 
 .vd-conversation-card__notes {
@@ -233,6 +270,16 @@
 
 .vd-conversation-card__outcome {
   padding: 12px 16px 12px;
+}
+
+/* V10: simplified footer — just the Next Lead action, right-aligned,
+   since the Notes/Call Result panel is hidden for this version. */
+.vd-conversation-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid #e8e8e8;
+  flex-shrink: 0;
 }
 
 /* ── Live Badge ── */
@@ -2221,29 +2268,8 @@
   color: #a8a8a8;
 }
 
-/* Pre-Game + AI Brief Cards */
-.vd-inline-pregame {
-  margin: 6px auto;
-  border-radius: 14px;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #fbbf24 0%, #a78bfa 60%, #7c3aed 100%) border-box;
-  border: 2px solid transparent;
-  padding: 8px 12px;
-  max-width: 78%;
-  align-self: center;
-  width: 78%;
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.07),
-    0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.vd-ai-brief-card {
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #93c5fd 0%, #c4b5fd 50%, #f9a8d4 100%) border-box;
-}
-
+/* Pre-Game / Opening Line — stays inline in the conversation feed, same as
+   before. */
 .vd-inline-pregame__header {
   display: flex;
   align-items: center;
@@ -2271,14 +2297,6 @@
   color: #64748b;
   margin: 0 0 6px;
   font-style: italic;
-}
-
-.vd-inline-pregame__section {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: capitalize;
-  color: #94a3b8;
-  margin: 0 0 3px;
 }
 
 .vd-inline-pregame__body {

@@ -84,6 +84,8 @@ export default class App extends LightningElement {
     _currentApp = getPersistedAppId() || DEFAULT_APP_ID;
     selectedPanel = 'agentforce_panel';
     isPanelOpen = false;
+    isDialerOpen = false;
+    dialRequest = null;
     /**
      * Pinned controls overlay vs push: unpinned (default on open) overlays
      * page content; pinned shrinks inner content regions to make room. Matches
@@ -332,6 +334,27 @@ export default class App extends LightningElement {
         const open = this.isPanelOpen ? 'is-panel-open' : '';
         const pinned = this.isPanelPinned ? 'is-panel-pinned' : '';
         return `app-body app-body_suite ${open} ${pinned}`;
+    }
+
+    handlePhoneToggle() {
+        this.isDialerOpen = !this.isDialerOpen;
+    }
+
+    handleDialerClose() {
+        this.isDialerOpen = false;
+    }
+
+    /**
+     * A page (e.g. Work Mode's Call-lead flow, or a record page's pinned
+     * Phone field) requested the softphone dialer. Auto-pop the docked
+     * widget pre-filled with the number/name — user still presses Call.
+     * New object identity each time so the dialer's @api setter always
+     * fires, even if the same number is dialed twice in a row.
+     */
+    handleDial(event) {
+        const { phone, name } = event.detail || {};
+        this.dialRequest = { phone, name, ts: Date.now() };
+        this.isDialerOpen = true;
     }
 
     handleNavigateBack() {

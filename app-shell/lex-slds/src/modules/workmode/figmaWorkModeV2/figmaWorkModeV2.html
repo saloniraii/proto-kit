@@ -66,6 +66,68 @@
                   <!-- CALL VIEW (Phone leads) -->
                   <template lwc:if={isCallAction}>
                     <div class="vd-center-col">
+                      <!-- ══ BEFORE YOU REACH OUT — same card as the other
+                           channels' AI brief, now shown for call leads too. ══ -->
+                      <div class={v8BriefBubbleClass}>
+                        <div class="v8-bubble-header">
+                          <div class="v8-bubble-avatar v8-avatar-system">
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="x-small"
+                            ></lightning-icon>
+                          </div>
+                          <div class="v8-bubble-meta">
+                            <div class="v8-brief-header-row">
+                              <span class="v8-bubble-sender"
+                                >Before You Reach Out</span
+                              >
+                            </div>
+                          </div>
+                        </div>
+                        <div class="v8-bubble-content">
+                          <div class="v8-brief-section">
+                            <ul class="v8-why-list">
+                              <template for:each={v8WhyPoints} for:item="point">
+                                <li key={point.id} class="v8-why-item">
+                                  {point.text}
+                                </li>
+                              </template>
+                            </ul>
+                          </div>
+                          <div class="v8-brief-sources">
+                            <div
+                              class="v8-brief-sources__header"
+                              onclick={handleBriefSourcesToggle}
+                            >
+                              <lightning-icon
+                                icon-name={briefSourcesToggleIcon}
+                                size="xx-small"
+                                class="v8-brief-sources__arrow"
+                              ></lightning-icon>
+                              <span class="v8-brief-sources__label"
+                                >Sources ({v8BriefSourceCount})</span
+                              >
+                            </div>
+                            <template lwc:if={briefSourcesExpanded}>
+                              <div class="v8-brief-sources__body">
+                                <template
+                                  for:each={v8BriefSources}
+                                  for:item="src"
+                                >
+                                  <span
+                                    key={src.id}
+                                    class="v8-brief-source-badge"
+                                    title={src.title}
+                                    style={src.style}
+                                    >{src.label}</span
+                                  >
+                                </template>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      </div>
+
                       <!-- ══ CONVERSATION FEED ══ -->
                       <div class="vd-conversation-card">
                         <!-- Header -->
@@ -76,10 +138,16 @@
                             >
                           </div>
                           <div class="vd-conversation-card__header-right">
+                            <template lwc:if={showLiveTranscriptionBadge}>
+                              <span class="vd-live-badge">
+                                <span class="vd-live-dot"></span>
+                                Live Transcription
+                              </span>
+                            </template>
                             <template lwc:if={aiNotesActive}>
                               <span class="vd-ai-notes-badge">
                                 <lightning-icon
-                                  icon-name="utility:einstein"
+                                  icon-name="utility:sparkles"
                                   size="xx-small"
                                   alternative-text="AI"
                                 ></lightning-icon>
@@ -89,10 +157,11 @@
                           </div>
                         </div>
 
-                        <!-- Conversation feed: transcript blocks + interlaced AI suggestions -->
+                        <!-- Conversation feed: transcript blocks + interlaced AI suggestions,
+                             including the Opening Line brief inline (unchanged placement). -->
                         <div class="vd-conversation-card__transcript">
                           <template
-                            for:each={conversationFeedItems}
+                            for:each={visibleCallFeedItems}
                             for:item="item"
                           >
                             <div key={item.id} class={item.wrapperClass}>
@@ -101,7 +170,7 @@
                                   <lightning-icon
                                     icon-name="utility:sparkles"
                                     size="xx-small"
-                                    alternative-text="Pre-Game"
+                                    alternative-text="Opening Line"
                                     class="vd-inline-pregame__icon"
                                   ></lightning-icon>
                                   <span class="vd-inline-pregame__label"
@@ -113,9 +182,6 @@
                                     {item.whyNow}
                                   </p>
                                 </template>
-                                <p class="vd-inline-pregame__section">
-                                  Opening Line
-                                </p>
                                 <p class="vd-inline-pregame__body">
                                   {item.body}
                                 </p>
@@ -145,7 +211,7 @@
                                   class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
                                 >
                                   <lightning-icon
-                                    icon-name="utility:einstein"
+                                    icon-name="utility:sparkles"
                                     size="xx-small"
                                     alternative-text="AI suggestion"
                                     class="vd-inline-suggestion__icon"
@@ -204,109 +270,130 @@
                           </template>
                         </div>
 
-                        <!-- Notes input -->
-                        <div class="vd-conversation-card__notes">
-                          <textarea
-                            class="vd-notes-area__input"
-                            placeholder="Type a note and press Enter to log…"
-                            value={manualNote}
-                            oninput={handleNoteChange}
-                            rows="2"
-                          >
-                          </textarea>
-                        </div>
-
-                        <!-- Call Result -->
-                        <div class="vd-conversation-card__outcome">
-                          <div class="vd-outcome-logger__header">
-                            <span class="vd-outcome-logger__title"
-                              >Call Result</span
+                        <!-- Notes input + Call Result: V7/8/9 only. V10 auto-pops
+                             the docked dialer widget instead, which owns call
+                             history/disposition — keeping this panel to just
+                             the header + transcript for that version. -->
+                        <template lwc:if={showCallOutcomeUi}>
+                          <!-- Notes input -->
+                          <div class="vd-conversation-card__notes">
+                            <textarea
+                              class="vd-notes-area__input"
+                              placeholder="Type a note and press Enter to log…"
+                              value={manualNote}
+                              oninput={handleNoteChange}
+                              rows="2"
                             >
-                            <span class="vd-outcome-logger__step"
-                              >1 of {totalLeadCount}</span
-                            >
+                            </textarea>
                           </div>
 
-                          <!-- AI auto-logging status banner + progress bar -->
-                          <template lwc:if={isAutoSubmitActive}>
-                            <div class="vd-autolog-banner">
-                              <div class="vd-autolog-banner__body">
-                                <span class="vd-autolog-banner__dot"></span>
-                                <span class="vd-autolog-banner__text"
-                                  >AI detected outcome — logging to CRM in
-                                  <strong>{autoSubmitCountdown}s</strong> unless
-                                  you change it</span
+                          <!-- Call Result -->
+                          <div class="vd-conversation-card__outcome">
+                            <div class="vd-outcome-logger__header">
+                              <span class="vd-outcome-logger__title"
+                                >Call Result</span
+                              >
+                              <span class="vd-outcome-logger__step"
+                                >1 of {totalLeadCount}</span
+                              >
+                            </div>
+
+                            <!-- AI auto-logging status banner + progress bar -->
+                            <template lwc:if={isAutoSubmitActive}>
+                              <div class="vd-autolog-banner">
+                                <div class="vd-autolog-banner__body">
+                                  <span class="vd-autolog-banner__dot"></span>
+                                  <span class="vd-autolog-banner__text"
+                                    >AI detected outcome — logging to CRM in
+                                    <strong>{autoSubmitCountdown}s</strong> unless
+                                    you change it</span
+                                  >
+                                  <button
+                                    type="button"
+                                    class="vd-autolog-banner__cancel"
+                                    onclick={handleCancelAutoSubmit}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                                <div class="vd-countdown-bar">
+                                  <div
+                                    class="vd-countdown-bar__fill"
+                                    style={autoSubmitProgressStyle}
+                                  ></div>
+                                </div>
+                              </div>
+                            </template>
+
+                            <div class="vd-outcome-logger__pills">
+                              <template for:each={dispositions} for:item="d">
+                                <button
+                                  key={d.value}
+                                  type="button"
+                                  class={d.pillClass}
+                                  data-value={d.value}
+                                  onclick={handleDisposition}
                                 >
+                                  {d.label}
+                                </button>
+                              </template>
+                            </div>
+
+                            <div class="vd-outcome-logger__footer">
+                              <!-- Auto-submit countdown button (State A & C) -->
+                              <template lwc:if={isAutoSubmitActive}>
                                 <button
                                   type="button"
-                                  class="vd-autolog-banner__cancel"
-                                  onclick={handleCancelAutoSubmit}
+                                  class={autoSubmitBtnClass}
+                                  onclick={handleSubmitToCRM}
                                 >
-                                  Cancel
+                                  <span class="vd-auto-submit-btn__label">
+                                    <lightning-icon
+                                      icon-name="utility:upload"
+                                      size="xx-small"
+                                      alternative-text=""
+                                      class="vd-auto-submit-btn__icon"
+                                    ></lightning-icon>
+                                    {autoSubmitButtonLabel}
+                                  </span>
                                 </button>
-                              </div>
-                              <div class="vd-countdown-bar">
-                                <div
-                                  class="vd-countdown-bar__fill"
-                                  style={autoSubmitProgressStyle}
-                                ></div>
+                              </template>
+                              <!-- Manual submit button (State B — overridden) -->
+                              <template lwc:else>
+                                <lightning-button
+                                  label="Submit to CRM"
+                                  variant="brand"
+                                  icon-name="utility:upload"
+                                  disabled={noDispositionSelected}
+                                  onclick={handleSubmitToCRM}
+                                ></lightning-button>
+                              </template>
+                              <div style="margin-left: auto">
+                                <lightning-button
+                                  label="Next Lead"
+                                  variant="brand"
+                                  icon-name="utility:forward"
+                                  onclick={handleNextLead}
+                                ></lightning-button>
                               </div>
                             </div>
-                          </template>
-
-                          <div class="vd-outcome-logger__pills">
-                            <template for:each={dispositions} for:item="d">
-                              <button
-                                key={d.value}
-                                type="button"
-                                class={d.pillClass}
-                                data-value={d.value}
-                                onclick={handleDisposition}
-                              >
-                                {d.label}
-                              </button>
-                            </template>
                           </div>
+                        </template>
 
-                          <div class="vd-outcome-logger__footer">
-                            <!-- Auto-submit countdown button (State A & C) -->
-                            <template lwc:if={isAutoSubmitActive}>
-                              <button
-                                type="button"
-                                class={autoSubmitBtnClass}
-                                onclick={handleSubmitToCRM}
-                              >
-                                <span class="vd-auto-submit-btn__label">
-                                  <lightning-icon
-                                    icon-name="utility:upload"
-                                    size="xx-small"
-                                    alternative-text=""
-                                    class="vd-auto-submit-btn__icon"
-                                  ></lightning-icon>
-                                  {autoSubmitButtonLabel}
-                                </span>
-                              </button>
-                            </template>
-                            <!-- Manual submit button (State B — overridden) -->
-                            <template lwc:else>
-                              <lightning-button
-                                label="Submit to CRM"
-                                variant="brand"
-                                icon-name="utility:upload"
-                                disabled={noDispositionSelected}
-                                onclick={handleSubmitToCRM}
-                              ></lightning-button>
-                            </template>
-                            <div style="margin-left: auto">
-                              <lightning-button
-                                label="Next Lead"
-                                variant="brand"
-                                icon-name="utility:forward"
-                                onclick={handleNextLead}
-                              ></lightning-button>
-                            </div>
+                        <!-- V10: the Notes/Call Result panel above is hidden
+                             (the docked dialer owns disposition logging
+                             instead) — but the card still needs a footer so
+                             the rep can advance to the next lead. -->
+                        <template lwc:if={showSimpleNextLeadFooter}>
+                          <div class="vd-conversation-card__footer">
+                            <lightning-button
+                              label="Next Lead"
+                              variant="brand"
+                              icon-name="utility:forward"
+                              onclick={handleNextLead}
+                            ></lightning-button>
                           </div>
-                        </div>
+                        </template>
                       </div>
                       <!-- /vd-conversation-card -->
                     </div>
@@ -2698,6 +2785,7 @@
       </template>
       <template lwc:else>
         <workmode-figma-queue-dashboard-v2
+          version={version}
           onpriorityselect={handlePrioritySelect}
         ></workmode-figma-queue-dashboard-v2>
       </template>

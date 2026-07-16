@@ -273,6 +273,65 @@ export default class FigmaWorkModeV2 extends LightningElement {
     this._selection = value;
     // Reset scroll flag when selection changes
     this._hasScrolled = false;
+    // A freshly-selected lead has no call in progress yet — the "Live
+    // Transcription" badge should only reappear once the rep dials again.
+    this.isCallLive = false;
+    // Cancel any in-flight transcript reveal from the previous lead's call
+    // and reset the count so the next call starts from just the pregame item.
+    this._clearCallReveal();
+    this._revealedCallItemCount = 1;
+    this._lastScrolledCallItemCount = 1;
+  }
+
+  /** True once a call has been initiated for the current lead (the docked
+   * dialer was popped via requestDial) — drives the "Live Transcription"
+   * badge in the Conversation card header. */
+  isCallLive = false;
+
+  /** How many items of callConversationFeed (pregame + transcript lines, in
+   * order) are currently revealed — drives the gradual, "line by line as the
+   * call happens" reveal instead of dumping the whole transcript at once.
+   * Starts at 1 so the Opening Line pregame card (already on screen before
+   * the call starts) stays visible the instant the call goes live. */
+  _revealedCallItemCount = 1;
+  _callRevealTimeoutId = null;
+  /** Last _revealedCallItemCount value we already auto-scrolled for, so
+   * renderedCallback only scrolls again once a new line has actually
+   * appeared instead of on every unrelated re-render. */
+  _lastScrolledCallItemCount = 1;
+
+  _clearCallReveal() {
+    if (this._callRevealTimeoutId) {
+      clearTimeout(this._callRevealTimeoutId);
+      this._callRevealTimeoutId = null;
+    }
+  }
+
+  /** Reveals the call transcript one line at a time, on a randomized delay,
+   * to feel like a live call happening in real time rather than a static
+   * transcript dump. Stops once every non-suggestion line is shown. */
+  _startCallTranscriptReveal() {
+    this._clearCallReveal();
+    const timeline = this.callConversationFeed.filter(
+      (item) => !item.isSuggestion
+    );
+    const revealNext = () => {
+      if (this._revealedCallItemCount >= timeline.length) {
+        this._callRevealTimeoutId = null;
+        return;
+      }
+      this._revealedCallItemCount += 1;
+      if (this._revealedCallItemCount < timeline.length) {
+        const delay = 1400 + Math.floor(Math.random() * 900);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._callRevealTimeoutId = setTimeout(revealNext, delay);
+      } else {
+        this._callRevealTimeoutId = null;
+      }
+    };
+    const firstDelay = 1200 + Math.floor(Math.random() * 800);
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    this._callRevealTimeoutId = setTimeout(revealNext, firstDelay);
   }
 
   // ===== V5 Center Console State =====
@@ -914,16 +973,56 @@ export default class FigmaWorkModeV2 extends LightningElement {
     }
   }
 
+  /**
+   * Call-lead Conversation panel, gated on call state:
+   *  - Before the rep clicks Call (isCallLive false): show only the Opening
+   *    Line pregame item — no transcript, no suggestions yet.
+   *  - After Call is clicked (isCallLive true): reveal the transcript lines
+   *    one at a time (see _startCallTranscriptReveal) so it plays out like a
+   *    live call rather than appearing all at once. Suggested replies are
+   *    left out for now.
+   * Other channels (email/linkedin/sms) are unaffected — they keep showing
+   * their full history via conversationFeedItems directly.
+   */
+  get visibleCallFeedItems() {
+    const feed = this.callConversationFeed.filter(
+      (item) => !item.isSuggestion
+    );
+    if (!this.isCallLive) {
+      return feed.filter((item) => item.isPregame);
+    }
+    return feed.slice(0, this._revealedCallItemCount);
+  }
+
   connectedCallback() {
     this.injectHeaderHideStyle();
     this._outsideClickHandler = this.handleOutsideClick.bind(this);
     document.addEventListener("click", this._outsideClickHandler, true);
+    // The docked ui-dialer widget lives outside this component's DOM tree
+    // (mounted directly in the app shell), so there's no prop/event path
+    // back from its own Call button — listen for the window-level event it
+    // fires instead, so pressing Call *inside the dialer* is what flips the
+    // Conversation panel into its live/transcript state (see dialer.js's
+    // _startCall).
+    this._dialerCallStartHandler = () => {
+      this.isCallLive = true;
+      this._revealedCallItemCount = 1;
+      this._startCallTranscriptReveal();
+    };
+    window.addEventListener("vddialercallstart", this._dialerCallStartHandler);
   }
 
   disconnectedCallback() {
     if (this._outsideClickHandler) {
       document.removeEventListener("click", this._outsideClickHandler, true);
     }
+    if (this._dialerCallStartHandler) {
+      window.removeEventListener(
+        "vddialercallstart",
+        this._dialerCallStartHandler
+      );
+    }
+    this._clearCallReveal();
     // Clean up auto-submit timer
     this._stopAutoSubmitCountdown();
   }
@@ -945,6 +1044,25 @@ export default class FigmaWorkModeV2 extends LightningElement {
           feedContainer.scrollTop = briefPosition - 20; // 20px padding from top
           this._hasScrolled = true;
         }, 150);
+      }
+    }
+
+    // Keep the live call transcript pinned to its newest line as each one is
+    // gradually revealed (see _startCallTranscriptReveal), same as a real
+    // call/chat feed auto-scrolling as messages arrive.
+    if (
+      this.isCallLive &&
+      this._revealedCallItemCount !== this._lastScrolledCallItemCount
+    ) {
+      const transcriptContainer = this.template.querySelector(
+        ".vd-conversation-card__transcript"
+      );
+      if (transcriptContainer) {
+        this._lastScrolledCallItemCount = this._revealedCallItemCount;
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+          transcriptContainer.scrollTop = transcriptContainer.scrollHeight;
+        }, 50);
       }
     }
   }
@@ -1011,9 +1129,38 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.isVersion8 || this.isVersion9 || this.isVersion10;
   }
 
+  // V10: home state (no lead selected yet) — the live priority list expands
+  // to fill the full width, with the welcome card sitting above it, instead
+  // of showing the priority list alongside the "Today's Queue" dashboard.
+  get isHomeExpanded() {
+    return this.isVersion10 && !this.hasSelection;
+  }
+
   get isVersion7Or8() {
     const v = Number(this.version);
     return v === 7 || v === 8 || v === 9 || v === 10;
+  }
+
+  // V10's call-lead view auto-pops the docked dialer widget instead of
+  // running the notes/outcome-logger flow inline in the center panel — the
+  // dialer + call history own that job now. V7/8/9 keep the original
+  // Notes textarea + Call Result disposition/auto-submit UI untouched.
+  get showCallOutcomeUi() {
+    return !this.isVersion10;
+  }
+
+  // V10 only: simplified footer with just the Next Lead action, since the
+  // Notes/Call Result panel above (showCallOutcomeUi) is hidden for this
+  // version — the card still needs a way to advance to the next lead.
+  get showSimpleNextLeadFooter() {
+    return this.isVersion10 && this.isCallAction;
+  }
+
+  // "Live Transcription" badge in the Conversation card header — visible
+  // next to the AI Autofill badge whenever a call is in progress for the
+  // currently-viewed lead.
+  get showLiveTranscriptionBadge() {
+    return this.isCallAction && this.isCallLive;
   }
 
   // ===== V8: Conversation Feed Data =====
@@ -2502,6 +2649,17 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if ((this.isPlistVersion || this.isVersion7Or8) && this.selection) {
       this.prefillAiContent();
     }
+
+    // V10: Auto-pop the docked dialer for phone/call leads, pre-filled with
+    // the lead's real number/name. User still presses Call — this only
+    // surfaces the widget so they don't have to hunt for the utility bar.
+    // Deliberately does NOT set isCallLive: the Conversation panel should
+    // still show only the Opening Line until the rep actually presses Call
+    // inside the dialer widget (see the vddialercallstart listener wired up
+    // in connectedCallback).
+    if (this.isVersion10 && this.isCallAction) {
+      this.requestDial(this.viewedContactPhone, this.selection?.name);
+    }
   }
 
   handleActionClose() {
@@ -2535,9 +2693,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get workModeClass() {
-    return this.priorityListCollapsed
-      ? "work-mode priority-collapsed"
-      : "work-mode";
+    const classes = ["work-mode"];
+    if (this.priorityListCollapsed) classes.push("priority-collapsed");
+    if (this.isHomeExpanded) classes.push("home-expanded");
+    return classes.join(" ");
   }
 
   // ===== V5 Center Console Handlers =====
@@ -2632,13 +2791,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
   handleOutboundSend() {
     console.log("Send message via", this.outboundChannel);
 
-    // For non-call leads: Start countdown when clicking Send
-    if (!this.isCallAction && !this._showAutoSubmitBanner) {
-      this._startAutoSubmitCountdown();
-      return; // Let countdown complete or user cancel
-    }
-
-    // If already showing banner or is a call (shouldn't happen), advance
+    // The composer view (Email/LinkedIn/SMS/Flow) has no auto-submit
+    // countdown banner — that UI only exists in the call-lead Notes/Call
+    // Result panel (see isAutoSubmitActive, which requires isCallAction).
+    // Starting that countdown here previously ran silently with nothing on
+    // screen, and once it elapsed it looped back into itself forever instead
+    // of ever advancing. Send should just remove this lead from the
+    // priority list and move on to the next one immediately.
     this._advanceToNextLead();
   }
 
@@ -2686,7 +2845,18 @@ export default class FigmaWorkModeV2 extends LightningElement {
   handleNextLead() {
     console.log("Next lead");
 
-    // For CALL leads: Start countdown when clicking Next (after logging disposition)
+    // V10 call leads use the simplified footer (showSimpleNextLeadFooter) —
+    // the auto-submit countdown banner below belongs to the Notes/Call
+    // Result panel, which is hidden for V10 (the docked dialer owns
+    // disposition logging instead). Without that panel there's nothing to
+    // show a countdown in, so advance immediately: remove this lead from
+    // the priority list and move on to the next one.
+    if (this.isVersion10 && this.isCallAction) {
+      this._advanceToNextLead();
+      return;
+    }
+
+    // For CALL leads (V7-9): Start countdown when clicking Next (after logging disposition)
     if (this.isCallAction && !this._showAutoSubmitBanner) {
       this._startAutoSubmitCountdown();
       return; // Let countdown complete or user cancel
@@ -2819,8 +2989,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get viewedContactPhone() {
-    // Mock phone; can be added to selection object
-    return this.selection?.phone || "(415) 555-0198";
+    // Real per-lead phone lives on selection.meta.phone (see
+    // figmaPriorityListV2's toSelectionPayload); fall back to a mock number
+    // for leads without one so the row still renders in older versions.
+    return this.selection?.meta?.phone || this.selection?.phone || "(415) 555-0198";
   }
 
   get viewedContactEmail() {
@@ -2835,8 +3007,29 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   handleCallContact() {
-    // Handler for clicking phone number
-    console.log("Call contact:", this.viewedContactPhone);
+    // Handler for clicking phone number — just pops the docked dialer,
+    // pre-filled. This is NOT "the call starting" — the rep still has to
+    // press Call inside the dialer widget itself (see the
+    // vdDialerCallStart/vdDialerCallEnd listeners wired up in
+    // connectedCallback), which is what actually flips the Conversation
+    // panel into its live/transcript state.
+    this.requestDial(this.viewedContactPhone, this.selection?.name);
+  }
+
+  /**
+   * Bubble a "dial" request up to the app shell, which owns the docked
+   * ui-dialer widget. Pre-fills the number/name — does not auto-start the
+   * call, matching the click-to-dial pattern used elsewhere in the shell.
+   */
+  requestDial(phone, name) {
+    if (!phone) return;
+    this.dispatchEvent(
+      new CustomEvent("dial", {
+        detail: { phone, name: name || "" },
+        bubbles: true,
+        composed: true
+      })
+    );
   }
 
   prefillAiContent() {

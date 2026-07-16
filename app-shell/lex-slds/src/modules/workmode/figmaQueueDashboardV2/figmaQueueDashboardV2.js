@@ -1,4 +1,4 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { publish, subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 
 const CHANNEL_ORDER = [
@@ -9,10 +9,61 @@ const CHANNEL_ORDER = [
     { channel: 'WhatsApp', icon: 'utility:chat' }
 ];
 
+// V10: placeholder seller name for the welcome card greeting — no logged-in
+// user concept in this prototype yet, so this stands in for "the rep".
+const SELLER_FIRST_NAME = 'Alex';
+
+// V10: mock count of Agentforce-worked leads ready for the rep to take over.
+// No real handoff data model exists in this prototype; this is a static
+// stand-in for the welcome card.
+const AGENTFORCE_HANDOFFS_READY = 1;
+
 export default class FigmaQueueDashboardV2 extends LightningElement {
+    @api version;
     _subscription = null;
     stats = null;
     activeFilterId = 'all';
+
+    get isVersion10() {
+        return Number(this.version) === 10;
+    }
+
+    // V10: top-of-screen welcome card shown above the existing queue
+    // dashboard content — a friendlier greeting + quick summary of what's
+    // coming up, instead of jumping straight into stats/graphs.
+    get welcomeGreeting() {
+        return `Let's get to work, ${SELLER_FIRST_NAME}.`;
+    }
+
+    get welcomeHotCount() {
+        return this.stats?.hotCount ?? 0;
+    }
+
+    get welcomeHandoffCount() {
+        return AGENTFORCE_HANDOFFS_READY;
+    }
+
+    get hasWelcomeHotLeads() {
+        return this.welcomeHotCount > 0;
+    }
+
+    get welcomeHotLabel() {
+        return this.welcomeHotCount === 1 ? 'hot lead needs' : 'hot leads need';
+    }
+
+    get hasWelcomeHandoffs() {
+        return this.welcomeHandoffCount > 0;
+    }
+
+    get welcomeHandoffLabel() {
+        return this.welcomeHandoffCount === 1 ? 'lead' : 'leads';
+    }
+
+    // V10: the live priority list expands to fill this space instead, so the
+    // "Today's Queue" stats/perf card is removed for this version.
+    get showDashboardCard() {
+        return !this.isVersion10;
+    }
 
     renderedCallback() {
         if (!this._subscription && this.messageContext) {
