@@ -1,45 +1,48 @@
 import { LightningElement } from 'lwc';
+import { select } from 'd3-selection';
+import { sankey as d3Sankey, sankeyLinkHorizontal, sankeyJustify } from 'd3-sankey';
 
 /**
- * ui-category-signal-sankey — "Signals across all categories" widget for
+ * ui-category-signal-sankey. "Signals across all categories" widget for
  * the Overview tab. Ported from an external prototype's
- * `CategoryOverview` + `CategoryOutcomeSankey` (a Fin-style stack of
- * category cards on the left — one expanded/colored, the rest collapsed
- * strips — next to a 4-category → 4-outcome Sankey on the right showing
- * where every flagged conversation across all categories ends up).
+ * `CategoryOverview` + `CategoryOutcomeSankey`: a Fin-style stack of
+ * category cards on the left (one expanded/colored, the rest collapsed
+ * strips) next to a 4-category to 4-outcome Sankey on the right showing
+ * where every flagged conversation across all categories ends up.
  *
- * The Sankey is plain SVG geometry (no d3) computed directly in
- * `get sankey()` — the source prototype did the same thing (manual node
- * positions + cubic-bezier ribbon paths), so this ports 1:1 without
- * needing a charting library.
+ * The Sankey layout is computed by d3-sankey (same library as workmode's
+ * Conversation Outcomes chart). d3-sankey handles node positioning,
+ * ribbon widths, and cubic-bezier link paths (`sankeyLinkHorizontal`).
+ * d3 populates the SVG imperatively in `_renderSankey`; the SVG element
+ * uses `lwc:dom="manual"` so LWC's diff stays out of d3's way.
  */
 
-// Category → accent color reuses the app's existing accent-2 token
-// (close to the source's #066AFE) rather than introducing a new hardcoded
-// brand blue, so the expanded card matches the rest of the app's palette.
+// Category to accent color reuses the app's existing accent-2 token
+// rather than introducing a new hardcoded brand blue, so the expanded
+// card matches the rest of the app's palette.
 const CATEGORY_COLOR = '#0250d9';
-// Inactive source (left) Sankey bars — lighter blue tint so the active
+// Inactive source (left) Sankey bars: lighter blue tint so the active
 // category's bar visually pops against the others.
 const SANKEY_BAR_COLOR = '#7cb1fe';
-// Ribbon fill is destination-driven: ribbons ending at "negative" outcomes
-// (currently just Auto-blocked) render pink so the flow of blocked
-// conversations reads as bad at a glance; the rest stay blue. Opacity
-// still layers on top to distinguish the active-category's flows (30%)
-// from ambient context (10%). Colors match the unified workmode Sankey
-// palette (see sankeyModal.js CANONICAL_OUTCOME_META): all non-negative
-// outcomes share #0081FF, negatives share #e3066a.
+// Ribbon fill is destination-driven: ribbons ending at "negative"
+// outcomes (currently just Auto-blocked) render pink so the flow of
+// blocked conversations reads as bad at a glance; the rest stay blue.
+// Opacity still layers on top to distinguish the active-category's
+// flows (30%) from ambient context (10%). Colors match the unified
+// workmode Sankey palette (sankeyModal.js CANONICAL_OUTCOME_META): all
+// non-negative outcomes share #0081FF, negatives share #e3066a.
 const SANKEY_RIBBON_COLOR_BLUE = '#0081FF';
 const SANKEY_RIBBON_COLOR_PINK = '#e3066a';
 const RIBBON_OPACITY_ACTIVE = 0.3;
 const RIBBON_OPACITY_INACTIVE = 0.1;
-// Only Auto-blocked is treated as negative (per the reference — Escalated
-// to human reads as "worked, human needed" and stays blue).
+// Only Auto-blocked is treated as negative (per the reference:
+// Escalated to human reads as "worked, human needed" and stays blue).
 const NEGATIVE_OUTCOMES = new Set(['blocked']);
 
-// Category static data — label, one-line description (for the expanded
-// card), total flagged conversations, and signal count. These totals are
-// representative/demo numbers (this widget has no live signals feed of
-// its own), matching the reference design's example values.
+// Category static data: label, one-line description (for the expanded
+// card), total flagged conversations, and signal count. These totals
+// are representative demo numbers (this widget has no live signals feed
+// of its own), matching the reference design's example values.
 const CATEGORIES = [
     {
         id: 'safety',
@@ -82,7 +85,7 @@ const CATEGORY_OUTCOME_FLOW = {
 };
 
 const OUTCOMES = ['blocked', 'warning', 'escalated', 'ignored'];
-// Outcome bar tints — kept in lockstep with the workmode Sankey palette
+// Outcome bar tints. Kept in lockstep with the workmode Sankey palette
 // (sankeyModal.js CANONICAL_OUTCOME_META). Auto-blocked is the only
 // negative here, Ignored stays neutral gray, and every other outcome
 // collapses to the unified brand blue so the two Sankeys read as one
@@ -94,43 +97,47 @@ const OUTCOME_META = {
     ignored:   { label: 'Ignored',            color: '#aeaeae' }
 };
 
-// Fixed viewBox — simpler than the source's ResizeObserver-driven
-// aspect-matching (ported for a compact card here, not a full-height
-// hero), scales via `preserveAspectRatio="xMidYMid meet"`.
-const VIEW_W = 640;
-const VIEW_H = 320;
+// Prefix used on sink node ids so d3-sankey nodeId lookup stays unique
+// even if a category id ever collides with an outcome key.
+const SINK_PREFIX = 'sink-';
+const SINK_PREFIX_LEN = SINK_PREFIX.length;
+
+// Layout constants. Width and height are measured live at render time
+// from the SVG's bounding client rect (see `_renderSankey`) so the
+// diagram fills its container end-to-end and reflows on resize; only
+// the bar geometry constants stay fixed.
 const NODE_W = 10;
 const PAD_TOP = 20;
 const PAD_BOTTOM = 20;
 const NODE_GAP = 8;
+// Fallback bounds for the very first render, when the SVG has not yet
+// been laid out (getBoundingClientRect returns 0x0). The ResizeObserver
+// attached in `_attachResizeObserver` fires with the real size as soon
+// as layout completes, replacing this best-guess render.
+const MIN_W = 320;
+const MIN_H = 160;
 
-/** Cubic-bezier ribbon path between a source bar's right edge and a sink
- * bar's left edge — ported verbatim from the source's `ribbonPath`. */
-function _ribbonPath(sx, sy, sh, tx, ty, th) {
-    const midX = (sx + tx) / 2;
-    const sy2 = sy + sh;
-    const ty2 = ty + th;
-    return (
-        `M ${sx} ${sy} ` +
-        `C ${midX} ${sy}, ${midX} ${ty}, ${tx} ${ty} ` +
-        `L ${tx} ${ty2} ` +
-        `C ${midX} ${ty2}, ${midX} ${sy2}, ${sx} ${sy2} ` +
-        `Z`
-    );
-}
+// Text colors picked to match the label class rules the previous
+// hand-rolled SVG used (see the deprecated `.cso-sankey__label_active`
+// / `_muted` / `.cso-sankey__count`). Kept inline instead of via CSS
+// classes because d3-injected elements do not inherit LWC's scoped CSS
+// attributes and would silently render unstyled.
+const LABEL_COLOR_ACTIVE = '#181818';
+const LABEL_COLOR_MUTED = '#5c5c5c';
+const COUNT_COLOR = '#5c5c5c';
 
-/** Shortens counts to `1.2K` style so the big number never overflows the
- * expanded category card. */
+/** Shortens counts to `1.2K` style so the big number never overflows
+ * the expanded category card. */
 function _formatTotal(n) {
     if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K`;
     return String(n);
 }
 
 export default class CategorySignalSankey extends LightningElement {
-    _activeCategoryId = 'playbook';
+    _activeCategoryId = 'safety';
 
     /**
-     * Left column — one expanded (colored, full stats) card for the
+     * Left column. One expanded (colored, full stats) card for the
      * active category, the other three as collapsed clickable strips.
      */
     get categoryCards() {
@@ -149,7 +156,7 @@ export default class CategorySignalSankey extends LightningElement {
         });
     }
 
-    /** Clicking a collapsed category card makes it the active one — the
+    /** Clicking a collapsed category card makes it the active one. The
      * expanded card swaps and the Sankey's active flows highlight it. */
     handleCategorySelect(event) {
         const id = event.currentTarget.dataset.id;
@@ -172,128 +179,207 @@ export default class CategorySignalSankey extends LightningElement {
         );
     }
 
-    get sankeyViewBox() {
-        return `0 0 ${VIEW_W} ${VIEW_H}`;
+    renderedCallback() {
+        // Re-runs every time an @tracked field changes (e.g.
+        // _activeCategoryId flips via a card click), which is exactly
+        // when we want the ribbon colors + source-bar tint to update.
+        // The d3 render tears down and rebuilds SVG children each pass
+        // (`svg.selectAll('*').remove()`), so no stale nodes leak.
+        this._renderSankey();
+        this._attachResizeObserver();
     }
 
+    disconnectedCallback() {
+        this._teardownResizeObserver();
+    }
 
     /**
-     * Computes all Sankey geometry (source bars, sink bars, connecting
-     * ribbons) as plain numbers/path strings ready for direct template
-     * binding — no imperative SVG manipulation needed since there's no
-     * d3 dependency here, just arithmetic (ported from the source's
-     * `CategoryOutcomeSankey`).
+     * Watch the SVG for size changes so the Sankey reflows when the
+     * card resizes (window resize, sidebar toggle, category card
+     * expand/collapse changing the row height, etc.). Debounced with
+     * requestAnimationFrame to avoid re-entering `_renderSankey` in the
+     * same tick as an LWC reconciliation, which previously caused
+     * `removeChild` crashes in workmodeView's Sankey (see
+     * workmodeView.js history).
      */
-    get sankey() {
-        const innerH = VIEW_H - PAD_TOP - PAD_BOTTOM;
-        const grandTotal = CATEGORIES.reduce((s, c) => s + c.total, 0);
-        const availSrc = innerH - (CATEGORIES.length - 1) * NODE_GAP;
-
-        let ySrc = PAD_TOP;
-        const srcNodes = CATEGORIES.map((cat) => {
-            const h = Math.max(6, (cat.total / grandTotal) * availSrc);
-            const node = { id: cat.id, y: ySrc, h, total: cat.total };
-            ySrc += h + NODE_GAP;
-            return node;
-        });
-
-        const outcomeTotals = {};
-        OUTCOMES.forEach((o) => {
-            outcomeTotals[o] = 0;
-        });
-        CATEGORIES.forEach((cat) => {
-            OUTCOMES.forEach((o) => {
-                outcomeTotals[o] += cat.total * CATEGORY_OUTCOME_FLOW[cat.id][o];
+    _attachResizeObserver() {
+        if (typeof ResizeObserver === 'undefined') return;
+        const svgEl = this.template.querySelector('svg.cso-sankey');
+        if (!svgEl || this._observedEl === svgEl) return;
+        this._teardownResizeObserver();
+        this._observedEl = svgEl;
+        this._resizeObserver = new ResizeObserver(() => {
+            if (this._resizeRafId) cancelAnimationFrame(this._resizeRafId);
+            this._resizeRafId = requestAnimationFrame(() => {
+                this._resizeRafId = null;
+                this._renderSankey();
             });
         });
-        const sinkGrand = OUTCOMES.reduce((s, o) => s + outcomeTotals[o], 0);
-        const availSink = innerH - (OUTCOMES.length - 1) * NODE_GAP;
+        this._resizeObserver.observe(svgEl);
+    }
 
-        let ySink = PAD_TOP;
-        const sinkNodesRaw = OUTCOMES.map((o) => {
-            const h = Math.max(6, (outcomeTotals[o] / sinkGrand) * availSink);
-            const node = { id: o, y: ySink, h, total: outcomeTotals[o] };
-            ySink += h + NODE_GAP;
-            return node;
-        });
+    _teardownResizeObserver() {
+        if (this._resizeRafId) {
+            cancelAnimationFrame(this._resizeRafId);
+            this._resizeRafId = null;
+        }
+        if (this._resizeObserver) {
+            this._resizeObserver.disconnect();
+            this._resizeObserver = null;
+        }
+        this._observedEl = null;
+    }
 
-        const srcColX = 0;
-        const sinkColX = VIEW_W - NODE_W;
+    _renderSankey() {
+        const svgEl = this.template.querySelector('svg.cso-sankey');
+        if (!svgEl) return;
 
-        const srcCursor = {};
-        srcNodes.forEach((n) => {
-            srcCursor[n.id] = n.y;
-        });
-        const sinkCursor = {};
-        sinkNodesRaw.forEach((n) => {
-            sinkCursor[n.id] = n.y;
-        });
+        // Measure the container's actual pixel bounds; d3-sankey lays
+        // the graph out in those units and the SVG viewBox matches, so
+        // ribbons, bar heights, and label offsets all stay crisp at any
+        // container size (no distortion from preserveAspectRatio).
+        const rect = svgEl.getBoundingClientRect();
+        const width = Math.max(MIN_W, Math.round(rect.width) || 0);
+        const height = Math.max(MIN_H, Math.round(rect.height) || 0);
 
-        const ribbons = [];
+        // Build the sankey graph: 4 category sources + 4 outcome sinks,
+        // with one link per (category, outcome) pair. Zero-value pairs
+        // (e.g. Playbook -> Auto-blocked = 0) are skipped so d3-sankey
+        // doesn't spend layout budget on invisible ribbons.
+        const nodes = [
+            ...CATEGORIES.map((cat) => ({
+                id: cat.id,
+                label: cat.label,
+                isSource: true
+            })),
+            ...OUTCOMES.map((o) => ({
+                id: `${SINK_PREFIX}${o}`,
+                outcomeKey: o,
+                label: OUTCOME_META[o].label,
+                isSource: false
+            }))
+        ];
+        const links = [];
         CATEGORIES.forEach((cat) => {
-            const srcNode = srcNodes.find((n) => n.id === cat.id);
             OUTCOMES.forEach((o) => {
-                const flow = cat.total * CATEGORY_OUTCOME_FLOW[cat.id][o];
-                const srcH = (flow / cat.total) * srcNode.h;
-                const sinkH = (flow / sinkGrand) * availSink;
-                const srcY = srcCursor[cat.id];
-                const sinkY = sinkCursor[o];
-                const isActive = cat.id === this._activeCategoryId;
-                ribbons.push({
-                    key: `${cat.id}-${o}`,
-                    d: _ribbonPath(srcColX + NODE_W, srcY, srcH, sinkColX, sinkY, sinkH),
-                    color: NEGATIVE_OUTCOMES.has(o)
-                        ? SANKEY_RIBBON_COLOR_PINK
-                        : SANKEY_RIBBON_COLOR_BLUE,
-                    opacity: isActive
-                        ? RIBBON_OPACITY_ACTIVE
-                        : RIBBON_OPACITY_INACTIVE
-                });
-                srcCursor[cat.id] += srcH;
-                sinkCursor[o] += sinkH;
+                const value = cat.total * CATEGORY_OUTCOME_FLOW[cat.id][o];
+                if (value > 0) {
+                    links.push({
+                        source: cat.id,
+                        target: `${SINK_PREFIX}${o}`,
+                        value
+                    });
+                }
             });
         });
 
-        const sourceNodes = srcNodes.map((n) => {
-            const meta = CATEGORIES.find((c) => c.id === n.id);
-            const isActive = n.id === this._activeCategoryId;
-            const labelY = n.y + Math.min(n.h / 2 + 4, 16);
-            return {
-                key: `src-${n.id}`,
-                x: srcColX,
-                y: n.y,
-                width: NODE_W,
-                height: n.h,
-                fill: isActive ? CATEGORY_COLOR : SANKEY_BAR_COLOR,
-                labelX: srcColX + NODE_W + 8,
-                labelY,
-                countY: labelY + 11,
-                label: meta.label,
-                total: Math.round(n.total),
-                labelClass: isActive
-                    ? 'cso-sankey__label cso-sankey__label_active'
-                    : 'cso-sankey__label cso-sankey__label_muted'
-            };
+        const svg = select(svgEl);
+        svg.selectAll('*').remove();
+        svg.attr('viewBox', `0 0 ${width} ${height}`);
+
+        // d3-sankey mutates its input, so clone the arrays. Setting
+        // nodeAlign to sankeyJustify pushes source nodes to the left
+        // column and sink nodes (no outgoing links) to the right column,
+        // matching the widget's fixed 2-column layout. Extent uses the
+        // measured pixel bounds so bars fill the container end-to-end.
+        const layout = d3Sankey()
+            .nodeId((d) => d.id)
+            .nodeAlign(sankeyJustify)
+            .nodeWidth(NODE_W)
+            .nodePadding(NODE_GAP)
+            .extent([[0, PAD_TOP], [width, height - PAD_BOTTOM]]);
+        const graph = layout({
+            nodes: nodes.map((n) => ({ ...n })),
+            links: links.map((l) => ({ ...l }))
         });
 
-        const sinkNodes = sinkNodesRaw.map((n) => {
-            const meta = OUTCOME_META[n.id];
-            const labelY = n.y + Math.min(n.h / 2 + 4, 16);
-            return {
-                key: `sink-${n.id}`,
-                x: sinkColX,
-                y: n.y,
-                width: NODE_W,
-                height: n.h,
-                fill: meta.color,
-                labelX: sinkColX - 8,
-                labelY,
-                countY: labelY + 11,
-                label: meta.label,
-                total: Math.round(n.total)
-            };
-        });
+        const activeId = this._activeCategoryId;
+        const outcomeKeyForTarget = (target) => {
+            const targetId = typeof target === 'object' ? target.id : target;
+            return targetId.startsWith(SINK_PREFIX)
+                ? targetId.slice(SINK_PREFIX_LEN)
+                : targetId;
+        };
+        const sourceIdForLink = (source) =>
+            typeof source === 'object' ? source.id : source;
 
-        return { ribbons, sourceNodes, sinkNodes };
+        // Ribbons: destination-driven color, active-source-driven opacity.
+        svg.append('g')
+            .attr('fill', 'none')
+            .selectAll('path')
+            .data(graph.links)
+            .join('path')
+            .attr('d', sankeyLinkHorizontal())
+            .attr('stroke', (d) =>
+                NEGATIVE_OUTCOMES.has(outcomeKeyForTarget(d.target))
+                    ? SANKEY_RIBBON_COLOR_PINK
+                    : SANKEY_RIBBON_COLOR_BLUE)
+            .attr('stroke-width', (d) => Math.max(1, d.width))
+            .attr('stroke-opacity', (d) =>
+                sourceIdForLink(d.source) === activeId
+                    ? RIBBON_OPACITY_ACTIVE
+                    : RIBBON_OPACITY_INACTIVE);
+
+        // Node groups (bar + label + count).
+        const nG = svg.append('g')
+            .selectAll('g')
+            .data(graph.nodes)
+            .join('g');
+
+        // Bars. `rx` / `ry` add a slight corner radius so the left
+        // (source) and right (sink) bars read as chip-style pills
+        // instead of hard rectangles, matching the workmodeView Sankey
+        // node treatment.
+        nG.append('rect')
+            .attr('x', (d) => d.x0)
+            .attr('y', (d) => d.y0)
+            .attr('width', (d) => d.x1 - d.x0)
+            .attr('height', (d) => Math.max(1, d.y1 - d.y0))
+            .attr('rx', 3)
+            .attr('ry', 3)
+            .attr('fill', (d) => {
+                if (d.isSource) {
+                    return d.id === activeId ? CATEGORY_COLOR : SANKEY_BAR_COLOR;
+                }
+                return OUTCOME_META[d.outcomeKey].color;
+            });
+
+        // Name label. Sources sit to the right of their bar; sinks sit
+        // to the left with text-anchor:end. Vertical position matches
+        // the previous hand-rolled version's clamp so short bars don't
+        // push the label off the top edge; the clamp is proportional to
+        // the current font size instead of a hardcoded 16.
+        const nameSize = 13;
+        const countSize = 13;
+        const nameOffset = nameSize + 4;
+        const countLineOffset = countSize + 3;
+        nG.append('text')
+            .attr('x', (d) => (d.isSource ? d.x1 + 8 : d.x0 - 8))
+            .attr('y', (d) => {
+                const h = d.y1 - d.y0;
+                return d.y0 + Math.min(h / 2 + 4, nameOffset);
+            })
+            .attr('text-anchor', (d) => (d.isSource ? 'start' : 'end'))
+            .attr('font-size', nameSize)
+            .attr('font-weight', 700)
+            .attr('fill', (d) => {
+                if (d.isSource) {
+                    return d.id === activeId ? LABEL_COLOR_ACTIVE : LABEL_COLOR_MUTED;
+                }
+                return LABEL_COLOR_ACTIVE;
+            })
+            .text((d) => d.label);
+
+        // Count label, one line below the name.
+        nG.append('text')
+            .attr('x', (d) => (d.isSource ? d.x1 + 8 : d.x0 - 8))
+            .attr('y', (d) => {
+                const h = d.y1 - d.y0;
+                return d.y0 + Math.min(h / 2 + 4, nameOffset) + countLineOffset;
+            })
+            .attr('text-anchor', (d) => (d.isSource ? 'start' : 'end'))
+            .attr('font-size', countSize)
+            .attr('fill', COUNT_COLOR)
+            .text((d) => Math.round(d.value));
     }
 }
