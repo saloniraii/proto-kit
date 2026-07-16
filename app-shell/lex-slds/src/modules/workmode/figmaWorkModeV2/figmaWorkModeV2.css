@@ -2604,6 +2604,19 @@
   padding: 0;
 }
 
+/* ── Latest Activity card (V10 right panel, below Contact) ──
+   Plain white card matching the other right-panel cards (see base
+   .vd-ctx-card) instead of the old in-feed bubble's blue tint. */
+.vd-ctx-card_activity {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 .vd-ctx-contact__header {
   display: flex;
   align-items: center;
@@ -10540,6 +10553,22 @@
   position: relative;
 }
 
+/* V10: drop the shared card's chrome (border/background/shadow) — Before You
+   Reach Out and the composer are now each their own card (see
+   .v10-brief-standalone-card / .v10-composer-standalone-card below), so this
+   wrapper is just a plain flex column keeping them stacked with a gap.
+   Scrolling stays on this wrapper (instead of the inner feed div) so the
+   whole card stack scrolls together on shorter screens. */
+.v10-feed-layout-bare {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 12px;
+}
+
 /* Card Header */
 .v8-card-header {
   display: flex;
@@ -10588,6 +10617,18 @@
   gap: 6px;
   min-height: 0;
   background: #f9fafb;
+}
+
+/* V10: now that the card wrapper is bare (see .v10-feed-layout-bare), this
+   is just a plain flex column of standalone cards — no scroll clipping,
+   no background tint, no inner padding of its own (each card supplies
+   its own). */
+.v10-conversation-feed-bare {
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  gap: 12px;
+  flex: 0 0 auto;
 }
 
 /* Message Bubble Base - Staggered Conversation Style */
@@ -10654,6 +10695,20 @@
   align-self: center;
   margin-left: auto;
   margin-right: auto;
+}
+
+/* V10: Before You Reach Out becomes its own full-width card — same width as
+   the composer card below it — instead of a centered bubble with a max-width
+   floating inside the shared feed container. */
+.v10-brief-standalone-card {
+  max-width: none;
+  width: 100%;
+  align-self: stretch;
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  padding: 16px;
 }
 
 .v8-brief-bubble .v8-bubble-header {
@@ -11024,18 +11079,74 @@
   border-top: 1px solid #e5e7eb;
 }
 
+/* V10: the composer is now its own card in the stack (sibling to Before You
+   Reach Out) instead of the last flex item glued to the bottom of the shared
+   feed card, so it needs its own border/radius/shadow and no longer needs
+   the border-top divider (there's no scrolling sibling above it to divide
+   from anymore).
+   - overflow: hidden clips the composer-header's negative-margin divider
+     (see .v8-composer-header) to these rounded corners — without it the
+     header's edge-to-edge border-bottom squares off the top corners.
+   - flex: 1 1 auto + display: flex lets this card grow to fill whatever
+     room is left in .v10-feed-layout-bare (i.e. up to the Priority List's
+     height on the other side), while .v8-composer-card below stretches to
+     match and the header/footer stay pinned to top/bottom of that flex
+     column — the Send button's position relative to the card bottom never
+     changes, only the compose body grows into the extra space. */
+.v10-composer-standalone-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  z-index: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .v8-composer-card {
   padding: 14px 16px;
   background: #ffffff;
 }
 
-/* Composer Header */
+/* V10: make the card's own inner padding box a flex column too, so it can
+   stretch to the standalone card's full (now growable) height. */
+.v10-composer-standalone-card .v8-composer-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header and footer keep their natural content height — only the compose
+   body (below) absorbs the added height — so the footer/Send button stays
+   anchored at the bottom of the card exactly like before, just with more
+   room above it. */
+.v10-composer-standalone-card .v8-composer-header,
+.v10-composer-standalone-card .v8-composer-footer {
+  flex-shrink: 0;
+}
+
+/* The compose body (email/LinkedIn/SMS/Flow variants all share this base
+   class) grows to fill the remaining vertical space in the card. */
+.v10-composer-standalone-card .v8-compose-area {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Composer Header — the divider below "Email"/etc. needs to span the full
+   width of the composer card, but the card itself has horizontal padding.
+   Break the header out of that padding with a negative margin and add back
+   matching padding so the label/badge keep their position while the
+   border-bottom now reaches both edges. */
 .v8-composer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
+  margin: 0 -16px 12px;
+  padding: 0 16px 10px;
   border-bottom: 1px solid #e8e8e8;
 }
 
@@ -11099,6 +11210,38 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* V10 Native Embed — Email and LinkedIn composers are entirely native
+   (Aura/LinkedIn-owned) UI that WM can't customize, only embed. Frame the
+   region as a distinct "native" block instead of blending it into WM's own
+   card styling, so the boundary is visible to the user. */
+.v10-native-embed-frame {
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  background: #f9fafb;
+  padding: 10px;
+}
+
+.v10-native-embed-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.v10-native-embed-label-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.v10-native-embed-label-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* Tone Section */
@@ -11167,6 +11310,169 @@
   overflow-x: auto;
 }
 
+/* ===================================================================
+   V10 Email: Aura-locked toolbar clone.
+   Eng constraint — the underlying formatting toolbar is rendered by an
+   Aura component that cannot be restyled, so V10 recreates that exact
+   native look (bordered dropdowns, grouped B/I/U/Color box, circular
+   Link/Comment row, blue-outlined circular footer icons) rather than
+   using the custom v8-rte-btn treatment the other versions use.
+   Scoped entirely under isV10Email — does not affect V8/V9/other channels.
+   =================================================================== */
+.v10-rte-toolbar {
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  background: #ffffff;
+  padding: 4px 6px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v10-rte-toolbar-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+/* V10: second toolbar row (Link, Comment) sits below the main row,
+   matching the native Lightning email action layout */
+.v10-rte-toolbar-row-secondary {
+  border-top: 1px solid #dddbda;
+  padding-top: 4px;
+  margin-top: 0;
+  gap: 4px;
+}
+
+.v10-rte-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.v10-rte-group .v10-rte-btn {
+  border: none;
+  border-radius: 0;
+}
+
+.v10-rte-group .v10-rte-btn + .v10-rte-btn {
+  border-left: 1px solid #dddbda;
+}
+
+.v10-rte-dropdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 12px;
+  color: #3e3e3c;
+  height: 26px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.v10-rte-dropdown:hover {
+  background: #f3f2f2;
+}
+
+.v10-rte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border: 1px solid #dddbda;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 12px;
+  color: #3e3e3c;
+  min-width: 28px;
+  height: 26px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.v10-rte-btn:hover {
+  background: #f3f2f2;
+}
+
+.v10-rte-dropdown-inline {
+  gap: 3px;
+  padding: 3px 6px;
+}
+
+.v10-rte-color-a {
+  font-weight: 600;
+  border-bottom: 3px solid #e53e3e;
+  line-height: 1.1;
+  padding-bottom: 1px;
+}
+
+.v10-rte-chevron {
+  opacity: 0.6;
+}
+
+/* V10: circular gray Link/Comment buttons on the secondary toolbar row */
+.v10-rte-btn-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #dddbda;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  color: #706e6b;
+  flex-shrink: 0;
+}
+
+.v10-rte-btn-circle:hover {
+  background: #f3f2f2;
+}
+
+/* V10: footer icon row (attach/merge/template/calendar/preview),
+   replacing Tone/Refine on the left side of the composer footer */
+.v10-footer-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* V10: blue-outlined circular footer icons, matching the native
+   Lightning email action's Attach/Merge Field/Template/Calendar/Preview row */
+.v10-rte-btn-circle-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #1b96ff;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  color: #1b96ff;
+  flex-shrink: 0;
+}
+
+.v10-rte-btn-circle-outline:hover {
+  background: #eef4ff;
+}
+
+/* Rich Text Editor Toolbar (V8/V9 and other channels) */
 .v8-rte-btn {
   display: inline-flex;
   align-items: center;
@@ -11333,6 +11639,18 @@
   border-color: #6366f1;
   background: #ffffff;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+}
+
+/* V10: let the message body grow to fill the extra height .v8-compose-area
+   picks up now that the composer card stretches to match the Priority
+   List (see .v10-composer-standalone-card above) — the To/Subject fields
+   and toolbar above stay their natural size, only the textarea expands, so
+   the footer/Send button below still sits right after it just like before. */
+.v10-composer-standalone-card .v8-body-textarea,
+.v10-composer-standalone-card .v8-flow-textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 /* Composer Footer */

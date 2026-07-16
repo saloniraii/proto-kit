@@ -317,16 +317,22 @@
                   <template lwc:else>
                     <!-- VERSION 8 / 9: Conversation Feed Layout -->
                     <template lwc:if={isVersion8Or9}>
-                      <div class="v8-feed-layout">
-                        <!-- Card Header -->
-                        <div class="v8-card-header">
-                          <div class="v8-card-header-left">
-                            <span class="v8-card-title">Lead History</span>
+                      <div class={v8FeedLayoutClass}>
+                        <!-- Card Header — V8/V9 only. V10 removed the shared
+                             card wrapper, so there's no single header for
+                             this label to sit above (see v8FeedLayoutClass). -->
+                        <template lwc:if={showLeadHistoryHeader}>
+                          <div class="v8-card-header">
+                            <div class="v8-card-header-left">
+                              <span class="v8-card-title"
+                                >{leadHistoryHeaderText}</span
+                              >
+                            </div>
                           </div>
-                        </div>
+                        </template>
 
                         <!-- Scrollable Conversation Feed -->
-                        <div class="v8-conversation-feed">
+                        <div class={v8ConversationFeedClass}>
                           <!-- Historical Messages (Chronological) — hidden in V9 -->
                           <template if:true={v8ShowHistoricalMessages}>
                             <template
@@ -421,51 +427,113 @@
                             </template>
                           </template>
 
-                          <!-- Latest Activity Bubble (Blue bubble above Lead Brief) -->
-                          <div class="v8-message-bubble v8-activity-bubble">
-                            <!-- V8/V9: stacked, icon inline with title -->
-                            <template lwc:if={isVersion8Or9}>
-                              <div class="v8-activity-stacked-content">
-                                <div class="v9-activity-title-row">
-                                  <template lwc:if={v9ActivityIsEmail}>
-                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
-                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                        <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"/>
-                                        <path fill="#FBBC04" d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"/>
-                                        <path fill="#34A853" d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"/>
-                                        <path fill="#C5221F" d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"/>
-                                        <path fill="#4285F4" d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"/>
-                                      </svg>
-                                    </span>
-                                  </template>
-                                  <template lwc:if={v9ActivityIsLinkedIn}>
-                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
-                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                        <path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                                      </svg>
-                                    </span>
-                                  </template>
-                                  <template lwc:if={v9ActivityIsSms}>
-                                    <span class="v9-activity-channel-icon v9-activity-sms-icon">
-                                      <lightning-icon icon-name="utility:sms" size="x-small"></lightning-icon>
-                                    </span>
-                                  </template>
-                                  <template lwc:if={v9ActivityIsCall}>
-                                    <span class="v8-channel-logo-wrapper v9-activity-channel-icon">
-                                      <svg class="v8-channel-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                        <path fill="#10B981" d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
-                                      </svg>
-                                    </span>
-                                  </template>
-                                  <span class="v8-activity-label">Latest Activity</span>
+                          <!-- Latest Activity Bubble (Blue bubble above Lead Brief) —
+                               V10 moves this into the right panel instead (see
+                               showLatestActivityInRightPanel below). -->
+                          <template lwc:if={showLatestActivityInFeed}>
+                            <div class="v8-message-bubble v8-activity-bubble">
+                              <!-- V8/V9: stacked, icon inline with title -->
+                              <template lwc:if={isVersion8Or9}>
+                                <div class="v8-activity-stacked-content">
+                                  <div class="v9-activity-title-row">
+                                    <template lwc:if={v9ActivityIsEmail}>
+                                      <span
+                                        class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                                      >
+                                        <svg
+                                          class="v8-channel-logo"
+                                          viewBox="0 0 24 24"
+                                          xmlns="http://www.w3.org/2000/svg"
+                                        >
+                                          <path
+                                            fill="#EA4335"
+                                            d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
+                                          />
+                                          <path
+                                            fill="#FBBC04"
+                                            d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
+                                          />
+                                          <path
+                                            fill="#34A853"
+                                            d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
+                                          />
+                                          <path
+                                            fill="#C5221F"
+                                            d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
+                                          />
+                                          <path
+                                            fill="#4285F4"
+                                            d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
+                                          />
+                                        </svg>
+                                      </span>
+                                    </template>
+                                    <template lwc:if={v9ActivityIsLinkedIn}>
+                                      <span
+                                        class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                                      >
+                                        <svg
+                                          class="v8-channel-logo"
+                                          viewBox="0 0 24 24"
+                                          xmlns="http://www.w3.org/2000/svg"
+                                        >
+                                          <path
+                                            fill="#0A66C2"
+                                            d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                                          />
+                                        </svg>
+                                      </span>
+                                    </template>
+                                    <template lwc:if={v9ActivityIsSms}>
+                                      <span
+                                        class="v9-activity-channel-icon v9-activity-sms-icon"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:sms"
+                                          size="x-small"
+                                        ></lightning-icon>
+                                      </span>
+                                    </template>
+                                    <template lwc:if={v9ActivityIsCall}>
+                                      <span
+                                        class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                                      >
+                                        <svg
+                                          class="v8-channel-logo"
+                                          viewBox="0 0 24 24"
+                                          xmlns="http://www.w3.org/2000/svg"
+                                        >
+                                          <path
+                                            fill="#10B981"
+                                            d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"
+                                          />
+                                        </svg>
+                                      </span>
+                                    </template>
+                                    <span class="v8-activity-label"
+                                      >Latest Activity</span
+                                    >
+                                  </div>
+                                  <span class="v8-activity-text"
+                                    ><a
+                                      href={v9ActivityData.url}
+                                      target="_blank"
+                                      class="v9-activity-link"
+                                      >{v9ActivityData.linkedText}</a
+                                    ><template lwc:if={v9ActivityData.timestamp}
+                                      ><span class="v9-activity-timestamp">
+                                        {v9ActivityData.timestamp}</span
+                                      ></template
+                                    ></span
+                                  >
                                 </div>
-                                <span class="v8-activity-text"><a href={v9ActivityData.url} target="_blank" class="v9-activity-link">{v9ActivityData.linkedText}</a><template lwc:if={v9ActivityData.timestamp}><span class="v9-activity-timestamp"> {v9ActivityData.timestamp}</span></template></span>
-                              </div>
-                            </template>
-                          </div>
+                              </template>
+                            </div>
+                          </template>
 
-                          <!-- Lead Brief Summary Bubble (At bottom with glass gradient) -->
-                          <div class="v8-message-bubble v8-brief-bubble">
+                          <!-- Lead Brief Summary Bubble (At bottom with glass gradient) —
+                               V10: its own full-width card, same width as the composer. -->
+                          <div class={v8BriefBubbleClass}>
                             <div class="v8-bubble-header">
                               <div class="v8-bubble-avatar v8-avatar-system">
                                 <lightning-icon
@@ -476,7 +544,7 @@
                               <div class="v8-bubble-meta">
                                 <div class="v8-brief-header-row">
                                   <span class="v8-bubble-sender"
-                                    >Why This Lead</span
+                                    >Before You Reach Out</span
                                   >
                                 </div>
                               </div>
@@ -504,17 +572,23 @@
                                     size="xx-small"
                                     class="v8-brief-sources__arrow"
                                   ></lightning-icon>
-                                  <span class="v8-brief-sources__label">Sources ({v8BriefSourceCount})</span>
+                                  <span class="v8-brief-sources__label"
+                                    >Sources ({v8BriefSourceCount})</span
+                                  >
                                 </div>
                                 <template lwc:if={briefSourcesExpanded}>
                                   <div class="v8-brief-sources__body">
-                                    <template for:each={v8BriefSources} for:item="src">
+                                    <template
+                                      for:each={v8BriefSources}
+                                      for:item="src"
+                                    >
                                       <span
                                         key={src.id}
                                         class="v8-brief-source-badge"
                                         title={src.title}
                                         style={src.style}
-                                      >{src.label}</span>
+                                        >{src.label}</span
+                                      >
                                     </template>
                                   </div>
                                 </template>
@@ -524,8 +598,9 @@
                         </div>
                         <!-- /v8-conversation-feed -->
 
-                        <!-- Composer Fixed at Bottom (Inside feed layout, sticky) -->
-                        <div class="v8-composer-fixed">
+                        <!-- Composer Fixed at Bottom (Inside feed layout, sticky) —
+                             V10: its own standalone card (see v8ComposerFixedClass). -->
+                        <div class={v8ComposerFixedClass}>
                           <div class="v8-composer-card">
                             <!-- Composer Header -->
                             <div class="v8-composer-header">
@@ -533,7 +608,10 @@
                                 {outboundChannelLabel}
                               </span>
                               <template lwc:if={outboundShowAgentBadge}>
-                                <span class="v8-ai-badge" data-tooltip="Generative AI can produce inaccurate responses. Review responses carefully.">
+                                <span
+                                  class="v8-ai-badge"
+                                  data-tooltip="Generative AI can produce inaccurate responses. Review responses carefully."
+                                >
                                   <lightning-icon
                                     icon-name="utility:sparkles"
                                     size="xx-small"
@@ -545,7 +623,46 @@
 
                             <!-- EMAIL Composer -->
                             <template lwc:if={isObEmail}>
-                              <div class="v8-compose-area">
+                              <div class={emailComposeAreaClass}>
+                                <!-- V10: Email's composer is entirely native (Aura-based) —
+                                     WM can't customize it, only embed it. Label makes that
+                                     boundary visible instead of pretending it's WM's own UI. -->
+                                <template lwc:if={isV10Email}>
+                                  <div class="v10-native-embed-label">
+                                    <span class="v10-native-embed-label-icon">
+                                      <svg
+                                        viewBox="0 0 24 24"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="12"
+                                        height="12"
+                                      >
+                                        <path
+                                          fill="#EA4335"
+                                          d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
+                                        />
+                                        <path
+                                          fill="#FBBC04"
+                                          d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
+                                        />
+                                        <path
+                                          fill="#34A853"
+                                          d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
+                                        />
+                                        <path
+                                          fill="#C5221F"
+                                          d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
+                                        />
+                                        <path
+                                          fill="#4285F4"
+                                          d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
+                                        />
+                                      </svg>
+                                    </span>
+                                    <span class="v10-native-embed-label-text"
+                                      >Native Email composer</span
+                                    >
+                                  </div>
+                                </template>
                                 <div class="v8-field-row-compact">
                                   <div class="v8-field-group v8-field-group-to">
                                     <span class="v8-field-label">To</span>
@@ -568,98 +685,335 @@
                                   </div>
                                 </div>
 
-                                <!-- Rich Text Formatting Toolbar -->
-                                <div class="v8-rte-toolbar">
-                                  <div class="v8-rte-toolbar-row">
-                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
-                                      Font
-                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
-                                      Size
-                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
-                                    </button>
-                                    <span class="v8-rte-divider"></span>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:bold" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:italic" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:underline" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn v8-rte-dropdown-btn">
-                                      <span class="v8-rte-color-a">A</span>
-                                      <lightning-icon icon-name="utility:chevrondown" size="xx-small" class="v8-rte-chevron"></lightning-icon>
-                                    </button>
-                                    <span class="v8-rte-divider"></span>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:image" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <span class="v8-rte-divider"></span>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:richtextnumberedlist" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:richtextbulletedlist" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:left_align_text" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:center_align_text" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:right_align_text" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <span class="v8-rte-divider"></span>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:link" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:quick_text" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <span class="v8-rte-divider"></span>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:attach" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:merge_field" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:insert_template" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon>
-                                    </button>
-                                    <button type="button" class="v8-rte-btn">
-                                      <lightning-icon icon-name="utility:preview" size="xx-small"></lightning-icon>
-                                    </button>
-                                  </div>
-                                </div>
-
-                                <!-- Tone Selection -->
-                                <div class="v8-tone-section">
-                                  <span class="v8-tone-label">Tone</span>
-                                  <div class="v8-tone-pills">
-                                    <button
-                                      type="button"
-                                      class="v8-tone-pill v8-tone-pill-active"
+                                <!-- V10: Aura-locked toolbar — eng cannot restyle the native Aura rich-text
+                                     toolbar buttons, so V10 clones that exact look (bordered dropdowns,
+                                     grouped B/I/U/Color box, circular Link/Comment row) instead of our
+                                     custom v8-rte-btn treatment used everywhere else. -->
+                                <template lwc:if={isV10Email}>
+                                  <div class="v10-rte-toolbar">
+                                    <div class="v10-rte-toolbar-row">
+                                      <button
+                                        type="button"
+                                        class="v10-rte-dropdown"
+                                      >
+                                        Font
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v10-rte-chevron"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v10-rte-dropdown"
+                                      >
+                                        Size
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v10-rte-chevron"
+                                        ></lightning-icon>
+                                      </button>
+                                      <div class="v10-rte-group">
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:bold"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:italic"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:underline"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn v10-rte-dropdown-inline"
+                                        >
+                                          <span class="v10-rte-color-a">A</span>
+                                          <lightning-icon
+                                            icon-name="utility:chevrondown"
+                                            size="xx-small"
+                                            class="v10-rte-chevron"
+                                          ></lightning-icon>
+                                        </button>
+                                      </div>
+                                      <div class="v10-rte-group">
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn v10-rte-dropdown-inline"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:image"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                          <lightning-icon
+                                            icon-name="utility:chevrondown"
+                                            size="xx-small"
+                                            class="v10-rte-chevron"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:richtextnumberedlist"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:richtextbulletedlist"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:left_align_text"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:center_align_text"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:right_align_text"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div
+                                      class="v10-rte-toolbar-row v10-rte-toolbar-row-secondary"
                                     >
-                                      Professional
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Casual
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Friendly
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Direct
-                                    </button>
+                                      <button
+                                        type="button"
+                                        class="v10-rte-btn-circle"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:link"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v10-rte-btn-circle"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:comments"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
+                                </template>
+
+                                <!-- All other versions: existing toolbar + Tone -->
+                                <template lwc:else>
+                                  <!-- Rich Text Formatting Toolbar -->
+                                  <div class="v8-rte-toolbar">
+                                    <div class="v8-rte-toolbar-row">
+                                      <button
+                                        type="button"
+                                        class="v8-rte-btn v8-rte-dropdown-btn"
+                                      >
+                                        Font
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v8-rte-chevron"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-rte-btn v8-rte-dropdown-btn"
+                                      >
+                                        Size
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v8-rte-chevron"
+                                        ></lightning-icon>
+                                      </button>
+                                      <span class="v8-rte-divider"></span>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:bold"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:italic"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:underline"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-rte-btn v8-rte-dropdown-btn"
+                                      >
+                                        <span class="v8-rte-color-a">A</span>
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v8-rte-chevron"
+                                        ></lightning-icon>
+                                      </button>
+                                      <span class="v8-rte-divider"></span>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:image"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <span class="v8-rte-divider"></span>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:richtextnumberedlist"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:richtextbulletedlist"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:left_align_text"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:center_align_text"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:right_align_text"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <span class="v8-rte-divider"></span>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:link"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:quick_text"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <span class="v8-rte-divider"></span>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:attach"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:merge_field"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:insert_template"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:event"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button type="button" class="v8-rte-btn">
+                                        <lightning-icon
+                                          icon-name="utility:preview"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <!-- Tone Selection -->
+                                  <div class="v8-tone-section">
+                                    <span class="v8-tone-label">Tone</span>
+                                    <div class="v8-tone-pills">
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill v8-tone-pill-active"
+                                      >
+                                        Professional
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Casual
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Friendly
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Direct
+                                      </button>
+                                    </div>
+                                  </div>
+                                </template>
 
                                 <textarea
                                   class="v8-body-textarea"
@@ -673,7 +1027,30 @@
 
                             <!-- LINKEDIN Composer -->
                             <template lwc:elseif={isObLinkedIn}>
-                              <div class="v8-compose-area">
+                              <div class={linkedinComposeAreaClass}>
+                                <!-- V10: LinkedIn's composer (fields, buttons, everything) is
+                                     entirely LinkedIn's own native UI — WM can't customize it,
+                                     only embed it. Label makes that boundary visible. -->
+                                <template lwc:if={isV10LinkedIn}>
+                                  <div class="v10-native-embed-label">
+                                    <span class="v10-native-embed-label-icon">
+                                      <svg
+                                        viewBox="0 0 24 24"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="12"
+                                        height="12"
+                                      >
+                                        <path
+                                          fill="#0A66C2"
+                                          d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                                        />
+                                      </svg>
+                                    </span>
+                                    <span class="v10-native-embed-label-text"
+                                      >Native LinkedIn composer</span
+                                    >
+                                  </div>
+                                </template>
                                 <div class="v8-field-group v8-field-group-to">
                                   <span class="v8-field-label">To</span>
                                   <span class="v8-recipient">
@@ -684,27 +1061,39 @@
                                   </span>
                                 </div>
 
-                                <!-- Tone Selection -->
-                                <div class="v8-tone-section">
-                                  <span class="v8-tone-label">Tone</span>
-                                  <div class="v8-tone-pills">
-                                    <button
-                                      type="button"
-                                      class="v8-tone-pill v8-tone-pill-active"
-                                    >
-                                      Professional
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Casual
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Friendly
-                                    </button>
-                                    <button type="button" class="v8-tone-pill">
-                                      Direct
-                                    </button>
+                                <!-- Tone Selection — hidden in V10: can't inject WM's Tone
+                                     control into LinkedIn's own native composer -->
+                                <template lwc:if={showLinkedInTone}>
+                                  <div class="v8-tone-section">
+                                    <span class="v8-tone-label">Tone</span>
+                                    <div class="v8-tone-pills">
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill v8-tone-pill-active"
+                                      >
+                                        Professional
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Casual
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Friendly
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v8-tone-pill"
+                                      >
+                                        Direct
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
+                                </template>
 
                                 <textarea
                                   class="v8-body-textarea"
@@ -911,7 +1300,63 @@
                             <!-- Composer Footer -->
                             <div class="v8-composer-footer">
                               <div class="v8-composer-actions-left">
-                                <template lwc:if={outboundShowAgentBadge}>
+                                <!-- V10 Email only: icon row (attach/merge/template/calendar/preview)
+                                     instead of Tone/Refine. These mirror Aura's own native email
+                                     footer actions, so they don't apply to LinkedIn — LinkedIn V10
+                                     falls through to the elseif below, which resolves to nothing
+                                     (showRefineButton is false for native-embed channels), leaving
+                                     actions-left empty rather than fabricating icons for a native
+                                     LinkedIn footer WM has no spec for. -->
+                                <template lwc:if={isV10Email}>
+                                  <div class="v10-footer-icon-row">
+                                    <button
+                                      type="button"
+                                      class="v10-rte-btn-circle-outline"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:attach"
+                                        size="xx-small"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="v10-rte-btn-circle-outline"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:merge_field"
+                                        size="xx-small"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="v10-rte-btn-circle-outline"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:insert_template"
+                                        size="xx-small"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="v10-rte-btn-circle-outline"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:event"
+                                        size="xx-small"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="v10-rte-btn-circle-outline"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:preview"
+                                        size="xx-small"
+                                      ></lightning-icon>
+                                    </button>
+                                  </div>
+                                </template>
+                                <template lwc:elseif={showRefineButton}>
                                   <button
                                     type="button"
                                     class="v8-action-btn v8-regenerate-btn"
@@ -928,7 +1373,11 @@
                                 <div class="v8-send-split-wrap">
                                   <template lwc:if={sendDropdownOpen}>
                                     <div class="v8-send-dropdown">
-                                      <button type="button" class="v8-send-dropdown-item" onclick={handleOutboundSchedule}>
+                                      <button
+                                        type="button"
+                                        class="v8-send-dropdown-item"
+                                        onclick={handleOutboundSchedule}
+                                      >
                                         Send Later
                                       </button>
                                     </div>
@@ -942,8 +1391,15 @@
                                       {outboundSendLabel}
                                     </button>
                                     <template lwc:if={isObEmail}>
-                                      <button type="button" class="v8-send-split-toggle" onclick={handleSendDropdownToggle}>
-                                        <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                      <button
+                                        type="button"
+                                        class="v8-send-split-toggle"
+                                        onclick={handleSendDropdownToggle}
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                        ></lightning-icon>
                                       </button>
                                     </template>
                                   </div>
@@ -1455,7 +1911,12 @@
                               <template for:each={allSequences} for:item="seq">
                                 <div key={seq.id} class="vd-ctx-seq-item">
                                   <h4 class="vd-ctx-seq-item__title">
-                                    <a href={seq.cadenceUrl} class="vd-ctx-seq-item__link" target="_blank">{seq.name}</a>
+                                    <a
+                                      href={seq.cadenceUrl}
+                                      class="vd-ctx-seq-item__link"
+                                      target="_blank"
+                                      >{seq.name}</a
+                                    >
                                   </h4>
                                   <div class="vd-ctx-seq-steps-wrapper">
                                     <div class="vd-ctx-seq-item__steps">
@@ -1463,7 +1924,10 @@
                                         for:each={seq.steps}
                                         for:item="step"
                                       >
-                                        <div key={step.id} class={step.stepClass}>
+                                        <div
+                                          key={step.id}
+                                          class={step.stepClass}
+                                        >
                                           <template lwc:if={step.isCurrent}>
                                             <lightning-icon
                                               icon-name={step.icon}
@@ -1474,7 +1938,9 @@
                                         </div>
                                       </template>
                                     </div>
-                                    <div class="vd-ctx-seq-tooltip">{seq.tooltipText}</div>
+                                    <div class="vd-ctx-seq-tooltip">
+                                      {seq.tooltipText}
+                                    </div>
                                   </div>
                                 </div>
                               </template>
@@ -1486,81 +1952,186 @@
                       <div class="vd-ctx-contact__divider"></div>
                     </div>
 
-                    <!-- ── Relationship Map ── -->
-                    <div class="vd-ctx-card vd-ctx-tab-card">
-                      <div class="vd-rel-map__card-title">Relationship Map</div>
-                      <!-- V7/V8: flat list, hardcoded -->
-                      <template lwc:if={hasRelationshipMap}>
-                        <div class="vd-rel-map vd-ctx-tab-body">
-                          <div class="vd-rel-map__center">
+                    <!-- ── Latest Activity (V10 only — moved out of the center
+                         panel feed to sit directly below the Contact card) ── -->
+                    <template lwc:if={showLatestActivityInRightPanel}>
+                      <div class="vd-ctx-card vd-ctx-card_activity">
+                        <div class="v9-activity-title-row">
+                          <template lwc:if={v9ActivityIsEmail}>
                             <span
-                              class="vd-rel-map__avatar vd-rel-map__avatar_filled"
-                              >{relationshipMapData.centerContact.initials}</span
+                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
                             >
-                            <div class="vd-rel-map__identity">
-                              <div class="vd-rel-map__name">
-                                {relationshipMapData.centerContact.name}
-                              </div>
-                              <div class="vd-rel-map__meta">
-                                {relationshipMapData.centerContact.title}
-                              </div>
-                            </div>
-                          </div>
-                          <template
-                            for:each={relationshipMapData.stakeholders}
-                            for:item="sh"
-                          >
-                            <div key={sh.id} class="vd-rel-map__row">
+                              <svg
+                                class="v8-channel-logo"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  fill="#EA4335"
+                                  d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
+                                />
+                                <path
+                                  fill="#FBBC04"
+                                  d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
+                                />
+                                <path
+                                  fill="#34A853"
+                                  d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
+                                />
+                                <path
+                                  fill="#C5221F"
+                                  d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
+                                />
+                                <path
+                                  fill="#4285F4"
+                                  d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
+                                />
+                              </svg>
+                            </span>
+                          </template>
+                          <template lwc:if={v9ActivityIsLinkedIn}>
+                            <span
+                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                            >
+                              <svg
+                                class="v8-channel-logo"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  fill="#0A66C2"
+                                  d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                                />
+                              </svg>
+                            </span>
+                          </template>
+                          <template lwc:if={v9ActivityIsSms}>
+                            <span
+                              class="v9-activity-channel-icon v9-activity-sms-icon"
+                            >
+                              <lightning-icon
+                                icon-name="utility:sms"
+                                size="x-small"
+                              ></lightning-icon>
+                            </span>
+                          </template>
+                          <template lwc:if={v9ActivityIsCall}>
+                            <span
+                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                            >
+                              <svg
+                                class="v8-channel-logo"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  fill="#10B981"
+                                  d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"
+                                />
+                              </svg>
+                            </span>
+                          </template>
+                          <span class="v8-activity-label">Latest Activity</span>
+                        </div>
+                        <span class="v8-activity-text"
+                          ><a
+                            href={v9ActivityData.url}
+                            target="_blank"
+                            class="v9-activity-link"
+                            >{v9ActivityData.linkedText}</a
+                          ><template lwc:if={v9ActivityData.timestamp}
+                            ><span class="v9-activity-timestamp">
+                              {v9ActivityData.timestamp}</span
+                            ></template
+                          ></span
+                        >
+                      </div>
+                    </template>
+
+                    <!-- ── Relationship Map (removed in V10 per eng request) ── -->
+                    <template lwc:if={showRelationshipMapCard}>
+                      <div class="vd-ctx-card vd-ctx-tab-card">
+                        <div class="vd-rel-map__card-title">
+                          Relationship Map
+                        </div>
+                        <!-- V7/V8: flat list, hardcoded -->
+                        <template lwc:if={hasRelationshipMap}>
+                          <div class="vd-rel-map vd-ctx-tab-body">
+                            <div class="vd-rel-map__center">
                               <span
-                                class="vd-rel-map__avatar vd-rel-map__avatar_outline"
-                                >{sh.initials}</span
+                                class="vd-rel-map__avatar vd-rel-map__avatar_filled"
+                                >{relationshipMapData.centerContact.initials}</span
                               >
                               <div class="vd-rel-map__identity">
-                                <div class="vd-rel-map__name">{sh.name}</div>
-                                <div class="vd-rel-map__meta">{sh.title}</div>
+                                <div class="vd-rel-map__name">
+                                  {relationshipMapData.centerContact.name}
+                                </div>
+                                <div class="vd-rel-map__meta">
+                                  {relationshipMapData.centerContact.title}
+                                </div>
                               </div>
                             </div>
-                          </template>
-                          <div class="vd-rel-map__footer">
-                            {relationshipMapData.footer}
-                          </div>
-                        </div>
-                      </template>
-                      <!-- V9: per-lead data, known-aware avatars, badge pills -->
-                      <template lwc:if={hasV9RelMap}>
-                        <div class="vd-rel-map vd-ctx-tab-body">
-                          <div class="vd-rel-map__center">
-                            <span
-                              class="vd-rel-map__avatar vd-rel-map__avatar_filled"
-                              >{v9RelMapData.centerContact.initials}</span
+                            <template
+                              for:each={relationshipMapData.stakeholders}
+                              for:item="sh"
                             >
-                            <div class="vd-rel-map__identity">
-                              <div class="vd-rel-map__name">
-                                {v9RelMapData.centerContact.name}
+                              <div key={sh.id} class="vd-rel-map__row">
+                                <span
+                                  class="vd-rel-map__avatar vd-rel-map__avatar_outline"
+                                  >{sh.initials}</span
+                                >
+                                <div class="vd-rel-map__identity">
+                                  <div class="vd-rel-map__name">{sh.name}</div>
+                                  <div class="vd-rel-map__meta">{sh.title}</div>
+                                </div>
                               </div>
-                              <div class="vd-rel-map__meta">
-                                {v9RelMapData.centerContact.title}
-                              </div>
+                            </template>
+                            <div class="vd-rel-map__footer">
+                              {relationshipMapData.footer}
                             </div>
                           </div>
-                          <template
-                            for:each={v9RelMapData.stakeholders}
-                            for:item="sh"
-                          >
-                            <div key={sh.id} class="vd-rel-map__row">
-                              <span class={sh.avatarClass}>{sh.initials}</span>
+                        </template>
+                        <!-- V9: per-lead data, known-aware avatars, badge pills -->
+                        <template lwc:if={hasV9RelMap}>
+                          <div class="vd-rel-map vd-ctx-tab-body">
+                            <div class="vd-rel-map__center">
+                              <span
+                                class="vd-rel-map__avatar vd-rel-map__avatar_filled"
+                                >{v9RelMapData.centerContact.initials}</span
+                              >
                               <div class="vd-rel-map__identity">
-                                <div class="vd-rel-map__name">{sh.name}</div>
-                                <div class="vd-rel-map__meta">{sh.displayTitle}</div>
+                                <div class="vd-rel-map__name">
+                                  {v9RelMapData.centerContact.name}
+                                </div>
+                                <div class="vd-rel-map__meta">
+                                  {v9RelMapData.centerContact.title}
+                                </div>
                               </div>
                             </div>
-                          </template>
-                          <div class="vd-rel-map__footer">
-                            {v9RelMapData.footer}
+                            <template
+                              for:each={v9RelMapData.stakeholders}
+                              for:item="sh"
+                            >
+                              <div key={sh.id} class="vd-rel-map__row">
+                                <span class={sh.avatarClass}
+                                  >{sh.initials}</span
+                                >
+                                <div class="vd-rel-map__identity">
+                                  <div class="vd-rel-map__name">{sh.name}</div>
+                                  <div class="vd-rel-map__meta">
+                                    {sh.displayTitle}
+                                  </div>
+                                </div>
+                              </div>
+                            </template>
+                            <div class="vd-rel-map__footer">
+                              {v9RelMapData.footer}
+                            </div>
                           </div>
-                        </div>
-                      </template>
-                    </div> </template
+                        </template>
+                      </div>
+                    </template>
+                    <!-- /showRelationshipMapCard --> </template
                   ><!-- /viewedContact -->
                 </div>
                 <!-- /vd-right-col --> </template

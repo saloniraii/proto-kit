@@ -5,65 +5,244 @@ const HIDE_HEADER_STYLE_ID = "figma-work-mode-v2-hide-header";
 
 const V9_GRAPHS = {
   "Ava Bennett": {
-    center: { initials: "AB", name: "Ava Bennett", title: "Financial Director" },
+    center: {
+      initials: "AB",
+      name: "Ava Bennett",
+      title: "Financial Director"
+    },
     stakeholders: [
-      { id: "rl", initials: "RL", name: "Robert Lin",  title: "CFO",              known: false, badge: "Economic Buyer (inferred)", badgeClass: "vd-rel-map__badge_econ" },
-      { id: "ps", initials: "PS", name: "Priya Shah",  title: "Head of Dev Ops",  known: true,  badge: "Blocker risk",              badgeClass: "vd-rel-map__badge_blocker" },
-      { id: "me", initials: "ME", name: "Mark Ellis",  title: "VP Finance Ops",   known: true,  badge: "Ava's manager", badgeClass: null },
-      { id: "jp", initials: "JP", name: "Jenna Park",  title: "Treasury Analyst", known: false, badge: "Champion (likely)",         badgeClass: "vd-rel-map__badge_champion" },
-      { id: "sc", initials: "SC", name: "Sam Cortez",  title: "Controller",       known: false, badge: null, badgeClass: null }
+      {
+        id: "rl",
+        initials: "RL",
+        name: "Robert Lin",
+        title: "CFO",
+        known: false,
+        badge: "Economic Buyer (inferred)",
+        badgeClass: "vd-rel-map__badge_econ"
+      },
+      {
+        id: "ps",
+        initials: "PS",
+        name: "Priya Shah",
+        title: "Head of Dev Ops",
+        known: true,
+        badge: "Blocker risk",
+        badgeClass: "vd-rel-map__badge_blocker"
+      },
+      {
+        id: "me",
+        initials: "ME",
+        name: "Mark Ellis",
+        title: "VP Finance Ops",
+        known: true,
+        badge: "Ava's manager",
+        badgeClass: null
+      },
+      {
+        id: "jp",
+        initials: "JP",
+        name: "Jenna Park",
+        title: "Treasury Analyst",
+        known: false,
+        badge: "Champion (likely)",
+        badgeClass: "vd-rel-map__badge_champion"
+      },
+      {
+        id: "sc",
+        initials: "SC",
+        name: "Sam Cortez",
+        title: "Controller",
+        known: false,
+        badge: null,
+        badgeClass: null
+      }
     ],
     footer: "Based on 4 similar closed-won deals in FinServ"
   },
   "Susan Chang": {
     center: { initials: "SC", name: "Susan Chang", title: "VP of Finance" },
     stakeholders: [
-      { id: "dn", initials: "DN", name: "Daniel Ng",   title: "CFO",             known: true,  badge: "Economic Buyer (inferred)", badgeClass: "vd-rel-map__badge_econ" },
-      { id: "mp", initials: "MP", name: "Maya Patel",  title: "FP&A Lead",       known: true,  badge: null, badgeClass: null },
-      { id: "ac", initials: "AC", name: "Alex Cho",    title: "Dir. Accounting", known: false, badge: null, badgeClass: null },
-      { id: "nr", initials: "NR", name: "Nia Roberts", title: "Procurement",     known: false, badge: "Blocker risk", badgeClass: "vd-rel-map__badge_blocker" }
+      {
+        id: "dn",
+        initials: "DN",
+        name: "Daniel Ng",
+        title: "CFO",
+        known: true,
+        badge: "Economic Buyer (inferred)",
+        badgeClass: "vd-rel-map__badge_econ"
+      },
+      {
+        id: "mp",
+        initials: "MP",
+        name: "Maya Patel",
+        title: "FP&A Lead",
+        known: true,
+        badge: null,
+        badgeClass: null
+      },
+      {
+        id: "ac",
+        initials: "AC",
+        name: "Alex Cho",
+        title: "Dir. Accounting",
+        known: false,
+        badge: null,
+        badgeClass: null
+      },
+      {
+        id: "nr",
+        initials: "NR",
+        name: "Nia Roberts",
+        title: "Procurement",
+        known: false,
+        badge: "Blocker risk",
+        badgeClass: "vd-rel-map__badge_blocker"
+      }
     ],
     footer: "Based on 2 similar closed-won deals"
   },
   "Orion Chiu": {
     center: { initials: "OC", name: "Orion Chiu", title: "Finance Director" },
     stakeholders: [
-      { id: "lw", initials: "LW", name: "Linda Wu",   title: "VP Finance",    known: false, badge: "Economic Buyer (inferred)", badgeClass: "vd-rel-map__badge_econ" },
-      { id: "ko", initials: "KO", name: "Kai Ortiz",  title: "Treasury Lead", known: true,  badge: "Champion (likely)",         badgeClass: "vd-rel-map__badge_champion" },
-      { id: "dm", initials: "DM", name: "Derek Moss", title: "SAP Admin",     known: false, badge: "Blocker risk",              badgeClass: "vd-rel-map__badge_blocker" }
+      {
+        id: "lw",
+        initials: "LW",
+        name: "Linda Wu",
+        title: "VP Finance",
+        known: false,
+        badge: "Economic Buyer (inferred)",
+        badgeClass: "vd-rel-map__badge_econ"
+      },
+      {
+        id: "ko",
+        initials: "KO",
+        name: "Kai Ortiz",
+        title: "Treasury Lead",
+        known: true,
+        badge: "Champion (likely)",
+        badgeClass: "vd-rel-map__badge_champion"
+      },
+      {
+        id: "dm",
+        initials: "DM",
+        name: "Derek Moss",
+        title: "SAP Admin",
+        known: false,
+        badge: "Blocker risk",
+        badgeClass: "vd-rel-map__badge_blocker"
+      }
     ],
     footer: "Based on 3 similar SAP TRM accounts"
   },
   "Peter Parker": {
-    center: { initials: "PP", name: "Peter Parker", title: "Financial Director" },
+    center: {
+      initials: "PP",
+      name: "Peter Parker",
+      title: "Financial Director"
+    },
     stakeholders: [
-      { id: "sk", initials: "SK", name: "Sarah Kent", title: "CFO",          known: true,  badge: "Economic Buyer (inferred)", badgeClass: "vd-rel-map__badge_econ" },
-      { id: "tl", initials: "TL", name: "Tom Li",     title: "Finance Ops",  known: true,  badge: "Champion (likely)",         badgeClass: "vd-rel-map__badge_champion" },
-      { id: "rv", initials: "RV", name: "Rosa Vega",  title: "Treasury",     known: false, badge: null, badgeClass: null }
+      {
+        id: "sk",
+        initials: "SK",
+        name: "Sarah Kent",
+        title: "CFO",
+        known: true,
+        badge: "Economic Buyer (inferred)",
+        badgeClass: "vd-rel-map__badge_econ"
+      },
+      {
+        id: "tl",
+        initials: "TL",
+        name: "Tom Li",
+        title: "Finance Ops",
+        known: true,
+        badge: "Champion (likely)",
+        badgeClass: "vd-rel-map__badge_champion"
+      },
+      {
+        id: "rv",
+        initials: "RV",
+        name: "Rosa Vega",
+        title: "Treasury",
+        known: false,
+        badge: null,
+        badgeClass: null
+      }
     ],
     footer: "Based on 2 recent AeroGrid-similar deals"
   },
   "Jacob Webster": {
     center: { initials: "JW", name: "Jacob Webster", title: "Finance Lead" },
     stakeholders: [
-      { id: "ev", initials: "EV", name: "Erica Vance",  title: "CFO",              known: false, badge: "Economic Buyer (inferred)", badgeClass: "vd-rel-map__badge_econ" },
-      { id: "pg", initials: "PG", name: "Paul Greer",   title: "VP Accounting",    known: false, badge: null, badgeClass: null },
-      { id: "mh", initials: "MH", name: "Mira Hoffman", title: "Procurement Lead", known: true,  badge: null, badgeClass: null }
+      {
+        id: "ev",
+        initials: "EV",
+        name: "Erica Vance",
+        title: "CFO",
+        known: false,
+        badge: "Economic Buyer (inferred)",
+        badgeClass: "vd-rel-map__badge_econ"
+      },
+      {
+        id: "pg",
+        initials: "PG",
+        name: "Paul Greer",
+        title: "VP Accounting",
+        known: false,
+        badge: null,
+        badgeClass: null
+      },
+      {
+        id: "mh",
+        initials: "MH",
+        name: "Mira Hoffman",
+        title: "Procurement Lead",
+        known: true,
+        badge: null,
+        badgeClass: null
+      }
     ],
     footer: "Based on 2 similar mid-market deals"
   }
 };
 
 const V9_ACTIVITY_BY_LEAD = {
-  "Ava Bennett":   { linkedText: "Sarah Kim reached out to Ava Bennett",   timestamp: "· 3 days ago" },
-  "Peter Parker":  { linkedText: "James Lee reached out to Peter Parker",  timestamp: "· 2 days ago" },
-  "Orion Chiu":    { linkedText: "Derek Tran reached out to Orion Chiu",   timestamp: "· 1 week ago" },
-  "Jacob Webster": { linkedText: "Kevin Park reached out to Jacob Webster", timestamp: "· Yesterday" },
-  "Nina Alvarez":  { linkedText: "Rachel Wong reached out to Nina Alvarez", timestamp: "· 4 hours ago" },
-  "Elena Torres":  { linkedText: "Maria Santos reached out to Elena Torres", timestamp: "· 5 days ago" },
-  "David Chen":    { linkedText: "Tom Bradley reached out to David Chen",  timestamp: "· 2 hours ago" },
-  "Nolan Ward":    { linkedText: "Priya Mehta reached out to Nolan Ward",  timestamp: "· 3 hours ago" },
-  "Priya Sundar":  { linkedText: "Lisa Chen reached out to Priya Sundar",  timestamp: "· 6 days ago" }
+  "Ava Bennett": {
+    linkedText: "Sarah Kim reached out to Ava Bennett",
+    timestamp: "· 3 days ago"
+  },
+  "Peter Parker": {
+    linkedText: "James Lee reached out to Peter Parker",
+    timestamp: "· 2 days ago"
+  },
+  "Orion Chiu": {
+    linkedText: "Derek Tran reached out to Orion Chiu",
+    timestamp: "· 1 week ago"
+  },
+  "Jacob Webster": {
+    linkedText: "Kevin Park reached out to Jacob Webster",
+    timestamp: "· Yesterday"
+  },
+  "Nina Alvarez": {
+    linkedText: "Rachel Wong reached out to Nina Alvarez",
+    timestamp: "· 4 hours ago"
+  },
+  "Elena Torres": {
+    linkedText: "Maria Santos reached out to Elena Torres",
+    timestamp: "· 5 days ago"
+  },
+  "David Chen": {
+    linkedText: "Tom Bradley reached out to David Chen",
+    timestamp: "· 2 hours ago"
+  },
+  "Nolan Ward": {
+    linkedText: "Priya Mehta reached out to Nolan Ward",
+    timestamp: "· 3 hours ago"
+  },
+  "Priya Sundar": {
+    linkedText: "Lisa Chen reached out to Priya Sundar",
+    timestamp: "· 6 days ago"
+  }
 };
 
 const VERSIONS = [
@@ -75,7 +254,8 @@ const VERSIONS = [
   { id: 6, label: "Version 6" },
   { id: 7, label: "Version 7" },
   { id: 8, label: "Version 8" },
-  { id: 9, label: "Version 9" }
+  { id: 9, label: "Version 9" },
+  { id: 10, label: "Version 10" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
@@ -413,8 +593,59 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.outboundChannel === "email";
   }
 
+  // V10: Email composer must match the native Lightning email action layout
+  // (eng constraint) — reflowed toolbar, no Tone/Refine, icon row in footer.
+  get isV10Email() {
+    return this.isVersion10 && this.isObEmail;
+  }
+
   get isObLinkedIn() {
     return this.outboundChannel === "linkedin";
+  }
+
+  // V10: eng constraint — LinkedIn's composer (fields, buttons, everything)
+  // is entirely LinkedIn's own native UI; WM can't customize it and can only
+  // embed it inside WM's chrome. Same underlying constraint as Email, just a
+  // different native surface. No Tone/Refine can live inside it.
+  get isV10LinkedIn() {
+    return this.isVersion10 && this.isObLinkedIn;
+  }
+
+  // V10: true whenever the active composer is one of the "native embed"
+  // channels (Email or LinkedIn) that WM doesn't control internally, vs.
+  // SMS/Flow which are still fully WM-owned composers.
+  get isV10NativeEmbed() {
+    return this.isV10Email || this.isV10LinkedIn;
+  }
+
+  // V10: Refine can't be injected into a native embed's own UI (Email or
+  // LinkedIn), so hide it there while still showing it for SMS/Flow and for
+  // older versions. Kept separate from outboundShowAgentBadge so the
+  // AI-Generated badge in the composer header is unaffected.
+  get showRefineButton() {
+    return this.outboundShowAgentBadge && !this.isV10NativeEmbed;
+  }
+
+  // V10: LinkedIn's Tone pills live inside LinkedIn's own native composer,
+  // which WM can't customize — hide them there, same reasoning as Email.
+  get showLinkedInTone() {
+    return !this.isV10LinkedIn;
+  }
+
+  // V10: adds the bordered "native embed" frame to the Email compose area
+  // only when eng's Aura/native constraint applies (isV10Email); no-op class
+  // for other versions/channels, which keep the plain v8-compose-area look.
+  get emailComposeAreaClass() {
+    return this.isV10Email
+      ? "v8-compose-area v10-native-embed-frame"
+      : "v8-compose-area";
+  }
+
+  // V10: same framing treatment for LinkedIn's compose area.
+  get linkedinComposeAreaClass() {
+    return this.isV10LinkedIn
+      ? "v8-compose-area v10-native-embed-frame"
+      : "v8-compose-area";
   }
 
   get isObSms() {
@@ -772,13 +1003,17 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 9;
   }
 
+  get isVersion10() {
+    return Number(this.version) === 10;
+  }
+
   get isVersion8Or9() {
-    return this.isVersion8 || this.isVersion9;
+    return this.isVersion8 || this.isVersion9 || this.isVersion10;
   }
 
   get isVersion7Or8() {
     const v = Number(this.version);
-    return v === 7 || v === 8 || v === 9;
+    return v === 7 || v === 8 || v === 9 || v === 10;
   }
 
   // ===== V8: Conversation Feed Data =====
@@ -810,11 +1045,35 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const entry = V9_ACTIVITY_BY_LEAD[leadName];
     if (entry) return { ...entry, url: leadUrl };
     const channel = this.currentChannel;
-    if (channel === "email") return { linkedText: `Maria Santos reached out to ${leadName}`, timestamp: "· Recently", url: leadUrl };
-    if (channel === "linkedin") return { linkedText: `Maria Santos reached out to ${leadName}`, timestamp: "· Recently", url: leadUrl };
-    if (channel === "sms") return { linkedText: `Maria Santos reached out to ${leadName}`, timestamp: "· Recently", url: leadUrl };
-    if (channel === "call") return { linkedText: `Maria Santos reached out to ${leadName}`, timestamp: "· Recently", url: leadUrl };
-    return { linkedText: "No outreach yet. Be the first to engage.", timestamp: "", url: "#" };
+    if (channel === "email")
+      return {
+        linkedText: `Maria Santos reached out to ${leadName}`,
+        timestamp: "· Recently",
+        url: leadUrl
+      };
+    if (channel === "linkedin")
+      return {
+        linkedText: `Maria Santos reached out to ${leadName}`,
+        timestamp: "· Recently",
+        url: leadUrl
+      };
+    if (channel === "sms")
+      return {
+        linkedText: `Maria Santos reached out to ${leadName}`,
+        timestamp: "· Recently",
+        url: leadUrl
+      };
+    if (channel === "call")
+      return {
+        linkedText: `Maria Santos reached out to ${leadName}`,
+        timestamp: "· Recently",
+        url: leadUrl
+      };
+    return {
+      linkedText: "No outreach yet. Be the first to engage.",
+      timestamp: "",
+      url: "#"
+    };
   }
 
   get v9ActivityIsEmail() {
@@ -953,7 +1212,62 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get v8ShowHistoricalMessages() {
-    return this.v8HasHistory && !this.isVersion9;
+    return this.v8HasHistory && !this.isVersion9 && !this.isVersion10;
+  }
+
+  // V8/V9 show the card title/header above the conversation feed. V10 removed
+  // the shared card entirely (see v8FeedLayoutClass) — Before You Reach Out
+  // and the composer are now their own separate cards, each with its own
+  // heading, so there's no single container left for this label to sit atop.
+  get showLeadHistoryHeader() {
+    return this.isVersion8Or9 && !this.isVersion10;
+  }
+
+  get leadHistoryHeaderText() {
+    return "Lead History";
+  }
+
+  // V10: the outer "Lead History" card wrapper (border/background/shadow)
+  // is removed — Before You Reach Out and the composer each get their own
+  // card instead (see v8BriefBubbleClass / v8ComposerFixedClass). Keep the
+  // flex/scroll mechanics of v8-feed-layout, just strip its card chrome.
+  get v8FeedLayoutClass() {
+    return this.isVersion10
+      ? "v8-feed-layout v10-feed-layout-bare"
+      : "v8-feed-layout";
+  }
+
+  get v8ConversationFeedClass() {
+    return this.isVersion10
+      ? "v8-conversation-feed v10-conversation-feed-bare"
+      : "v8-conversation-feed";
+  }
+
+  // V10: Before You Reach Out becomes its own full-width card (same width as
+  // the composer) instead of a bubble floating inside the shared container.
+  get v8BriefBubbleClass() {
+    return this.isVersion10
+      ? "v8-message-bubble v8-brief-bubble v10-brief-standalone-card"
+      : "v8-message-bubble v8-brief-bubble";
+  }
+
+  // V10: the composer gets its own card border/shadow now that the shared
+  // outer container is gone.
+  get v8ComposerFixedClass() {
+    return this.isVersion10
+      ? "v8-composer-fixed v10-composer-standalone-card"
+      : "v8-composer-fixed";
+  }
+
+  // V10 moves the Latest Activity bubble out of the center-panel feed and
+  // into the right panel, directly below the Contact card — V8/V9 keep it
+  // in the feed where it's always been.
+  get showLatestActivityInFeed() {
+    return this.isVersion8Or9 && !this.isVersion10;
+  }
+
+  get showLatestActivityInRightPanel() {
+    return this.isVersion10 && this.hasSelection;
   }
 
   get v8HistoricalMessages() {
@@ -1262,60 +1576,207 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
     const SOURCE_MAP = {
       "Ava Bennett": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        }
       ],
       "Peter Parker": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" },
-        { id: "s3", label: "G", title: "G2", style: "background: #ff492c; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "G",
+          title: "G2",
+          style: "background: #ff492c; color: #ffffff;"
+        }
       ],
       "Orion Chiu": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" },
-        { id: "s3", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        }
       ],
       "Susan Chang": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        }
       ],
       "Jacob Webster": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        }
       ],
       "Marcus Reid": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "G", title: "G2", style: "background: #ff492c; color: #ffffff;" },
-        { id: "s3", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "G",
+          title: "G2",
+          style: "background: #ff492c; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        }
       ],
       "Nina Alvarez": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        }
       ],
       "Elena Torres": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" },
-        { id: "s3", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        }
       ],
       "David Chen": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" },
-        { id: "s3", label: "G", title: "G2", style: "background: #ff492c; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "G",
+          title: "G2",
+          style: "background: #ff492c; color: #ffffff;"
+        }
       ],
       "Nolan Ward": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        }
       ],
       "Priya Sundar": [
-        { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" },
-        { id: "s2", label: "L", title: "LinkedIn", style: "background: #0a66c2; color: #ffffff;" },
-        { id: "s3", label: "Z", title: "ZoomInfo", style: "background: #ea4335; color: #ffffff;" }
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        },
+        {
+          id: "s2",
+          label: "L",
+          title: "LinkedIn",
+          style: "background: #0a66c2; color: #ffffff;"
+        },
+        {
+          id: "s3",
+          label: "Z",
+          title: "ZoomInfo",
+          style: "background: #ea4335; color: #ffffff;"
+        }
       ]
     };
 
-    return SOURCE_MAP[this.selection.name] || [
-      { id: "s1", label: "S", title: "Salesforce", style: "background: #0070d2; color: #ffffff;" }
-    ];
+    return (
+      SOURCE_MAP[this.selection.name] || [
+        {
+          id: "s1",
+          label: "S",
+          title: "Salesforce",
+          style: "background: #0070d2; color: #ffffff;"
+        }
+      ]
+    );
   }
 
   get v8BriefSourceCount() {
@@ -1361,7 +1822,9 @@ export default class FigmaWorkModeV2 extends LightningElement {
       const stepNum = i + 1;
       const isCurrent = stepNum === currentStep;
       const isComplete = stepNum < currentStep;
-      const icon = isCurrent ? currentIcon : STEP_PATTERN[i % STEP_PATTERN.length];
+      const icon = isCurrent
+        ? currentIcon
+        : STEP_PATTERN[i % STEP_PATTERN.length];
       return {
         id: `${name}-step${stepNum}`,
         stepNum,
@@ -1371,8 +1834,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
         stepClass: isComplete
           ? "vd-ctx-seq-step vd-ctx-seq-step_complete"
           : isCurrent
-          ? "vd-ctx-seq-step vd-ctx-seq-step_current"
-          : "vd-ctx-seq-step"
+            ? "vd-ctx-seq-step vd-ctx-seq-step_current"
+            : "vd-ctx-seq-step"
       };
     });
 
@@ -1390,9 +1853,24 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (!this.selection?.cadence) return [];
 
     const SECONDARY = {
-      "Ava Bennett": { name: "Enterprise Outreach", step: 2, totalSteps: 3, actionChannel: "Call" },
-      "Marcus Reid": { name: "Re-engagement Touchpoint", step: 1, totalSteps: 3, actionChannel: "Email" },
-      "David Chen": { name: "Executive Sponsor Play", step: 2, totalSteps: 4, actionChannel: "LinkedIn" }
+      "Ava Bennett": {
+        name: "Enterprise Outreach",
+        step: 2,
+        totalSteps: 3,
+        actionChannel: "Call"
+      },
+      "Marcus Reid": {
+        name: "Re-engagement Touchpoint",
+        step: 1,
+        totalSteps: 3,
+        actionChannel: "Email"
+      },
+      "David Chen": {
+        name: "Executive Sponsor Play",
+        step: 2,
+        totalSteps: 4,
+        actionChannel: "LinkedIn"
+      }
     };
 
     const primary = this.buildSequence(
@@ -1484,6 +1962,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // V7/V8 Relationship Map (replaces Battle Cards)
   get hasRelationshipMap() {
     return Number(this.version) === 7 && this.hasSelection;
+  }
+
+  // V10: Eng requested the Relationship Map card be removed entirely.
+  get showRelationshipMapCard() {
+    return !this.isVersion10 && this.hasSelection;
   }
 
   get v9RelMapData() {
@@ -1928,7 +2411,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get showQueueStrip() {
-    // Hide queue strip for CDX Version 4 and PList Version 5/6/7/8/9
+    // Hide queue strip for CDX Version 4 and PList Version 5/6/7/8/9/10
     return (
       this.hasSelection &&
       this.version !== 4 &&
@@ -1936,7 +2419,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.version !== 6 &&
       this.version !== 7 &&
       this.version !== 8 &&
-      this.version !== 9
+      this.version !== 9 &&
+      this.version !== 10
     );
   }
 
@@ -2372,7 +2856,6 @@ export default class FigmaWorkModeV2 extends LightningElement {
     }
 
     const firstName = this.selection?.name?.split(" ")[0] || "there";
-    const fullName = this.selection?.name || "Lead";
 
     if (this.outboundChannel === "email") {
       this.outboundSubject = "Re: the competitor mention on your Q3 call";

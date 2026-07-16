@@ -447,8 +447,8 @@ const LEADS = [
     cadence: {
       name: "Regional Expansion Play",
       step: 4,
-      totalSteps: 4,
-      isLastStep: true,
+      totalSteps: 10,
+      isLastStep: false,
       dueInHours: -8
     },
     conversation: [
@@ -809,7 +809,7 @@ const LEADS = [
     cadence: {
       name: "New Executive Outbound",
       step: 3,
-      totalSteps: 5,
+      totalSteps: 9,
       isLastStep: false,
       dueInHours: 20
     },
@@ -1212,7 +1212,12 @@ export default class FigmaPriorityListV2 extends LightningElement {
   @api version = 1;
 
   get isVersion7Or8() {
-    return this.version === 7 || this.version === 8 || this.version === 9;
+    return (
+      this.version === 7 ||
+      this.version === 8 ||
+      this.version === 9 ||
+      this.version === 10
+    );
   }
 
   activeFilterId = "all";
@@ -1556,7 +1561,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
 
   get isPlistVersion() {
     const v = Number(this.version);
-    const isPlist = v === 5 || v === 7 || v === 8 || v === 9;
+    const isPlist = v === 5 || v === 7 || v === 8 || v === 9 || v === 10;
     console.log(
       "PList V5/V7/V8 check: version=" + this.version + ", isPlist=" + isPlist
     );
@@ -1992,6 +1997,15 @@ export default class FigmaPriorityListV2 extends LightningElement {
 
             const stepNum =
               it.cadence && it.cadence.step ? it.cadence.step : "";
+            // V9/V10: sequence dots are windowed/truncated, so surface the
+            // total step count in the tooltip as the source of truth on hover.
+            if (
+              (this.version === 10 || this.version === 9) &&
+              it.cadence &&
+              it.cadence.totalSteps
+            ) {
+              return `Step ${stepNum} of ${it.cadence.totalSteps}: ${action}`;
+            }
             return `Step ${stepNum}: ${action}`;
           })(),
           // V5: Only show touch summary line if no cadence sequence
@@ -2007,10 +2021,29 @@ export default class FigmaPriorityListV2 extends LightningElement {
             if (!v5 || !it.cadence) return [];
             const currentStep = it.cadence.step || 1;
             const totalSteps = it.cadence.totalSteps || 4;
+
+            // V9/V10: long sequences get windowed down to a few dots around
+            // the current step, with a "+N" chip standing in for everything
+            // else that got trimmed off (eng asked for a subtle overflow
+            // signal). Same treatment for both versions.
+            const isWindowedVersion = this.version === 10 || this.version === 9;
+            const WINDOW_BEFORE = 1;
+            const WINDOW_AFTER = 2;
+            const needsWindow =
+              isWindowedVersion &&
+              totalSteps > WINDOW_BEFORE + WINDOW_AFTER + 1;
+
+            const windowStart = needsWindow
+              ? Math.max(1, currentStep - WINDOW_BEFORE)
+              : 1;
+            const windowEnd = needsWindow
+              ? Math.min(totalSteps, currentStep + WINDOW_AFTER)
+              : totalSteps;
+
             const steps = [];
 
             // Generate steps with icons based on actionIcon (current action needed)
-            for (let i = 1; i <= totalSteps; i++) {
+            for (let i = windowStart; i <= windowEnd; i++) {
               const isPast = i < currentStep;
               const isCurrent = i === currentStep;
 
@@ -2028,6 +2061,17 @@ export default class FigmaPriorityListV2 extends LightningElement {
                     : "cadence-step cadence-step-future"
               });
             }
+
+            // Overflow chip for steps trimmed off the end of the window
+            const remaining = totalSteps - windowEnd;
+            if (needsWindow && remaining > 0) {
+              steps.push({
+                stepNum: "overflow",
+                isOverflow: true,
+                overflowLabel: `+${remaining}`
+              });
+            }
+
             return steps;
           })(),
           showActionRing: !v5,
