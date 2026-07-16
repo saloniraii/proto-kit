@@ -374,15 +374,25 @@ export const FEATURES = [
         //
         // Required steps override the shared SAMPLE_REQUIRED_STEPS to
         // reflect the real Partner Connect setup script:
-        //   1. Manage User Access for Channel Managers and Admins
+        //   1. Enable Einstein Conversation Insights
+        //      — system-active, "Turn On" button, three nested
+        //        automation steps. Clicking the button kicks off the
+        //        same loading cascade the toggle-driven version uses
+        //        (each nested atom flips to complete on a 2s
+        //        interval), and the parent step's progress indicator
+        //        flips to complete only once every nested atom is
+        //        done. Uses deferPrimaryActionCompletion so the step
+        //        component doesn't self-mark complete on click — the
+        //        cascade owns the completion signal instead.
+        //   2. Manage User Access for Channel Managers and Admins
         //      — system-active, Manage button
-        //   2. Manage User Access for Partners
+        //   3. Manage User Access for Partners
         //      — system-active, Manage button
-        //   3. Create Connection for a Partner
+        //   4. Create Connection for a Partner
         //      — manual (checkbox), external-link CTA (opens the
         //        integration-user credential exchange flow in a new
         //        window per convention)
-        //   4. Map Partner's Account to a Connection
+        //   5. Map Partner's Account to a Connection
         //      — manual (checkbox), Manage button
         id: 'partner-connect',
         cloud: 'partner',
@@ -395,6 +405,58 @@ export const FEATURES = [
         optionalLinks: SAMPLE_LINKS,
         resources: SAMPLE_RESOURCES,
         requiredSteps: [
+            {
+                id: 'partner-connect-enable-eci',
+                type: 'system',
+                state: 'active',
+                actionType: 'button',
+                primaryActionLabel: 'Turn On',
+                primaryActionHref: '#',
+                // Post-completion swap: once the cascade lands and
+                // the step flips to complete, the "Turn On" button
+                // becomes a "Manage" external-link button (same
+                // affordance as the "Create Connection for a Partner"
+                // step) so the user has an obvious re-entry point
+                // into the ECI setup UI.
+                postCompletionActionLabel: 'Manage',
+                postCompletionActionHref: '#',
+                postCompletionActionExternal: true,
+                title: 'Enable Einstein Conversation Insights',
+                description:
+                    'Turn on Einstein Conversation Insights so Salesforce can surface sales-relevant moments from partner calls.',
+                learnMoreLabel: 'Learn More in Help',
+                learnMoreHref: '#',
+                learnMoreExternal: true,
+                nestedSteps: [
+                    {
+                        id: 'partner-connect-eci-voice-analytics',
+                        state: 'not-started',
+                        title: 'Enable Einstein Voice Analytics',
+                        href: '#',
+                        external: true,
+                        tooltip:
+                            'Turn on the underlying Einstein voice analytics model that powers ECI insights.',
+                    },
+                    {
+                        id: 'partner-connect-eci-call-storage',
+                        state: 'not-started',
+                        title: 'Provision Call Recording storage',
+                        href: '#',
+                        external: true,
+                        tooltip:
+                            'Allocate managed storage for recorded call audio and transcripts.',
+                    },
+                    {
+                        id: 'partner-connect-eci-publish-reports',
+                        state: 'not-started',
+                        title: 'Publish default ECI reports and dashboards',
+                        href: '#',
+                        external: true,
+                        tooltip:
+                            'Ship the packaged Coaching Insights report folder to all managers.',
+                    },
+                ],
+            },
             {
                 id: 'partner-connect-manage-access-channel',
                 type: 'system',

@@ -1439,11 +1439,36 @@ export default class Feature extends LightningElement {
         }
         const out = { ...step };
         if (nested !== step.nestedSteps) out.nestedSteps = nested;
+        // Any step that ships nested atoms defers its completion to
+        // the parent-driven cascade (see _kickOffNestedStepCascade
+        // and handleStepPrimaryAction). Without this the sfg-step
+        // would flip its own indicator to complete the instant the
+        // primary CTA is clicked, before the nested-atom loading
+        // animation has had a chance to run.
+        if (Array.isArray(step.nestedSteps) && step.nestedSteps.length > 0) {
+            out.deferPrimaryActionCompletion = true;
+        }
         if (isLoading) {
             out.loading = true;
         } else if (isUserComplete) {
             out.state = 'complete';
             out.toggleOn = true;
+            // Post-completion action swap — a step may declare a
+            // different label / href / external target for its
+            // complete state (e.g. Partner Connect "Enable ECI"
+            // flips from a "Turn On" button to a "Manage" external-
+            // link button once the nested cascade lands). Only the
+            // declared fields override; anything not declared
+            // stays on the original primaryAction* values.
+            if (step.postCompletionActionLabel != null) {
+                out.primaryActionLabel = step.postCompletionActionLabel;
+            }
+            if (step.postCompletionActionHref != null) {
+                out.primaryActionHref = step.postCompletionActionHref;
+            }
+            if (step.postCompletionActionExternal != null) {
+                out.primaryActionExternal = step.postCompletionActionExternal;
+            }
         } else {
             out.state = 'active';
             out.toggleOn = false;
@@ -1535,16 +1560,31 @@ export default class Feature extends LightningElement {
             return;
         }
 
-        // Animated (has nestedSteps): kick off the sequence. The
-        // moment we set _stepLoadingIds:
-        //   • the step repaints as its loading variant (spinner +
-        //     message) via the loading @api the overlay stamps on.
-        //   • Each nested automation atom flips to in-progress via
-        //     _applyStepOverlay's isLoading branch.
-        // Then each nested step marks complete on a 2s interval.
-        // When the last one lands we clear loading, mark the outer
-        // step user-completed, and re-run the Complete-transition
-        // gate — same shape as handleSectionTurnOn.
+        // Animated (has nestedSteps): kick off the sequence via the
+        // shared helper — same helper is used by handleStepPrimaryAction
+        // for button-driven nested-cascade steps (e.g. Partner Connect
+        // "Enable Einstein Conversation Insights").
+        this._kickOffNestedStepCascade(source, stepId);
+    }
+
+    /** Shared timer setup for a step whose activation runs its nested
+     *  automation atoms through a loading cascade. Same shape as
+     *  handleSectionTurnOn but scoped to one step's nestedSteps:
+     *
+     *   • The moment we add the step id to _stepLoadingIds, the
+     *     overlay stamps loading:true on the step (spinner + message
+     *     replace the actions row) and rewrites every nested atom to
+     *     'in-progress'.
+     *   • Every 2000ms a timer marks the next nested atom complete.
+     *   • When the last nested atom lands we clear loading, mark the
+     *     parent step user-completed (which flips its indicator to
+     *     the filled blue check), persist, and re-run the feature-
+     *     level Complete-transition gate.
+     *
+     *  Callers are responsible for gating: don't call this if the
+     *  step is already animating or already complete. */
+    _kickOffNestedStepCascade(source, stepId) {
+        const nested = source.nestedSteps || [];
         this._stepLoadingIds = new Set(this._stepLoadingIds).add(stepId);
         this._completedNestedByStepId = {
             ...this._completedNestedByStepId,
@@ -1569,13 +1609,7 @@ export default class Feature extends LightningElement {
                         this._userCompletedStepIds = new Set(
                             this._userCompletedStepIds,
                         ).add(stepId);
-                        // Persist BEFORE the transition check for
-                        // the same reason as the leaf-toggle path
-                        // (see above).
                         this._persistCompletedStepIds();
-                        // Post-animation: re-run the gate — the last
-                        // step to complete on the page should trigger
-                        // the transition to Completed on the same tick.
                         this._checkAllStepsComplete();
                     }
                 },
@@ -1681,6 +1715,30 @@ export default class Feature extends LightningElement {
             this._persistCompletedPecStepIds();
         } else if (section === 'required' || section === 'advanced') {
             if (this._userCompletedStepIds.has(id)) return;
+            // Nested-atom cascade path — mirrors the toggle-on branch
+            // in handleStepToggle. If this required/advanced step
+            // ships nested automation atoms, clicking the primary CTA
+            // kicks off the same loading cascade (each atom marks
+            // complete on a 2s interval) rather than instantly
+            // marking the outer step complete. The completion signal
+            // is fired by the cascade's last tick. Guard against a
+            // double-invocation while an animation is already running.
+            if (this._stepLoadingIds.has(id)) return;
+            const source =
+                getFeatureRequiredSteps(this.feature).find(
+                    (s) => s.id === id,
+                ) ||
+                getFeatureAdvancedSteps(this.feature).find(
+                    (s) => s.id === id,
+                );
+            if (
+                source &&
+                Array.isArray(source.nestedSteps) &&
+                source.nestedSteps.length > 0
+            ) {
+                this._kickOffNestedStepCascade(source, id);
+                return;
+            }
             this._userCompletedStepIds = new Set(
                 this._userCompletedStepIds,
             ).add(id);

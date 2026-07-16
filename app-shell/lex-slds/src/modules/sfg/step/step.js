@@ -201,6 +201,18 @@ export default class Step extends LightningElement {
      *  read as one system. */
     @api loadingMessage = 'This may take several minutes...';
 
+    /** Opt-out for the "primary CTA click auto-marks step complete"
+     *  behavior. Default (false) preserves the historical semantics:
+     *  clicking Manage / Configure / Turn On on a system step flips
+     *  the indicator to complete inline, no round-trip. When true, the
+     *  step ONLY dispatches primaryaction and leaves state to the
+     *  parent — used when the parent runs its own asynchronous
+     *  completion signal (e.g. a nested-automation-step cascade) so
+     *  the check mark doesn't appear the instant the button is
+     *  clicked while the cascade below is still running. Feature-page
+     *  sets it on any step whose nestedSteps array is populated. */
+    @api deferPrimaryActionCompletion = false;
+
     @api hideConnector = false;
     @api hideTopConnector = false;
 
@@ -557,7 +569,13 @@ export default class Step extends LightningElement {
         // completion-tracking (e.g. feature.js _completedPecStepIds)
         // stay in sync — otherwise a manual PEC step's CTA click would
         // fill the checkbox but leave the page-level model behind.
-        if (this.isManual) {
+        if (this.deferPrimaryActionCompletion) {
+            // Parent runs its own async completion signal (see
+            // @api deferPrimaryActionCompletion). Skip the local
+            // override and the manual checkbox fill; the primaryaction
+            // event still fires below so the parent can kick off
+            // whatever work it does.
+        } else if (this.isManual) {
             if (!this._localCompleted) {
                 this._localCompleted = true;
                 this.dispatchEvent(
