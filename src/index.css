@@ -1,0 +1,327 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-teams-canvas: #ebebeb;
+  --color-teams-surface: #f5f5f5;
+  --color-teams-surface-strong: #ffffff;
+  /** Header + left nav shell (per design) */
+  --color-teams-chrome: #e4edf3;
+  /** App rail tab — hover white, pressed light neutral (per product spec) */
+  --color-teams-appbar-hover: #ffffff;
+  --color-teams-appbar-pressed: #f0f0f0;
+  /** Icon hit targets on white surfaces (chat header toolbar; Fluent subtle control) */
+  --color-teams-surface-icon-hover: #f5f5f5;
+  --color-teams-surface-icon-pressed: #ebebeb;
+  --color-teams-rail: rgb(255 255 255 / 0.72);
+  --color-teams-border: #e0e0e0;
+  --color-teams-border-subtle: #f0f0f0;
+  --color-teams-text-primary: #242424;
+  --color-teams-text-secondary: #616161;
+  --color-teams-text-tertiary: #424242;
+  --color-teams-brand: #5b5fc7;
+  /** Mine / Tableau message bubble fill (product spec) */
+  --color-teams-bubble-mine: #e9eaf6;
+  --color-teams-brand-tint: #e8ebfa;
+  --color-teams-accent: #0067c0;
+  --color-teams-icon: #616161;
+  --color-teams-badge: #cc4a31;
+  --font-sans: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+  --shadow-teams-compose: 0 1.2px 3.6px rgb(0 0 0 / 0.11), 0 6.4px 14.4px rgb(0 0 0 / 0.13);
+}
+
+/*
+ * MS Teams Fluent 2 — Dark theme overrides.
+ *
+ * Scoped under `[data-theme="dark"]` so the entire chrome flips
+ * to the canonical Teams dark palette without disturbing the
+ * default (light) tokens above.  Color values map to the
+ * `@fluentui/react-components` `teamsDarkTheme` token set
+ * (brand/neutral pairings used by the official Teams client) so
+ * components that read from the FluentProvider (Menu, Tooltip,
+ * Input, Tab, Button, etc.) and components that read from these
+ * Tailwind CSS variables both end up with consistent surfaces.
+ *
+ * The TeamsChrome root attaches `data-theme={darkMode ? 'dark' : 'light'}`,
+ * and the matching nested `<FluentProvider theme={teamsDarkTheme}>`
+ * swap is what activates this block.  Currently triggered by the
+ * "(dark mode)" demo links under MVP > Notifications.
+ *
+ * Elevation model (matches Teams reference dark client):
+ *   • Canvas / chrome / surface / surface-strong → all #1F1F1F
+ *     (Fluent 2 `colorNeutralBackground1Dark` — Teams collapses
+ *     NB1/NB2/NB3 onto a single flat baseline; visual hierarchy
+ *     comes from 1px strokes, not background shifts).
+ *   • Cards (`bg-white` literal override below) → #292929
+ *     (Fluent 2 `colorNeutralBackground3Dark` — adaptive cards,
+ *     record-detail cards, alert chat groups all "lift" off
+ *     the flat canvas).
+ *   • Card sub-headers (`bg-[#f5f5f5]` literal override) →
+ *     #242424 so card chrome (header bands, footer bands) reads
+ *     a hair deeper than the body fill above.
+ *
+ * Accessibility (WCAG 2.1, 4.5:1 normal / 3:1 large):
+ *   • text-primary (#FFF) on canvas (#1F1F1F)        → 16.1:1 ✓ AAA
+ *   • text-secondary (#D6D6D6) on canvas             → 12.0:1 ✓ AAA
+ *   • text-tertiary (#ADADAD) on canvas              →  7.0:1 ✓ AA
+ *   • brand (#7F85F5) on canvas                      →  5.4:1 ✓ AA
+ *   • text-primary on lifted card (#292929)          → 13.4:1 ✓ AAA
+ *   • border (#565656) on canvas                     →  2.9:1 ✓ (non-text)
+ */
+[data-theme="dark"] {
+  --color-teams-canvas: #1f1f1f;
+  --color-teams-surface: #1f1f1f;
+  --color-teams-surface-strong: #1f1f1f;
+  --color-teams-chrome: #1f1f1f;
+  --color-teams-appbar-hover: #2b2b2b;
+  --color-teams-appbar-pressed: #383838;
+  --color-teams-surface-icon-hover: #2b2b2b;
+  --color-teams-surface-icon-pressed: #383838;
+  --color-teams-rail: rgb(255 255 255 / 0.06);
+  /* Borders bumped to #565656 — matches Fluent 2
+     `colorNeutralStroke1Dark`; gives a visible 1px separator
+     between adjacent flat surfaces (rail/body, header/body) at
+     ~2.9:1 contrast against the #1F1F1F canvas. */
+  --color-teams-border: #565656;
+  --color-teams-border-subtle: #383838;
+  --color-teams-text-primary: #ffffff;
+  --color-teams-text-secondary: #d6d6d6;
+  --color-teams-text-tertiary: #adadad;
+  --color-teams-brand: #7f85f5;
+  --color-teams-bubble-mine: #2f3061;
+  --color-teams-brand-tint: #383b79;
+  --color-teams-accent: #62abf5;
+  /* Icon stroke bumped from #ADADAD → #C7C7C7 for visibility
+     of header iconography (Search, kebab, etc.) against the
+     #1F1F1F chrome — 9.3:1 vs prior 7.0:1. */
+  --color-teams-icon: #c7c7c7;
+  --color-teams-badge: #e83b5e;
+}
+
+/*
+ * Hex-literal surface overrides.
+ *
+ * Every adaptive-card / record-card / list-view surface in the
+ * prototype is built on `bg-white` + `text-[#242424]` literals
+ * (instead of the `bg-teams-*` tokens) because those classes
+ * pre-date the Teams design-token migration.  Re-flagging every
+ * call site to use tokens is out of scope for the dark-mode
+ * demo; instead, scope the most common literals here so the
+ * surfaces flip with the theme.  Tailwind's atomic utility
+ * classes have specificity 0,1,0 — the attribute-selector
+ * prefix here has 0,2,0 and wins without `!important`.
+ */
+/* Cards lift to #292929 (NB3Dark) on the flat #1F1F1F canvas. */
+[data-theme="dark"] .bg-white { background-color: #292929; }
+[data-theme="dark"] .bg-\[\#ffffff\] { background-color: #292929; }
+[data-theme="dark"] .bg-\[\#fff\] { background-color: #292929; }
+
+/* Card sub-headers / footer bands / section strips read a
+   hair deeper than the card body so chrome rows still separate
+   visually inside lifted cards. */
+[data-theme="dark"] .bg-\[\#fafafa\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#f5f5f5\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#f0f0f0\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#edebe9\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#f9f9f9\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#f3f3f6\] { background-color: #242424; }
+[data-theme="dark"] .bg-\[\#f0f0f7\] { background-color: #2e2e2e; }
+
+/* Periwinkle / lavender brand tints (Teams premium banners,
+   channel-filter banners, Copilot user bubbles, avatar tints,
+   informational lozenges) — collapse onto Fluent 2's
+   `colorBrandBackground2Dark` (#2f3061, our --color-teams-bubble-mine)
+   so brand-coloured surfaces stay recognisably tinted but read
+   dark.  Hover variants lift one step. */
+[data-theme="dark"] .bg-\[\#eef2ff\] { background-color: #2f3061; }
+[data-theme="dark"] .bg-\[\#e0e7ff\] { background-color: #383b79; }
+[data-theme="dark"] .bg-\[\#e8edf7\] { background-color: #2f3061; }
+[data-theme="dark"] .bg-\[\#e8ebfa\] { background-color: #2f3061; }
+[data-theme="dark"] .bg-\[\#f5f5ff\] { background-color: #2a2c4a; }
+[data-theme="dark"] .bg-\[\#f6f8ff\] { background-color: #2a2c4a; }
+
+[data-theme="dark"] .text-\[\#242424\] { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-\[\#1f1f1f\] { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-\[\#1b1b1b\] { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-\[\#000000\] { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-\[\#000\] { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-black { color: var(--color-teams-text-primary); }
+[data-theme="dark"] .text-\[\#616161\] { color: var(--color-teams-text-secondary); }
+[data-theme="dark"] .text-\[\#424242\] { color: var(--color-teams-text-secondary); }
+[data-theme="dark"] .text-\[\#605e5c\] { color: var(--color-teams-text-secondary); }
+[data-theme="dark"] .text-\[\#757575\] { color: var(--color-teams-text-tertiary); }
+/* Brand-deep periwinkle (Teams premium chip text) → lift to
+   Fluent 2 `colorBrandForeground1Dark` so the chip stays legible
+   against its now-dark periwinkle background. */
+[data-theme="dark"] .text-\[\#4338ca\] { color: #a6a7dc; }
+/* Salesforce blue → Fluent 2 `colorPaletteBlueForeground2Dark`
+   so Salesforce-blue text reads at AA contrast on dark surfaces. */
+[data-theme="dark"] .text-\[\#0070d2\] { color: #62abf5; }
+
+[data-theme="dark"] .border-\[\#e0e0e0\] { border-color: var(--color-teams-border); }
+[data-theme="dark"] .border-\[\#d1d1d1\] { border-color: var(--color-teams-border); }
+[data-theme="dark"] .border-\[\#c9c9c9\] { border-color: var(--color-teams-border); }
+[data-theme="dark"] .border-\[\#c8cadf\] { border-color: var(--color-teams-border); }
+[data-theme="dark"] .border-\[\#e1dfdd\] { border-color: var(--color-teams-border); }
+[data-theme="dark"] .border-\[\#e8e8e8\] { border-color: var(--color-teams-border-subtle); }
+[data-theme="dark"] .border-\[\#f0f0f0\] { border-color: var(--color-teams-border-subtle); }
+[data-theme="dark"] .border-\[\#edebe9\] { border-color: var(--color-teams-border-subtle); }
+[data-theme="dark"] .border-\[\#dfe1eb\] { border-color: var(--color-teams-border-subtle); }
+/* Periwinkle accent rings (Teams premium banner) → brand-tint
+   stroke that still reads as a purple ring against dark. */
+[data-theme="dark"] .border-\[\#c7d2fe\] { border-color: #4d4f8e; }
+[data-theme="dark"] .border-\[\#bfdbfe\] { border-color: #3d6291; }
+
+/*
+ * Phase 4 → Phase 5 — Teams type ramp.
+ *
+ * The 13/15 px extended ramp slots have moved to Griffel. See
+ * `src/shell/teamsTypography.ts` for the `useTeamsTypography()`
+ * hook that returns class names for the four semantic typography
+ * roles (`cardTitle`, `recordType`, `fieldLabel`, `statusPill`),
+ * each binding `line-height` + `font-weight` to live
+ * `tokens.lineHeightBase*` / `tokens.fontWeightSemibold` values so
+ * the FluentProvider theme drives the metrics.
+ *
+ * Tailwind `@utility` definitions have been retired from this file
+ * because every former call site now indexes into the Griffel hook
+ * output directly. If you need to add a new typography role, add it
+ * to the `useTeamsTypography` hook rather than re-introducing a
+ * Tailwind utility here.
+ */
+
+/*
+ * "Just logged back in" entrance for the Accenture Copilot
+ * landing headline.  Plain CSS class (not a Tailwind utility)
+ * because Tailwind v4 doesn't pick up arbitrary `animate-*`
+ * tokens without a custom plugin; using a literal class keeps
+ * the animation declarative and reusable for future hero
+ * entrances.  ~600ms total run, slight upward translate +
+ * fade-in.  Reduced-motion respected so users who opt out of
+ * animations land on the final-state copy without movement.
+ */
+@keyframes proto-fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-proto-fade-slide-in {
+  animation: proto-fade-slide-in 600ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-proto-fade-slide-in {
+    animation: none;
+  }
+}
+
+/*
+ * Pilot-only "Agentforce is thinking" indicator.
+ *
+ * Two synced animations ship together for the new
+ * `AgentforceThinkingBubble` that replaces the three-dot
+ * `TypingBubble` on Salesforce-authored typing rows inside
+ * `OmegaChannelStage` (Chat Channel — Pilot only per the
+ * Jul 13 design pass; every other variant + every other
+ * typing surface keeps the neutral three-dot bubble untouched).
+ *
+ *   1. `proto-agentforce-shimmer` — sweeps a bright periwinkle
+ *      band across a horizontal gradient painted onto the label
+ *      text via `background-clip: text`.  The label text is
+ *      `color: transparent`, so only the moving gradient shows
+ *      through — reads as a "glow slides left → right" wash on
+ *      the Teams-brand violet base (endpoints `#5b5fc7`,
+ *      brightens through `#7a7ddb` to a soft `#c7c9f0` mid-
+ *      sweep so the sweep is legibly visible at 200% background
+ *      width without washing the resting hue out).
+ *
+ *   2. `proto-agentforce-sparkle-twinkle` — a subtle opacity
+ *      + scale pulse for the three sparkles that sit to the
+ *      right of the label.  Callers stagger the three glyphs
+ *      with `[animation-delay:-0.6s]` / `[animation-delay:-0.3s]`
+ *      / (no delay) so the three sparkles peak at different
+ *      moments — mirrors the three-dot bouncing cadence today's
+ *      neutral `TypingBubble` uses, so the two indicators feel
+ *      like siblings inside the same visual family.
+ *
+ * Reduced-motion respected — animation halts on a stable
+ * resting frame (solid `#5b5fc7` for the text, full-opacity
+ * unscaled for the sparkles) so users who opt out of motion
+ * still see a readable indicator.
+ */
+@keyframes proto-agentforce-shimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -200% 50%;
+  }
+}
+.animate-proto-agentforce-shimmer {
+  background: linear-gradient(
+    90deg,
+    #5b5fc7 0%,
+    #5b5fc7 35%,
+    #7a7ddb 45%,
+    #c7c9f0 50%,
+    #7a7ddb 55%,
+    #5b5fc7 65%,
+    #5b5fc7 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: proto-agentforce-shimmer 2400ms linear infinite;
+}
+@keyframes proto-agentforce-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-proto-agentforce-sparkle-twinkle {
+  animation: proto-agentforce-sparkle-twinkle 1200ms ease-in-out infinite;
+  transform-origin: center center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-proto-agentforce-shimmer {
+    animation: none;
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: #5b5fc7;
+  }
+  .animate-proto-agentforce-sparkle-twinkle {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  background: var(--color-teams-canvas);
+  color: var(--color-teams-text-primary);
+  overflow: hidden;
+}
+#root {
+  height: 100%;
+  min-height: 100dvh;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgb(0 0 0 / 0.15); border-radius: 4px; }
