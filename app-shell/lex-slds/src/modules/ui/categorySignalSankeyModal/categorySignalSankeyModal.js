@@ -19,11 +19,15 @@ import LightningModal from 'lightning/modal';
  * — same pink-for-bad / blue-for-benign convention as the smaller widget.
  */
 
-const RIBBON_COLOR_BLUE = '#4992fe';
+// Unified with the workmode Sankey palette (sankeyModal.js
+// CANONICAL_OUTCOME_META): non-negative flows/nodes share brand blue
+// #0081FF; negatives share pink #e3066a. Keeps the Overview drilldown
+// telling the same color story as work mode.
+const RIBBON_COLOR_BLUE = '#0081FF';
 const RIBBON_COLOR_PINK = '#e3066a';
 const RIBBON_OPACITY = 0.35;
 
-const NODE_COLOR_BLUE = '#2f6cd8';
+const NODE_COLOR_BLUE = '#0081FF';
 const NODE_COLOR_PINK = '#e3066a';
 
 // SVG geometry. Fixed viewBox — the modal is `size="large"` so there's

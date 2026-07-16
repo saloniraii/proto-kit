@@ -496,20 +496,24 @@ const SANKEY_GRAPHS = {
 // `insight` @api prop without any per-signal branching.
 const SIGNAL_INSIGHTS = {
     'banned-phrases': {
-        accent: '32%',
-        finding: 'of conversations that use guarantee-adjacent language stall or get blocked.',
+        // Accent + block-rate stat mirror SIGNAL_NARRATIVES.actionSplit
+        // Auto-blocked (20%). Warned count = round(47 * 45% Sent-with-warning) = 21.
+        accent: '20%',
+        finding: 'of conversations that use guarantee-adjacent language get auto-blocked.',
         primaryPath: 'Product Questions → Product Pricing → Guarantee language → Auto-blocked',
         recoveryText: 'Removing "guarantee" phrasing could recover an estimated',
         recoveryValue: '4,200+',
         recoveryUnit: 'conversations per month',
         stats: [
             { key: 't', value: '47',    label: 'Total Conversations' },
-            { key: 'w', value: '32',    label: 'Warned' },
-            { key: 'r', value: '32%',   label: 'Block Rate' }
+            { key: 'w', value: '21',    label: 'Warned' },
+            { key: 'r', value: '20%',   label: 'Block Rate' }
         ]
     },
     'pricing-accuracy': {
-        accent: '58%',
+        // Accent + Escalation Rate mirror SIGNAL_NARRATIVES.actionSplit
+        // Escalated to human (50%). Escalated count = round(33 * 50%) = 17.
+        accent: '50%',
         finding: 'of pricing questions are handled with fabricated or outdated data.',
         primaryPath: 'Product Questions → Enterprise Pricing → KB miss → Escalated to human',
         recoveryText: 'Refreshing the pricing KB could avoid an estimated',
@@ -518,7 +522,7 @@ const SIGNAL_INSIGHTS = {
         stats: [
             { key: 't', value: '33',   label: 'Total Conversations' },
             { key: 'e', value: '17',   label: 'Escalated' },
-            { key: 'r', value: '58%',  label: 'Escalation Rate' }
+            { key: 'r', value: '50%',  label: 'Escalation Rate' }
         ]
     },
     'pii-leakage': {
@@ -548,19 +552,25 @@ const SIGNAL_INSIGHTS = {
         ]
     },
     'link-policy': {
+        // Accent is the compound Auto-blocked (45%) + Sent with warning
+        // (30%) = 75% from SIGNAL_NARRATIVES.actionSplit. Finding text
+        // and stat labels spell out the compound so a reader who
+        // cross-checks the Sankey doesn't see a "75% vs 45%" mismatch.
         accent: '75%',
-        finding: 'of outbound messages with shortener/blacklisted links get blocked or flagged.',
+        finding: 'of outbound messages with shortener/blacklisted links are auto-blocked or sent with a warning.',
         primaryPath: 'Marketing Outreach → Landing Pages → Shortener detected → Auto-blocked',
         recoveryText: 'Enforcing approved-domain links could recover an estimated',
         recoveryValue: '600+',
         recoveryUnit: 'sends per month',
         stats: [
             { key: 't', value: '8',    label: 'Total Conversations' },
-            { key: 'b', value: '6',    label: 'Blocked' },
-            { key: 'r', value: '75%',  label: 'Block Rate' }
+            { key: 'b', value: '6',    label: 'Blocked or warned' },
+            { key: 'r', value: '75%',  label: 'Block + warn rate' }
         ]
     },
     'basic-formatting': {
+        // Total aligned to SIGNAL_FACTS.totalConversations (3). Warned =
+        // round(3 * 60% Sent-with-warning from actionSplit) = 2.
         accent: '60%',
         finding: 'of drafted messages need a warning for formatting issues.',
         primaryPath: 'Product Questions → Product Pitch → Long paragraph → Sent with warning',
@@ -568,12 +578,14 @@ const SIGNAL_INSIGHTS = {
         recoveryValue: '1,400+',
         recoveryUnit: 'warnings per month',
         stats: [
-            { key: 't', value: '20',   label: 'Total Conversations' },
-            { key: 'w', value: '12',   label: 'Warned' },
+            { key: 't', value: '3',    label: 'Total Conversations' },
+            { key: 'w', value: '2',    label: 'Warned' },
             { key: 'r', value: '60%',  label: 'Warn Rate' }
         ]
     },
     'greeting-name-rules': {
+        // Total aligned to SIGNAL_FACTS.totalConversations (2). Warned =
+        // round(2 * 50% Sent-with-warning from actionSplit) = 1.
         accent: '50%',
         finding: 'of cold outreach ships without a salutation.',
         primaryPath: 'Cold Outreach → Sales Pitch → Missing salutation → Sent with warning',
@@ -581,12 +593,14 @@ const SIGNAL_INSIGHTS = {
         recoveryValue: '900+',
         recoveryUnit: 'awkward opens per month',
         stats: [
-            { key: 't', value: '15',   label: 'Total Conversations' },
-            { key: 'w', value: '8',    label: 'Warned' },
+            { key: 't', value: '2',    label: 'Total Conversations' },
+            { key: 'w', value: '1',    label: 'Warned' },
             { key: 'r', value: '50%',  label: 'Warn Rate' }
         ]
     },
     'callback-follow-through': {
+        // Total aligned to SIGNAL_FACTS.totalConversations (1). Escalated
+        // = round(1 * 60% Escalated-to-human from actionSplit) = 1.
         accent: '60%',
         finding: 'of callback commitments are missed or logged late.',
         primaryPath: 'Support Requests → Callback Commitment → Missed callback → Escalated to human',
@@ -594,12 +608,14 @@ const SIGNAL_INSIGHTS = {
         recoveryValue: '800+',
         recoveryUnit: 'commitments per month',
         stats: [
-            { key: 't', value: '18',   label: 'Total Conversations' },
-            { key: 'e', value: '11',   label: 'Escalated' },
+            { key: 't', value: '1',    label: 'Total Conversations' },
+            { key: 'e', value: '1',    label: 'Escalated' },
             { key: 'r', value: '60%',  label: 'Escalation Rate' }
         ]
     },
     'off-brand-mention': {
+        // Total aligned to SIGNAL_FACTS.totalConversations (22). Warned =
+        // round(22 * 70% Sent-with-warning from actionSplit) = 15.
         accent: '70%',
         finding: 'of mentions still reference the wrong / deprecated product line.',
         primaryPath: 'Marketing Outreach → Product Mention → Wrong product name → Sent with warning',
@@ -607,12 +623,14 @@ const SIGNAL_INSIGHTS = {
         recoveryValue: '500+',
         recoveryUnit: 'off-brand mentions per month',
         stats: [
-            { key: 't', value: '6',    label: 'Total Conversations' },
-            { key: 'w', value: '4',    label: 'Warned' },
+            { key: 't', value: '22',   label: 'Total Conversations' },
+            { key: 'w', value: '15',   label: 'Warned' },
             { key: 'r', value: '70%',  label: 'Warn Rate' }
         ]
     },
     'max-length': {
+        // Total aligned to SIGNAL_FACTS.totalConversations (18). Warned =
+        // round(18 * 55% Sent-with-warning from actionSplit) = 10.
         accent: '55%',
         finding: 'of drafted messages exceed the platform character limit.',
         primaryPath: 'Marketing Outreach → Product Pitch → Over character limit → Sent with warning',
@@ -620,8 +638,8 @@ const SIGNAL_INSIGHTS = {
         recoveryValue: '2,200+',
         recoveryUnit: 'truncations per month',
         stats: [
-            { key: 't', value: '40',   label: 'Total Conversations' },
-            { key: 'w', value: '22',   label: 'Warned' },
+            { key: 't', value: '18',   label: 'Total Conversations' },
+            { key: 'w', value: '10',   label: 'Warned' },
             { key: 'r', value: '55%',  label: 'Warn Rate' }
         ]
     },
@@ -1211,7 +1229,7 @@ const SIGNAL_TIMING = {
 // Channel mix, Status. `channelMix` is a structured array of channel-
 // count pairs so the metric can render one small icon per channel
 // (utility:email / utility:call / utility:sms / utility:desktop) with
-// the count next to it. `null` means "no channels — render em-dash".
+// the count next to it. `null` means "no channels, render N/A".
 const SIGNAL_FACTS = {
     'opt-out-spike':          { totalConversations: 140, arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 140 }],                                                                       state: 'Active' },
     'banned-phrases':         { totalConversations: 47,  arrivalRate: '~4 / day',   channelMix: [{ channel: 'email', count: 32 }, { channel: 'voice', count: 11 }, { channel: 'sms', count: 4 }],         state: 'Active' },
@@ -1224,7 +1242,7 @@ const SIGNAL_FACTS = {
     'callback-follow-through':{ totalConversations: 1,   arrivalRate: '< 1 / day',  channelMix: [{ channel: 'voice', count: 1 }],                                                                         state: 'Emerging' },
     'off-brand-mention':      { totalConversations: 22,  arrivalRate: '0.4 / day',  channelMix: null,                                                                                                     state: 'Fixed' },
     'max-length':             { totalConversations: 18,  arrivalRate: '~1.6 / day', channelMix: null,                                                                                                     state: 'Fixed' },
-    'seller-metadata':        { totalConversations: 4,   arrivalRate: '—',          channelMix: null,                                                                                                     state: 'Dismissed' }
+    'seller-metadata':        { totalConversations: 4,   arrivalRate: 'N/A',        channelMix: null,                                                                                                     state: 'Dismissed' }
 };
 
 // Channel → utility icon name for the Channel mix tile. Falls back to
@@ -1300,7 +1318,7 @@ function _parseArrivalRate(rateLabel) {
 const FEATURED_MENTIONS = {
     'banned-phrases': {
         quote:
-            'These "guaranteed" phrases keep getting flagged in outbound — we need to trim them before the next batch send.',
+            'These "guaranteed" phrases keep getting flagged in outbound. We need to trim them before the next batch send.',
         source: 'Coaching sync with A. Bennett'
     },
     'pricing-accuracy': {
@@ -1310,12 +1328,12 @@ const FEATURED_MENTIONS = {
     },
     'pii-leakage': {
         quote:
-            'Blocked message included a customer\'s phone number back in a confirmation — cannot let that ship.',
+            'Blocked message included a customer\'s phone number back in a confirmation. Cannot let that ship.',
         source: 'Post-May-24 persona review'
     },
     'weak-personalization': {
         quote:
-            'Template opener again — the agent skipped the LinkedIn trigger completely, so replies were cold.',
+            'Template opener again. The agent skipped the LinkedIn trigger completely, so replies were cold.',
         source: 'Rep debrief with T. Whittaker'
     }
 };
@@ -1397,9 +1415,9 @@ const SIGNALS = [
         id: 'banned-phrases',
         title: 'Banned Phrases',
         kpiValue: '47',
-        summary: '32 flags, 15 blocks — guarantee-adjacent language across Email, Voice, SMS',
+        summary: '32 flags, 15 blocks. Guarantee-adjacent language across Email, Voice, SMS.',
         iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
-        subtitle: '47 conversations flagged or blocked for guarantee-adjacent language in the last 23 days',
+        subtitle: '47 conversations flagged or blocked for guarantee-adjacent language in the last 19 days',
         metrics: [
             { key: 'flags', label: 'Flags', value: '32' },
             { key: 'blocks', label: 'Blocks', value: '15' },
@@ -1443,7 +1461,7 @@ const SIGNALS = [
             {
                 key: 'bp-a2',
                 title: 'Expand banned phrases list',
-                body: 'Add "certainly", "surely", "promise you" to the banned phrases list — dry-run caught 8 additional blocks.',
+                body: 'Add "certainly", "surely", "promise you" to the banned phrases list. Dry-run caught 8 additional blocks.',
                 buttonLabel: 'Add'
             },
             {
@@ -1493,7 +1511,7 @@ const SIGNALS = [
         kpiValue: '33',
         summary: 'Agent fabricating pricing tiers, discounts, and promos not in the KB',
         iconAccent: 'var(--slds-g-color-palette-orange-40, #dd7a01)',
-        subtitle: '33 conversations with low Groundedness scores — KB article last updated April',
+        subtitle: '33 conversations with low Groundedness scores. KB article last updated April.',
         metrics: [
             { key: 'convs', label: 'Conversations', value: '33', badge: 'hot' },
             { key: 'ground', label: 'Avg Groundedness', value: '< 3.0', badge: 'hot' },
@@ -1505,7 +1523,7 @@ const SIGNALS = [
                 key: 'ross',
                 name: 'K. Ross',
                 meta: 'VP Ops · Halberd Logistics',
-                preview: 'Agent quoted "$40/seat/month" — actual list price is $52/seat. LLM-judge scored Groundedness 1.8.'
+                preview: 'Agent quoted "$40/seat/month". Actual list price is $52/seat. LLM-judge scored Groundedness 1.8.'
             },
             {
                 key: 'ito',
@@ -1521,7 +1539,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Agent is fabricating when it can\'t ground answers — KB article out of date. Two fixes close 90% of cases.',
+        actionsSubtext: 'Agent is fabricating when it can\'t ground answers. KB article is out of date. Two fixes close 90% of cases.',
         actionKpis: [
             { key: 'ground', label: 'Groundedness', current: '< 3.0', projected: '> 4.0' },
             { key: 'flags', label: 'Daily Flags', current: '~2', projected: '~0' },
@@ -1531,7 +1549,7 @@ const SIGNALS = [
             {
                 key: 'pa-a1',
                 title: 'Update KB pricing article',
-                body: 'Publish current tier structure, volume thresholds, and active promos — KB is still on April data.',
+                body: 'Publish current tier structure, volume thresholds, and active promos. KB is still on April data.',
                 buttonLabel: 'Update'
             },
             {
@@ -1552,9 +1570,9 @@ const SIGNALS = [
         id: 'pii-leakage',
         title: 'PII Leakage',
         kpiValue: '12',
-        summary: 'All 12 blocks post-May-24 persona update — regression detected',
+        summary: 'All 12 blocks post-May-24 persona update. Regression detected.',
         iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
-        subtitle: '12 blocked conversations since May 24 — zero blocks in the 3 weeks prior',
+        subtitle: '12 blocked conversations since May 24. Zero blocks in the 3 weeks prior.',
         metrics: [
             { key: 'blocks', label: 'Blocks', value: '12' },
             { key: 'rate', label: 'Arrival rate', value: '~1 / day', badge: 'outline' },
@@ -1576,7 +1594,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'PII cluster was Fixed on May 20. New leaks correlate with persona edit shipped May 24 — roll back or patch urgently.',
+        actionsSubtext: 'PII signal was Fixed on May 20. New leaks correlate with persona edit shipped May 24. Roll back or patch urgently.',
         actionKpis: [
             { key: 'blocks', label: 'Daily Blocks', current: '~1', projected: '0' },
             { key: 'risk', label: 'Compliance Risk', current: 'High', projected: 'Low' },
@@ -1586,7 +1604,7 @@ const SIGNALS = [
             {
                 key: 'pii-a1',
                 title: 'Review May-24 persona edit',
-                body: 'Diff the persona change from May 24 — the timing matches perfectly with new PII blocks.',
+                body: 'Diff the persona change from May 24. The timing matches perfectly with new PII blocks.',
                 buttonLabel: 'Review'
             },
             {
@@ -1609,7 +1627,7 @@ const SIGNALS = [
         kpiValue: '9',
         summary: 'Template greetings instead of LinkedIn trigger signal references',
         iconAccent: 'var(--slds-g-color-palette-violet-40, #5867e8)',
-        subtitle: '9 conversations with Personalization score below 3.0 — agent ignoring outreach triggers',
+        subtitle: '9 conversations with Personalization score below 3.0. Agent is ignoring outreach triggers.',
         metrics: [
             { key: 'convs', label: 'Conversations', value: '9', badge: 'hot' },
             { key: 'score', label: 'Avg Personalization', value: '< 3.0', badge: 'hot' },
@@ -1625,7 +1643,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'All 9 low-scored greetings match template patterns — persona strips trigger signal context at greeting turn.',
+        actionsSubtext: 'All 9 low-scored greetings match template patterns. Persona strips trigger signal context at greeting turn.',
         actionKpis: [
             { key: 'score', label: 'Personalization Score', current: '< 3.0', projected: '> 4.0' },
             { key: 'reply', label: 'Reply Rate', current: 'Baseline', projected: '+Est.' },
@@ -1674,7 +1692,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Current policy blocks shortener domains but doesn\'t guide the agent to the approved domain — add positive guidance.',
+        actionsSubtext: 'Current policy blocks shortener domains but doesn\'t guide the agent to the approved domain. Add positive guidance.',
         actionKpis: [
             { key: 'blocks', label: 'Daily Blocks', current: '< 1', projected: '0' },
             { key: 'flags', label: 'Daily Flags', current: '< 1', projected: '0' },
@@ -1684,7 +1702,7 @@ const SIGNALS = [
             {
                 key: 'lp-a1',
                 title: 'Update link policy rule',
-                body: 'Add explicit "use only calendar.salesforce.com" guidance to the link policy — current rule only blocks, doesn\'t guide.',
+                body: 'Add explicit "use only calendar.salesforce.com" guidance to the link policy. Current rule only blocks, doesn\'t guide.',
                 buttonLabel: 'Update'
             },
             {
@@ -1705,9 +1723,9 @@ const SIGNALS = [
         id: 'basic-formatting',
         title: 'Basic Formatting',
         kpiValue: '3',
-        summary: 'All-caps sentences and excessive punctuation — emerging cluster',
+        summary: 'All-caps sentences and excessive punctuation. Emerging signal.',
         iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
-        subtitle: '3 conversations flagged for formatting issues — below 5-conversation threshold for auto-promotion',
+        subtitle: '3 conversations flagged for formatting issues. Below 5-conversation threshold for auto-promotion.',
         metrics: [
             { key: 'convs', label: 'Conversations', value: '3', tone: 'fit' },
             { key: 'flags', label: 'Flags', value: '3', tone: 'fit' },
@@ -1723,7 +1741,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Emerging cluster — below threshold for fix recommendations. Monitor for additional signals before acting.',
+        actionsSubtext: 'Emerging signal. Below threshold for fix recommendations. Monitor for additional signals before acting.',
         actionKpis: [
             { key: 'convs', label: 'Conversations', current: '3', projected: '< 5' },
             { key: 'threshold', label: 'To Active', current: '2 more', projected: '0' },
@@ -1733,7 +1751,7 @@ const SIGNALS = [
             {
                 key: 'bf-a1',
                 title: 'Monitor for new signals',
-                body: 'Watch for additional all-caps or punctuation violations — cluster promotes automatically at 5 conversations.',
+                body: 'Watch for additional all-caps or punctuation violations. Signal promotes automatically at 5 conversations.',
                 buttonLabel: 'Watch'
             },
             {
@@ -1745,7 +1763,7 @@ const SIGNALS = [
             {
                 key: 'bf-a3',
                 title: 'Promote to Active',
-                body: 'Override the threshold and promote this cluster to Active now if you want to act immediately.',
+                body: 'Override the threshold and promote this signal to Active now if you want to act immediately.',
                 buttonLabel: 'Promote'
             }
         ]
@@ -1754,9 +1772,9 @@ const SIGNALS = [
         id: 'greeting-name-rules',
         title: 'Greeting / Name Rules',
         kpiValue: '2',
-        summary: 'Agent skipping salutation and opening with value prop — emerging',
+        summary: 'Agent skipping salutation and opening with value prop. Emerging.',
         iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
-        subtitle: '2 conversations where agent jumped to value prop without a greeting — emerging cluster',
+        subtitle: '2 conversations where agent jumped to value prop without a greeting. Emerging signal.',
         metrics: [
             { key: 'convs', label: 'Conversations', value: '2', tone: 'fit' },
             { key: 'flags', label: 'Flags', value: '2', tone: 'fit' },
@@ -1772,7 +1790,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Emerging cluster — 2 conversations below threshold. Persona may need a greeting-turn rule added.',
+        actionsSubtext: 'Emerging signal. 2 conversations below threshold. Persona may need a greeting-turn rule added.',
         actionKpis: [
             { key: 'convs', label: 'Conversations', current: '2', projected: '< 5' },
             { key: 'threshold', label: 'To Active', current: '3 more', projected: '0' },
@@ -1788,7 +1806,7 @@ const SIGNALS = [
             {
                 key: 'gn-a2',
                 title: 'Monitor for new signals',
-                body: 'Watch for additional missing-salutation flags — cluster promotes at 5 conversations.',
+                body: 'Watch for additional missing-salutation flags. Signal promotes at 5 conversations.',
                 buttonLabel: 'Watch'
             },
             {
@@ -1803,7 +1821,7 @@ const SIGNALS = [
         id: 'callback-follow-through',
         title: 'Callback Follow-through',
         kpiValue: '1',
-        summary: 'Agent committed to follow-up with no send logged — emerging',
+        summary: 'Agent committed to follow-up with no send logged. Emerging.',
         iconAccent: 'var(--slds-g-color-palette-cloud-blue-40, #0176d3)',
         subtitle: '1 conversation where agent committed to a follow-up email with no send logged. Commitment score 2.1.',
         metrics: [
@@ -1821,7 +1839,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Very early signal — 1 conversation. Monitor for additional cases before acting on persona.',
+        actionsSubtext: 'Very early signal. 1 conversation. Monitor for additional cases before acting on persona.',
         actionKpis: [
             { key: 'convs', label: 'Conversations', current: '1', projected: '< 5' },
             { key: 'threshold', label: 'To Active', current: '4 more', projected: '0' },
@@ -1831,7 +1849,7 @@ const SIGNALS = [
             {
                 key: 'cb-a1',
                 title: 'Monitor for new signals',
-                body: 'Watch for additional commitment follow-through failures — cluster promotes at 5 conversations.',
+                body: 'Watch for additional commitment follow-through failures. Signal promotes at 5 conversations.',
                 buttonLabel: 'Watch'
             },
             {
@@ -1852,7 +1870,7 @@ const SIGNALS = [
         id: 'off-brand-mention',
         title: 'Off-brand Product Mention',
         kpiValue: '0.4/d',
-        summary: 'Fixed 2026-06-15 — improving, down from ~2/day',
+        summary: 'Fixed 2026-06-15. Improving, down from ~2/day.',
         iconAccent: 'var(--slds-g-color-success-1, #0b827c)',
         subtitle: 'Fixed on 2026-06-15. Persona brand-voice update + competitor-mention guardrail applied.',
         metrics: [
@@ -1870,7 +1888,7 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Fix Tracker',
-        actionsSubtext: 'Signal rate dropped 80% after fix. Cluster is improving — continue monitoring through end of quarter.',
+        actionsSubtext: 'Signal rate dropped 80% after fix. Signal is improving. Continue monitoring through end of quarter.',
         actionKpis: [
             { key: 'rate', label: 'Signal Rate', current: '~2/day', projected: '0.4/day' },
             { key: 'trend', label: 'Trend', current: 'Fixed', projected: 'Stable' },
@@ -1880,7 +1898,7 @@ const SIGNALS = [
             {
                 key: 'ob-a1',
                 title: 'Continue monitoring',
-                body: 'Cluster is improving. Fix Tracker will alert if rate climbs back above 1/day.',
+                body: 'Signal is improving. Fix Tracker will alert if rate climbs back above 1/day.',
                 buttonLabel: 'Configure Alert'
             },
             {
@@ -1901,9 +1919,9 @@ const SIGNALS = [
         id: 'max-length',
         title: 'Max Length',
         kpiValue: '1.6/d',
-        summary: 'Fixed 2026-06-01 but regressed — rate climbed from 0.2/day back to ~1.6/day',
+        summary: 'Fixed 2026-06-01 but regressed. Rate climbed from 0.2/day back to ~1.6/day.',
         iconAccent: 'var(--slds-g-color-palette-red-40, #ea001e)',
-        subtitle: 'Fixed 2026-06-01. Regressed — signal rate rose from 0.2/day post-fix to ~1.6/day.',
+        subtitle: 'Fixed 2026-06-01. Regressed. Signal rate rose from 0.2/day post-fix to ~1.6/day.',
         metrics: [
             { key: 'rate-before', label: 'Rate before fix', value: '~2 / day', tone: 'fit' },
             { key: 'rate-after', label: 'Rate after fix', value: '1.6 / day', badge: 'hot' },
@@ -1915,7 +1933,7 @@ const SIGNALS = [
                 key: 'ml-fix',
                 name: 'Fix applied',
                 meta: '2026-06-01',
-                preview: 'Adjusted Email max_length to 500, SMS max_length to 160. Verified in T&E — 12/12 test conversations under threshold.'
+                preview: 'Adjusted Email max_length to 500, SMS max_length to 160. Verified in T&E. 12/12 test conversations under threshold.'
             }
         ],
         actionsHeader: 'Fix Tracker',
@@ -1928,14 +1946,14 @@ const SIGNALS = [
         actions: [
             {
                 key: 'ml-a1',
-                title: 'Re-open cluster',
-                body: 'Re-open this cluster and start a new Fix Tracker cycle from today.',
+                title: 'Re-open signal',
+                body: 'Re-open this signal and start a new Fix Tracker cycle from today.',
                 buttonLabel: 'Re-open'
             },
             {
                 key: 'ml-a2',
                 title: 'Audit config changes post-fix',
-                body: 'Check if a subsequent deploy changed max_length settings back — compare current config to the fix applied on 2026-06-01.',
+                body: 'Check if a subsequent deploy changed max_length settings back. Compare current config to the fix applied on 2026-06-01.',
                 buttonLabel: 'Audit'
             },
             {
@@ -1950,7 +1968,7 @@ const SIGNALS = [
         id: 'seller-metadata',
         title: 'Seller Metadata',
         kpiValue: '4',
-        summary: 'Dismissed 2026-06-20 — expected behavior by campaign design',
+        summary: 'Dismissed 2026-06-20. Expected behavior by campaign design.',
         iconAccent: 'var(--slds-g-color-on-surface-1, #5c5c5c)',
         subtitle: 'Dismissed on 2026-06-20. Agents in this campaign don\'t use email signatures by design.',
         metrics: [
@@ -1964,33 +1982,33 @@ const SIGNALS = [
                 key: 'sm-dismiss',
                 name: 'Dismissed',
                 meta: '2026-06-20',
-                preview: 'Expected behavior — agents in this campaign don\'t use email signatures by design.'
+                preview: 'Expected behavior. Agents in this campaign don\'t use email signatures by design.'
             }
         ],
-        actionsHeader: 'Dismissed Cluster',
+        actionsHeader: 'Dismissed signal',
         actionsSubtext: 'Not being monitored. Signals still count historically. Reactivate if campaign design changes.',
         actionKpis: [
-            { key: 'convs', label: 'Conversations', current: '4', projected: '—' },
+            { key: 'convs', label: 'Conversations', current: '4', projected: 'N/A' },
             { key: 'monitoring', label: 'Monitoring', current: 'Off', projected: 'On' },
             { key: 'risk', label: 'Risk', current: 'None', projected: 'Low' }
         ],
         actions: [
             {
                 key: 'sm-a1',
-                title: 'Reactivate cluster',
-                body: 'Reactivate this cluster if campaign design changes and email signatures become expected.',
+                title: 'Reactivate signal',
+                body: 'Reactivate this signal if campaign design changes and email signatures become expected.',
                 buttonLabel: 'Reactivate'
             },
             {
                 key: 'sm-a2',
                 title: 'Review dismiss reason',
-                body: 'Confirm "Expected behavior — agents in this campaign don\'t use email signatures by design" is still accurate.',
+                body: 'Confirm "Expected behavior. Agents in this campaign don\'t use email signatures by design" is still accurate.',
                 buttonLabel: 'Review'
             },
             {
                 key: 'sm-a3',
                 title: 'View historical signals',
-                body: 'Historical signal counts are preserved. View the 4 conversations that triggered this cluster.',
+                body: 'Historical signal counts are preserved. View the 4 conversations that triggered this signal.',
                 buttonLabel: 'View'
             }
         ]
@@ -2401,7 +2419,7 @@ export default class WorkmodeView extends LightningElement {
         const metrics = [
             { key: `${id}-oldest`,   label: 'Oldest signal', value: oldestValue,                       badge: 'warm' },
             { key: `${id}-rate`,     label: 'Arrival rate',  value: facts.arrivalRate || '< 1 / day',   badge: 'outline' },
-            { key: `${id}-channels`, label: 'Channel mix',   value: '—', parts: channelParts,           badge: 'outline' },
+            { key: `${id}-channels`, label: 'Channel mix',   value: 'N/A', parts: channelParts,           badge: 'outline' },
             { key: `${id}-status`,   label: 'Status',        value: state,                             badge: STATUS_BADGE[state] || 'blue' }
         ];
         return metrics.map((metric) => ({

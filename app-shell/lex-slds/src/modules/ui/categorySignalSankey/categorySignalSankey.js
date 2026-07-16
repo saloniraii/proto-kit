@@ -1,5 +1,4 @@
 import { LightningElement } from 'lwc';
-import CategorySignalSankeyModal from 'ui/categorySignalSankeyModal';
 
 /**
  * ui-category-signal-sankey — "Signals across all categories" widget for
@@ -26,8 +25,10 @@ const SANKEY_BAR_COLOR = '#7cb1fe';
 // (currently just Auto-blocked) render pink so the flow of blocked
 // conversations reads as bad at a glance; the rest stay blue. Opacity
 // still layers on top to distinguish the active-category's flows (30%)
-// from ambient context (10%). Colors match the outcome bar tints.
-const SANKEY_RIBBON_COLOR_BLUE = '#4992fe';
+// from ambient context (10%). Colors match the unified workmode Sankey
+// palette (see sankeyModal.js CANONICAL_OUTCOME_META): all non-negative
+// outcomes share #0081FF, negatives share #e3066a.
+const SANKEY_RIBBON_COLOR_BLUE = '#0081FF';
 const SANKEY_RIBBON_COLOR_PINK = '#e3066a';
 const RIBBON_OPACITY_ACTIVE = 0.3;
 const RIBBON_OPACITY_INACTIVE = 0.1;
@@ -81,10 +82,15 @@ const CATEGORY_OUTCOME_FLOW = {
 };
 
 const OUTCOMES = ['blocked', 'warning', 'escalated', 'ignored'];
+// Outcome bar tints — kept in lockstep with the workmode Sankey palette
+// (sankeyModal.js CANONICAL_OUTCOME_META). Auto-blocked is the only
+// negative here, Ignored stays neutral gray, and every other outcome
+// collapses to the unified brand blue so the two Sankeys read as one
+// consistent story instead of two competing color schemes.
 const OUTCOME_META = {
     blocked:   { label: 'Auto-blocked',       color: '#e3066a' },
-    warning:   { label: 'Sent with warning',  color: '#da9401' },
-    escalated: { label: 'Escalated to human', color: '#03b4a7' },
+    warning:   { label: 'Sent with warning',  color: '#0081FF' },
+    escalated: { label: 'Escalated to human', color: '#0081FF' },
     ignored:   { label: 'Ignored',            color: '#aeaeae' }
 };
 
@@ -151,15 +157,19 @@ export default class CategorySignalSankey extends LightningElement {
         this._activeCategoryId = id;
     }
 
-    /** Expand button in the card header — opens the 5-column drilldown
-     * Sankey in a modal. The modal shows a global view (all buckets →
-     * outcomes) unrelated to the currently-selected category card, so
-     * we don't pass any per-category context. */
-    handleExpand() {
-        CategorySignalSankeyModal.open({
-            size: 'large',
-            label: 'Signals across all categories'
-        });
+    /**
+     * "View all signals" link in the card header. Fires a bubbling,
+     * composed `viewallsignals` event so the parent shell can route the
+     * user to the Optimize (workmode) tab. The widget itself stays
+     * unaware of the app's tab model.
+     */
+    handleViewAllSignals() {
+        this.dispatchEvent(
+            new CustomEvent('viewallsignals', {
+                bubbles: true,
+                composed: true
+            })
+        );
     }
 
     get sankeyViewBox() {

@@ -8,7 +8,7 @@
                         type="search"
                         label="Search signals"
                         variant="label-hidden"
-                        placeholder="Search..."
+                        placeholder="Search signals…"
                         value={_searchTerm}
                         onchange={handleSearchInput}
                         oninput={handleSearchInput}>
@@ -199,7 +199,25 @@
                     <span class="wm-card__title-group">
                         <span class="wm-card__title">Featured Mentions</span>
                     </span>
-                    <a class="wm-card__view-all" href="javascript:void(0)" onclick={handleViewAllConversations}>{selectedConversationsViewAllLabel}</a>
+                    <div class="wm-conv-footer__pager">
+                        <lightning-button-icon
+                            icon-name="utility:chevronleft"
+                            variant="bare"
+                            size="small"
+                            alternative-text="Previous conversation"
+                            disabled={isFirstConversation}
+                            onclick={handlePrevConversation}>
+                        </lightning-button-icon>
+                        <span class="wm-conv-footer__pager-label">{convPaginationLabel}</span>
+                        <lightning-button-icon
+                            icon-name="utility:chevronright"
+                            variant="bare"
+                            size="small"
+                            alternative-text="Next conversation"
+                            disabled={isLastConversation}
+                            onclick={handleNextConversation}>
+                        </lightning-button-icon>
+                    </div>
                 </header>
                 <div class="wm-conv-body">
                     <article class="wm-conv">
@@ -217,33 +235,15 @@
                                     <span class="wm-conv__meta">{currentConversation.meta}</span>
                                 </div>
                             </div>
-                            <div class="wm-conv__header-right">
+                            <!-- <div class="wm-conv__header-right">
                                 <span class="wm-conv__time">{currentConversation.time}</span>
                                 <a class="wm-conv__email" href="javascript:void(0)">{currentConversation.email}</a>
-                            </div>
+                            </div> -->
                         </header>
                         <blockquote class="wm-conv__preview">{currentConversation.preview}</blockquote>
                     </article>
                     <footer class="wm-conv-footer">
-                        <span class="wm-conv-footer__label">{convPaginationLabel}</span>
-                        <lightning-button-group class="wm-conv-footer__pager">
-                            <lightning-button-icon
-                                icon-name="utility:chevronleft"
-                                variant="border-filled"
-                                size="small"
-                                alternative-text="Previous conversation"
-                                disabled={isFirstConversation}
-                                onclick={handlePrevConversation}>
-                            </lightning-button-icon>
-                            <lightning-button-icon
-                                icon-name="utility:chevronright"
-                                variant="border-filled"
-                                size="small"
-                                alternative-text="Next conversation"
-                                disabled={isLastConversation}
-                                onclick={handleNextConversation}>
-                            </lightning-button-icon>
-                        </lightning-button-group>
+                        <a class="wm-card__view-all" href="javascript:void(0)" onclick={handleViewAllConversations}>{selectedConversationsViewAllLabel}</a>
                     </footer>
                 </div>
             </section>
@@ -383,7 +383,7 @@
                     <header class="wm-trigger-card__header">
                         <div class="wm-trigger-card__heading">
                             <span class="wm-trigger-card__title">Trigger Breakdown</span>
-                            <span class="wm-trigger-card__subtitle">phrases that fired the Coach</span>
+                            <span class="wm-trigger-card__subtitle">Phrases that triggered blocks or flags</span>
                         </div>
                         <div class="wm-trigger-viewswitcher" role="tablist" aria-label="Trigger view">
                             <template for:each={triggerViewButtons} for:item="btn">
@@ -427,7 +427,7 @@
                                     <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_pink"></span> blocked
                                     <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue"></span> other
                                 </span>
-                                <span class="wm-trigger-combo__head-count">Conv · Blk %</span>
+                                <span class="wm-trigger-combo__head-count">Conversations · Blocked %</span>
                             </div>
                             <template for:each={selectedTriggerBreakdown} for:item="row">
                                 <div key={row.key} class="wm-trigger-combo__row">
@@ -459,7 +459,7 @@
                                     aria-label="Treemap of trigger phrases sized by count, colored by block rate">
                                 </svg>
                                 <p class="wm-trigger-treemap__legend">
-                                    Rectangle size = mentions · Fill tint = block rate
+                                    Size = mentions · Color = block rate
                                     (<span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-dark"></span> high
                                     <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-mid"></span> medium
                                     <span class="wm-trigger-combo__swatch wm-trigger-combo__swatch_blue-light"></span> low)

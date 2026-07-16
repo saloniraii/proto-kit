@@ -588,21 +588,60 @@ export default class SankeyModal extends LightningModal {
                     })[c]
             );
 
+        // Walk upstream from a node to collect one string per lineage.
+        // Mirrors the compact widget's `upstreamPaths` (workmodeView.js) so
+        // the tooltip reads the same way in both views: each path is a
+        // single root-to-target chain, not the flattened set of all
+        // ancestors joined together (which produced the "Guarantee
+        // language, Product Pricing, Product Questions, ..." blob in the
+        // previous rendering). Capped to keep the tooltip compact.
+        const upstreamPaths = (targetNode, cap = 3) => {
+            const paths = [];
+            const walk = (node, trail) => {
+                const parents = node.targetLinks || [];
+                if (!parents.length) {
+                    paths.push([node.name, ...trail]);
+                    return;
+                }
+                parents
+                    .slice()
+                    .sort((a, b) => b.value - a.value)
+                    .forEach((l) => {
+                        walk(l.source, [node.name, ...trail]);
+                    });
+            };
+            walk(targetNode, []);
+            return paths
+                .slice(0, cap)
+                .map((p) => p.map(escapeHtml).join(' &rarr; '));
+        };
+
         nG.select('rect')
             .on('mouseenter', function (event, d) {
                 applyHighlight(d);
-                const up = collectAncestors(d);
-                const upstream = Array.from(up.nodes)
-                    .filter((x) => x !== d)
-                    .map((x) => escapeHtml(x.name))
-                    .join(' → ');
+                // Tooltip HTML mirrors the compact widget's structure
+                // (workmodeView.js `outcomeHTML`): swatch + name, an
+                // "N conversations" sub, and a "How we got here" paths
+                // block. Keeps hover consistent across the expanded modal
+                // and the compact card. Class names stay in the modal's
+                // own `wm-sk-tt__*` namespace (styled in sankeyModal.css).
+                const paths = upstreamPaths(d);
+                const swatch = `<span class="wm-sk-tt__swatch" style="background:${nodeColor(d.name)}"></span>`;
+                const pathBlock = paths.length
+                    ? `<div class="wm-sk-tt__group">` +
+                      `<div class="wm-sk-tt__paths-label">How we got here</div>` +
+                      paths
+                          .map(
+                              (p) =>
+                                  `<div class="wm-sk-tt__path">${p}</div>`
+                          )
+                          .join('') +
+                      `</div>`
+                    : '';
                 const html =
-                    `<div class="wm-sk-tt__title">${escapeHtml(d.name)}</div>` +
-                    `<div class="wm-sk-tt__row"><span class="wm-sk-tt__label">Volume</span><span class="wm-sk-tt__val">${fmtNum(d.value)}</span></div>` +
-                    `<div class="wm-sk-tt__row"><span class="wm-sk-tt__label">% of Total</span><span class="wm-sk-tt__val">${pctOfGraph(d.value)}</span></div>` +
-                    (upstream
-                        ? `<div class="wm-sk-tt__group"><div class="wm-sk-tt__label">Upstream</div><div class="wm-sk-tt__chain">${upstream}</div></div>`
-                        : '');
+                    `<div class="wm-sk-tt__title">${swatch}${escapeHtml(d.name)}</div>` +
+                    `<div class="wm-sk-tt__sub">${fmtNum(d.value)} conversations</div>` +
+                    pathBlock;
                 showTooltip(html);
                 moveTooltip(event);
             })
