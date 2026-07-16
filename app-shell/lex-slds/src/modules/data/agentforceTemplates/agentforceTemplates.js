@@ -171,6 +171,128 @@ function samplePostTurnOnSteps(templateId) {
     ];
 }
 
+/**
+ * Omni Inbox — "Customer Engagement Agent" post-turn-on steps for the
+ * Agentforce for Marketing feature page (see the screenshot spec).
+ * Four groups render inside the template body once the template's
+ * Turn On flips on:
+ *   1. Automated steps — eight system steps that land pre-complete
+ *      (blue check) the moment the agent turns on. hidePrimaryAction
+ *      + hideLearnMore so they read as a compact done-list.
+ *   2. Manage Access for Managers and Users — a manual step whose
+ *      "Manage" CTA will open the legacy permission-set modal (wired
+ *      in a later pass; href is a stub for now).
+ *   3. Set Up Escalation Routing — an Optional parent step carrying
+ *      three nested substeps in its body slot:
+ *        • Configure Messaging Session Layout (manual → Edit Setup)
+ *        • Add Omni-Channel to Sales App     (manual → Set Up)
+ *        • Add Users to Escalation Routing   (system → Add Users,
+ *          opens a custom modal in a later pass)
+ *   4. Build and Manage Agents — a system step whose CTA will route
+ *      into Guided Config (wired in a later pass; href is a stub).
+ *
+ * Parameterized by template id so every step id stays unique and the
+ * per-template completion set keys cleanly.
+ */
+function marketingCustomerEngagementSteps(templateId) {
+    const automated = [
+        'Turn On Automated Actions',
+        'Turn on Email Productivity',
+        'Turn on Digital Experiences',
+        'Turn on Omni-Channel',
+        'Create Default Queue',
+        'Assign Routing Configuration',
+        'Provide Agent Manager Access',
+        'Create Presence Statuses',
+    ].map((title, i) => ({
+        id: `${templateId}-auto-${i + 1}`,
+        type: 'system',
+        state: 'complete',
+        title,
+        hidePrimaryAction: true,
+        hideLearnMore: true,
+    }));
+
+    return [
+        ...automated,
+        {
+            id: `${templateId}-manage-access`,
+            type: 'manual',
+            state: 'active',
+            title: 'Manage Access for Managers and Users',
+            description:
+                'View permissions for the Customer Engagement Agent and assign them to your users.',
+            hideLearnMore: true,
+            primaryActionLabel: 'Manage',
+            primaryActionHref: '#',
+        },
+        {
+            id: `${templateId}-escalation-routing`,
+            type: 'system',
+            state: 'active',
+            title: 'Set Up Escalation Routing',
+            showOptionalBadge: true,
+            description:
+                'Give your team the ability to receive and take part in escalated conversations from a queue.',
+            hidePrimaryAction: true,
+            hideLearnMore: true,
+            nestedSteps: [
+                {
+                    id: `${templateId}-config-messaging-layout`,
+                    type: 'manual',
+                    state: 'active',
+                    title: 'Configure Messaging Session Layout',
+                    description:
+                        'Set the escalated conversation page as the default view so sellers see the right information when handling a handoff.',
+                    learnMoreLabel: 'Learn More in Help',
+                    learnMoreHref: '#',
+                    learnMoreExternal: true,
+                    primaryActionLabel: 'Edit Setup',
+                    primaryActionHref: '#',
+                    primaryActionExternal: true,
+                },
+                {
+                    id: `${templateId}-add-omni-sales-app`,
+                    type: 'manual',
+                    state: 'active',
+                    title: 'Add Omni-Channel to Sales App',
+                    description:
+                        'Enable sellers to manage live conversations and receive escalated conversations directly in the Sales app.',
+                    learnMoreLabel: 'Learn More in Help',
+                    learnMoreHref: '#',
+                    learnMoreExternal: true,
+                    primaryActionLabel: 'Set Up',
+                    primaryActionHref: '#',
+                    primaryActionExternal: true,
+                },
+                {
+                    id: `${templateId}-add-users-escalation`,
+                    type: 'system',
+                    state: 'active',
+                    title: 'Add Users to Escalation Routing',
+                    description:
+                        'Select the sellers who can receive escalated conversations. This will assign required access and add them to the escalation queue.',
+                    learnMoreLabel: 'Learn More in Help',
+                    learnMoreHref: '#',
+                    learnMoreExternal: true,
+                    primaryActionLabel: 'Add Users',
+                    primaryActionHref: '#',
+                },
+            ],
+        },
+        {
+            id: `${templateId}-build-manage-agents`,
+            type: 'system',
+            state: 'active',
+            title: 'Build and Manage Agents',
+            hideLearnMore: true,
+            primaryActionLabel: 'Learn more: Manage Agents',
+            primaryActionHref: '#',
+            primaryActionExternal: true,
+        },
+    ];
+}
+
 // ─────────────────────────────────────────────────────────────────
 // Records
 //
@@ -242,18 +364,17 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-marketing': [
         {
-            // Campaign Brief Drafts opts into PEC "Approach 3":
-            // the yellow prerequisite card renders INSIDE the
-            // template body (at the top, above the post-turn-on
-            // steps) rather than as a sibling above the template
-            // header. The template auto-expands on mount whenever
-            // it has pending PEC so the user immediately sees
-            // what to complete first. See sfg/templateSection for
-            // the state machine and animation timeline.
-            name: 'Campaign Brief Drafts',
+            // Omni Inbox "Customer Engagement Agent" — the first
+            // Marketing template hosts the Set Up Escalation Routing
+            // experience. Its post-turn-on steps are authored by
+            // marketingCustomerEngagementSteps (see the omniInbox
+            // marker below), and it has NO PEC card — the screenshot
+            // opens straight into the automated steps once the
+            // template's Turn On flips on.
+            name: 'Customer Engagement Agent',
             description:
-                'Turn a one-line ask into a full campaign brief with audience, channels, and success metrics.',
-            pecApproach: 'v3',
+                'Route escalated conversations to your sellers and let them manage every handoff from Omni Inbox.',
+            omniInbox: true,
         },
         {
             name: 'Segment Recommendations',
@@ -386,6 +507,16 @@ function buildTemplatesForFeature(featureId) {
         //     honest.
         //   • All other slots are treated as "ready to turn on
         //     immediately" — no PEC card at all.
+        // Omni Inbox opt-in (Agentforce for Marketing, slot 0):
+        // author the Customer Engagement Agent step set and skip PEC
+        // entirely — this template opens straight into its automated
+        // steps + escalation-routing group once turned on. Handled
+        // before the generic PEC assignment so the `index === 0` rule
+        // below never re-attaches a PEC card to it.
+        if (entry.omniInbox) {
+            record.steps = marketingCustomerEngagementSteps(id);
+            return record;
+        }
         if (index === 0 || entry.pecApproach === 'v2') {
             record.pecSteps = samplePecSteps(id);
         }
