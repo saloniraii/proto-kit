@@ -167,17 +167,26 @@ const CHANNEL_DATA = {
     },
     email: {
         label: 'Email',
-        // 4 KPIs surfaced in the 266.7.0 Overview engagement row (see
-        // image spec). At 266.9.0+ these same 4 tiles stack vertically
-        // next to the funnel + donut charts; the funnel currently
-        // reports lower absolute numbers (18.6k sent) than these KPI
-        // tiles show (68.8k sent), a known prototype-data mismatch
-        // that surfaces only at 266.9.0+.
+        // Default KPI set (below 266.9.0). Renders as a horizontal
+        // 4-tile row across the Overview engagement section when the
+        // funnel + donut charts are hidden. Values match the 266.7.0
+        // Overview image spec.
         kpis: [
             { key: 'sent', label: 'Total Emails Sent', value: '68.8k', changePercent: '+12%', changeDirection: 'up', changeNote: 'vs last month' },
             { key: 'replied', label: 'Emails Replied', value: '12.2k', changePercent: '+18%', changeDirection: 'up', changeNote: 'vs last month' },
             { key: 'reply', label: 'Reply Rate', value: '13.3%', changePercent: '+8%', changeDirection: 'up', changeNote: 'vs last month' },
             { key: 'no-response', label: 'Total No Response', value: '52.8k', changePercent: '-6%', changeDirection: 'down', changeNote: 'vs last month' }
+        ],
+        // Alternate KPI set used at 266.9.0+ when the funnel + donut
+        // charts are visible again. Stacks vertically as 3 tiles beside
+        // the charts, matching the pre-266.7.0 layout. Selected via
+        // hasFeature('scc.overview.engagement-charts') in
+        // `currentChannelKpis`. Values are the original pre-266.7.0
+        // numbers, kept consistent with email.funnel figures.
+        kpisWithCharts: [
+            { key: 'sent', label: 'Total Emails Sent', value: '18.6k', changePercent: '+8.7%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'reply', label: 'Reply Rate', value: '38.0%', changePercent: '+3.1%', changeDirection: 'up', changeNote: 'vs last week' },
+            { key: 'mbr', label: 'Meeting Booking Rate', value: '24.0%', changePercent: '+1.8%', changeDirection: 'up', changeNote: 'vs last week' }
         ],
         funnel: {
             title: 'Email Funnel',
@@ -214,9 +223,12 @@ const CHANNEL_DATA = {
         },
         health: {
             title: 'Inbound Voice Health',
+            // Colors mirror the Email channel health palette (see
+            // email.health.segments): #1b96ff and #9050e9. Kept in sync
+            // so the two health donuts read as a consistent chart set.
             segments: [
-                { key: 'misdial', label: 'Sub 30 sec drop - Misdial', value: 6.4, color: '#2e844a' },
-                { key: 'instant-diseng', label: 'Sub 30 sec drop - Instant Disengagement', value: 3.2, color: '#ba0517' }
+                { key: 'misdial', label: 'Sub 30 sec drop - Misdial', value: 6.4, color: '#1b96ff' },
+                { key: 'instant-diseng', label: 'Sub 30 sec drop - Instant Disengagement', value: 3.2, color: '#9050e9' }
             ]
         }
     },
@@ -817,8 +829,20 @@ export default class SalesCommandCenter extends LightningElement {
       return CHANNEL_DATA[this.overviewEngagementChannel] || CHANNEL_DATA[DEFAULT_ENGAGEMENT_CHANNEL];
   }
 
+  /**
+   * KPI tiles for the Overview engagement section. Below 266.9.0 the
+   * funnel + donut charts are hidden and the KPIs render as a
+   * horizontal row (default `kpis`). At 266.9.0+ the charts return and
+   * the KPIs stack vertically beside them; when a channel provides a
+   * `kpisWithCharts` variant (currently just Email), use that instead.
+   * Falls back to the default `kpis` for channels without a variant.
+   */
   get currentChannelKpis() {
-      return this.currentChannel.kpis;
+      const ch = this.currentChannel;
+      if (hasFeature('scc.overview.engagement-charts') && Array.isArray(ch.kpisWithCharts)) {
+          return ch.kpisWithCharts;
+      }
+      return ch.kpis;
   }
 
   get currentChannelFunnelTitle() {
