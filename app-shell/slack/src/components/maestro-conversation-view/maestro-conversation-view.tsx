@@ -275,8 +275,7 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
       <div className={styles.composer}>
         <MessageInput
           placeholder="Message Maestro..."
-          onSubmit={handleUserMessage}
-          isDisabled={viewState !== 'conversation'}
+          onSend={handleUserMessage}
         />
       </div>
     </div>
