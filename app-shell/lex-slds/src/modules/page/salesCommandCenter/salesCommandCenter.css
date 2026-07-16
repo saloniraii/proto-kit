@@ -335,6 +335,9 @@
     align-items: stretch;
 }
 
+/* Default outcomes grid layout: 4 equal columns. Used by the Campaign
+ * Performance section (4 KPI tiles: Active Campaigns, Leads in Active
+ * Campaigns, Contacts Engaged, Booking Rate). */
 .cc-overview__outcomes-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -343,7 +346,42 @@
     align-items: start;
 }
 
+/* Agent Influenced Outcomes variant (default, below 266.9.0): 3 columns
+ * with Records Assigned (first child) spanning both rows on the left
+ * and showing its sparkline; the four remaining outcome tiles fill the
+ * two right-hand columns across two rows.
+ *
+ *   ┌───────────────┬────────────┬────────────┐
+ *   │               │  Pipeline  │  Avg Deal  │
+ *   │   Records     ├────────────┼────────────┤
+ *   │   Assigned    │ Closed Won │ Lead Conv  │
+ *   └───────────────┴────────────┴────────────┘
+ */
+.cc-agent-influenced-outcomes .cc-overview__outcomes-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+}
+
 .cc-overview__records-assigned {
+    grid-row: span 2;
+}
+
+/* Agent Influenced Outcomes 266.9.0+ variant. Applied by
+ * `agentInfluencedOutcomesClass` in salesCommandCenter.js when the
+ * `scc.overview.aio-4-tile-row` feature is active. At 266.9.0 the legacy
+ * top-row reappears with its own Records Assigned chart card, so this
+ * variant hides the AIO Records Assigned tile (deduplication) and lays
+ * the remaining four outcome tiles in a single row:
+ *
+ *   ┌──────────┬──────────┬────────────┬────────────┐
+ *   │ Pipeline │ Avg Deal │ Closed Won │ Lead Conv  │
+ *   └──────────┴──────────┴────────────┴────────────┘
+ */
+.cc-agent-influenced-outcomes_row-4 .cc-overview__outcomes-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+}
+.cc-agent-influenced-outcomes_row-4 .cc-overview__records-assigned {
     display: none;
 }
 
@@ -373,6 +411,25 @@
 .cc-overview__engagement-chart {
     /* Height is set inline by salesCommandCenter.js to match .cc-overview__engagement-stack. */
     min-height: 0;
+}
+
+/* KPIs-only modifier. Applied by `engagementGridClass` in
+ * salesCommandCenter.js when the `scc.overview.engagement-charts`
+ * feature is inactive (below 266.9.0). At that point the funnel + donut
+ * children are hidden via their own data-ux-version tags; the grid
+ * collapses to a single track and the stack switches from a vertical
+ * column of KPIs to a horizontal 4-tile row. */
+.cc-overview__engagement-grid_kpis-only {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack {
+    flex-direction: row;
+    align-items: stretch;
+}
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack ui-metric-card,
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack ui-chart-metric-card {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 /* Agent Influenced Outcomes wrapper — stacks its two children (section

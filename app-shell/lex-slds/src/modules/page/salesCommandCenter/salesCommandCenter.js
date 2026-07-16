@@ -3,7 +3,7 @@ import { getAllOpportunities } from 'data/opportunities';
 import { getAllAccounts } from 'data/accounts';
 import { getAllLeads } from 'data/leads';
 import { S2 } from 'ui/chartTheme';
-import { hiddenVersions } from 'data/uxContext';
+import { hasFeature, hiddenVersions } from 'data/uxContext';
 
 const COLUMNS = [
     {
@@ -167,10 +167,17 @@ const CHANNEL_DATA = {
     },
     email: {
         label: 'Email',
+        // 4 KPIs surfaced in the 266.7.0 Overview engagement row (see
+        // image spec). At 266.9.0+ these same 4 tiles stack vertically
+        // next to the funnel + donut charts; the funnel currently
+        // reports lower absolute numbers (18.6k sent) than these KPI
+        // tiles show (68.8k sent), a known prototype-data mismatch
+        // that surfaces only at 266.9.0+.
         kpis: [
-            { key: 'sent', label: 'Total Emails Sent', value: '18.6k', changePercent: '+8.7%', changeDirection: 'up', changeNote: 'vs last week' },
-            { key: 'reply', label: 'Reply Rate', value: '38.0%', changePercent: '+3.1%', changeDirection: 'up', changeNote: 'vs last week' },
-            { key: 'mbr', label: 'Meeting Booking Rate', value: '24.0%', changePercent: '+1.8%', changeDirection: 'up', changeNote: 'vs last week' }
+            { key: 'sent', label: 'Total Emails Sent', value: '68.8k', changePercent: '+12%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'replied', label: 'Emails Replied', value: '12.2k', changePercent: '+18%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'reply', label: 'Reply Rate', value: '13.3%', changePercent: '+8%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'no-response', label: 'Total No Response', value: '52.8k', changePercent: '-6%', changeDirection: 'down', changeNote: 'vs last month' }
         ],
         funnel: {
             title: 'Email Funnel',
@@ -832,6 +839,37 @@ export default class SalesCommandCenter extends LightningElement {
 
   get currentChannelSubtitle() {
       return `${this.currentChannel.label} funnel performance and outcome breakdown`;
+  }
+
+  /**
+   * Agent Influenced Outcomes wrapper class. Below 266.9.0 the wrapper
+   * uses its default 3-column layout with the Records Assigned tile
+   * spanning both rows on the left. At 266.9.0+ the legacy top-row
+   * reappears (with its own Records Assigned chart card), so this
+   * modifier hides the AIO Records Assigned tile via CSS and flips the
+   * grid to a 4-column single row. Gated on `scc.overview.aio-4-tile-row`
+   * declared in uxReleases.js.
+   */
+  get agentInfluencedOutcomesClass() {
+      return hasFeature('scc.overview.aio-4-tile-row')
+          ? 'cc-agent-influenced-outcomes cc-agent-influenced-outcomes_row-4'
+          : 'cc-agent-influenced-outcomes';
+  }
+
+  /**
+   * Engagement grid layout class. At 266.9.0+ the base 3-column grid
+   * lays the KPI stack next to the funnel and donut cards (the current
+   * default). Below 266.9.0 the funnel + donut are hidden via their own
+   * data-ux-version tags; this modifier collapses the grid to a single
+   * column and turns the stack into a horizontal 4-tile KPI row so the
+   * lone remaining child fills the row. Gated on the
+   * `scc.overview.engagement-charts` feature key declared in
+   * uxReleases.js.
+   */
+  get engagementGridClass() {
+      return hasFeature('scc.overview.engagement-charts')
+          ? 'cc-overview__engagement-grid'
+          : 'cc-overview__engagement-grid cc-overview__engagement-grid_kpis-only';
   }
 
   handleSearchFromHeader(event) {
