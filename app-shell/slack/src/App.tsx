@@ -6,7 +6,6 @@ import { SlackbotConversationView } from './components/slackbot-conversation-vie
 import { SkillsbotConversationView } from './components/skillsbot-conversation-view/skillsbot-conversation-view'
 import { TodayView } from './components/today-view/today-view'
 import { DetailPanel, type LeadDetailData } from './components/detail-panel/detail-panel'
-import { useState } from 'react'
 import {
   mockSalesforceItems,
   mockChannels,
@@ -14,6 +13,7 @@ import {
   mockApps,
 } from './data/mockSidebarData'
 import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon'
+import { useAppStore, appStore } from './lib/appStore'
 
 const carmenLead: LeadDetailData = {
   name: 'Carmen Vega',
@@ -41,10 +41,8 @@ const PAGE_ICONS: Record<string, { icon?: IconName; avatarSrc?: string }> = {
 };
 
 function App() {
-  const [activeTab, setActiveTab] = useState('home');
-  const [activePage, setActivePage] = useState('general');
-  const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
-  const [isSplitViewOpen, setIsSplitViewOpen] = useState(false);
+  const { activeTab, activePage, isSplitViewOpen, detailLeadOpen } = useAppStore();
+  const detailLead: LeadDetailData | null = detailLeadOpen ? carmenLead : null;
 
   const activeItem = allSidebarItems.find((item) => item.id === activePage);
   const activeChannelName = activeItem?.name ?? activePage;
@@ -66,20 +64,20 @@ function App() {
         userAvatar="images/avatar-photo/Carmen Vega.png"
         userStatus="online"
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(t: string) => appStore.set({ activeTab: t })}
         activePage={activePage}
-        onPageClick={setActivePage}
+        onPageClick={(p: string) => appStore.set({ activePage: p })}
         channels={mockChannels}
         directMessages={mockDirectMessages}
         salesforceItems={mockSalesforceItems}
         apps={mockApps}
-        onChannelClick={(id) => setActivePage(id)}
-        onDmClick={(id) => setActivePage(id)}
-        onSalesforceClick={(id) => setActivePage(id)}
-        onAppClick={(id) => setActivePage(id)}
+        onChannelClick={(id) => appStore.set({ activePage: id })}
+        onDmClick={(id) => appStore.set({ activePage: id })}
+        onSalesforceClick={(id) => appStore.set({ activePage: id })}
+        onAppClick={(id) => appStore.set({ activePage: id })}
         isSplitViewOpen={isSplitViewOpen}
-        onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
-        splitView={<SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />}
+        onSlackbotAiClick={() => appStore.set({ isSplitViewOpen: !isSplitViewOpen })}
+        splitView={<SlackbotConversationView onLeadClick={() => appStore.set({ detailLeadOpen: true })} />}
       >
         {/* Main content + optional detail panel side by side */}
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
@@ -91,7 +89,7 @@ function App() {
             )}
 
             {activeTab === 'home' && activePage === 'slackbot' && (
-              <SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />
+              <SlackbotConversationView onLeadClick={() => appStore.set({ detailLeadOpen: true })} />
             )}
 
             {activeTab === 'home' && activePage === 'skillsbot' && (
@@ -123,7 +121,7 @@ function App() {
           {detailLead && (
             <DetailPanel
               lead={detailLead}
-              onClose={() => setDetailLead(null)}
+              onClose={() => appStore.set({ detailLeadOpen: false })}
             />
           )}
         </div>
