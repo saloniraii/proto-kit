@@ -235,7 +235,7 @@ export default class MonitorDetailPanel extends LightningElement {
         if (!card) return;
         const agentResponse = (card.paragraphs || []).join(' ');
         const result = await AgentFeedbackModal.open({
-            size: 'medium',
+            size: 'small',
             label: 'Agent Response Feedback',
             agentResponse
         });
