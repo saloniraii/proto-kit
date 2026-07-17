@@ -11,4 +11,6 @@ export { EmailBlock, type EmailBlockProps } from './email-block';
 export { DropZoneBlock, type DropZoneBlockProps } from './drop-zone-block';
 export { ImageBlock, type ImageBlockProps } from './image-block';
 export { InputBlock, type InputBlockProps } from './input-block';
-export { BlockRenderer, type MessageBlock } from './block-renderer';
+export { BlockRenderer, type MessageBlock, type RichTextElement, type RichTextSection, type RichTextInlineElement, type RichTextStyle, type RichTextList, type RichTextQuote, type RichTextPreformatted, type FileAttachment } from './block-renderer';
+export { RichTextRenderer } from './rich-text-renderer';
+export { FileAttachmentBlock } from './file-attachment-block';

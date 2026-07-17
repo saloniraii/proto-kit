@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  ActionsBlock,
-  RichTextBlock,
-  HeaderBlock,
-  ContextBlock,
-  SectionBlock,
-} from '@slack/components/block-kit';
+import { BlockRenderer, type MessageBlock } from '@slack/components/block-kit';
 import { BotMessage } from '@slack/components/slackbot-blocks/slackbot-blocks';
 import styles from './pipeline-update.module.css';
 
@@ -49,73 +43,136 @@ export interface PipelineUpdateProps {
   onDecline?: () => void;
 }
 
-// ─── Field-specific block compositions ──────────────────────────────────────
+// ─── Block builders (pure JSON) ─────────────────────────────────────────────
 
-function StageBlocks({ data }: { data: StageUpdateData }) {
-  return (
-    <>
-      <HeaderBlock text="Update Stage" />
-      <ContextBlock
-        elements={[
-          <span key="from">{data.fromStage}</span>,
-          <span key="arrow" className={styles.stageArrow}>▶</span>,
-          <span key="to">{data.toStage}</span>,
-        ]}
-      />
-      <RichTextBlock>
-        <p><strong>Rationale:</strong> {data.rationale}</p>
-      </RichTextBlock>
-    </>
-  );
+function buildIntroBlock(opportunity: OpportunityRef): MessageBlock {
+  return {
+    type: 'rich_text',
+    elements: [
+      {
+        type: 'rich_text_section',
+        elements: [
+          { type: 'text', text: 'Based on the latest activity for ' },
+          { type: 'link', url: '#', text: `${opportunity.name} - ${opportunity.amount}` },
+          { type: 'text', text: ', I\'ve found the following update:' },
+        ],
+      },
+    ],
+  };
 }
 
-function NextStepBlocks({ data }: { data: NextStepUpdateData }) {
-  return (
-    <>
-      <HeaderBlock text="Update Next Step" />
-      <SectionBlock text={<p>{data.suggestion}</p>} />
-      <RichTextBlock>
-        <p><strong>Rationale:</strong> {data.rationale}</p>
-      </RichTextBlock>
-    </>
-  );
+function buildStageBlocks(data: StageUpdateData): MessageBlock[] {
+  return [
+    { type: 'header', text: 'Update Stage', level: 2 },
+    {
+      type: 'rich_text',
+      elements: [
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: data.fromStage, style: { strike: true } },
+            { type: 'text', text: ' ▶ ' },
+            { type: 'text', text: data.toStage, style: { bold: true } },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'rich_text',
+      elements: [
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: 'Rationale: ', style: { bold: true } },
+            { type: 'text', text: data.rationale },
+          ],
+        },
+      ],
+    },
+  ];
 }
 
-function DecisionCriteriaBlocks({ data }: { data: DecisionCriteriaUpdateData }) {
-  return (
-    <>
-      <HeaderBlock text="Update Decision Criteria" />
-      <RichTextBlock>
-        <p><strong>New Note:</strong> {data.note}</p>
-        <p><strong>New Confidence Level:</strong> {data.confidenceLevel}</p>
-        <p><strong>Rationale:</strong> {data.rationale}</p>
-      </RichTextBlock>
-    </>
-  );
+function buildNextStepBlocks(data: NextStepUpdateData): MessageBlock[] {
+  return [
+    { type: 'header', text: 'Update Next Step', level: 2 },
+    {
+      type: 'rich_text',
+      elements: [
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: data.suggestion },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'rich_text',
+      elements: [
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: 'Rationale: ', style: { bold: true } },
+            { type: 'text', text: data.rationale },
+          ],
+        },
+      ],
+    },
+  ];
 }
 
-// ─── File attachment (Slack "file" block pattern) ───────────────────────────
+function buildDecisionCriteriaBlocks(data: DecisionCriteriaUpdateData): MessageBlock[] {
+  return [
+    { type: 'header', text: 'Update Decision Criteria', level: 2 },
+    {
+      type: 'rich_text',
+      elements: [
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: 'New Note: ', style: { bold: true } },
+            { type: 'text', text: data.note },
+          ],
+        },
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: 'New Confidence Level: ', style: { bold: true } },
+            { type: 'text', text: data.confidenceLevel },
+          ],
+        },
+        {
+          type: 'rich_text_section',
+          elements: [
+            { type: 'text', text: 'Rationale: ', style: { bold: true } },
+            { type: 'text', text: data.rationale },
+          ],
+        },
+      ],
+    },
+  ];
+}
 
-function FileBlock({ opportunity }: { opportunity: OpportunityRef }) {
-  return (
-    <div className={styles.fileAttachment}>
-      <div className={styles.fileHeader}>
-        <span className={styles.fileCount}>1 file</span>
-        <span className={styles.fileChevron}>▾</span>
-      </div>
-      <div className={styles.fileCard}>
-        <div className={styles.fileIcon}>
-          <img src="images/sf-icon-opportunity.svg" alt="" className={styles.fileIconImg} />
-        </div>
-        <div className={styles.fileInfo}>
-          <span className={styles.fileName}>{opportunity.name}</span>
-          <span className={styles.fileMeta}>
-            Opportunity in {opportunity.accountName}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
+function buildFieldBlocks(update: FieldUpdateData): MessageBlock[] {
+  switch (update.type) {
+    case 'stage':
+      return buildStageBlocks(update);
+    case 'next-step':
+      return buildNextStepBlocks(update);
+    case 'decision-criteria':
+      return buildDecisionCriteriaBlocks(update);
+  }
+}
+
+function buildFileBlock(opportunity: OpportunityRef): MessageBlock {
+  return {
+    type: 'file',
+    file: {
+      title: opportunity.name,
+      subtitle: `Opportunity in ${opportunity.accountName}`,
+      iconSrc: 'images/sf-icon-opportunity.svg',
+    },
+  };
 }
 
 // ─── Main Component ─────────────────────────────────────────────────────────
@@ -129,45 +186,32 @@ export function PipelineUpdate({
 }: PipelineUpdateProps) {
   const [actionTaken, setActionTaken] = useState<string | null>(null);
 
-  function handleUpdate() {
-    setActionTaken('update');
-    onUpdate?.();
+  function handlePick(id: string) {
+    setActionTaken(id);
+    if (id === 'update') onUpdate?.();
+    else onDecline?.();
   }
 
-  function handleDecline() {
-    setActionTaken('decline');
-    onDecline?.();
-  }
+  const blocks: MessageBlock[] = [
+    buildIntroBlock(opportunity),
+    ...buildFieldBlocks(update),
+    {
+      type: 'actions',
+      buttons: [
+        { id: 'update', label: 'Update', variant: 'primary' },
+        { id: 'decline', label: 'Decline', variant: 'default' },
+      ],
+      disabled: actionTaken !== null,
+      selectedId: actionTaken ?? undefined,
+      onPick: (_id: string, _label: string) => handlePick(_id),
+    },
+    buildFileBlock(opportunity),
+  ];
 
   return (
     <BotMessage timestamp={timestamp}>
       <div className={styles.root}>
-        <RichTextBlock>
-          <p>
-            Based on the latest activity for{' '}
-            <a href="#">{opportunity.name} - {opportunity.amount}</a>
-            , I've found the following update:
-          </p>
-        </RichTextBlock>
-
-        {update.type === 'stage' && <StageBlocks data={update} />}
-        {update.type === 'next-step' && <NextStepBlocks data={update} />}
-        {update.type === 'decision-criteria' && <DecisionCriteriaBlocks data={update} />}
-
-        <ActionsBlock
-          buttons={[
-            { id: 'update', label: 'Update', variant: 'primary' },
-            { id: 'decline', label: 'Decline', variant: 'default' },
-          ]}
-          disabled={actionTaken !== null}
-          selectedId={actionTaken ?? undefined}
-          onPick={(id) => {
-            if (id === 'update') handleUpdate();
-            else handleDecline();
-          }}
-        />
-
-        <FileBlock opportunity={opportunity} />
+        <BlockRenderer blocks={blocks} />
       </div>
     </BotMessage>
   );
