@@ -1,0 +1,212 @@
+<template>
+    <!-- Collapsed Bar (Post-Onboarding) -->
+    <template lwc:if={showCollapsedBar}>
+        <div class="tactical-card tactical-card-collapsed">
+            <div class="help-button-wrapper">
+                <lightning-button-icon
+                    icon-name="utility:question_mark"
+                    variant="border-filled"
+                    alternative-text="Help articles"
+                    onclick={handleHelpToggle}>
+                </lightning-button-icon>
+                <template lwc:if={isHelpOpen}>
+                    <div class="help-dropdown">
+                        <div class="help-dropdown-header">HELP ARTICLES</div>
+                        <ul class="help-dropdown-list">
+                            <template for:each={helpArticles} for:item="article">
+                                <li key={article.label} class="help-dropdown-item">
+                                    <a href={article.url} class="help-dropdown-link" target="_blank" rel="noopener noreferrer">{article.label}</a>
+                                    <lightning-icon icon-name="utility:new_window" size="xx-small" class="help-external-icon"></lightning-icon>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
+            <div class="collapsed-header" onclick={handleToggleCollapse}>
+                <lightning-button-icon icon-name={collapsedIcon} variant="bare" size="small" alternative-text="Toggle"></lightning-button-icon>
+                <h2 class="collapsed-title">Setup Guide</h2>
+                <span class="collapsed-badge">Completed</span>
+            </div>
+            <template lwc:if={isExpanded}>
+                <div class="collapsed-content">
+                    <p class="collapsed-text">You've completed onboarding. Need help with anything?</p>
+                    <div class="collapsed-links">
+                        <template for:each={helpArticles} for:item="article">
+                            <a key={article.label} href={article.url} class="collapsed-link" target="_blank" rel="noopener noreferrer">{article.label}</a>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <!-- Active Onboarding Card -->
+    <template lwc:else>
+        <div class="tactical-card">
+            <!-- Help Button -->
+            <div class="help-button-wrapper">
+                <lightning-button label="Help" icon-name="utility:question_mark" variant="neutral" onclick={handleHelpToggle}></lightning-button>
+                <template lwc:if={isHelpOpen}>
+                    <div class="help-dropdown">
+                        <div class="help-dropdown-header">HELP ARTICLES</div>
+                        <ul class="help-dropdown-list">
+                            <template for:each={helpArticles} for:item="article">
+                                <li key={article.label} class="help-dropdown-item">
+                                    <a href={article.url} class="help-dropdown-link" target="_blank" rel="noopener noreferrer">{article.label}</a>
+                                    <lightning-icon icon-name="utility:new_window" size="xx-small" class="help-external-icon"></lightning-icon>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Welcome State -->
+            <template lwc:if={isWelcomeState}>
+                <div class="welcome-state">
+                    <div class="welcome-left">
+                        <h1 class="welcome-headline">{headline}</h1>
+                        <p class="welcome-subtext">
+                            Set up your partner program step by step. We'll guide you through account creation, portal access, lead distribution, and more.
+                            To learn more about how to get started with Partner Selling, complete <a href="https://trailhead.salesforce.com/content/learn/modules/partner-relationship-management" class="welcome-link" target="_blank" rel="noopener noreferrer">this trailhead</a>.
+                        </p>
+                        <p class="welcome-help-text">
+                            If you need any help during your configuration journey, you can refer to
+                            <lightning-icon icon-name="utility:help" size="xx-small" class="inline-help-icon"></lightning-icon>
+                            help articles anytime.
+                        </p>
+                        <div class="welcome-cta">
+                            <lightning-button variant="brand" label="Get Started" onclick={handleGetStarted}></lightning-button>
+                        </div>
+                    </div>
+                    <div class="welcome-right">
+                        <div class="welcome-video">
+                            <iframe
+                                src="https://www.youtube.com/embed/aMsG2HXFCLU"
+                                title="Partner Cloud Introduction"
+                                frameborder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Tasks State (Vertical Tabs + Cards) -->
+            <template lwc:if={showTaskList}>
+                <h1 class="hero-headline">{headline}</h1>
+                <div class="slds-scope v3-slds-body slds-vertical-tabs">
+                    <!-- Vertical Tab Nav -->
+                    <div class="slds-vertical-tabs__nav" role="tablist" aria-orientation="vertical">
+                        <template for:each={v3Groups} for:item="group">
+                            <div key={group.groupId} class={group.navItemClass}>
+                                <a
+                                    class="slds-vertical-tabs__link"
+                                    role="tab"
+                                    href="#"
+                                    data-group-id={group.groupId}
+                                    aria-selected={group.isSelected}
+                                    tabindex={group.tabIndex}
+                                    onclick={handleVerticalTabClick}>
+                                    <span class="v3-tab-label">{group.displayLabel}</span>
+                                </a>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Cards Panel -->
+                    <div class="slds-vertical-tabs__content v3-cards-panel" role="tabpanel">
+                        <template for:each={activeGroupSteps} for:item="step">
+                            <template lwc:if={step.isEducation}>
+                                <!-- Skip education steps -->
+                            </template>
+                            <template lwc:else>
+                                <div key={step.id} class={step.cardClass} data-id={step.id} onclick={handleStepCardToggle}>
+                                    <!-- Card Header -->
+                                    <div class="v3-card-header">
+                                        <div class="v3-title-row">
+                                            <lightning-icon icon-name={step.v3ChevronIcon} size="x-small" alternative-text="Expand or collapse step" class="v3-chevron"></lightning-icon>
+                                            <span class="v3-step-title">{step.title}</span>
+                                            <template lwc:if={step.showV3OrgWide}>
+                                                <lightning-badge label="Org Wide" class="v3-badge v3-badge-org-wide"></lightning-badge>
+                                            </template>
+                                            <template lwc:if={step.showV3AdminOnly}>
+                                                <lightning-badge label="Admin only" class="v3-badge v3-badge-admin-only"></lightning-badge>
+                                            </template>
+                                        </div>
+                                        <template lwc:if={step.showV3Configured}>
+                                            <div class="v3-configured-row">
+                                                <lightning-avatar
+                                                    initials={step.configuredInitials}
+                                                    size="x-small"
+                                                    variant="circle"
+                                                    alternative-text={step.configuredByName}
+                                                    class="v3-avatar">
+                                                </lightning-avatar>
+                                                <span class="v3-configured-date">{step.configuredDateFormatted}</span>
+                                                <span class="v3-configured-tooltip" role="tooltip">Last configured by {step.configuredByName} on {step.configuredDateFormatted}</span>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    <!-- Card Body (expanded only) -->
+                                    <div class="v3-card-body">
+                                        <div class="v3-card-left">
+                                            <p class="v3-step-explainer">{step.explainer}</p>
+                                            <div class="v3-step-cta">
+                                                <lightning-button
+                                                    variant="brand"
+                                                    label={step.ctaLabel}
+                                                    data-tab={step.tabApiName}
+                                                    onclick={handleStepClick}>
+                                                </lightning-button>
+                                            </div>
+                                        </div>
+                                        <template lwc:if={step.hasResourceGroups}>
+                                            <div class="v3-card-right">
+                                                <template for:each={step.resourceGroups} for:item="resourceGroup">
+                                                    <div key={resourceGroup.category} class="v3-resource-group">
+                                                        <span class="v3-resource-category">{resourceGroup.categoryLabel}</span>
+                                                        <template for:each={resourceGroup.items} for:item="resource">
+                                                            <a key={resource.label} href={resource.url} class="v3-resource-link" target="_blank" rel="noopener noreferrer" onclick={handleHelpClick}>{resource.label}</a>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Complete State -->
+            <template lwc:if={showCompleteState}>
+                <div class="complete-state">
+                    <div class="complete-icon-wrapper">
+                        <lightning-icon icon-name="action:approval" size="large" class="complete-icon"></lightning-icon>
+                    </div>
+                    <h1 class="complete-headline">Onboarding Complete!</h1>
+                    <p class="complete-subtext">You've set up all the essentials for your partner program. Your partners can now register deals, access resources, and collaborate through the portal.</p>
+                    <div class="complete-resources">
+                        <h3 class="complete-resources-title">Continue learning</h3>
+                        <ul class="complete-resources-list">
+                            <template for:each={helpArticles} for:item="article">
+                                <li key={article.label}>
+                                    <a href={article.url} class="complete-resource-link" target="_blank" rel="noopener noreferrer">{article.label}</a>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                    <div class="complete-cta">
+                        <lightning-button variant="brand" label="End Onboarding" onclick={handleEndOnboarding}></lightning-button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+</template>

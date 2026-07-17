@@ -5,50 +5,12 @@ import { apps, getAppById, getPersistedAppId, persistAppId, DEFAULT_APP_ID } fro
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
 import Home from 'page/home';
-import Builder from 'page/builder';
-import IconTest from 'page/iconTest';
-import User from 'page/user';
-import Contacts from 'page/contacts';
-import ContactDetail from 'page/contactDetail';
-import GateGallery from 'page/gateGallery';
-import Accounts from 'page/accounts';
-import AccountDetail from 'page/accountDetail';
-import Leads from 'page/leads';
-import LeadDetail from 'page/leadDetail';
-import Opportunities from 'page/opportunities';
-import OpportunityDetail from 'page/opportunityDetail';
-import Cases from 'page/cases';
-import CaseDetail from 'page/caseDetail';
-import Reports from 'page/reports';
-import Dashboards from 'page/dashboards';
-import Quotes from 'page/quotes';
-import FreeQuote from 'page/freeQuote';
-import Marketing from 'page/marketing';
-import Commerce from 'page/commerce';
+import ChannelManagement from 'page/channelManagement';
 import NotFound from 'page/notFound';
 
 const ROUTE_COMPONENTS = {
     'page-home': Home,
-    'page-builder': Builder,
-    'page-icon-test': IconTest,
-    'page-user': User,
-    'page-contacts': Contacts,
-    'page-contact-detail': ContactDetail,
-    'page-gate-gallery': GateGallery,
-    'page-accounts': Accounts,
-    'page-account-detail': AccountDetail,
-    'page-leads': Leads,
-    'page-lead-detail': LeadDetail,
-    'page-opportunities': Opportunities,
-    'page-opportunity-detail': OpportunityDetail,
-    'page-cases': Cases,
-    'page-case-detail': CaseDetail,
-    'page-reports': Reports,
-    'page-dashboards': Dashboards,
-    'page-quotes': Quotes,
-    'page-free-quote': FreeQuote,
-    'page-marketing': Marketing,
-    'page-commerce': Commerce,
+    'page-channel-management': ChannelManagement,
 };
 
 const ROUTE_TO_NAV_PAGE = Object.fromEntries(

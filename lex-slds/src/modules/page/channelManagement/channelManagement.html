@@ -1,0 +1,73 @@
+<template>
+    <div class="home-container">
+        <!-- Persona bar: preview any onboarding stage -->
+        <div class="persona-bar">
+            <span class="persona-bar-label">Viewing onboarding stage</span>
+            <lightning-button-menu
+                alternative-text="Select onboarding stage"
+                variant="border-filled"
+                menu-alignment="right"
+                label={journeyAbbr}
+                onselect={handleJourneyChange}>
+                <template for:each={computedJourneyOptions} for:item="option">
+                    <lightning-menu-item
+                        key={option.value}
+                        value={option.value}
+                        label={option.label}
+                        checked={option.checked}>
+                    </lightning-menu-item>
+                </template>
+            </lightning-button-menu>
+        </div>
+
+        <!-- Toast (shown when a step/card points somewhere we don't route to locally) -->
+        <template lwc:if={isToastVisible}>
+            <div class="home-toast" role="status">
+                <lightning-icon class="home-toast-icon" icon-name="utility:info" size="x-small"></lightning-icon>
+                <span class="home-toast-text">{toastMessage}</span>
+                <lightning-button-icon
+                    class="home-toast-dismiss"
+                    icon-name="utility:close"
+                    variant="bare"
+                    size="small"
+                    alternative-text="Dismiss"
+                    onclick={handleToastDismiss}>
+                </lightning-button-icon>
+            </div>
+        </template>
+
+        <!-- Onboarding tracker (blue panel). Two instances so toggling ended state fully remounts. -->
+        <template lwc:if={isOnboardingEnded}>
+            <ui-partner-tactical-panel
+                headline={headline}
+                step-groups={tacticalStepGroups}
+                help-articles={helpArticles}
+                panel-state={panelState}
+                version="3"
+                start-collapsed={isOnboardingEnded}
+                onnavigate={handleNavigate}
+                ononboardingend={handleOnboardingEnd}>
+            </ui-partner-tactical-panel>
+        </template>
+        <template lwc:else>
+            <ui-partner-tactical-panel
+                headline={headline}
+                step-groups={tacticalStepGroups}
+                help-articles={helpArticles}
+                panel-state={panelState}
+                version="3"
+                onnavigate={handleNavigate}
+                ononboardingend={handleOnboardingEnd}>
+            </ui-partner-tactical-panel>
+        </template>
+
+        <div class="section-spacer"></div>
+
+        <!-- Do More with Partner Cloud cards -->
+        <ui-do-more-with-partner-cloud
+            outcomes={outcomeCards}
+            subheading={outcomeSubheading}
+            onnavigate={handleNavigate}>
+        </ui-do-more-with-partner-cloud>
+    </div>
+</template>
