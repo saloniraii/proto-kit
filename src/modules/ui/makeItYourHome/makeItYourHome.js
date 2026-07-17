@@ -1,4 +1,5 @@
 import { LightningElement } from 'lwc';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * "Make It Your Home" tile — production explainer card on the Suite home
@@ -10,4 +11,9 @@ import { LightningElement } from 'lwc';
  * static image asset; we hand-build the mock UI so it scales crisply at any
  * size without requiring an SVG vendor pass.
  */
-export default class MakeItYourHome extends LightningElement {}
+export default class MakeItYourHome extends LightningElement {
+    /** Announcement-panel illustration — BASE_URL-resolved (dev "/" + static sub-path "./"). */
+    get illustrationSrc() {
+        return assetUrl('images/illustrations/AnnouncementPanel.svg');
+    }
+}

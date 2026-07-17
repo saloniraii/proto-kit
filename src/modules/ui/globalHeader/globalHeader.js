@@ -1,8 +1,14 @@
 import { LightningElement } from 'lwc';
+import { assetUrl } from 'data/assetUrl';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
+
+    /** Salesforce cloud logo — BASE_URL-resolved (dev "/" + static sub-path "./"). */
+    get logoSrc() {
+        return assetUrl('images/salesforce.svg');
+    }
 
     get isGlobalActionsOpen() {
         return this._globalActionsOpen;

@@ -71,6 +71,23 @@ export const apps = [
     pages: ['contacts', 'user'],
   },
   {
+    id: 'builder',
+    label: 'Builder',
+    variant: 'builder',
+    shell: 'builder',
+    pathPrefix: '/builder',
+    // Distinct logical sub-path: routes are matched AFTER the app prefix is
+    // stripped, so a bare '/builder' would strip to '/' and collide with the
+    // home route. '/builder/canvas' strips to '/canvas' and resolves uniquely.
+    defaultPath: '/builder/canvas',
+    edition: 'full',
+    brandColor: 'slds-brand',
+    icon: 'utility:builder',
+    description:
+      'Standalone builder surface: a chrome-less canvas for composing layouts. No global nav or docked panels.',
+    pages: [],
+  },
+  {
     id: 'starter',
     label: 'Starter Suite',
     variant: 'suite',

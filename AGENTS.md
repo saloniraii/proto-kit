@@ -29,6 +29,7 @@ Fix reported issues where possible. If something cannot be fixed, say so briefly
 ### Engineering habits
 
 - For UI work, **read `.agent/skills/afv-library/applying-slds/SKILL.md` first**.
+- **Prefer Lightning Base Components over hand-rolled SLDS markup.** When a `lightning-*` component exists for what you're building, use it instead of reconstructing the `slds-*` blueprint from memory (e.g. `lightning-button` not `slds-button`, `lightning-icon` not `slds-icon`). For cards, use this repo's **`force-base-card`** primitive (`<force-base-card>`), not raw `slds-card` and not `lightning-card` — Phase M migrated every card to it. Only hand-roll a blueprint when nothing covers the case, and say so when you do.
 - Prefer small, single-responsibility LWCs and readable structure.
 - Do not use `!important`.
 - Do not use inline `style` attributes; use utility classes or the component’s CSS file as appropriate.

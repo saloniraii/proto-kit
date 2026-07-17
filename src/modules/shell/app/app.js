@@ -11,6 +11,7 @@ import {
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
 import Home from 'page/home';
+import Builder from 'page/builder';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
 import Contacts from 'page/contacts';
@@ -35,6 +36,7 @@ import NotFound from 'page/notFound';
 /** Option A: explicit registration – add one import + one entry here when adding a route */
 const ROUTE_COMPONENTS = {
     'page-home': Home,
+    'page-builder': Builder,
     'page-icon-test': IconTest,
     'page-user': User,
     'page-contacts': Contacts,
@@ -118,8 +120,13 @@ export default class App extends LightningElement {
         return this.currentShell === 'vertical';
     }
 
+    /** Chrome-less builder surface: renders only the routed component, no shell chrome. */
+    get isBuilderShell() {
+        return this.currentShell === 'builder';
+    }
+
     get isHorizontalShell() {
-        return !this.isVerticalShell;
+        return !this.isVerticalShell && !this.isBuilderShell;
     }
 
     /** Pages exposed in the current app's primary nav (Standard tabs / Suite rail). */
