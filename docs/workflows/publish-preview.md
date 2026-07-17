@@ -139,23 +139,36 @@ For each enabled shell:
 For each shell that built OK:
 
 - `rsync -a --delete app-shell/<shell>/dist/ .cache/publish-preview/staging/<project>/<rev>/<shell>/`
-- **Inject the proto-kit nav banner** into that shell's entry page. The banner is a
-  hover-reveal top bar (breadcrumb back to project + rev version-swapper) that overlays the
-  live shell without an iframe, so deep links keep working. Append this one line just before
-  `</body>` in the shell's `index.html`
-  (`.cache/publish-preview/staging/<project>/<rev>/<shell>/index.html`):
-  ```html
-  <script src="../../../_assets/proto-kit-banner.js"></script>
-  ```
-  The `../../../` is exact: a shell sits at depth 3 (`<project>/<rev>/<shell>/`), so three
-  hops reach the site-root `_assets/`. This depth is the same whether you publish from a
-  **rev** branch or a **project** branch — a project-branch publish resolves `<rev>` to the
-  literal `base` (see "Resolve identity"), so shells land at `<project>/base/<shell>/`, still
-  depth 3. The `base` level is a real directory, never a skipped one. The script is
-  self-guarding (`window.__protoKitBanner`) and derives its context from its own URL, so a
-  double-inject or an odd SPA route is harmless. If a shell's built `index.html` somehow already contains the line (re-publish of a
-  hand-touched tree), do not add a second copy. This is the **only** proto-kit-owned code that
-  enters a shell's `dist/`; it changes nothing about how the shell itself was built.
+- **Route every shell to the canonical proto-kit chrome in `_assets/`.** Two files under
+  `_template/gh-pages-wrapper/` are the single source of truth across every shell:
+  `proto-kit-banner.js` (nav bar) and `proto-kit-comments.js` (comment surface). Shells do not
+  vendor their own — a divergent copy would render a different surface on different shells,
+  which is the exact confusion this rule prevents. For each staged shell entry page
+  (`index.html`, plus any sibling entry pages like `admin.html` / `checkout.html` a shell
+  ships):
+  1. **Strip any shell-vendored refs** to those two files, whether root-absolute
+     (`/proto-kit-banner.js`) or same-dir (`./proto-kit-banner.js`). This defeats the failure
+     mode where a shell's local copy loads FIRST (winning the `window.__protoKitBanner` guard)
+     and the site-root copy is a no-op — the shell's copy is by definition older/divergent, so
+     it must never win.
+  2. **Delete the vendored files from the staged shell dir** (`rm -f
+     <staging>/<shell>/proto-kit-banner.js <staging>/<shell>/proto-kit-comments.js`). Dead
+     weight otherwise; a static-hosting quirk (case-insensitive path, weird SPA fallback) could
+     still route a request at them.
+  3. **Inject the canonical refs** just before `</body>`:
+     ```html
+     <script src="../../../_assets/proto-kit-banner.js"></script>
+     <script src="../../../_assets/proto-kit-comments.js"></script>
+     ```
+     The `../../../` is exact: a shell sits at depth 3 (`<project>/<rev>/<shell>/`), so three
+     hops reach the site-root `_assets/`. Depth is identical for `p/*` publishes (rev resolves
+     to the literal `base`, so shells land at `<project>/base/<shell>/`, still depth 3 —
+     `base` is a real dir, never skipped). Both scripts are self-guarding
+     (`window.__protoKitBanner` / `window.__protoKitComments`) and derive context from their
+     own URL, so an SPA that rewrites the path can't fool them. Idempotent — if a re-publish
+     of a hand-touched tree already contains the injected refs, do not add a second copy.
+  This is the **only** proto-kit-owned code that enters a shell's `dist/`; it changes nothing
+  about how the shell itself was built.
 
 Then:
 
@@ -193,11 +206,12 @@ can never drift from what is actually deployed. After the rsync:
 - **Root:** list all `<project>/` dirs, read each `<project>/manifest.json`, write root
   `manifest.json` and root `index.html` (from `root-index.html`).
 - Ensure the site-root `_assets/` carries every shared asset the templates and the injected
-  banner load: `styles.css`, `proto-kit-mark.svg`, and **`proto-kit-banner.js`**. Copy any
-  that are missing **or older than** the `_template/gh-pages-wrapper/` source (a stale
-  `proto-kit-banner.js` on `gh-pages` would serve old bar chrome to every shell) — this
-  self-heals older gh-pages branches. Also ensure `.nojekyll` and `404.html` exist at the root
-  (copy from `_template/gh-pages-wrapper/` if missing).
+  chrome load: `styles.css`, `proto-kit-mark.svg`, **`proto-kit-banner.js`**, and
+  **`proto-kit-comments.js`**. Copy any that are missing **or older than** the
+  `_template/gh-pages-wrapper/` source (a stale copy on `gh-pages` would serve old chrome to
+  every shell) — this self-heals older gh-pages branches so a lagging site catches up on the
+  first publish after a template bump. Also ensure `.nojekyll` and `404.html` exist at the
+  root (copy from `_template/gh-pages-wrapper/` if missing).
 
 **Write the exact field names in the schemas below.** The landing pages are client-rendered
 and read these keys directly; a renamed key (e.g. `project` instead of `name`, or `revisions`

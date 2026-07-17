@@ -91,7 +91,7 @@ function main() {
   //    hover-reveal nav bar injected into every shell's index.html; if it's
   //    absent from _assets/, every shell's <script> tag 404s and the bar never
   //    appears — so its absence is a hard error, like the other scaffold files.
-  for (const rel of ["index.html", "manifest.json", "_assets/styles.css", "_assets/proto-kit-mark.svg", "_assets/proto-kit-banner.js", ".nojekyll", "404.html"]) {
+  for (const rel of ["index.html", "manifest.json", "_assets/styles.css", "_assets/proto-kit-mark.svg", "_assets/proto-kit-banner.js", "_assets/proto-kit-comments.js", ".nojekyll", "404.html"]) {
     if (!existsSync(join(ROOT, rel))) err("missing-scaffold", `Site root is missing ${rel}`);
   }
 
@@ -240,14 +240,23 @@ function validateRev(proj, rev) {
       err("shell-no-index", `${proj}/${rev}: shell "${s.id || p}" has no index.html at ${p} — opening it would 404.`);
       continue;
     }
-    // The nav banner is injected into each shell's index.html at publish time
-    // (publish-preview.md step 4). Its absence doesn't 404 the shell — it just
-    // opens with no back-to-project / version chrome — so this is a WARNING,
-    // not an error: it never blocks a publish, but the self-heal loop can
-    // re-inject the one <script> line. Match the filename, not the exact path,
-    // so a future depth change doesn't false-positive.
-    if (!/proto-kit-banner\.js/.test(readFileSync(shellIndex, "utf8"))) {
+    // The canonical chrome is injected at publish time (publish-preview.md
+    // step 4): banner + comments, both loaded from `../../../_assets/`. Their
+    // absence doesn't 404 the shell — it just opens with no back-to-project
+    // chrome or comment surface — so these are WARNINGS. Match the filename;
+    // a same-dir "./proto-kit-banner.js" ref (a vendored copy that publish
+    // should have stripped) also earns a warning because it means an older
+    // shell copy is winning the __protoKitBanner guard.
+    const html = readFileSync(shellIndex, "utf8");
+    if (!/proto-kit-banner\.js/.test(html)) {
       warn("shell-no-banner", `${proj}/${rev}: shell "${s.id || p}" is missing the proto-kit nav banner (no proto-kit-banner.js <script> in its index.html). Re-inject the line from publish-preview.md step 4.`);
+    } else if (!/_assets\/proto-kit-banner\.js/.test(html)) {
+      warn("shell-vendored-banner", `${proj}/${rev}: shell "${s.id || p}" is loading proto-kit-banner.js from a shell-local path (not _assets/). Strip the local ref and inject the canonical one; publish-preview.md step 4.`);
+    }
+    if (!/proto-kit-comments\.js/.test(html)) {
+      warn("shell-no-comments", `${proj}/${rev}: shell "${s.id || p}" is missing the proto-kit comment surface (no proto-kit-comments.js <script> in its index.html). Re-inject the line from publish-preview.md step 4.`);
+    } else if (!/_assets\/proto-kit-comments\.js/.test(html)) {
+      warn("shell-vendored-comments", `${proj}/${rev}: shell "${s.id || p}" is loading proto-kit-comments.js from a shell-local path (not _assets/). Strip the local ref and inject the canonical one; publish-preview.md step 4.`);
     }
   }
 }
