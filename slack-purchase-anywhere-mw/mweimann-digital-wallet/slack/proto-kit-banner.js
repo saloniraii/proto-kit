@@ -73,10 +73,6 @@
     '<style>' +
     ':host,*{box-sizing:border-box;}' +
     '.wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;}' +
-    '.trigger{position:fixed;top:0;left:0;right:0;height:10px;}' +
-    '.handle{position:fixed;top:0;left:50%;transform:translateX(-50%);height:5px;width:64px;' +
-    'background:#5b6bd6;border-radius:0 0 6px 6px;opacity:.55;transition:opacity .15s,height .15s;cursor:pointer;}' +
-    '.handle:hover{opacity:.9;height:7px;}' +
     '.bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;' +
     'padding:8px 14px;min-height:44px;background:#1b1f2b;color:#eef0f6;' +
     'box-shadow:0 2px 10px rgba(0,0,0,.28);' +
@@ -84,7 +80,6 @@
     (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") +
     ';}' +
     ':host(.open) .bar,.bar:focus-within{transform:translateY(0);}' +
-    ':host(.open) .handle{opacity:0;pointer-events:none;}' +
     '.brand{display:flex;align-items:center;gap:7px;font-weight:600;color:#fff;white-space:nowrap;}' +
     '.brand svg{width:16px;height:16px;display:block;}' +
     '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;}' +
@@ -143,8 +138,6 @@
     '@media (max-width:640px){.crumb a{max-width:90px;}.brand span{display:none;}}' +
     '</style>' +
     '<div class="wrap">' +
-    '<div class="trigger"></div>' +
-    '<div class="handle" title="proto-kit preview navigation"></div>' +
     '<div class="bar" role="toolbar" aria-label="proto-kit preview navigation">' +
     '<span class="brand">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="14" height="11" rx="2.5" fill="#5b6bd6" opacity=".35"/><rect x="5" y="6" width="14" height="11" rx="2.5" fill="#5b6bd6" opacity=".65"/><rect x="8" y="3" width="14" height="11" rx="2.5" fill="#8b97ea"/></svg>' +
@@ -203,14 +196,12 @@
       setBannerHeight(0, true);       // panel glides up in lockstep
     }, 260);
   }
-  var trigger = root.querySelector(".trigger");
-  var handle = root.querySelector(".handle");
+  // Reveal via hotkey (window.protoKitBanner.toggle from host chrome) or
+  // keyboard focus (Tab into the bar). Hover reveal was removed on purpose —
+  // the top edge should stay empty when the user isn't summoning the bar.
+  // No mouseleave close: in a hotkey-summoned model the user dismisses the
+  // bar the same way they opened it (Cmd/Ctrl+. again, or Escape).
   var bar = root.querySelector(".bar");
-  trigger.addEventListener("mouseenter", open);
-  handle.addEventListener("mouseenter", open);
-  handle.addEventListener("click", open);
-  bar.addEventListener("mouseenter", open);
-  bar.addEventListener("mouseleave", scheduleHide);
   bar.addEventListener("focusin", open);
   bar.addEventListener("focusout", scheduleHide);
 
