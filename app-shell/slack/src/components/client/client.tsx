@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { TopNav } from '@slack/components/top-nav/top-nav';
 import TabRail from '@slack/components/tab-rail/tab-rail';
@@ -88,6 +88,10 @@ export function Client({
   children,
 }: ClientProps) {
   const [isWindowBlurred, setIsWindowBlurred] = useState(false);
+  const [splitWidth, setSplitWidth] = useState(380);
+  const isDragging = useRef(false);
+  const dragStartX = useRef(0);
+  const dragStartWidth = useRef(0);
 
   useEffect(() => {
     const onBlur = () => setIsWindowBlurred(true);
@@ -97,6 +101,38 @@ export function Client({
     return () => {
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);
+    };
+  }, []);
+
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isDragging.current = true;
+    dragStartX.current = e.clientX;
+    dragStartWidth.current = splitWidth;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [splitWidth]);
+
+  useEffect(() => {
+    function handleMouseMove(e: MouseEvent) {
+      if (!isDragging.current) return;
+      const delta = dragStartX.current - e.clientX;
+      const newWidth = Math.min(Math.max(dragStartWidth.current + delta, 280), 700);
+      setSplitWidth(newWidth);
+    }
+
+    function handleMouseUp() {
+      if (!isDragging.current) return;
+      isDragging.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
     };
   }, []);
 
@@ -134,9 +170,18 @@ export function Client({
         </div>
 
         {isSplitViewOpen && splitView && (
-          <div className={styles.splitView}>
-            {splitView}
-          </div>
+          <>
+            <div
+              className={styles.splitResizeHandle}
+              onMouseDown={handleResizeStart}
+            />
+            <div
+              className={styles.splitView}
+              style={{ '--split-width': `${splitWidth}px` } as React.CSSProperties}
+            >
+              {splitView}
+            </div>
+          </>
         )}
       </div>
     </div>

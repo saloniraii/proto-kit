@@ -4,6 +4,7 @@ import { Client } from '@slack/components/client/client'
 import ChannelView from '@slack/components/channel-view/channel-view'
 import { SlackbotConversationView } from '@slack/components/slackbot-conversation-view/slackbot-conversation-view'
 import { SkillsbotConversationView } from '@slack/components/skillsbot-conversation-view/skillsbot-conversation-view'
+import { PipelineConversationView } from '@slack/components/pipeline-conversation-view/pipeline-conversation-view'
 import { TodayView } from '@slack/components/today-view/today-view'
 import { AppHomeView } from '@slack/components/app-home-view/app-home-view'
 import { ListView } from '@slack/components/list-view/list-view'
@@ -97,7 +98,7 @@ function App() {
         onAppClick={(id) => setActivePage(id)}
         isSplitViewOpen={isSplitViewOpen}
         onSlackbotAiClick={() => setIsSplitViewOpen((prev) => !prev)}
-        splitView={<SlackbotConversationView onLeadClick={() => setDetailLead(carmenLead)} />}
+        splitView={<PipelineConversationView />}
       >
         {/* Main content + optional detail panel side by side */}
         <div style={{ display: 'flex', height: '100%', minWidth: 0 }}>
@@ -114,6 +115,10 @@ function App() {
 
             {activeTab === 'home' && activePage === 'skillsbot' && (
               <SkillsbotConversationView />
+            )}
+
+            {activeTab === 'home' && activePage === 'pipeline-agent' && (
+              <PipelineConversationView />
             )}
 
             {activeTab === 'home' && activePage === 'salesforce-crm' && (
