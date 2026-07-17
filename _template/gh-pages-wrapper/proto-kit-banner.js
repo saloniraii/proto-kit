@@ -132,7 +132,7 @@
        bottom edge — no gap. Labels stay vertically centered via the inner
        align-items:center. Transition is OFF until first paint so the
        initial placement doesn't animate in from the left. */
-    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 4px;align-self:stretch;}' +
+    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 4px;align-self:stretch;margin-block:-8px;}' +
     '.surfaces[hidden]{display:none;}' +
     '.surfaces .underline{position:absolute;left:0;bottom:0;height:3px;width:0;' +
     'background:#fff;border-radius:2px 2px 0 0;transform:translateX(0);pointer-events:none;}' +
@@ -145,8 +145,10 @@
     'font-weight:600;white-space:nowrap;line-height:1.5;opacity:.75;transition:opacity .18s;}' +
     '.surfaces a:hover{opacity:1;}' +
     '.surfaces a.current{opacity:1;cursor:default;}' +
-    /* action button (Comments toggle) — matches menu button styling */
-    '.action{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;' +
+    /* action button (Comments toggle) — matches menu button styling. Left
+       margin gives it clear separation from the switcher/Version group so
+       the rightmost chrome doesn't jam up against the switcher's underline. */
+    '.action{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;margin-left:16px;' +
     'border:1px solid #333b4d;background:#232838;color:#eef0f6;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}' +
     '.action:hover{background:#2c3243;}' +
     '.action.on{background:#5b6bd6;border-color:#5b6bd6;color:#fff;}' +
