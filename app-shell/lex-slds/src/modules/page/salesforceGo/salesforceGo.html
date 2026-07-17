@@ -139,31 +139,102 @@
                         </section>
                     </template>
 
-                    <template for:each={featureSections} for:item="group">
-                        <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
+                    <!-- Feature Sets tab — full-grid variant. Cloud
+                         filter applied. Each card "View All Features"
+                         opens the Feature Set detail page
+                         (/setup/salesforce-go/feature-set/:id). -->
+                    <template lwc:if={hasFeatureSetSection}>
+                        <section class="sfg-section" aria-label="Feature Sets">
                             <sfg-section-divider
-                                label={group.label}
-                                count={group.count}
-                                section-id={group.id}>
+                                label={featureSetSection.label}
+                                count={featureSetSection.count}>
                             </sfg-section-divider>
                             <ul class="sfg-cards" role="list">
-                                <template for:each={group.features} for:item="card">
+                                <template for:each={featureSetSection.cards} for:item="card">
                                     <li key={card.id} class="sfg-cards__item">
-                                        <sfg-feature-card
-                                            feature-id={card.id}
+                                        <sfg-feature-set-card
+                                            set-id={card.id}
                                             state={card.state}
                                             cloud={card.cloud}
+                                            cloud-label={card.cloudLabel}
                                             title={card.title}
                                             description={card.description}
-                                            progress-items={card.progressItems}
-                                            secondary-buttons={card.secondaryButtons}
-                                            oncta={handleFeatureCta}
-                                            onaction={handleFeatureAction}>
-                                        </sfg-feature-card>
+                                            features={card.preview}
+                                            sector={card.sector}
+                                            oncta={handleFeatureSetCta}>
+                                        </sfg-feature-set-card>
                                     </li>
                                 </template>
                             </ul>
                         </section>
+                    </template>
+
+                    <!-- Feature Sets and Initial Setup tabs each show
+                         only their own cards — skip the JTBD feature
+                         grid so those views stay cleanly focused. -->
+                    <template lwc:if={isFeatureSetsTab}></template>
+                    <template lwc:elseif={isInitialSetupTab}></template>
+                    <template lwc:else>
+                        <template for:each={featureSections} for:item="group">
+                            <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
+                                <sfg-section-divider
+                                    label={group.label}
+                                    count={group.count}
+                                    section-id={group.id}>
+                                </sfg-section-divider>
+                                <ul class="sfg-cards" role="list">
+                                    <template for:each={group.features} for:item="card">
+                                        <li key={card.id} class="sfg-cards__item">
+                                            <sfg-feature-card
+                                                feature-id={card.id}
+                                                state={card.state}
+                                                cloud={card.cloud}
+                                                title={card.title}
+                                                description={card.description}
+                                                progress-items={card.progressItems}
+                                                secondary-buttons={card.secondaryButtons}
+                                                oncta={handleFeatureCta}
+                                                onaction={handleFeatureAction}>
+                                            </sfg-feature-card>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
+
+                            <!-- Interstitial Feature Set row after
+                                 Service & Commerce (see
+                                 salesforceGo.js `showFeatureSetsAfter`).
+                                 Also gated on hasHomeFeatureSetSection
+                                 so a cloud filter that clears the
+                                 sets hides this row too. -->
+                            <template lwc:if={group.showFeatureSetsAfter}>
+                                <template lwc:if={hasHomeFeatureSetSection}>
+                                    <section key={homeFeatureSetSection.key} class="sfg-section" aria-label="Feature Sets in your Org">
+                                        <sfg-section-divider
+                                            label={homeFeatureSetSection.label}
+                                            count={homeFeatureSetSection.count}>
+                                        </sfg-section-divider>
+                                        <ul class="sfg-cards" role="list">
+                                            <template for:each={homeFeatureSetSection.cards} for:item="fscard">
+                                                <li key={fscard.id} class="sfg-cards__item">
+                                                    <sfg-feature-set-card
+                                                        set-id={fscard.id}
+                                                        state={fscard.state}
+                                                        cloud={fscard.cloud}
+                                                        cloud-label={fscard.cloudLabel}
+                                                        title={fscard.title}
+                                                        description={fscard.description}
+                                                        features={fscard.preview}
+                                                        sector={fscard.sector}
+                                                        oncta={handleFeatureSetCta}>
+                                                    </sfg-feature-set-card>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </section>
+                                </template>
+                            </template>
+                        </template>
                     </template>
                 </template>
 

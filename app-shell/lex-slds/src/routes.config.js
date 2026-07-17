@@ -202,6 +202,12 @@ export const routes = [
     navHighlight: 'salesforceGo',
   },
   {
+    path: '/salesforce-go/feature-set/:id',
+    component: 'page-feature-set',
+    title: (params) => `Feature Set ${params.id}`,
+    navHighlight: 'salesforceGo',
+  },
+  {
     path: '/salesforce-go/initial-setup/:id',
     component: 'page-initial-setup',
     title: (params) => `Initial Setup ${params.id}`,

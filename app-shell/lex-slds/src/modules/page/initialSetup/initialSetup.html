@@ -4,38 +4,123 @@
 
         <div class="is-main">
             <template lwc:if={hasSetup}>
-                <header class={headerClass}>
-                    <nav class="is-header__crumbs" aria-label="Breadcrumb">
-                        <a href="#" class="is-header__crumb" onclick={handleBack}>Salesforce Go</a>
-                        <span class="is-header__crumb-sep" aria-hidden="true">/</span>
-                        <span class="is-header__crumb is-header__crumb_current">Initial Setup</span>
-                    </nav>
-                    <div class="is-header__row">
-                        <div class="is-header__text">
-                            <div class="is-header__cloud">
-                                <sfg-cloud-icon
-                                    name={setup.cloud}
-                                    size="medium"
-                                    alternative-text=""
-                                    class="is-header__cloud-icon">
-                                </sfg-cloud-icon>
-                                <span class="is-header__cloud-label">{cloudLabel}</span>
-                            </div>
-                            <h1 class="is-header__title">{pageTitle}</h1>
-                            <p class="is-header__desc">{description}</p>
-                        </div>
-                    </div>
-                </header>
+                <sfg-page-header-feature-set
+                    class="is-header"
+                    cloud={setup.cloud}
+                    cloud-label={cloudLabel}
+                    title={pageTitle}
+                    description={description}
+                    crumb-label={crumbLabel}
+                    intermediate-crumbs={intermediateCrumbs}
+                    oncrumbclick={handleCrumbClick}
+                    flush>
+                </sfg-page-header-feature-set>
 
                 <div class="is-body">
-                    <div class="is-placeholder" role="status">
-                        <p class="is-placeholder__title">Initial Setup page coming next.</p>
-                        <p class="is-placeholder__desc">
-                            Share the Figma reference for this page and the setup
-                            journey will slot in here — the shell (setup nav,
-                            cloud-tinted header, breadcrumb) is wired and ready.
-                        </p>
-                    </div>
+                    <!-- View 1: option-selection. Rendered when no
+                         option is picked and the record ships options. -->
+                    <template lwc:if={isOptionView}>
+                        <sfg-option-section
+                            title={optionsTitle}
+                            options={options}
+                            onoptionaction={handleOptionAction}>
+                        </sfg-option-section>
+                    </template>
+
+                    <!-- View 2: setup-in-progress. Rendered after the
+                         user picks a non-upsell option. The option
+                         section disappears entirely; Turn On +
+                         Resources take its place. -->
+                    <template lwc:elseif={isSetupView}>
+                        <div class="is-setup">
+                            <!-- Change-option escape hatch lives in
+                                 the header breadcrumb (see the
+                                 intermediateCrumbs @api pass above)
+                                 so it doesn't need a duplicate in-
+                                 body link. -->
+
+                            <!-- Turn On section — same shape as the
+                                 feature page, rebranded to "Install"
+                                 per Figma 18445-42828. The section
+                                 accepts a custom heading verb + button
+                                 label so the same primitive covers
+                                 both "Turn on" (feature page) and
+                                 "Install" (initial setup) flows. -->
+                            <sfg-section
+                                class="is-setup__section"
+                                type="turn-on"
+                                feature-name={selectedOptionTitle}
+                                description={turnOnDescription}
+                                turn-on-heading-prefix={turnOnHeadingPrefix}
+                                turn-on-button-label={turnOnButtonLabel}
+                                expanded
+                                turn-on-control="button"
+                                turn-on-state={turnOnState}
+                                onturnon={handleTurnOn}>
+                                <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                            </sfg-section>
+
+                            <!-- Required section — appears only
+                                 after the Install cascade completes
+                                 (turnOnState === 'on'). Same shape
+                                 as the feature page's Required
+                                 section: general-type sfg-section
+                                 hosting sfg-step atoms for each
+                                 post-install admin action. -->
+                            <template lwc:if={showRequiredSection}>
+                                <sfg-section
+                                    class="is-setup__section"
+                                    type="general"
+                                    section-title="Take the Next Steps"
+                                    description="Finish these next steps to get the most out of this install."
+                                    expanded>
+                                    <template for:each={requiredSteps} for:item="step">
+                                        <sfg-step
+                                            key={step.id}
+                                            data-section="required"
+                                            data-step-id={step.id}
+                                            id={step.id}
+                                            type={step.type}
+                                            state={step.state}
+                                            action-type={step.actionType}
+                                            completed={step.completed}
+                                            title={step.title}
+                                            description={step.description}
+                                            primary-action-label={step.primaryActionLabel}
+                                            primary-action-href={step.primaryActionHref}
+                                            primary-action-external={step.primaryActionExternal}
+                                            onprimaryaction={handleRequiredStepPrimaryAction}
+                                            oncheckedchange={handleRequiredStepCheckedChange}>
+                                        </sfg-step>
+                                    </template>
+                                </sfg-section>
+                            </template>
+
+                            <!-- Benefit section (Figma 18445-42830) —
+                                 3-up image+title+description grid.
+                                 Replaces the earlier resource stack. -->
+                            <sfg-benefit-section
+                                class="is-setup__benefits"
+                                type="text-image"
+                                layout="3up-3col"
+                                theme="lightning"
+                                benefits={benefits}
+                                hide-heading>
+                            </sfg-benefit-section>
+                        </div>
+                    </template>
+
+                    <!-- Fallback: record has no options and user
+                         hasn't picked anything (empty content). -->
+                    <template lwc:else>
+                        <div class="is-placeholder" role="status">
+                            <p class="is-placeholder__title">Initial Setup page coming next.</p>
+                            <p class="is-placeholder__desc">
+                                Add an <code>options</code> array to this
+                                Initial Setup record to populate this page.
+                            </p>
+                        </div>
+                    </template>
                 </div>
             </template>
 

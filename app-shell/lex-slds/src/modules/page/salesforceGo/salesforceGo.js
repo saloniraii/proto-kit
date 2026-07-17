@@ -7,6 +7,11 @@ import {
     setFeatureCardState,
 } from 'data/features';
 import { getInitialSetups } from 'data/initialSetups';
+import {
+    getFeatureSets,
+    getFeatureSetsByCloud,
+    getFeatureSetPreview,
+} from 'data/featureSets';
 import { setNavSource } from 'data/navSource';
 import { navigate } from '../../../router';
 
@@ -147,7 +152,15 @@ export default class SalesforceGo extends LightningElement {
      * flashing above an empty grid.
      */
     get initialSetupSection() {
-        if (this._selectedTab !== 'home') return null;
+        // Rendered on two tabs:
+        //   • Home            — teaser row above the JTBD groups.
+        //   • Initial Setup   — the sole section; JTBDs are hidden.
+        if (
+            this._selectedTab !== 'home' &&
+            this._selectedTab !== 'initial-setup'
+        ) {
+            return null;
+        }
         const cloud = this._selectedCloud;
         let cards = getInitialSetups();
         if (cloud) cards = cards.filter((c) => c.cloud === cloud);
@@ -162,6 +175,75 @@ export default class SalesforceGo extends LightningElement {
 
     get hasInitialSetupSection() {
         return !!this.initialSetupSection;
+    }
+
+    get isInitialSetupTab() {
+        return this._selectedTab === 'initial-setup';
+    }
+
+    /**
+     * Feature Set section — solution-oriented bundles from
+     * data/featureSets (SFGo Component Library node 2006-7817).
+     * The section is surfaced on two tabs:
+     *
+     *   • Feature Sets tab — the full grid, as the sole section on
+     *     that view. Divider label: "Feature Sets".
+     *   • Home tab           — teaser row under a "Feature Sets in
+     *     your Org" divider, right below Initial Setup and above
+     *     the JTBD feature groups.
+     *
+     * Both surfaces share the same expansion logic and card shape;
+     * only the divider label differs. `_buildFeatureSetSection` is
+     * the shared builder so any future filter (e.g. "only show
+     * enabled sets on Home") stays in one place.
+     *
+     * The cloud combobox applies the same way it does elsewhere on
+     * the landing so users can scope by cloud without changing tabs.
+     * Progress / Availability / Other don't apply — those are
+     * feature-card semantics and don't map onto set cards.
+     */
+    get featureSetSection() {
+        if (this._selectedTab !== 'feature-sets') return null;
+        return this._buildFeatureSetSection('feature-sets', 'Feature Sets');
+    }
+
+    /** Home-tab variant of the Feature Set section — same cards,
+     *  different divider label ("Feature Sets in your Org"). Kept as
+     *  a separate getter so the template can toggle each surface
+     *  independently. */
+    get homeFeatureSetSection() {
+        if (this._selectedTab !== 'home') return null;
+        return this._buildFeatureSetSection(
+            'home-feature-sets',
+            'Feature Sets in your Org',
+        );
+    }
+
+    _buildFeatureSetSection(key, label) {
+        const cloud = this._selectedCloud;
+        const sets = cloud ? getFeatureSetsByCloud(cloud) : getFeatureSets();
+        if (sets.length === 0) return null;
+        // Expand each set into the shape sfg-feature-set-card wants:
+        // the raw record plus a `features` preview list resolved
+        // against data/features (so titles + locked flags track the
+        // underlying feature records).
+        const cards = sets.map((set) => ({
+            ...set,
+            preview: getFeatureSetPreview(set),
+        }));
+        return { key, label, count: cards.length, cards };
+    }
+
+    get hasFeatureSetSection() {
+        return !!this.featureSetSection;
+    }
+
+    get hasHomeFeatureSetSection() {
+        return !!this.homeFeatureSetSection;
+    }
+
+    get isFeatureSetsTab() {
+        return this._selectedTab === 'feature-sets';
     }
 
     /**
@@ -196,6 +278,12 @@ export default class SalesforceGo extends LightningElement {
             id: group.section.id,
             label: group.section.label,
             features: group.features,
+            // Interstitial marker — the template renders another
+            // "Feature Sets in your Org" section immediately after
+            // any group with this flag. Positioned this way so the
+            // Feature Sets card row breaks up the long JTBD stack
+            // between Service & Commerce and Administer Your Org.
+            showFeatureSetsAfter: group.section.id === 'service-and-commerce',
         }));
     }
 
@@ -248,13 +336,25 @@ export default class SalesforceGo extends LightningElement {
         return this.featureSections.length > 0;
     }
 
-    /** True when the page has anything at all to render — either an
-     *  initial-setup group OR at least one feature group. Drives the
-     *  empty-state so a cloud filter that clears the feature grid but
-     *  matches an initial-setup card still shows the card and skips
-     *  the "no features match" state. */
+    /** True when the page has anything at all to render — tab-aware
+     *  because the Feature Sets and Initial Setup tabs intentionally
+     *  hide the feature grid (only their own cards are visible on
+     *  those tabs). On all other tabs we include the feature grid
+     *  + the home teaser section so a cloud filter that clears one
+     *  section but matches another still shows something useful and
+     *  skips the "no features match" state. */
     get hasAnyContent() {
-        return this.hasInitialSetupSection || this.hasFeatureSections;
+        if (this.isFeatureSetsTab) {
+            return this.hasFeatureSetSection;
+        }
+        if (this.isInitialSetupTab) {
+            return this.hasInitialSetupSection;
+        }
+        return (
+            this.hasInitialSetupSection ||
+            this.hasHomeFeatureSetSection ||
+            this.hasFeatureSections
+        );
     }
 
     /** Human label for the selected cloud (for the empty-state copy). */
@@ -331,6 +431,21 @@ export default class SalesforceGo extends LightningElement {
         if (!target) return;
         setNavSource('salesforce-go-homepage', `initial-setup:${target}`);
         navigate(`/setup/salesforce-go/initial-setup/${target}`);
+    }
+
+    /**
+     * CTA on a Feature Set card → open its dedicated page. The set id
+     * travels with the event as `setId` (renamed from `id` because
+     * `id` is a reserved DOM attribute in LWC and wouldn't propagate
+     * to the component property). Same nav-source hint pattern as
+     * feature / initial-setup cards so downstream pages can shorten
+     * breadcrumbs when the user arrived from the landing.
+     */
+    handleFeatureSetCta(event) {
+        const { setId } = event.detail || {};
+        if (!setId) return;
+        setNavSource('salesforce-go-homepage', `feature-set:${setId}`);
+        navigate(`/setup/salesforce-go/feature-set/${setId}`);
     }
 
     handleFeatureAction(event) {

@@ -1,0 +1,74 @@
+<template>
+    <section class="fset-page">
+        <sfg-setup-nav selected="salesforce-go"></sfg-setup-nav>
+
+        <div class="fset-page__main">
+            <template lwc:if={hasSet}>
+                <sfg-page-header-feature-set
+                    cloud={setCloud}
+                    cloud-label={setCloudLabel}
+                    title={setTitle}
+                    description={setDescription}
+                    crumb-label={crumbLabel}
+                    progress-label={progressLabel}
+                    flush>
+                </sfg-page-header-feature-set>
+
+                <!-- Two-column body per Figma node 11517-32094.
+                     Left column: vertically-stacked full-width
+                     feature cards. Right column: "Suggested
+                     Content" panel with promo/marketing cards.
+                     Collapses to single column below the
+                     breakpoint (see .css). -->
+                <div class="fset-page__body">
+                    <div class="fset-page__main-col">
+                        <h2 class="fset-page__col-title">{featureListTitle}</h2>
+                        <ul class="fset-page__cards" role="list">
+                            <template for:each={features} for:item="card">
+                                <li key={card.id} class="fset-page__cards-item">
+                                    <sfg-feature-card
+                                        feature-id={card.id}
+                                        state={card.state}
+                                        cloud={card.cloud}
+                                        title={card.title}
+                                        description={card.description}
+                                        progress-items={card.progressItems}
+                                        secondary-buttons={card.secondaryButtons}
+                                        oncta={handleFeatureCta}
+                                        onaction={handleFeatureAction}>
+                                    </sfg-feature-card>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <aside class="fset-page__side-col" aria-label="Suggested Content">
+                        <h2 class="fset-page__col-title">Suggested Content</h2>
+                        <ul class="fset-page__promos" role="list">
+                            <template for:each={suggestedContent} for:item="promo">
+                                <li key={promo.key} class="fset-page__promo">
+                                    <div class="fset-page__promo-illust" aria-hidden="true"></div>
+                                    <div class="fset-page__promo-body">
+                                        <h3 class="fset-page__promo-title">{promo.title}</h3>
+                                        <p class="fset-page__promo-text">{promo.body}</p>
+                                        <a class="fset-page__promo-cta" href={promo.href}>{promo.ctaLabel}</a>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </aside>
+                </div>
+            </template>
+
+            <template lwc:else>
+                <div class="fset-page__missing" role="alert">
+                    <h1>Feature set not found</h1>
+                    <p>The feature set you're looking for doesn't exist.</p>
+                    <button type="button" class="fset-page__back" onclick={handleBack}>
+                        Back to Salesforce Go
+                    </button>
+                </div>
+            </template>
+        </div>
+    </section>
+</template>

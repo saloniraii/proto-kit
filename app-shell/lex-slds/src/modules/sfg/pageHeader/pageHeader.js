@@ -111,6 +111,13 @@ export default class PageHeader extends LightningElement {
     @api cardState;
     @api cloud;
     @api featureSet = 'Feature Set Name (JTBD)';
+    /** Optional href for the middle "feature set" crumb. When set, the
+     *  crumb renders as a keyboard-focusable link that navigates to
+     *  the given path (used when the user arrives from a Feature Set
+     *  page so the crumb links back to that set). When omitted, the
+     *  crumb stays a non-clickable label — the historical behaviour
+     *  where the section name is informational only. */
+    @api featureSetHref = '';
     @api title = '';
     @api description = '';
     @api optionalLinks;
@@ -136,6 +143,13 @@ export default class PageHeader extends LightningElement {
     /** Inverse convenience for template use (`lwc:if={showFeatureSet}`). */
     get showFeatureSet() {
         return this.hideFeatureSet === false || this.hideFeatureSet == null;
+    }
+
+    /** True when `featureSetHref` is a non-empty path — the template
+     *  renders the crumb as a real link + click handler. False for
+     *  the historical non-clickable label. */
+    get hasFeatureSetHref() {
+        return !!(this.featureSetHref && this.featureSetHref.length);
     }
 
     get isNotOwned() {
@@ -268,6 +282,23 @@ export default class PageHeader extends LightningElement {
         this.dispatchEvent(
             new CustomEvent('cta', {
                 detail: { state: this.state, title: this.title },
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    /** Middle "feature set" crumb click. Only wired when
+     *  featureSetHref is set (see hasFeatureSetHref). Navigates to
+     *  that path and dispatches `featureSetClick` so a parent can
+     *  observe / preventDefault the crumb navigation if needed. */
+    handleFeatureSetClick(event) {
+        event.preventDefault();
+        const path = this.featureSetHref;
+        if (path) navigate(path);
+        this.dispatchEvent(
+            new CustomEvent('featuresetclick', {
+                detail: { path },
                 bubbles: true,
                 composed: true,
             }),

@@ -1,0 +1,132 @@
+<template>
+    <header class={rootClass}>
+        <!-- 1. Aurora color bar — 12px gradient across the top edge -->
+        <div class="sfg-pheaderfs__bar" aria-hidden="true"></div>
+
+        <!-- 2. Breadcrumb row + top-right actions -->
+        <div class="sfg-pheaderfs__crumbrow">
+            <nav class="sfg-pheaderfs__crumbs" aria-label="Breadcrumb">
+                <a
+                    href="#"
+                    class="sfg-pheaderfs__crumb sfg-pheaderfs__crumb_parent"
+                    onclick={handleBack}>{parentLabel}</a>
+                <span class="sfg-pheaderfs__crumb-sep" aria-hidden="true">&gt;</span>
+
+                <template lwc:if={hasIntermediateCrumbs}>
+                    <template for:each={resolvedIntermediateCrumbs} for:item="crumb">
+                        <a
+                            key={crumb.linkKey}
+                            href={crumb.resolvedHref}
+                            data-index={crumb.index}
+                            class="sfg-pheaderfs__crumb sfg-pheaderfs__crumb_intermediate"
+                            onclick={handleIntermediateCrumb}>{crumb.label}</a>
+                        <span key={crumb.sepKey} class="sfg-pheaderfs__crumb-sep" aria-hidden="true">&gt;</span>
+                    </template>
+                </template>
+
+                <span class="sfg-pheaderfs__crumb sfg-pheaderfs__crumb_current">{resolvedCrumbLabel}</span>
+            </nav>
+
+            <div class="sfg-pheaderfs__actions">
+                <!-- Refresh (Lightning utility icon: refresh) -->
+                <button
+                    type="button"
+                    class="sfg-pheaderfs__icon-btn"
+                    aria-label="Refresh"
+                    title="Refresh"
+                    onclick={handleRefresh}>
+                    <svg
+                        class="sfg-pheaderfs__icon"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false">
+                        <!-- SLDS utility "refresh" glyph -->
+                        <path
+                            fill="currentColor"
+                            d="M15.9 5.4C14.7 4.5 13.4 4 12 4 7.6 4 4 7.6 4 12s3.6 8 8 8c3.7 0 6.8-2.5 7.7-5.9.1-.4-.2-.8-.6-.8h-1c-.3 0-.6.2-.7.5-.7 2.4-2.9 4.2-5.5 4.2-3.1 0-5.7-2.5-5.7-5.7 0-3.1 2.5-5.7 5.7-5.7 1.1 0 2 .3 2.9.9L14 8.8c-.3.3-.1.7.3.7h4.5c.3 0 .5-.2.5-.5V4.5c0-.4-.5-.6-.8-.4l-1.7 1.3z"/>
+                    </svg>
+                </button>
+
+                <!-- Overflow / kebab (three-dots-vertical + dropdown chevron) -->
+                <button
+                    type="button"
+                    class="sfg-pheaderfs__icon-btn sfg-pheaderfs__icon-btn_overflow"
+                    aria-label="More actions"
+                    aria-haspopup="true"
+                    title="More actions"
+                    onclick={handleOverflow}>
+                    <svg
+                        class="sfg-pheaderfs__icon sfg-pheaderfs__icon_dots"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false">
+                        <!-- Three vertical dots -->
+                        <circle cx="12" cy="5" r="2" fill="currentColor"/>
+                        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                        <circle cx="12" cy="19" r="2" fill="currentColor"/>
+                    </svg>
+                    <svg
+                        class="sfg-pheaderfs__icon sfg-pheaderfs__icon_chevron"
+                        viewBox="0 0 8 8"
+                        aria-hidden="true"
+                        focusable="false">
+                        <path fill="currentColor" d="M1 2.5 4 5.5 7 2.5 6.3 1.8 4 4.1 1.7 1.8z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Hero — cloud / title / description / links / progress -->
+        <div class="sfg-pheaderfs__hero">
+            <template lwc:if={hasCloud}>
+                <div class="sfg-pheaderfs__cloud">
+                    <sfg-cloud-icon
+                        name={cloud}
+                        size="medium"
+                        alternative-text=""
+                        class="sfg-pheaderfs__cloud-icon">
+                    </sfg-cloud-icon>
+                    <span class="sfg-pheaderfs__cloud-label">{resolvedCloudLabel}</span>
+                </div>
+            </template>
+
+            <h1 class="sfg-pheaderfs__title">{title}</h1>
+
+            <template lwc:if={hasDescription}>
+                <p class="sfg-pheaderfs__desc">{description}</p>
+            </template>
+
+            <template lwc:if={hasOptionalLinks}>
+                <div class="sfg-pheaderfs__links">
+                    <template for:each={optionalLinks} for:item="link">
+                        <a
+                            key={link.href}
+                            class="sfg-pheaderfs__link"
+                            href={link.href}
+                            target={link.target}
+                            rel={link.rel}>
+                            <span>{link.label}</span>
+                            <template lwc:if={link.external}>
+                                <svg
+                                    class="sfg-pheaderfs__link-icon"
+                                    viewBox="0 0 12 12"
+                                    aria-hidden="true"
+                                    focusable="false">
+                                    <path
+                                        fill="currentColor"
+                                        d="M7 1v1h2.3L4.8 6.5l.7.7L10 2.7V5h1V1zM2 3v7h7V6H8v3H3V4h3V3z"/>
+                                </svg>
+                            </template>
+                        </a>
+                    </template>
+                </div>
+            </template>
+
+            <template lwc:if={hasProgress}>
+                <div class="sfg-pheaderfs__badge" role="status">
+                    <span class="sfg-pheaderfs__badge-label">{progressLabel}</span>
+                </div>
+            </template>
+        </div>
+    </header>
+</template>

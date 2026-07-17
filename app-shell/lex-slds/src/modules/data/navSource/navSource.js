@@ -95,13 +95,28 @@ function _clear() {
  *                                    routed to. Optional but strongly
  *                                    recommended — enables the stale-
  *                                    target guard in takeNavSource().
+ * @param {{label:string, href:string}} [extra] optional context the
+ *                                    destination page can use to render
+ *                                    a custom middle breadcrumb crumb.
+ *                                    Currently used by the Feature Set
+ *                                    page to inject its own title +
+ *                                    href into the feature-page
+ *                                    breadcrumb ("Salesforce Go >
+ *                                    {set title} > {feature title}").
+ *                                    Ignored by pages that don't need
+ *                                    it — the base source hint alone
+ *                                    still drives collapse logic.
  */
-export function setNavSource(source, targetFeatureId) {
+export function setNavSource(source, targetFeatureId, extra) {
     if (!source) {
         _clear();
         return;
     }
-    _write({ source, featureId: targetFeatureId || null });
+    _write({
+        source,
+        featureId: targetFeatureId || null,
+        extra: extra && extra.label ? { label: extra.label, href: extra.href || '' } : null,
+    });
 }
 
 /**
@@ -135,6 +150,30 @@ export function takeNavSource(currentFeatureId) {
         return null;
     }
     return rec.source;
+}
+
+/**
+ * Read the extra `{ label, href }` context stored alongside the nav
+ * source, honoring the same stale-target guard as takeNavSource().
+ * Returns null when no extra context was set or the record is stale.
+ * Non-destructive — the record is cleared through the same channels
+ * as takeNavSource(): tab close, overwrite, or stale-target miss.
+ *
+ * @param {string} [currentFeatureId] same semantics as takeNavSource.
+ * @returns {{label:string, href:string}|null}
+ */
+export function takeNavSourceExtra(currentFeatureId) {
+    const rec = _read();
+    if (!rec || !rec.source) return null;
+    if (
+        rec.featureId &&
+        currentFeatureId &&
+        rec.featureId !== currentFeatureId
+    ) {
+        _clear();
+        return null;
+    }
+    return rec.extra || null;
 }
 
 /** Peek at the stored source without touching the record. Rare. */

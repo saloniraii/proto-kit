@@ -16,7 +16,7 @@ import {
     setFeatureCardState,
     setFeatureOverride,
 } from 'data/features';
-import { takeNavSource } from 'data/navSource';
+import { takeNavSource, takeNavSourceExtra } from 'data/navSource';
 import { getCloud } from 'data/clouds';
 import { getTemplatesForFeature } from 'data/agentforceTemplates';
 
@@ -173,6 +173,10 @@ export default class Feature extends LightningElement {
         // crumb stays put — deep links from a cold tab still see nothing
         // and render the full breadcrumb.
         this.navSource = takeNavSource(id);
+        // Optional context that a source page can attach — currently
+        // used by the Feature Set page to inject its title + href as
+        // the middle breadcrumb crumb (see data/navSource.setNavSource).
+        this.navSourceExtra = takeNavSourceExtra(id);
         this._seedPecCompletions();
         this._hydrateStepCompletions();
         this._hydrateTemplateState();
@@ -889,9 +893,23 @@ export default class Feature extends LightningElement {
         return this.headerState === 'configuration';
     }
 
-    /** Middle breadcrumb crumb: derived from the feature's section. */
+    /** Middle breadcrumb crumb. Precedence:
+     *   1. nav-source extra label — set by upstream pages (e.g. the
+     *      Feature Set page passes its title + href).
+     *   2. feature section label (JTBD grouping) — the default.
+     */
     get sectionLabel() {
+        if (this.navSourceExtra?.label) return this.navSourceExtra.label;
         return getFeatureSectionLabel(this.feature);
+    }
+
+    /** Optional href for the middle crumb. When present the crumb
+     *  renders as a real link back to that page (sfg-page-header
+     *  handles the click). Currently set only when arriving from
+     *  the Feature Set page — the JTBD label has no natural back-
+     *  destination so we leave it unlinked. */
+    get sectionHref() {
+        return this.navSourceExtra?.href || '';
     }
 
     /** Skip the middle "Feature Set" crumb when the user came from the
@@ -899,8 +917,11 @@ export default class Feature extends LightningElement {
      * the intermediate JTBD grouping. The hint is persisted in
      * sessionStorage (see data/navSource) so a refresh or a back-and-
      * forward on the same tab keeps the compact crumb; only a cold-tab
-     * deep link opens with the full breadcrumb. */
+     * deep link opens with the full breadcrumb. Extra-context sources
+     * (Feature Set page) always show the crumb because they supply
+     * their own label. */
     get hideFeatureSet() {
+        if (this.navSourceExtra?.label) return false;
         return this.navSource === 'salesforce-go-homepage';
     }
 

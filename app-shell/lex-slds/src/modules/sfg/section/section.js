@@ -145,6 +145,20 @@ export default class Section extends LightningElement {
     @api turnOnLoadingMessage = 'This may take several minutes...';
     @api turnOnDisabled = false;
 
+    /** Verb used in the section heading. Default 'Turn on' — matches
+     *  every feature-page Turn On section. Consumers doing a
+     *  provisioning-style flow (Initial Setup cloud install) can
+     *  override with 'Install' so the heading reads "Install
+     *  {featureName}". Non-breaking: existing pages omit this prop
+     *  and keep "Turn on". */
+    @api turnOnHeadingPrefix = 'Turn on';
+
+    /** Label rendered on the button-shape turn-on CTA. Default
+     *  'Turn On' — matches every existing feature page. Overridable
+     *  for provisioning flows (e.g. 'Install'). Only affects the
+     *  button control; toggle control uses its own On/Off state. */
+    @api turnOnButtonLabel = 'Turn On';
+
     // Null until the user first toggles; then component owns the state
     // internally. Lets consumers seed the initial state via `expanded`
     // without losing control when the user clicks.
@@ -191,8 +205,10 @@ export default class Section extends LightningElement {
 
     get turnOnHeadingText() {
         // Two spaces via non-breaking so the feature name never breaks
-        // to a new line in the middle of the phrase.
-        return `Turn on ${this.featureName || ''}`.trim();
+        // to a new line in the middle of the phrase. `turnOnHeadingPrefix`
+        // is 'Turn on' by default but consumers can pass 'Install' etc.
+        const prefix = (this.turnOnHeadingPrefix || 'Turn on').trim();
+        return `${prefix} ${this.featureName || ''}`.trim();
     }
 
     /** Show right-side action only when this is a turn-on section. */
