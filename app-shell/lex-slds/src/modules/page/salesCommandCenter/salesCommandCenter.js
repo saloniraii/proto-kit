@@ -426,8 +426,14 @@ export default class SalesCommandCenter extends LightningElement {
   meetingsBookedKTrend = [98000, 84000, 94000, 78000, 86300];
   meetingsBookedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
+  // Raw record counts (not K-units). chart-metric-card's `chart-y-format="k"`
+  // callback divides values by 1000 to render the axis label, so raw
+  // numbers here yield a "200k" top tick (Chart.js rounds max 172000 up
+  // to the next nice tick). Last point 152800 lines up with the card
+  // value "152.8K" so the sparkline endpoint matches the callout.
   recordsAssignedTrend = [
-      110, 118, 122, 128, 132, 136, 140, 144, 149, 152, 156, 160, 165, 168, 172, 152.8
+      110000, 118000, 122000, 128000, 132000, 136000, 140000, 144000,
+      149000, 152000, 156000, 160000, 165000, 168000, 172000, 152800
   ];
   recordsAssignedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
 
