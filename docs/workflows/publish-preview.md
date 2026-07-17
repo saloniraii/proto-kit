@@ -302,7 +302,7 @@ Do not push a site the gate rejects.
   "built_at": "2026-05-29T18:42:00Z",
   "author": { "handle": "sbutterfield", "name": "Shawn Butterfield", "email": "..." },
   "shells": [
-    { "id": "lex-slds", "label": "Lex (LWC + SLDS)", "path": "lex-slds/", "ok": true },
+    { "id": "lex-slds", "label": "LEX", "path": "lex-slds/", "ok": true },
     { "id": "slack", "label": "Slack", "path": "slack/", "ok": false, "reason": "not preview-ready" }
   ]
 }
@@ -350,7 +350,7 @@ already-deployed sites still render.**
       "branch": "p/acme",
       "last_built_at": "2026-05-29T18:42:00Z",           // (alias: built_at)
       "author": { "handle": "sbutterfield", "name": "Shawn Butterfield", "email": "..." },  // omit/null for base
-      "shells": [ { "id": "lex-slds", "label": "Lex (LWC + SLDS)", "path": "lex-slds/", "ok": true } ]
+      "shells": [ { "id": "lex-slds", "label": "LEX", "path": "lex-slds/", "ok": true } ]
     }
   ]
 }

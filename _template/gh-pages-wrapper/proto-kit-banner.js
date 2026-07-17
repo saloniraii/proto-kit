@@ -126,13 +126,16 @@
     '.crumb .here{color:#fff;font-weight:600;white-space:nowrap;}' +
     '.spacer{flex:1 1 auto;}' +
     /* surface switcher — labels stay in one readable color; a 3px underline
-       slides between them. Underline sits at the bottom of the .surfaces
-       row; positioned + sized in JS. Transition is OFF until first paint
-       so the initial placement doesn't animate in from the left. */
-    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;}' +
+       slides between them. The switcher stretches to fill the bar's full
+       height (align-self:stretch overrides the bar's center alignment for
+       this child only) so the underline can sit flush with the bar's
+       bottom edge — no gap. Labels stay vertically centered via the inner
+       align-items:center. Transition is OFF until first paint so the
+       initial placement doesn't animate in from the left. */
+    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 4px;align-self:stretch;}' +
     '.surfaces[hidden]{display:none;}' +
     '.surfaces .underline{position:absolute;left:0;bottom:0;height:3px;width:0;' +
-    'background:#fff;border-radius:2px;transform:translateX(0);pointer-events:none;}' +
+    'background:#fff;border-radius:2px 2px 0 0;transform:translateX(0);pointer-events:none;}' +
     '.surfaces.animate .underline{transition:transform ' +
     (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") +
     ',width ' +
@@ -193,16 +196,17 @@
         '<span class="here" id="pk-rev">' + esc(REV) + '</span></nav>'
       : '<nav class="crumb" aria-label="Breadcrumb" hidden></nav>') +
     '<span class="spacer"></span>' +
-    // Comments toggle — dispatches `commentsmodetoggle`, the same event
+    '<div class="surfaces" id="pk-surfaces" role="group" aria-label="Switch surface" hidden></div>' +
+    '<div class="menu" id="pk-ver" hidden><button type="button" aria-haspopup="true" aria-expanded="false">' +
+    'Version <span class="chev">▾</span></button><div class="pop" role="menu"></div></div>' +
+    // Comments toggle — last child so it anchors to the right edge of the
+    // bar. Dispatches `commentsmodetoggle`, the same event
     // proto-kit-comments.js listens for. No-op if that surface isn't loaded.
     '<button type="button" class="action" id="pk-comments" aria-pressed="false" title="Toggle comments (c)">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
     '<span>Comments</span>' +
     '<span class="count" id="pk-comments-count" hidden>0</span>' +
     '</button>' +
-    '<div class="surfaces" id="pk-surfaces" role="group" aria-label="Switch surface" hidden></div>' +
-    '<div class="menu" id="pk-ver" hidden><button type="button" aria-haspopup="true" aria-expanded="false">' +
-    'Version <span class="chev">▾</span></button><div class="pop" role="menu"></div></div>' +
     '</div></div>';
 
   (document.body || document.documentElement).appendChild(host);
