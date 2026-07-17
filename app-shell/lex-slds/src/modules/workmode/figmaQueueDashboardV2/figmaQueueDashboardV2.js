@@ -1,5 +1,12 @@
 import { LightningElement, api } from 'lwc';
-import { publish, subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
+import {
+    publish,
+    subscribe,
+    unsubscribe,
+    PRIORITY_SELECTION_CHANNEL,
+    QUEUE_STATS_CHANNEL,
+    PRIORITY_FILTER_CHANNEL
+} from 'lightning/messageService';
 
 const CHANNEL_ORDER = [
     { channel: 'Email', icon: 'utility:email' },
@@ -19,6 +26,12 @@ const SELLER_FIRST_NAME = 'Alex';
 const AGENTFORCE_HANDOFFS_READY = 1;
 
 export default class FigmaQueueDashboardV2 extends LightningElement {
+    // This lightweight pub/sub shim (see lightning/messageService) has no
+    // real wire adapter behind MessageContext — @wire(MessageContext) throws
+    // a constructor error here. subscribe()/publish() only use this field as
+    // a truthy readiness gate, so a plain field is all that's needed.
+    messageContext = true;
+
     @api version;
     _subscription = null;
     stats = null;

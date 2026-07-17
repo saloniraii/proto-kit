@@ -1209,6 +1209,12 @@ function computeEffectiveScore(lead, enabledKinds) {
 
 export default class FigmaPriorityListV2 extends LightningElement {
 
+  // This lightweight pub/sub shim (see lightning/messageService) has no real
+  // wire adapter behind MessageContext — @wire(MessageContext) throws a
+  // constructor error here. publish()/subscribe() only use this field as a
+  // truthy readiness gate, so a plain field is all that's needed.
+  messageContext = true;
+
   @api version = 1;
 
   get isVersion7Or8() {
@@ -1555,9 +1561,22 @@ export default class FigmaPriorityListV2 extends LightningElement {
     return Number(this.version) === 6;
   }
 
+  get isVersion9() {
+    return Number(this.version) === 9;
+  }
+
   get isCombinedFilterRow() {
     return this.isPlistVersion || this.isVersion4 || this.isVersion6;
   }
+
+  // V9: bring back the "All / Inbound / Outbound / Needs reply / High"
+  // segmented filter switcher from V1's priority list, as its own full-width
+  // row below the channel icon buttons — not squeezed inline next to them
+  // the way V4's combined row does it (V9's row is too narrow for that).
+  get showSegmentedFilterBelowCombinedRow() {
+    return this.isVersion9;
+  }
+
 
   get isPlistVersion() {
     const v = Number(this.version);
@@ -1597,6 +1616,8 @@ export default class FigmaPriorityListV2 extends LightningElement {
   }
 
   get priorityClass() {
+    if (this.isVersion9)
+      return "priority priority-v2 priority-v3 priority-plist priority-v9";
     if (this.isPlistVersion)
       return "priority priority-v2 priority-v3 priority-plist";
     if (this.isVersion6) return "priority priority-v2 priority-v3 priority-v4";
