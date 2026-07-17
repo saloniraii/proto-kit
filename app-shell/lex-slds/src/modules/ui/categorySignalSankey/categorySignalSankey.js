@@ -106,9 +106,17 @@ const SINK_PREFIX_LEN = SINK_PREFIX.length;
 // from the SVG's bounding client rect (see `_renderSankey`) so the
 // diagram fills its container end-to-end and reflows on resize; only
 // the bar geometry constants stay fixed.
+//
+// PAD_TOP is a small 4px reserve so the first bar sits a hair below
+// the top edge (matches the visual weight of the sibling category
+// card's rounded top corner). PAD_BOTTOM is 0 so the last bar reaches
+// the bottom edge. Labels are drawn inside each bar's vertical range
+// (not above or below), so no larger reserve is needed. If a future
+// label style pushes text above the first bar or below the last,
+// bring these back up to ~nameSize + a few pixels.
 const NODE_W = 10;
-const PAD_TOP = 20;
-const PAD_BOTTOM = 20;
+const PAD_TOP = 4;
+const PAD_BOTTOM = 6;
 const NODE_GAP = 8;
 // Fallback bounds for the very first render, when the SVG has not yet
 // been laid out (getBoundingClientRect returns 0x0). The ResizeObserver
