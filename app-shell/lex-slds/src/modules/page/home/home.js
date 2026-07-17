@@ -292,7 +292,7 @@ export default class Home extends LightningElement {
         return h < 12 ? 'Good Morning' : h < 18 ? 'Good Afternoon' : 'Good Evening';
     }
     get salesGreetingLine() {
-        return `${this.salesGreeting}, ${this.salesUserFirstName}!`;
+        return `🎨 Nav Demo — Build 2`;
     }
     get salesAttentionLine() { return 'You have 5 actions requiring your attention.'; }
 
