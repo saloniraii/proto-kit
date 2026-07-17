@@ -724,7 +724,7 @@
        retracts. --proto-banner-h flips 0 → 44 → 0 and --proto-panel-transition
        switches between snap and glide, both published by proto-kit-banner.js.
        Falls back cleanly (top:0, no transition) if the banner isn't loaded. */
-    ".rail{position:fixed;top:var(--proto-banner-h,0px);right:0;bottom:0;width:332px;display:flex;flex-direction:column;" +
+    ".rail{position:fixed;top:var(--proto-banner-h,0px);right:0;bottom:0;width:var(--proto-cbar-w,300px);display:flex;flex-direction:column;" +
     "background:#1a1a1d;border-left:1px solid rgba(255,255,255,.08);" +
     "box-shadow:-12px 0 40px -24px rgba(0,0,0,.6);" +
     "transform:translateX(100%);transition:transform " + TR + ",top var(--proto-panel-transition,none);}" +
@@ -1411,12 +1411,16 @@
       return;
     }
 
-    // Plain C — toggle add-mode (drop-a-pin). Matches Figma's C-for-comment.
-    // Only fires when the rail is open, so a stray C keystroke on the page
-    // doesn't silently arm click-to-drop.
+    // Plain C — binary toggle matching Figma's C-for-comment: rail closed
+    // means "comment mode off," rail open means "comment mode on with
+    // click-to-drop armed." A single press flips whichever direction.
     if (!e.metaKey && !e.ctrlKey && (e.key === "c" || e.key === "C")) {
-      if (!host.classList.contains("rail-open")) api.open();
-      setAddMode(!view.addMode);
+      if (host.classList.contains("rail-open")) {
+        api.close();
+      } else {
+        api.open();
+        setAddMode(true);
+      }
       e.preventDefault();
     }
   });
@@ -1770,6 +1774,9 @@
       view.replyOpenFor = null;
       view.replyDraft = "";
       view.menuOpenFor = null;
+      // Disarm add-mode so the cursor reverts to the default arrow —
+      // otherwise closing the rail leaves the page in click-to-drop mode.
+      setAddMode(false);
       render();
     },
   };
