@@ -302,51 +302,6 @@
                             </sfg-feature-card>
                         </template>
 
-                        <!-- 1. PEC — Pre-enablement Configuration.
-                             Section title is fixed across every
-                             feature ("Complete the Prerequisites")
-                             so the language on the page reads the
-                             same as the product spec. General type,
-                             expanded to demo the step stack. Steps
-                             use the sfg-step atom (Figma 17161-50967)
-                             — one demo step per visual state so all
-                             three variants (active / blocked / error)
-                             are visible at a glance. hideTopConnector
-                             on the first step and hideConnector on
-                             the last are applied by the `steps`
-                             getter so the timeline caps cleanly at
-                             both ends. -->
-                        <sfg-section
-                            class="feature-page__section"
-                            type="general"
-                            section-title="Complete the Prerequisites"
-                            description="Complete the org-level prerequisites required before this feature can be turned on."
-                            expanded={pecExpanded}
-                            ontoggle={handleSectionToggle}>
-                            <template for:each={steps} for:item="step">
-                                <sfg-step
-                                    key={step.id}
-                                    data-section="pec"
-                                    data-step-id={step.id}
-                                    type={step.type}
-                                    state={step.state}
-                                    completed={step.completed}
-                                    title={step.title}
-                                    description={step.description}
-                                    learn-more-label={step.learnMoreLabel}
-                                    learn-more-href={step.learnMoreHref}
-                                    learn-more-external={step.learnMoreExternal}
-                                    primary-action-label={step.primaryActionLabel}
-                                    primary-action-href={step.primaryActionHref}
-                                    insight-message={step.insightMessage}
-                                    insight-link-label={step.insightLinkLabel}
-                                    insight-link-href={step.insightLinkHref}
-                                    oncheckedchange={handleStepCheckedChange}
-                                    onprimaryaction={handleStepPrimaryAction}>
-                                </sfg-step>
-                            </template>
-                        </sfg-section>
-
                         <!-- 2. Turn On — the primary switch. Turn-on type
                              renders the right-side button or toggle based
                              on the feature's card state, and surfaces
@@ -362,17 +317,23 @@
                             turn-on-control={turnOnControl}
                             turn-on-state={turnOnState}
                             turn-on-disabled={turnOnDisabled}
+                            turn-on-accent={turnOnAccent}
                             has-dependency={turnOnHasDependency}
                             not-owned={turnOnNotOwned}
-                            expanded={turnOnExpanded}
+                            hide-accordion
                             ontoggle={handleSectionToggle}
                             onturnon={handleSectionTurnOn}>
-                            <!-- Turn On section only accepts Automation
-                                 steps (product rule). The container
-                                 renders the vertical timeline and caps
-                                 the connector on the last step. -->
-                            <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                            <template lwc:if={showTurnOnSteps}>
+                                <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                            </template>
                         </sfg-section>
+
+                        <!-- Email-to-Case card (Calendar Sync for Partner only) -->
+                        <template lwc:if={showEmailToCaseCard}>
+                            <sfg-email-to-case-card
+                                class="feature-page__section">
+                            </sfg-email-to-case-card>
+                        </template>
 
                         <!-- 3. Required — mandatory post-turn-on setup.
                              Section title is fixed across every
@@ -397,7 +358,6 @@
                                 class="feature-page__section"
                                 type="general"
                                 section-title="Complete the Required Steps"
-                                description="Get started with the basics of this feature."
                                 expanded={requiredExpanded}
                                 ontoggle={handleSectionToggle}>
                                 <template for:each={requiredSteps} for:item="step">
@@ -413,11 +373,20 @@
                                         loading={step.loading}
                                         title={step.title}
                                         description={step.description}
+                                        hide-learn-more={step.hideLearnMore}
                                         learn-more-label={step.learnMoreLabel}
                                         learn-more-href={step.learnMoreHref}
                                         learn-more-external={step.learnMoreExternal}
+                                        insight-message={step.insightMessage}
+                                        insight-link-label={step.insightLinkLabel}
+                                        insight-link-href={step.insightLinkHref}
                                         primary-action-label={step.primaryActionLabel}
                                         primary-action-href={step.primaryActionHref}
+                                        primary-action-external={step.primaryActionExternal}
+                                        primary-action-variant={step.primaryActionVariant}
+                                        hide-primary-action={step.hidePrimaryAction}
+                                        expandable={step.expandable}
+                                        expanded-initially={step.expandedInitially}
                                         oncheckedchange={handleStepCheckedChange}
                                         onprimaryaction={handleStepPrimaryAction}
                                         ontoggle={handleStepToggle}>
@@ -428,7 +397,74 @@
                                         <template lwc:if={step.nestedSteps}>
                                             <sfg-automation-steps steps={step.nestedSteps}></sfg-automation-steps>
                                         </template>
+                                        <!-- Calendar Sync for Partner nests
+                                             sfg-step children inside each
+                                             parent group step so the
+                                             Required section reads as
+                                             collapsible parent → child
+                                             tasks (Required steps EAC). -->
+                                        <template lwc:if={step.nestedStepList}>
+                                            <template for:each={step.nestedStepList} for:item="substep">
+                                                <sfg-step
+                                                    key={substep.id}
+                                                    data-section="required-sub"
+                                                    data-step-id={substep.id}
+                                                    type={substep.type}
+                                                    state={substep.state}
+                                                    action-type={substep.actionType}
+                                                    toggle-on={substep.toggleOn}
+                                                    completed={substep.completed}
+                                                    title={substep.title}
+                                                    description={substep.description}
+                                                    hide-learn-more={substep.hideLearnMore}
+                                                    learn-more-label={substep.learnMoreLabel}
+                                                    learn-more-href={substep.learnMoreHref}
+                                                    learn-more-external={substep.learnMoreExternal}
+                                                    primary-action-label={substep.primaryActionLabel}
+                                                    primary-action-href={substep.primaryActionHref}
+                                                    primary-action-external={substep.primaryActionExternal}
+                                                    primary-action-variant={substep.primaryActionVariant}
+                                                    hide-primary-action={substep.hidePrimaryAction}
+                                                    oncheckedchange={handleStepCheckedChange}
+                                                    onprimaryaction={handleStepPrimaryAction}
+                                                    ontoggle={handleStepToggle}>
+                                                    <template lwc:if={substep.nestedStepList}>
+                                                        <template for:each={substep.nestedStepList} for:item="leafstep">
+                                                            <sfg-step
+                                                                key={leafstep.id}
+                                                                data-section="required-leaf"
+                                                                data-step-id={leafstep.id}
+                                                                type={leafstep.type}
+                                                                state={leafstep.state}
+                                                                action-type={leafstep.actionType}
+                                                                toggle-on={leafstep.toggleOn}
+                                                                completed={leafstep.completed}
+                                                                title={leafstep.title}
+                                                                description={leafstep.description}
+                                                                hide-learn-more={leafstep.hideLearnMore}
+                                                                learn-more-label={leafstep.learnMoreLabel}
+                                                                learn-more-href={leafstep.learnMoreHref}
+                                                                learn-more-external={leafstep.learnMoreExternal}
+                                                                primary-action-label={leafstep.primaryActionLabel}
+                                                                primary-action-href={leafstep.primaryActionHref}
+                                                                primary-action-external={leafstep.primaryActionExternal}
+                                                                primary-action-variant={leafstep.primaryActionVariant}
+                                                                hide-primary-action={leafstep.hidePrimaryAction}
+                                                                oncheckedchange={handleStepCheckedChange}
+                                                                onprimaryaction={handleStepPrimaryAction}
+                                                                ontoggle={handleStepToggle}>
+                                                            </sfg-step>
+                                                        </template>
+                                                    </template>
+                                                </sfg-step>
+                                            </template>
+                                        </template>
                                     </sfg-step>
+                                </template>
+                                <template lwc:if={showPartnerConnections}>
+                                    <sfg-partner-connections
+                                        additional-connections={extraPartnerConnections}>
+                                    </sfg-partner-connections>
                                 </template>
                             </sfg-section>
                         </template>
@@ -488,28 +524,22 @@
                     </template>
 
                     <!-- Stack order per product spec (n = bottom-most):
-                         n-2 = Benefits
                          n-1 = Resources
                          n   = Purchase Options -->
-                    <sfg-benefit-section
-                        class="feature-page__benefits"
-                        type="text-image"
-                        layout="3up-3col"
-                        benefits={benefits}>
-                    </sfg-benefit-section>
-
                     <sfg-resource-section
                         class="feature-page__resources"
                         sections={resources}>
                     </sfg-resource-section>
 
-                    <sfg-purchase-options
-                        class="feature-page__purchase"
-                        type={purchaseType}
-                        initial-expanded
-                        tiers={purchaseTiers}
-                        upgrade={upgradeInfo}>
-                    </sfg-purchase-options>
+                    <template lwc:if={showPurchaseSection}>
+                        <sfg-purchase-options
+                            class="feature-page__purchase"
+                            type={purchaseType}
+                            initial-expanded
+                            tiers={purchaseTiers}
+                            upgrade={upgradeInfo}>
+                        </sfg-purchase-options>
+                    </template>
                     </template>
                 </div>
             </template>

@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { getCloud } from 'data/clouds';
+import SnapshotModal from 'ui/snapshotModal';
 
 /**
  * Salesforce Go feature card — one card per feature in the 3-column grid on
@@ -107,6 +108,20 @@ export default class FeatureCard extends LightningElement {
 
     get showDescription() {
         return !this.isMonitor && !this.isPlaceholder && this.description;
+    }
+
+    get showSnapshotLink() {
+        return !this.isPlaceholder;
+    }
+
+    handleSnapshotClick(event) {
+        event.preventDefault();
+        SnapshotModal.open({
+            size: 'medium',
+            label: 'View a Snapshot',
+            title: this.title,
+            description: this.description,
+        });
     }
 
     get ctaLabel() {

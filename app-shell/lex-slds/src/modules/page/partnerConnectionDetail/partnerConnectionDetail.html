@@ -1,0 +1,210 @@
+<template>
+    <section class="pcd-page">
+        <header class="pcd-header">
+            <div class="pcd-header__row">
+                <div class="pcd-header__brand">
+                    <img
+                        class="pcd-header__logo"
+                        src="/images/salesforce.svg"
+                        alt="Salesforce" />
+                </div>
+
+                <div class="pcd-header__search-wrap">
+                    <div class="pcd-header__search">
+                        <lightning-icon
+                            icon-name="utility:search"
+                            alternative-text="Search"
+                            size="x-small"
+                            class="pcd-header__search-icon">
+                        </lightning-icon>
+                        <input
+                            type="search"
+                            class="pcd-header__search-input"
+                            placeholder="Search..." />
+                    </div>
+
+                    <template lwc:if={showToast}>
+                        <div class="pcd-toast" role="status">
+                            <span class="pcd-toast__icon" aria-hidden="true">
+                                <lightning-icon
+                                    icon-name="utility:success"
+                                    size="x-small"
+                                    variant="inverse"
+                                    alternative-text="Success">
+                                </lightning-icon>
+                            </span>
+                            <span class="pcd-toast__msg">
+                                Connection successfully created and started testing
+                            </span>
+                            <button
+                                type="button"
+                                class="pcd-toast__close"
+                                aria-label="Dismiss"
+                                onclick={handleDismissToast}>
+                                <lightning-icon
+                                    icon-name="utility:close"
+                                    size="xx-small"
+                                    alternative-text="Dismiss">
+                                </lightning-icon>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="pcd-header__actions">
+                    <button class="pcd-header__icon-btn" title="Global Actions">
+                        <lightning-icon icon-name="utility:einstein" size="x-small" alternative-text="Einstein"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn pcd-header__icon-btn_menu" title="Favorites">
+                        <lightning-icon icon-name="utility:favorite" size="x-small" alternative-text="Favorites"></lightning-icon>
+                        <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="More"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn" title="Add">
+                        <lightning-icon icon-name="utility:add" size="x-small" alternative-text="Add"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn" title="Files">
+                        <lightning-icon icon-name="utility:file" size="x-small" alternative-text="Files"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn" title="Help">
+                        <lightning-icon icon-name="utility:help" size="x-small" alternative-text="Help"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn" title="Setup">
+                        <lightning-icon icon-name="utility:setup" size="x-small" alternative-text="Setup"></lightning-icon>
+                    </button>
+                    <button class="pcd-header__icon-btn" title="Notifications">
+                        <lightning-icon icon-name="utility:notification" size="x-small" alternative-text="Notifications"></lightning-icon>
+                    </button>
+                    <div class="pcd-header__avatar"></div>
+                </div>
+            </div>
+
+            <div class="pcd-tabs-row">
+                <button class="pcd-app-switcher" title="App Launcher">
+                    <lightning-icon icon-name="utility:apps" size="x-small" alternative-text="App Launcher"></lightning-icon>
+                </button>
+                <div class="pcd-app-title">Automation</div>
+                <nav class="pcd-tabs">
+                    <template for:each={tabs} for:item="tab">
+                        <button
+                            key={tab.id}
+                            data-tab-id={tab.id}
+                            class={tab.cssClass}
+                            onclick={handleTabClick}>
+                            <span>{tab.label}</span>
+                            <template lwc:if={tab.hasCaret}>
+                                <lightning-icon
+                                    icon-name="utility:chevrondown"
+                                    size="xx-small"
+                                    alternative-text="Menu">
+                                </lightning-icon>
+                            </template>
+                        </button>
+                    </template>
+                </nav>
+                <button class="pcd-edit-btn" title="Edit Page">
+                    <lightning-icon icon-name="utility:edit" size="x-small" alternative-text="Edit"></lightning-icon>
+                </button>
+            </div>
+        </header>
+
+        <div class="pcd-content">
+            <section class="pcd-card pcd-summary">
+                <div class="pcd-summary__top">
+                    <div class="pcd-summary__title-block">
+                        <span class="pcd-summary__badge" aria-hidden="true">
+                            <img src="/images/salesforce.svg" alt="Salesforce" />
+                        </span>
+                        <div>
+                            <div class="pcd-summary__eyebrow">Integrations</div>
+                            <h1 class="pcd-summary__title">{connectionName}</h1>
+                        </div>
+                    </div>
+                    <div class="pcd-summary__actions">
+                        <button class="pcd-btn pcd-btn_neutral" onclick={handleReconnect}>Reconnect</button>
+                        <button class="pcd-btn pcd-btn_neutral">Test</button>
+                        <div class="pcd-btn-group">
+                            <button class="pcd-btn pcd-btn_neutral">Edit</button>
+                            <button class="pcd-btn pcd-btn_neutral pcd-btn_group-last">Delete</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pcd-summary__meta">
+                    <div class="pcd-meta">
+                        <div class="pcd-meta__label">Authentication Type</div>
+                        <div class="pcd-meta__value">{authenticationType}</div>
+                    </div>
+                    <div class="pcd-meta">
+                        <div class="pcd-meta__label">Activation Status</div>
+                        <div class="pcd-meta__value">
+                            <span class="pcd-pill pcd-pill_inactive">{activationStatus}</span>
+                        </div>
+                    </div>
+                    <div class="pcd-meta">
+                        <div class="pcd-meta__label">Last Tested Date</div>
+                        <div class="pcd-meta__value pcd-meta__value_empty">{lastTestedDate}</div>
+                    </div>
+                    <div class="pcd-meta">
+                        <div class="pcd-meta__label">Last Modified By</div>
+                        <div class="pcd-meta__value pcd-meta__value_user">
+                            <span class="pcd-user-avatar" aria-hidden="true">
+                                <lightning-icon icon-name="utility:user" size="xx-small" alternative-text=""></lightning-icon>
+                            </span>
+                            <a href="#" class="pcd-link">{lastModifiedBy}</a>
+                        </div>
+                    </div>
+                    <div class="pcd-meta">
+                        <div class="pcd-meta__label">Last Modified Date</div>
+                        <div class="pcd-meta__value">{lastModifiedDate}</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pcd-card pcd-flows">
+                <div class="pcd-tabline">
+                    <button class="pcd-subtab pcd-subtab_active">Related</button>
+                    <button class="pcd-subtab">Details</button>
+                </div>
+
+                <div class="pcd-flows__inner">
+                    <div class="pcd-flows__head">
+                        <span class="pcd-flows__badge" aria-hidden="true">
+                            <lightning-icon
+                                icon-name="utility:flow"
+                                size="small"
+                                variant="inverse"
+                                alternative-text="Flows">
+                            </lightning-icon>
+                        </span>
+                        <div class="pcd-flows__title">Flows Using Connection (0)</div>
+                    </div>
+
+                    <div class="pcd-flowtable">
+                        <div class="pcd-flowtable__head">
+                            <div class="pcd-flowth">
+                                <span>Flow Label</span>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Sort"></lightning-icon>
+                            </div>
+                            <div class="pcd-flowth">
+                                <span>Flow API Name</span>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Sort"></lightning-icon>
+                            </div>
+                            <div class="pcd-flowth">
+                                <span>Version Number</span>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Sort"></lightning-icon>
+                            </div>
+                            <div class="pcd-flowth">
+                                <span>Status</span>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Sort"></lightning-icon>
+                            </div>
+                            <div class="pcd-flowth">
+                                <span>Created By</span>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Sort"></lightning-icon>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+</template>

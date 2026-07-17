@@ -1,0 +1,207 @@
+<template>
+    <section class="pc-conn">
+        <button
+            type="button"
+            class="pc-conn__header"
+            aria-expanded={isExpanded}
+            onclick={handleToggle}>
+            <lightning-icon
+                icon-name={chevronIcon}
+                size="x-small"
+                alternative-text="">
+            </lightning-icon>
+            <span class="pc-conn__title">Manage Partner Connections</span>
+        </button>
+
+        <template lwc:if={isExpanded}>
+            <div class="pc-conn__panel">
+                <div class="pc-conn__toolbar">
+                    <div class="pc-conn__meta">
+                        <span class="pc-conn__count">{itemCount}</span>
+                        <span class="pc-conn__meta-dot" aria-hidden="true">•</span>
+                        <span class="pc-conn__sort">{sortLabel}</span>
+                    </div>
+                    <div class="pc-conn__controls">
+                        <div class="pc-conn__search">
+                            <lightning-icon
+                                icon-name="utility:search"
+                                size="xx-small"
+                                alternative-text=""
+                                class="pc-conn__search-icon">
+                            </lightning-icon>
+                            <input
+                                type="text"
+                                class="pc-conn__search-input"
+                                placeholder="Search..."
+                                aria-label="Search connections" />
+                        </div>
+                        <button
+                            type="button"
+                            class="pc-conn__refresh"
+                            aria-label="Refresh">
+                            <lightning-icon
+                                icon-name="utility:refresh"
+                                size="xx-small"
+                                alternative-text="">
+                            </lightning-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pc-conn__table-wrap">
+                    <table class="pc-conn__table">
+                        <thead>
+                            <tr>
+                                <th class="pc-conn__num-col" scope="col"></th>
+                                <th scope="col">
+                                    <span class="pc-conn__th">
+                                        Partner Name
+                                        <lightning-icon
+                                            icon-name="utility:down"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                    </span>
+                                </th>
+                                <th scope="col">
+                                    <span class="pc-conn__th">
+                                        Connection...
+                                        <lightning-icon
+                                            icon-name="utility:down"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                    </span>
+                                </th>
+                                <th scope="col">Last Modified</th>
+                                <th scope="col">
+                                    <span class="pc-conn__th pc-conn__th_sorted">
+                                        Created Date
+                                        <lightning-icon
+                                            icon-name="utility:arrowdown"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                        <lightning-icon
+                                            icon-name="utility:down"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                    </span>
+                                </th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Partner CRM</th>
+                                <th scope="col">Record Pages</th>
+                                <th scope="col">Object and Field Mapping</th>
+                                <th class="pc-conn__actions-col" scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template lwc:if={isEmpty}>
+                                <tr class="pc-conn__empty-row">
+                                    <td class="pc-conn__empty" colspan="10">
+                                        <div class="pc-conn__empty-inner">
+                                            <lightning-icon
+                                                icon-name="utility:connected_apps"
+                                                size="small"
+                                                alternative-text=""
+                                                class="pc-conn__empty-icon">
+                                            </lightning-icon>
+                                            <p class="pc-conn__empty-title">No partner connections yet</p>
+                                            <p class="pc-conn__empty-copy">
+                                                Complete "Map Partner's Account" to add your first connection here.
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template for:each={connections} for:item="row">
+                                <tr key={row.id}>
+                                    <td class="pc-conn__num-col">{row.index}</td>
+                                    <td>{row.name}</td>
+                                    <td>
+                                        <a class="pc-conn__link" href={row.connectionHref}>{row.connectionLabel}</a>
+                                    </td>
+                                    <td>{row.lastModified}</td>
+                                    <td>{row.createdDate}</td>
+                                    <td>
+                                        <span class={row.statusClass}>{row.status}</span>
+                                    </td>
+                                    <td>{row.partnerCrm}</td>
+                                    <td>
+                                        <template lwc:if={row.recordPagesIsLink}>
+                                            <a
+                                                class="pc-conn__link"
+                                                href="#"
+                                                data-row-id={row.id}
+                                                onclick={handleConfigureClick}>{row.recordPagesLabel}</a>
+                                        </template>
+                                        <template lwc:else>
+                                            {row.recordPagesLabel}
+                                        </template>
+                                    </td>
+                                    <td>
+                                        <a
+                                            class="pc-conn__link"
+                                            href={row.mappingHref}
+                                            data-row-id={row.id}
+                                            data-partner-crm={row.partnerCrm}
+                                            onclick={handleMappingClick}>{row.mappingLabel}</a>
+                                    </td>
+                                    <td class="pc-conn__actions-col">
+                                        <div class="pc-conn__actions">
+                                            <button
+                                                type="button"
+                                                class="pc-conn__actions-btn"
+                                                aria-label="Show actions"
+                                                aria-haspopup="true"
+                                                aria-expanded={row.isMenuOpen}
+                                                data-row-id={row.id}
+                                                onclick={handleRowMenuClick}>
+                                                <lightning-icon
+                                                    icon-name="utility:threedots_vertical"
+                                                    size="xx-small"
+                                                    alternative-text="Show actions">
+                                                </lightning-icon>
+                                            </button>
+                                            <template lwc:if={row.isMenuOpen}>
+                                                <div class="pc-conn__menu" role="menu">
+                                                    <button
+                                                        type="button"
+                                                        class="pc-conn__menu-item"
+                                                        role="menuitem"
+                                                        data-row-id={row.id}
+                                                        onclick={handleEditRow}>
+                                                        <lightning-icon
+                                                            icon-name="utility:edit"
+                                                            size="xx-small"
+                                                            alternative-text="">
+                                                        </lightning-icon>
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="pc-conn__menu-item pc-conn__menu-item_danger"
+                                                        role="menuitem"
+                                                        data-row-id={row.id}
+                                                        onclick={handleDeleteRow}>
+                                                        <lightning-icon
+                                                            icon-name="utility:delete"
+                                                            size="xx-small"
+                                                            alternative-text="">
+                                                        </lightning-icon>
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
+    </section>
+</template>

@@ -1,0 +1,237 @@
+<template>
+    <lightning-modal-header label="Manage Partner Connect User Access"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="apu">
+            <div class="apu__section-title">
+                Assign Permission Sets to Users
+                <lightning-icon
+                    icon-name="utility:info_alt"
+                    size="xx-small"
+                    alternative-text="Info"
+                    class="apu__info-icon">
+                </lightning-icon>
+            </div>
+
+            <div class="apu__tabs">
+                <button class="apu__tab apu__tab_active" type="button">
+                    {tabLabel}
+                </button>
+            </div>
+
+            <div class="apu__layout">
+                <!-- Left filter rail -->
+                <aside class="apu__filters">
+                    <div class="apu__filters-title">Filters</div>
+                    <div class="apu__filter-group">
+                        <div class="apu__filter-group-label">Users</div>
+                        <template for:each={filterOptions} for:item="opt">
+                            <label key={opt.value} class="apu__radio-row" for={opt.inputId}>
+                                <input
+                                    id={opt.inputId}
+                                    type="radio"
+                                    name="apu-filter"
+                                    class="apu__radio"
+                                    value={opt.value}
+                                    checked={opt.checked}
+                                    onchange={handleFilterChange} />
+                                <span>{opt.label}</span>
+                            </label>
+                        </template>
+                    </div>
+
+                    <div class="apu__tip">
+                        <div class="apu__tip-body">
+                            <span class="apu__tip-bulb" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" width="14" height="14" focusable="false">
+                                    <path fill="#c48f00" d="M8 1a5 5 0 00-3 9v2.2c0 .44.36.8.8.8h4.4c.44 0 .8-.36.8-.8V10a5 5 0 00-3-9zm-1.5 13.2h3v.4c0 .22-.18.4-.4.4h-2.2a.4.4 0 01-.4-.4v-.4z"/>
+                                </svg>
+                            </span>
+                            <div class="apu__tip-text">
+                                You can also assign user access on the permission Sets and Permission Set Group pages in Setup.
+                            </div>
+                        </div>
+                        <button type="button" class="apu__setup-btn" onclick={handleGoToSetup}>
+                            <span>Go to Setup</span>
+                            <lightning-icon
+                                icon-name="utility:new_window"
+                                size="xx-small"
+                                alternative-text="Open in Setup"
+                                class="apu__setup-btn-icon slds-icon slds-icon-text-default slds-icon_xx-small">
+                            </lightning-icon>
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- Main content -->
+                <section class="apu__main">
+                    <p class="apu__desc">
+                        {bodyDescription}
+                    </p>
+                    <div class="apu__license-card">
+                        <div class="apu__license-title">{licenseTitle}</div>
+                        <div class="apu__license-sub">Permission Set License</div>
+                        <div class="apu__license-stats">
+                            <div class="apu__license-stat">
+                                <div class="apu__license-stat-label">Available</div>
+                                <div class="apu__license-stat-value">{licenseAvailable}</div>
+                            </div>
+                            <div class="apu__license-stat">
+                                <div class="apu__license-stat-label">Assigned</div>
+                                <div class="apu__license-stat-value">{licenseAssigned}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apu__list-header">
+                        <div class="apu__list-header-left">
+                            <div class="apu__list-title-wrap">
+                                <button
+                                    type="button"
+                                    class="apu__list-title-btn"
+                                    aria-haspopup="true"
+                                    aria-expanded={isListMenuOpen}
+                                    onclick={handleListToggle}>
+                                    <span class="apu__list-title">{selectedListLabel}</span>
+                                    <lightning-icon
+                                        icon-name="utility:down"
+                                        size="xx-small"
+                                        alternative-text=""
+                                        class="apu__list-title-caret">
+                                    </lightning-icon>
+                                </button>
+                                <template lwc:if={isListMenuOpen}>
+                                    <div class="apu__lv-menu" role="menu">
+                                        <div class="apu__lv-group-title">Recent List Views</div>
+                                        <ul class="apu__lv-list">
+                                            <template for:each={recentListsForRender} for:item="l">
+                                                <li
+                                                    key={l.id}
+                                                    class={l.cssClass}
+                                                    data-list-id={l.id}
+                                                    role="menuitem"
+                                                    onclick={handleListPick}>
+                                                    <span class="apu__lv-check" aria-hidden="true">
+                                                        <template lwc:if={l.showCheck}>
+                                                            <lightning-icon
+                                                                icon-name="utility:check"
+                                                                size="xx-small"
+                                                                alternative-text="">
+                                                            </lightning-icon>
+                                                        </template>
+                                                    </span>
+                                                    <span class="apu__lv-label">{l.label}</span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <div class="apu__lv-group-title">All Other Lists</div>
+                                        <ul class="apu__lv-list">
+                                            <template for:each={otherListsForRender} for:item="l">
+                                                <li
+                                                    key={l.id}
+                                                    class={l.cssClass}
+                                                    data-list-id={l.id}
+                                                    role="menuitem"
+                                                    onclick={handleListPick}>
+                                                    <span class="apu__lv-check" aria-hidden="true"></span>
+                                                    <span class="apu__lv-label">{l.label}</span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </template>
+                                <button type="button" class="apu__pin-btn" title="Pin list">
+                                    <lightning-icon
+                                        icon-name="utility:pinned"
+                                        size="x-small"
+                                        alternative-text="Pin list"
+                                        class="apu__pin-icon slds-icon slds-icon-text-default slds-icon_x-small">
+                                    </lightning-icon>
+                                </button>
+                            </div>
+                            <div class="apu__list-meta">{itemCountLabel}</div>
+                        </div>
+                        <div class="apu__list-header-right">
+                            <div class="apu__search-wrap">
+                                <span class="apu__search-icon" aria-hidden="true">
+                                    <lightning-icon icon-name="utility:search" size="x-small" alternative-text=""></lightning-icon>
+                                </span>
+                                <input
+                                    type="search"
+                                    class="apu__search-input"
+                                    placeholder="Search this list..."
+                                    value={query}
+                                    oninput={handleQueryChange} />
+                            </div>
+                            <button type="button" class="apu__icon-btn" title="Display settings">
+                                <lightning-icon icon-name="utility:settings" size="x-small" alternative-text="Display settings"></lightning-icon>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+                            </button>
+                            <button type="button" class="apu__icon-btn" title="Refresh">
+                                <lightning-icon icon-name="utility:refresh" size="x-small" alternative-text="Refresh"></lightning-icon>
+                            </button>
+                            <button type="button" class="apu__icon-btn" title="Filter">
+                                <lightning-icon icon-name="utility:filterList" size="x-small" alternative-text="Filter"></lightning-icon>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="apu__table">
+                        <div class="apu__thead">
+                            <div class="apu__th apu__th_check">
+                                <input
+                                    type="checkbox"
+                                    class="apu__checkbox"
+                                    checked={allChecked}
+                                    onchange={handleSelectAll}
+                                    aria-label="Select all" />
+                            </div>
+                            <div class="apu__th">
+                                <span>Full Name</span>
+                                <lightning-icon icon-name="utility:arrowdown" size="xx-small" alternative-text="Sorted descending"></lightning-icon>
+                            </div>
+                            <div class="apu__th">Username</div>
+                            <div class="apu__th">Profile</div>
+                            <div class="apu__th">Role</div>
+                        </div>
+                        <template for:each={filteredUsers} for:item="u">
+                            <div
+                                key={u.id}
+                                class={u.rowClass}
+                                data-user-id={u.id}
+                                onclick={handleRowToggle}>
+                                <div class="apu__td apu__td_check">
+                                    <input
+                                        type="checkbox"
+                                        class="apu__checkbox"
+                                        checked={u.checked}
+                                        aria-label={u.fullName} />
+                                </div>
+                                <div class="apu__td apu__td_link">{u.fullName}</div>
+                                <div class="apu__td">{u.username}</div>
+                                <div class="apu__td apu__td_link">{u.profile}</div>
+                                <div class="apu__td apu__td_link-plain">{u.role}</div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="apu__assign-wrap">
+                        <button
+                            type="button"
+                            class={assignButtonClass}
+                            disabled={isAssignDisabled}
+                            onclick={handleAssign}>
+                            Assign
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button
+            label="Done"
+            variant="brand"
+            onclick={handleDone}>
+        </lightning-button>
+    </lightning-modal-footer>
+</template>

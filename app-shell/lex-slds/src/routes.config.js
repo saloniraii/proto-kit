@@ -216,4 +216,40 @@ export const routes = [
     navIcon: 'utility:database',
     navDescription: 'Manage the objects in your org.',
   },
+  {
+    path: '/salesforce-go/feature/:id/integrations/mulesoft',
+    component: 'page-mulesoft-integrations',
+    title: 'MuleSoft Integrations',
+    navHighlight: 'salesforceGo',
+  },
+  {
+    path: '/salesforce-go/feature/:id/partner-connect/create-connection',
+    component: 'page-partner-create-connection',
+    title: 'Create Connection for a Partner',
+    navHighlight: 'salesforceGo',
+  },
+  {
+    path: '/salesforce-go/feature/:id/partner-connect/connection/:name',
+    component: 'page-partner-connection-detail',
+    title: (params) => `Connection ${decodeURIComponent(params.name)}`,
+    navHighlight: 'salesforceGo',
+  },
+  {
+    path: '/salesforce-go/feature/:id/eac-setup',
+    component: 'page-eac-setup',
+    title: 'Einstein Activity Capture',
+    navHighlight: 'salesforceGo',
+  },
+  {
+    path: '/salesforce-go/feature/:id/scheduling-policy-edit',
+    component: 'page-scheduling-policy-edit',
+    title: 'Scheduling Policies',
+    navHighlight: 'salesforceGo',
+  },
+  {
+    path: '/salesforce-go/feature/:id/partner-connect/flow-builder',
+    component: 'page-partner-flow-builder',
+    title: 'Flow Builder',
+    navHighlight: 'salesforceGo',
+  },
 ];

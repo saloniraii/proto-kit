@@ -169,6 +169,12 @@ export default class Step extends LightningElement {
     @api primaryActionExternal = false;
     @api primaryActionDisabled = false;
     @api hidePrimaryAction = false;
+    /** 'button' (default) renders the primary action as a bordered
+     *  brand button; 'link' renders it as a plain text link with no
+     *  border/background — used on the Partner Connect Required steps
+     *  where the CTAs sit inline as text (per Completed-the-required-
+     *  steps reference). */
+    @api primaryActionVariant = 'button';
     @api secondaryActionLabel = '';
     @api secondaryActionHref = '#';
     @api secondaryActionExternal = false;
@@ -203,6 +209,23 @@ export default class Step extends LightningElement {
 
     @api hideConnector = false;
     @api hideTopConnector = false;
+
+    /** Expandable variant — used by the Calendar Sync for Partner
+     *  Required section (Required steps EAC design) where each parent
+     *  group (Configure Partner Feature Settings, Configure Scheduler,
+     *  Manage Configurations for EAC) is a collapsible header with
+     *  child sub-steps in its body slot. When true, the rail indicator
+     *  is replaced with a chevron button and the body slot only renders
+     *  when the local `_expanded` state is true. Clicking the chevron
+     *  or the title toggles it. */
+    @api expandable = false;
+
+    /** Initial expanded state for expandable steps. Defaults to false
+     *  (chevron collapsed, body hidden) — matches the Required steps
+     *  EAC reference where the three parent groups start collapsed. */
+    @api expandedInitially = false;
+
+    _expanded;
 
     /** Parent-provided state (@api backing). Read/written through the
      *  state getter/setter below so we can shadow it with a local
@@ -468,6 +491,9 @@ export default class Step extends LightningElement {
         if (this.isDisabled) {
             parts.push('sfg-step_disabled');
         }
+        if (this.isExpandable) {
+            parts.push('sfg-step_expandable');
+        }
         return parts.join(' ');
     }
 
@@ -491,6 +517,13 @@ export default class Step extends LightningElement {
     /** Class list for the primary action so the disabled visual state
      *  can be applied without a second template branch. */
     get primaryActionClass() {
+        if (this.primaryActionVariant === 'link') {
+            const linkParts = ['sfg-step__primary-link'];
+            if (this.isPrimaryActionDisabled) {
+                linkParts.push('sfg-step__primary-link_disabled');
+            }
+            return linkParts.join(' ');
+        }
         const parts = ['sfg-step__btn', 'sfg-step__btn_primary'];
         if (this.isPrimaryActionDisabled) parts.push('sfg-step__btn_disabled');
         return parts.join(' ');
@@ -682,6 +715,68 @@ export default class Step extends LightningElement {
             (n) =>
                 n.nodeType !== Node.TEXT_NODE ||
                 (n.textContent && n.textContent.trim() !== ''),
+        );
+    }
+
+    /** Coerced view of the @api `expandable` flag. Attributes arrive as
+     *  strings ('true'/'false') when set from HTML, so mirror the same
+     *  coercion pattern used for `transparent` / `disabled`. */
+    get isExpandable() {
+        return (
+            this.expandable !== false &&
+            this.expandable != null &&
+            this.expandable !== 'false'
+        );
+    }
+
+    get isExpanded() {
+        if (this._expanded !== undefined) return this._expanded;
+        return (
+            this.expandedInitially !== false &&
+            this.expandedInitially != null &&
+            this.expandedInitially !== 'false'
+        );
+    }
+
+    get expandedString() {
+        return this.isExpanded ? 'true' : 'false';
+    }
+
+    get chevronIcon() {
+        return this.isExpanded ? 'utility:chevrondown' : 'utility:chevronright';
+    }
+
+    /** When the step is expandable and collapsed, force-hide the body
+     *  slot regardless of assigned nodes. Otherwise defer to the
+     *  slotchange-driven `_hasBodyContent` flag. */
+    get shouldRenderBody() {
+        if (this.isExpandable) return this.isExpanded;
+        return true;
+    }
+
+    get titleRowClass() {
+        return this.isExpandable
+            ? 'sfg-step__title-row sfg-step__title-row_expandable'
+            : 'sfg-step__title-row';
+    }
+
+    handleTitleRowClick(event) {
+        if (!this.isExpandable) return;
+        this.handleExpandToggle(event);
+    }
+
+    handleExpandToggle(event) {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        if (!this.isExpandable) return;
+        const next = !this.isExpanded;
+        this._expanded = next;
+        this.dispatchEvent(
+            new CustomEvent('expandtoggle', {
+                detail: { expanded: next },
+                bubbles: true,
+                composed: true,
+            }),
         );
     }
 

@@ -1,0 +1,233 @@
+<template>
+    <lightning-modal-header label={modalLabel}></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="omf">
+            <div class="omf__hero">
+                <div class="omf__hero-left">
+                    <span class="omf__logo" aria-hidden="true">
+                        <img src="/images/salesforce.svg" alt="" />
+                    </span>
+                    <span class="omf__astro-wrap" aria-hidden="true">
+                        <img src="/images/agentforce-astro.png" alt="" />
+                    </span>
+                </div>
+                <div class="omf__hero-center">
+                    <h2 class="omf__hero-title">Preview Object and Field Syncing</h2>
+                    <p class="omf__hero-sub">
+                        For Connection Setup Instructions, visit
+                        <a href="#" class="omf__hero-link">Salesforce Help.</a>
+                    </p>
+                </div>
+                <div class="omf__hero-right" aria-hidden="true">
+                    <span class="omf__cloud-puff"></span>
+                    <span class="omf__mountain"></span>
+                    <span class="omf__butterfly"></span>
+                </div>
+            </div>
+
+            <div class="omf__mode-bar" role="status">
+                <span class="omf__mode-label">Mapping Mode:</span>
+                <span class={modeChipClass}>
+                    <span class="omf__mode-chip-icon" aria-hidden="true">
+                        <lightning-icon icon-name={modeIcon} size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                    </span>
+                    <span class="omf__mode-chip-text">{modeLabel}</span>
+                </span>
+                <span class="omf__mode-info" tabindex="0" aria-label="Mapping mode info">
+                    <lightning-icon icon-name="utility:info_alt" size="xx-small" alternative-text=""></lightning-icon>
+                    <span class="omf__mode-tooltip" role="tooltip">
+                        This mapping strategy is locked for this connection.
+                        To use a different strategy, delete this connection from Manage Partner Connections and create a new one.
+                    </span>
+                </span>
+            </div>
+
+            <div class="omf__body">
+                <aside class="omf__side">
+                    <h3 class="omf__side-title">Vendor Object</h3>
+                    <div class="omf__side-search">
+                        <lightning-icon icon-name="utility:search" size="xx-small" alternative-text=""></lightning-icon>
+                        <input type="text" placeholder="Quick Find.." aria-label="Quick find" />
+                    </div>
+                    <ul class="omf__side-list">
+                        <li class="omf__side-item omf__side-item_active">Lead
+                            <template lwc:if={isStep3}>
+                                <span class="omf__pill">Mapped</span>
+                            </template>
+                        </li>
+                        <li class="omf__side-item">Opportunity
+                            <template lwc:if={isStep1}>
+                                <span class="omf__pill">Mapped</span>
+                            </template>
+                        </li>
+                        <li class="omf__side-item">Accounts</li>
+                        <li class="omf__side-item">Contacts</li>
+                        <li class="omf__side-item">Case</li>
+                    </ul>
+                </aside>
+
+                <section class="omf__main">
+                    <template lwc:if={isStep2}>
+                        <div class="omf__loading">
+                            <div class="omf__spinner" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span>
+                                <span></span><span></span><span></span><span></span>
+                            </div>
+                            <h3 class="omf__loading-title">Loading Changes</h3>
+                            <p class="omf__loading-copy">Filler Secondary Text</p>
+                        </div>
+                    </template>
+
+                    <template lwc:if={isStep3}>
+                        <div class="omf__toast" role="status">
+                            <span class="omf__toast-icon" aria-hidden="true">
+                                <lightning-icon icon-name="utility:success" size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+                            </span>
+                            <p class="omf__toast-copy">
+                                Lead Object Fields Successfully Mapped View them as Flows
+                            </p>
+                            <span class="omf__toast-close" aria-hidden="true">
+                                <lightning-icon icon-name="utility:close" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                            </span>
+                        </div>
+                        <h3 class="omf__main-title">View Mapping</h3>
+                        <p class="omf__main-copy">
+                            Mapping an object to your partner's org is the first step in integrating records between the two applications.<br />
+                            Remember: Even after you map an object, partners can only export records that they have permission to access from your partner site.
+                        </p>
+                        <table class="omf__table omf__table_flows">
+                            <thead>
+                                <tr>
+                                    <th>Flows Created</th>
+                                    <th>Progress Status</th>
+                                    <th>Last Modified Date</th>
+                                    <th>Edit/View Field Mapping</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><a class="omf__link" href="#">Lead - "Vendor" to "XYZ Partner"</a></td>
+                                    <td><span class="omf__badge omf__badge_active">Activated</span></td>
+                                    <td>25/12/2025, 11:11PM</td>
+                                    <td>
+                                        <a class="omf__go-btn" href="#">
+                                            Go to Flow
+                                            <lightning-icon icon-name="utility:new_window" size="xx-small" alternative-text=""></lightning-icon>
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </template>
+
+                    <template lwc:if={isStep1}>
+                        <h3 class="omf__main-title">Select Partner Object and Start Mapping</h3>
+                        <p class="omf__main-copy">
+                            Select an object to view field mappings and create a flow to sync data between vendor and partner CRMs. Verify the connection status before you create a flow.
+                        </p>
+
+                        <div class="omf__field omf__field_disabled">
+                            <label class="omf__field-label">Select Partner's External Object</label>
+                            <div class="omf__select omf__select_disabled">
+                                <span>Account</span>
+                                <lightning-icon icon-name="utility:down" size="xx-small" alternative-text=""></lightning-icon>
+                            </div>
+                        </div>
+
+                        <div class="omf__totals-row">
+                            <div class="omf__totals">
+                                <span class="omf__totals-label">Total Fields to be Synced:</span>
+                                <span class="omf__totals-val">03</span>
+                            </div>
+                            <lightning-button
+                                class="omf__totals-cta"
+                                label="Create Flow"
+                                variant="brand"
+                                onclick={handleCta}>
+                            </lightning-button>
+                        </div>
+
+                        <table class="omf__table omf__table_disabled">
+                            <thead>
+                                <tr>
+                                    <th class="omf__th-check">
+                                        <span class="omf__check omf__check_disabled" aria-hidden="true"></span>
+                                    </th>
+                                    <th>Vendor Fields</th>
+                                    <th>Sync Records</th>
+                                    <th>Partner Fields</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>Name</td>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="omf__select omf__select_disabled">
+                                            <span>Account- Name</span>
+                                            <lightning-icon icon-name="utility:down" size="xx-small" alternative-text=""></lightning-icon>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>Website</td>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="omf__select omf__select_disabled">
+                                            <span>Account- Website</span>
+                                            <lightning-icon icon-name="utility:down" size="xx-small" alternative-text=""></lightning-icon>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>Billing State</td>
+                                    <td>
+                                        <span class="omf__check omf__check_on omf__check_disabled" aria-hidden="true">
+                                            <lightning-icon icon-name="utility:check" size="xx-small" variant="inverse" alternative-text=""></lightning-icon>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="omf__select omf__select_disabled">
+                                            <span>Account- Billing State</span>
+                                            <lightning-icon icon-name="utility:down" size="xx-small" alternative-text=""></lightning-icon>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </template>
+                </section>
+            </div>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button
+            label={ctaLabel}
+            variant="brand"
+            onclick={handleCta}>
+        </lightning-button>
+    </lightning-modal-footer>
+</template>

@@ -1,0 +1,303 @@
+<template>
+    <div class="pfb">
+        <!-- Automation chrome: tabbed app header -->
+        <div class="pfb__chrome">
+            <div class="pfb__chrome-left">
+                <span class="pfb__logo" aria-hidden="true">
+                    <img src="/images/salesforce.svg" alt="" />
+                </span>
+                <span class="pfb__app-name">Automation</span>
+            </div>
+            <div class="pfb__chrome-tabs">
+                <template for:each={tabsWithClass} for:item="t">
+                    <span key={t.id} class={t.cssClass}>
+                        {t.label}
+                        <template lwc:if={t.hasCaret}>
+                            <lightning-icon
+                                icon-name="utility:chevrondown"
+                                size="xx-small"
+                                alternative-text="">
+                            </lightning-icon>
+                        </template>
+                    </span>
+                </template>
+                <span class="pfb__tab pfb__tab_muted"></span>
+                <span class="pfb__tab pfb__tab_muted"></span>
+            </div>
+        </div>
+
+        <!-- Blue Flow Builder title bar -->
+        <div class="pfb__titlebar">
+            <button type="button" class="pfb__back" aria-label="Back" onclick={handleBack}>
+                <lightning-icon icon-name="utility:back" size="x-small" alternative-text="Back"></lightning-icon>
+            </button>
+            <span class="pfb__title-pill">
+                <lightning-icon icon-name="utility:flow" size="x-small" alternative-text=""></lightning-icon>
+                Flow Builder
+            </span>
+            <span class="pfb__title-pill pfb__title-pill_doc">
+                <lightning-icon icon-name="utility:file" size="x-small" alternative-text=""></lightning-icon>
+                Sid Record Triggered Flow - V5
+                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+            </span>
+            <div class="pfb__titlebar-spacer"></div>
+            <button type="button" class="pfb__help" aria-label="Help">
+                <lightning-icon icon-name="utility:help" size="x-small" alternative-text="Help"></lightning-icon>
+            </button>
+        </div>
+
+        <!-- Sub-toolbar: view mode + activation status -->
+        <div class="pfb__subbar">
+            <div class="pfb__subbar-left">
+                <button type="button" class="pfb__icon-btn" aria-label="Layers">
+                    <lightning-icon icon-name="utility:layers" size="x-small" alternative-text=""></lightning-icon>
+                </button>
+                <button type="button" class="pfb__icon-btn pfb__icon-btn_warning" aria-label="Errors">
+                    <lightning-icon icon-name="utility:warning" size="x-small" alternative-text=""></lightning-icon>
+                    <span class="pfb__badge">{warningsCount}</span>
+                </button>
+                <button type="button" class="pfb__icon-btn" aria-label="Settings">
+                    <lightning-icon icon-name="utility:settings" size="x-small" alternative-text=""></lightning-icon>
+                </button>
+                <span class="pfb__viewing">
+                    <lightning-icon icon-name="utility:preview" size="x-small" alternative-text=""></lightning-icon>
+                    Viewing flow in read-only mode.
+                </span>
+            </div>
+            <div class="pfb__subbar-right">
+                <span class="pfb__saved">Last saved on 11/14/2025, 12:25 PM</span>
+                <span class="pfb__pill pfb__pill_activated">Activated</span>
+                <button type="button" class="pfb__btn pfb__btn_neutral">
+                    Edit As New Version
+                    <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+                </button>
+                <button type="button" class="pfb__btn pfb__btn_neutral">Deactivate</button>
+            </div>
+        </div>
+
+        <!-- Body: 3-column layout (errors panel | canvas | properties panel) -->
+        <div class="pfb__body">
+            <!-- Left errors/warnings panel -->
+            <aside class="pfb__panel pfb__panel_left">
+                <div class="pfb__panel-head">
+                    <span class="pfb__panel-title">Errors and Warnings</span>
+                    <span class="pfb__panel-head-actions">
+                        <lightning-icon icon-name="utility:pin" size="x-small" alternative-text="Pin"></lightning-icon>
+                        <lightning-icon icon-name="utility:close" size="x-small" alternative-text="Close"></lightning-icon>
+                    </span>
+                </div>
+                <div class="pfb__tabs">
+                    <span class="pfb__tab-sm">Errors (0)</span>
+                    <span class="pfb__tab-sm pfb__tab-sm_active">Warnings (1)</span>
+                </div>
+                <div class="pfb__panel-body">
+                    <p class="pfb__panel-copy">
+                        <strong>We found potential issues that can impact how this automation runs. Review these warnings before activation.</strong>
+                    </p>
+                    <p class="pfb__panel-link">Create Lead</p>
+                    <ul class="pfb__panel-list">
+                        <li>Connection test failed. Check your connection and try re-testing.</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- Canvas -->
+            <section class="pfb__canvas">
+                <div class="pfb__handle" aria-hidden="true"></div>
+                <div class="pfb__flow">
+                    <div class="pfb__node pfb__node_start">
+                        <div class="pfb__node-title">
+                            <span class="pfb__node-icon pfb__node-icon_start">
+                                <lightning-icon icon-name="utility:right" size="x-small" alternative-text=""></lightning-icon>
+                            </span>
+                            <div>
+                                <div class="pfb__node-label">Record-Triggered Flow</div>
+                                <div class="pfb__node-sub">Start</div>
+                            </div>
+                        </div>
+                        <div class="pfb__node-row">
+                            <span>Object: <strong>Lead</strong></span>
+                            <a href="#" class="pfb__link">Edit</a>
+                        </div>
+                        <div class="pfb__node-row">
+                            <span>Trigger: <strong>A record is created</strong></span>
+                        </div>
+                        <div class="pfb__node-row">
+                            <span>Optimize for: <strong>Actions and Related Rec...</strong></span>
+                        </div>
+                        <div class="pfb__node-row">
+                            <span>Scheduled Paths: <strong>2</strong></span>
+                            <a href="#" class="pfb__link">Edit</a>
+                        </div>
+                        <a href="#" class="pfb__node-cta">
+                            <lightning-icon icon-name="utility:new_window" size="xx-small" alternative-text=""></lightning-icon>
+                            Open Flow Trigger Explorer for Lead
+                        </a>
+                    </div>
+
+                    <div class="pfb__branches">
+                        <span class="pfb__branch-label">n Immediately</span>
+                        <span class="pfb__branch-label">Run Asynchronously</span>
+                    </div>
+
+                    <div class="pfb__paths">
+                        <div class="pfb__path-empty" aria-hidden="true"></div>
+                        <div class="pfb__node pfb__node_action pfb__node_selected">
+                            <div class="pfb__node-title">
+                                <span class="pfb__node-icon pfb__node-icon_action">
+                                    <img src="/images/salesforce.svg" alt="" />
+                                </span>
+                                <div>
+                                    <div class="pfb__node-label">Create Lead</div>
+                                    <div class="pfb__node-sub">Action</div>
+                                </div>
+                            </div>
+                            <div class="pfb__node-row pfb__node-row_metric">
+                                <span>Total Runs</span>
+                                <strong>2</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pfb__node pfb__node_end">
+                        <span class="pfb__end-badge">
+                            <lightning-icon icon-name="utility:stop" size="x-small" alternative-text=""></lightning-icon>
+                        </span>
+                        <span>End</span>
+                    </div>
+                </div>
+
+                <div class="pfb__zoom" aria-hidden="true">
+                    <button type="button" class="pfb__zoom-btn">−</button>
+                    <button type="button" class="pfb__zoom-btn">
+                        <lightning-icon icon-name="utility:contract" size="xx-small" alternative-text=""></lightning-icon>
+                    </button>
+                    <button type="button" class="pfb__zoom-btn">+</button>
+                </div>
+            </section>
+
+            <!-- Right properties panel -->
+            <aside class="pfb__panel pfb__panel_right">
+                <div class="pfb__panel-head pfb__panel-head_right">
+                    <span class="pfb__panel-title pfb__panel-title_row">
+                        <img src="/images/salesforce.svg" alt="" class="pfb__panel-logo" />
+                        Create Lead
+                    </span>
+                    <lightning-icon icon-name="utility:close" size="x-small" alternative-text="Close"></lightning-icon>
+                </div>
+                <div class="pfb__tabs pfb__tabs_prop">
+                    <span class="pfb__tab-sm pfb__tab-sm_active">Properties</span>
+                    <span class="pfb__tab-sm">Analytics</span>
+                </div>
+                <div class="pfb__panel-body">
+                    <div class="pfb__notice">
+                        <lightning-icon icon-name="utility:info" size="x-small" alternative-text=""></lightning-icon>
+                        <span>Flows that have already run or that are scheduled to run are read-only. To make changes, edit as a new version.</span>
+                    </div>
+
+                    <div class="pfb__field">
+                        <label class="pfb__label pfb__label_required">Label</label>
+                        <input type="text" class="pfb__input pfb__input_focus" value="Create Lead" readonly />
+                    </div>
+                    <div class="pfb__field">
+                        <label class="pfb__label pfb__label_required">
+                            API Name
+                            <lightning-icon icon-name="utility:info_alt" size="xx-small" alternative-text=""></lightning-icon>
+                        </label>
+                        <input type="text" class="pfb__input" value="Create_Lead" readonly />
+                    </div>
+                    <div class="pfb__field">
+                        <label class="pfb__label">Description</label>
+                        <textarea class="pfb__textarea" readonly></textarea>
+                    </div>
+
+                    <div class="pfb__divider"></div>
+
+                    <h4 class="pfb__section-head">Set Connection</h4>
+                    <div class="pfb__field">
+                        <label class="pfb__label pfb__label_required">Connection</label>
+                        <div class="pfb__select-row">
+                            <div class="pfb__select-wrap">
+                                <select class="pfb__select"><option>Sid Connection</option></select>
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="pfb__select-caret"></lightning-icon>
+                            </div>
+                            <button type="button" class="pfb__select-more" aria-label="More">
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+                            </button>
+                        </div>
+                        <div class="pfb__warning-line">
+                            <lightning-icon icon-name="utility:warning" size="xx-small" alternative-text=""></lightning-icon>
+                            <span>Connection test failed. Check your connection and select Re-Test in the dropdown.</span>
+                        </div>
+                    </div>
+
+                    <div class="pfb__section-head pfb__section-head_row">
+                        <span>Set Input Values for the Selected Action</span>
+                        <a href="#" class="pfb__link">
+                            <lightning-icon icon-name="utility:refresh" size="xx-small" alternative-text=""></lightning-icon>
+                            Refresh
+                        </a>
+                    </div>
+
+                    <div class="pfb__body-block">
+                        <div class="pfb__body-head">
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+                            <span>Body</span>
+                            <span class="pfb__body-head-right">
+                                <button type="button" class="pfb__btn pfb__btn_neutral pfb__btn_xs">Select Fields</button>
+                                <span class="pfb__toggle-group">
+                                    <span class="pfb__toggle-btn pfb__toggle-btn_active">
+                                        <lightning-icon icon-name="utility:filter" size="xx-small" alternative-text=""></lightning-icon>
+                                    </span>
+                                    <span class="pfb__toggle-btn">
+                                        <lightning-icon icon-name="utility:rows" size="xx-small" alternative-text=""></lightning-icon>
+                                    </span>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div class="pfb__pair">
+                            <span class="pfb__pair-key">
+                                <span class="pfb__aa">Aa</span>
+                                <span class="pfb__pair-label pfb__pair-label_required">Company</span>
+                            </span>
+                            <span class="pfb__chip-input">
+                                <span class="pfb__chip">
+                                    <span class="pfb__chip-dot"></span>
+                                    Triggering Lead > Company
+                                    <lightning-icon icon-name="utility:close" size="xx-small" alternative-text=""></lightning-icon>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div class="pfb__pair">
+                            <span class="pfb__pair-key">
+                                <span class="pfb__aa">Aa</span>
+                                <span class="pfb__pair-label pfb__pair-label_required">Last Name</span>
+                            </span>
+                            <span class="pfb__chip-input">
+                                <span class="pfb__chip">
+                                    <span class="pfb__chip-dot"></span>
+                                    Triggering Lead > Last N...
+                                </span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Tips ribbon -->
+        <div class="pfb__tips">
+            <span class="pfb__tips-left">
+                <lightning-icon icon-name="utility:info" size="x-small" alternative-text=""></lightning-icon>
+                Tips
+                <span class="pfb__tips-badge">1</span>
+            </span>
+            <span class="pfb__tips-right">
+                <lightning-icon icon-name="utility:dash" size="xx-small" alternative-text=""></lightning-icon>
+                <lightning-icon icon-name="utility:close" size="xx-small" alternative-text=""></lightning-icon>
+            </span>
+        </div>
+    </div>
+</template>

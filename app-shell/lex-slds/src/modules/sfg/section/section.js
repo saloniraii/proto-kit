@@ -144,6 +144,12 @@ export default class Section extends LightningElement {
     @api turnOnState = 'not-started';
     @api turnOnLoadingMessage = 'This may take several minutes...';
     @api turnOnDisabled = false;
+    /** Accent color for the Turn On control's "on" posture. 'blue'
+     *  (default) matches the SLDS brand toggle; 'green' switches the
+     *  toggle track and the button-variant "On" pill to Salesforce
+     *  green — used by Calendar Sync for Partner per the After-Loading
+     *  reference. */
+    @api turnOnAccent = 'blue';
 
     // Null until the user first toggles; then component owns the state
     // internally. Lets consumers seed the initial state via `expanded`
@@ -182,6 +188,9 @@ export default class Section extends LightningElement {
         parts.push(`sfg-section_${this.type}`);
         if (this.isExpanded) parts.push('sfg-section_expanded');
         if (this.hasError) parts.push('sfg-section_has-error');
+        if (this.turnOnAccent === 'green') {
+            parts.push('sfg-section_accent-green');
+        }
         return parts.join(' ');
     }
 

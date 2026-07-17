@@ -1,22 +1,29 @@
 <template>
     <section class={rootClass}>
         <div class="sfg-step__row">
-            <!-- Rail: 4px transparent top spacer + 24px indicator.
-                 Per Figma (nodes 17161-50968 and 18804-61648) the
-                 step's progress indicator does NOT render vertical
-                 connector lines — those live on sfg-automation-step's
-                 timeline only. The 4px top spacer remains so the
-                 indicator's optical center aligns with the title
-                 text's 4px top padding. -->
-            <div class="sfg-step__rail">
-                <div class="sfg-step__top-spacer" aria-hidden="true"></div>
+            <div class="sfg-step__indicator-wrap">
                 <div class="sfg-step__indicator">
+                    <!-- Expandable variant (Required steps EAC): parent
+                         group step whose indicator is a chevron button
+                         that toggles the child list rendered in the
+                         body slot. Takes precedence over the manual /
+                         system indicator branches. -->
+                    <template lwc:if={isExpandable}>
+                        <button
+                            type="button"
+                            class="sfg-step__checkbox"
+                            aria-expanded={expandedString}
+                            aria-label="Toggle group"
+                            onclick={handleExpandToggle}>
+                        </button>
+                    </template>
+
                     <!-- Manual variant: the user clicks the checkbox
                          to mark the step complete because the system
                          can't detect it. Blocked/error states still
                          disable the checkbox — you can't check off
                          work that hasn't been unblocked. -->
-                    <template lwc:if={isManual}>
+                    <template lwc:elseif={isManual}>
                         <button
                             type="button"
                             class={checkboxClass}
@@ -132,7 +139,7 @@
                 <div class="sfg-step__details">
                     <div class="sfg-step__main">
                         <div class="sfg-step__title-block">
-                            <div class="sfg-step__title-row">
+                            <div class={titleRowClass} onclick={handleTitleRowClick}>
                                 <h4 class="sfg-step__title">{title}</h4>
                                 <template lwc:if={showOptionalBadge}>
                                     <span class="sfg-step__pill">Optional</span>
@@ -233,7 +240,7 @@
                                         <span>{primaryActionLabel}</span>
                                         <template lwc:if={primaryActionExternal}>
                                             <lightning-icon
-                                                class="sfg-step__btn-icon"
+                                                class="sfg-step__btn-icon slds-icon slds-icon-text-default slds-icon_xx-small"
                                                 icon-name="utility:new_window"
                                                 size="xx-small"
                                                 alternative-text="">
@@ -251,7 +258,7 @@
                                         <span>{secondaryActionLabel}</span>
                                         <template lwc:if={secondaryActionExternal}>
                                             <lightning-icon
-                                                class="sfg-step__btn-icon"
+                                                class="sfg-step__btn-icon slds-icon slds-icon-text-default slds-icon_xx-small"
                                                 icon-name="utility:new_window"
                                                 size="xx-small"
                                                 alternative-text="">
@@ -276,9 +283,11 @@
                     </template>
                 </div>
 
-                <div class={bodyClass}>
-                    <slot onslotchange={handleSlotChange}></slot>
-                </div>
+                <template lwc:if={shouldRenderBody}>
+                    <div class={bodyClass}>
+                        <slot onslotchange={handleSlotChange}></slot>
+                    </div>
+                </template>
 
                 <template lwc:if={showSaveActions}>
                     <div class="sfg-step__save-row">

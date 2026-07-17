@@ -1,0 +1,152 @@
+<template>
+    <lightning-modal-header label="Configure Partner Connection"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="cpcm">
+            <div class="cpcm__hero">
+                <div class="cpcm__hero-left">
+                    <span class="cpcm__logo" aria-hidden="true">
+                        <img src="/images/salesforce.svg" alt="" />
+                    </span>
+                    <span class="cpcm__astro-wrap" aria-hidden="true">
+                        <img src="/images/agentforce-astro.png" alt="" />
+                    </span>
+                </div>
+
+                <div class="cpcm__hero-center">
+                    <h2 class="cpcm__hero-title">
+                        Review Field Mapping and Manage Data Sync Flow
+                        <span class="cpcm__hero-butterfly" aria-hidden="true"></span>
+                    </h2>
+                    <p class="cpcm__hero-sub">
+                        For Connection Setup Instructions, visit
+                        <a href="#" class="cpcm__hero-link">Salesforce Help.</a>
+                    </p>
+                </div>
+
+                <div class="cpcm__hero-right" aria-hidden="true">
+                    <span class="cpcm__cloud-puff"></span>
+                    <span class="cpcm__mountain"></span>
+                </div>
+            </div>
+
+            <div class="cpcm__body">
+                <aside class="cpcm__sidebar">
+                    <div class="cpcm__sidebar-title">
+                        Select an object to view its field mapping
+                    </div>
+
+                    <label class="cpcm__quickfind-label" for="cpcm-qf">Quick Find</label>
+                    <div class="cpcm__quickfind-wrap">
+                        <lightning-icon
+                            icon-name="utility:search"
+                            size="x-small"
+                            alternative-text="Search"
+                            class="cpcm__quickfind-icon">
+                        </lightning-icon>
+                        <input
+                            id="cpcm-qf"
+                            type="search"
+                            class="cpcm__quickfind"
+                            placeholder="Quick Find"
+                            value={quickFind}
+                            oninput={handleQuickFind} />
+                    </div>
+
+                    <div class="cpcm__group-title">Standard Objects</div>
+                    <ul class="cpcm__object-list">
+                        <template for:each={objects} for:item="o">
+                            <li
+                                key={o.id}
+                                data-object-id={o.id}
+                                class={o.cssClass}
+                                onclick={handleObjectClick}>
+                                {o.label}
+                            </li>
+                        </template>
+                    </ul>
+                </aside>
+
+                <section class="cpcm__main">
+                    <div class="cpcm__main-head">
+                        <div>
+                            <h3 class="cpcm__main-title">Select Partner Object and Start Mapping</h3>
+                            <p class="cpcm__main-sub">
+                                Select an object to view field mappings and create a flow to sync data between vendor and partner CRMs. Verify the connection status before you create a flow.
+                            </p>
+                        </div>
+                        <div class="cpcm__mode">
+                            <span class="cpcm__mode-label">Mapping Mode:</span>
+                            <span class="cpcm__mode-chip">
+                                <lightning-icon
+                                    icon-name="utility:sync"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="cpcm__mode-icon">
+                                </lightning-icon>
+                                Direct Sync
+                                <lightning-icon
+                                    icon-name="utility:info_alt"
+                                    size="xx-small"
+                                    alternative-text="Info">
+                                </lightning-icon>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="cpcm__panel">
+                        <div class="cpcm__flow-diagram" aria-hidden="true">
+                            <span class="cpcm__flow-node cpcm__flow-node_salesforce">
+                                <img src="/images/salesforce.svg" alt="" />
+                            </span>
+                            <span class="cpcm__flow-line"></span>
+                            <span class="cpcm__flow-node cpcm__flow-node_center">
+                                <lightning-icon icon-name="utility:filter" size="small" alternative-text=""></lightning-icon>
+                            </span>
+                            <span class="cpcm__flow-line"></span>
+                            <span class={partnerLogoClass}>
+                                <template lwc:if={isFreshsales}>
+                                    <img src="/images/freshsales.png" alt="" />
+                                </template>
+                                <template lwc:else>
+                                    <span class="cpcm__partner-badge">P</span>
+                                </template>
+                            </span>
+                        </div>
+
+                        <h4 class="cpcm__panel-title">No Predefined field mappings available</h4>
+                        <p class="cpcm__panel-copy">
+                            Create a flow to map fields between Salesforce and {partnerCrmLabel}.<br />
+                            You'll be able to review and manage your mappings in Flow Builder.
+                        </p>
+
+                        <div class="cpcm__note">
+                            <lightning-icon icon-name="utility:info" size="xx-small" alternative-text=""></lightning-icon>
+                            <span>You can create the flow now and update mappings anytime in Flow Builder.</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="cpcm__cta"
+                            onclick={handleCreateFlow}>
+                            Create a Flow &amp; Configure Mapping
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <div class="cpcm__footer-row">
+            <lightning-button
+                label="Back"
+                variant="neutral"
+                onclick={handleBack}>
+            </lightning-button>
+            <lightning-button
+                label="Done"
+                variant="brand"
+                onclick={handleDone}>
+            </lightning-button>
+        </div>
+    </lightning-modal-footer>
+</template>

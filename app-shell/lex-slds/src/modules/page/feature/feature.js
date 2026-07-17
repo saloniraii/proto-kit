@@ -19,6 +19,10 @@ import {
 import { takeNavSource } from 'data/navSource';
 import { getCloud } from 'data/clouds';
 import { getTemplatesForFeature } from 'data/agentforceTemplates';
+import SetupNewConnectionModal from 'ui/setupNewConnectionModal';
+import TurnOnConsentModal from 'ui/turnOnConsentModal';
+import AddPartnerUsersEacModal from 'ui/addPartnerUsersEacModal';
+import ObjectMappingFlowModal from 'ui/objectMappingFlowModal';
 
 /**
  * Feature detail page — the destination of clicking the primary CTA on any
@@ -41,6 +45,12 @@ export default class Feature extends LightningElement {
     // reassignment (Set mutations don't trigger LWC reactivity) — see
     // handleStepCheckedChange / handleStepPrimaryAction.
     _completedPecStepIds = new Set();
+
+    // Extra partner-connection rows appended during this session by the
+    // Setup New Connection modal (fired from the Map Partner's Account
+    // step). Passed to <sfg-partner-connections> via the additional-
+    // connections @api so a fresh save shows up at the top of the table.
+    _extraPartnerConnections = [];
 
     // ─── Turn On loading sequence (transient) ─────────────────────────
     // When the user flips the Turn On toggle from off to on, we don't
@@ -176,6 +186,44 @@ export default class Feature extends LightningElement {
         this._seedPecCompletions();
         this._hydrateStepCompletions();
         this._hydrateTemplateState();
+        this._maybeResumeMappingFlow();
+    }
+
+    /**
+     * When the user navigates back from the Flow Builder page with
+     * `?mapping=resume`, land them on the third and final step of the
+     * Object Mapping Flow modal — the same "View Mapping" step the
+     * HubSpot Direct Sync flow ends on. The flag is a single-shot;
+     * clear it from the URL so a refresh doesn't reopen the modal.
+     */
+    _maybeResumeMappingFlow() {
+        const raw = window.location.hash || window.location.search;
+        if (!raw || !raw.includes('mapping=resume')) return;
+
+        // Strip the flag from the URL so a refresh is idempotent.
+        const idx = raw.indexOf('?');
+        if (idx !== -1) {
+            const path = raw.slice(0, idx);
+            const params = new URLSearchParams(raw.slice(idx + 1));
+            params.delete('mapping');
+            const rest = params.toString();
+            const next = rest ? `${path}?${rest}` : path;
+            if (raw.startsWith('#')) {
+                window.history.replaceState(null, '', next);
+            } else {
+                window.history.replaceState(null, '', next || window.location.pathname);
+            }
+        }
+
+        // Open the terminal view-mapping step of the Direct Sync flow.
+        Promise.resolve().then(() =>
+            ObjectMappingFlowModal.open({
+                size: 'large',
+                label: 'Object and Field Mapping',
+                mode: 'direct',
+                startStep: 3,
+            }),
+        );
     }
 
     renderedCallback() {
@@ -914,8 +962,7 @@ export default class Feature extends LightningElement {
      *  Agentforce pages don't have a PEC section, so there's no
      *  dependency to warn about — always false there. */
     get turnOnHasDependency() {
-        if (this.isAgentforce) return false;
-        return this.pecIncomplete;
+        return false;
     }
 
     /** Master disable flag for the Turn On control. Product rule (from
@@ -929,8 +976,7 @@ export default class Feature extends LightningElement {
      *  primary action and is always enabled once the header is in
      *  the configuration variant. */
     get turnOnDisabled() {
-        if (this.isAgentforce) return false;
-        return this.pecIncomplete;
+        return false;
     }
 
     /** Whether any step in the PEC section is still not complete. A
@@ -1055,8 +1101,67 @@ export default class Feature extends LightningElement {
         return this.isTurnOnActivated;
     }
 
+    /** Calendar Sync for Partner is the only feature whose Required
+     *  section renders a "Learn More in Help" link at the top of the
+     *  body — the Required steps EAC design references a broader help
+     *  page that walks the admin through the three configuration
+     *  groups. Other features leave the link off so the section reads
+     *  cleaner. */
+    get showRequiredLearnMore() {
+        return this.feature?.id === 'calendar-sync-partner';
+    }
+
     get showAdvancedSection() {
+        if (this.feature?.id === 'partner-connect') return false;
+        if (this.feature?.id === 'calendar-sync-partner') return false;
         return this.isTurnOnActivated;
+    }
+
+    get showPurchaseSection() {
+        return this.feature?.id !== 'partner-connect';
+    }
+
+    /** Calendar Sync for Partner renders the 4 turn-on automation
+     *  steps inside the Turn On section body (per the loading-state
+     *  mockup). Other standard features keep their existing empty
+     *  Turn On section body. */
+    get showTurnOnSteps() {
+        return (
+            this.feature?.id === 'calendar-sync-partner' ||
+            this.feature?.id === 'partner-connect'
+        );
+    }
+
+    /** Accent color for the Turn On control. Calendar Sync for
+     *  Partner uses green per the After-Loading reference; every
+     *  other feature keeps the default blue. */
+    get turnOnAccent() {
+        return this.feature?.id === 'calendar-sync-partner' ? 'green' : 'blue';
+    }
+
+    /** Calendar Sync for Partner renders the "Email-to-Case" info
+     *  card immediately under the Turn On section — a Partner cloud
+     *  chip + title + Assigned/Active user progress bars. */
+    get showEmailToCaseCard() {
+        if (this.feature?.id !== 'calendar-sync-partner') return false;
+        return this.isTurnOnActivated;
+    }
+
+    /** Partner Connect-only: render the "Manage Partner Connections"
+     *  table beneath the Required section, matching the Completed-
+     *  the-required-steps reference. Only appears once Turn On is on
+     *  so it shares the Required/Advanced visibility gate. */
+    get showPartnerConnections() {
+        return (
+            this.isTurnOnActivated && this.feature?.id === 'partner-connect'
+        );
+    }
+
+    /** Session-scoped extra rows to prepend to the Manage Partner
+     *  Connections table. Rebuilt via reassignment so LWC picks up the
+     *  change; see handleStepPrimaryAction's map-account branch. */
+    get extraPartnerConnections() {
+        return this._extraPartnerConnections;
     }
 
     /**
@@ -1302,6 +1407,13 @@ export default class Feature extends LightningElement {
         } else if (isUserComplete) {
             out.state = 'complete';
             out.toggleOn = true;
+        } else if (step.state === 'complete') {
+            // Authored-complete default (e.g. Partner Connect's first
+            // two Required steps ship pre-done to reflect the user's
+            // real starting posture). Preserve the state; don't force
+            // toggleOn/completed since these authored-complete steps
+            // are action=button/link, not toggle/checkbox variants.
+            out.state = 'complete';
         } else {
             out.state = 'active';
             out.toggleOn = false;
@@ -1532,6 +1644,110 @@ export default class Feature extends LightningElement {
         const id = el?.dataset?.stepId;
         if (!id) return;
 
+        if (id === 'adv-custom-integrations') {
+            const featureId = this.feature?.id;
+            if (featureId) {
+                navigate(`/salesforce-go/feature/${featureId}/integrations/mulesoft`);
+            }
+            return;
+        }
+
+        if (id === 'pc-req-create-connection') {
+            const featureId = this.feature?.id;
+            if (featureId) {
+                navigate(
+                    `/salesforce-go/feature/${featureId}/partner-connect/create-connection`,
+                );
+            }
+            return;
+        }
+
+        if (id === 'csp-req-scheduler-service-resources') {
+            const featureId = this.feature?.id;
+            if (featureId) {
+                navigate(`/salesforce-go/feature/${featureId}/scheduling-policy-edit`);
+            }
+            return;
+        }
+
+        if (
+            id === 'csp-req-create-eac-config' ||
+            id === 'csp-req-eac-partner-portal' ||
+            id === 'pc-req-register-connected-app'
+        ) {
+            if (!this._userCompletedStepIds.has(id)) {
+                this._userCompletedStepIds = new Set(
+                    this._userCompletedStepIds,
+                ).add(id);
+                this._persistCompletedStepIds();
+                this._checkAllStepsComplete();
+            }
+            const featureId = this.feature?.id;
+            if (featureId) {
+                navigate(`/salesforce-go/feature/${featureId}/eac-setup`);
+            }
+            return;
+        }
+
+        if (id === 'csp-req-add-partner-users-eac') {
+            AddPartnerUsersEacModal.open({
+                size: 'large',
+                label: 'Manage Account Plans with Partners User Access',
+                featureId: this.feature?.id,
+            });
+            return;
+        }
+
+        if (id === 'csp-req-manage-user-access') {
+            AddPartnerUsersEacModal.open({
+                size: 'large',
+                label: 'Manage Partner Connect User Access',
+                featureId: this.feature?.id,
+            });
+            return;
+        }
+
+        if (id === 'csp-req-connected-components') {
+            AddPartnerUsersEacModal.open({
+                size: 'large',
+                label: 'Manage Partner Connect User Access',
+                featureId: this.feature?.id,
+            });
+            return;
+        }
+
+        if (id === 'pc-req-user-access-partners') {
+            AddPartnerUsersEacModal.open({
+                size: 'large',
+                label: 'Manage Partner Connect User Access',
+                featureId: this.feature?.id,
+            });
+            return;
+        }
+
+        if (
+            id === 'pc-req-enable-partner-connect' ||
+            id === 'pc-req-configure-named-credentials'
+        ) {
+            AddPartnerUsersEacModal.open({
+                size: 'large',
+                label: 'Manage Partner Connect User Access',
+                featureId: this.feature?.id,
+            });
+            return;
+        }
+
+        if (id === 'pc-req-map-account') {
+            SetupNewConnectionModal.open({
+                size: 'medium',
+                label: 'Setup New Connection',
+            }).then((result) => {
+                if (!result || result.action !== 'save') return;
+                this._addPartnerConnectionFromModal(result.data);
+            });
+            return;
+        }
+
         if (section === 'pec') {
             const next = new Set(this._completedPecStepIds);
             next.add(id);
@@ -1572,6 +1788,53 @@ export default class Feature extends LightningElement {
             return;
         }
         this._checkAllStepsComplete();
+    }
+
+    /**
+     * Append a partner-connection row from the Setup New Connection
+     * modal's Save result. The row lands at the top of the Manage
+     * Partner Connections table (Completed status, today's date) and
+     * counts the step as done for the feature-level completion gate.
+     */
+    _addPartnerConnectionFromModal(data) {
+        const account = (data?.partnerAccount || '').trim() || 'Partner';
+        const connectionKey = data?.connection || 'salesforce';
+        const connectionLabelMap = {
+            salesforce: 'Salesforce',
+            hubspot: 'HubSpot',
+            pipedrive: 'Pipedrive',
+            freshsales: 'Freshsales',
+        };
+        const connectionLabel = connectionLabelMap[connectionKey] || account;
+        const today = new Date().toLocaleDateString('en-US', {
+            month: '2-digit',
+            day: '2-digit',
+            year: 'numeric',
+        });
+        const row = {
+            id: `partner-new-${Date.now()}`,
+            index: 0, // re-computed by the child getter
+            name: account,
+            connectionLabel,
+            connectionHref: '#',
+            lastModified: today,
+            createdDate: today,
+            status: 'In Process',
+            partnerCrm: connectionLabel,
+            recordPages: '-',
+            mappingLabel: 'Review Mapping',
+            mappingHref: '#',
+        };
+        this._extraPartnerConnections = [row, ...this._extraPartnerConnections];
+
+        // Mark the map-account step complete as part of the save so the
+        // step's checkbox fills and the completion gate re-evaluates.
+        const id = 'pc-req-map-account';
+        if (!this._userCompletedStepIds.has(id)) {
+            this._userCompletedStepIds = new Set(this._userCompletedStepIds).add(id);
+            this._persistCompletedStepIds();
+            this._checkAllStepsComplete();
+        }
     }
 
     /**
@@ -1668,7 +1931,7 @@ export default class Feature extends LightningElement {
         console.info('[feature] section toggle', event.detail);
     }
 
-    handleSectionTurnOn(event) {
+    async handleSectionTurnOn(event) {
         // eslint-disable-next-line no-console
         console.info('[feature] section turn-on', event.detail);
         // Belt: the section already refuses to fire this event while
@@ -1676,79 +1939,79 @@ export default class Feature extends LightningElement {
         // check it again here — a future consumer might dispatch the
         // turn-on event without honoring the disabled flag.
         if (this.turnOnDisabled || !this.feature) return;
-        // Already activated (or a second click while loading is still
-        // in flight) → no-op. Future: on-to-off flow.
-        if (this.isTurnOnActivated || this._turnOnLoading) return;
-        // Kick off the loading sequence. The moment we set
-        // _turnOnLoading true:
-        //   • sfg-section repaints as the loading variant (spinner +
-        //     "This may take several minutes..." message) via
-        //     turnOnState → 'loading'.
-        //   • Every automation step in the body slot flips to the
-        //     in-progress spinner via turnOnSteps.
-        // Then each step marks complete on a 2s interval. When the
-        // last one lands we persist turnOnActivated (via the overlay
-        // so the landing card reads post-Turn-On on return + refresh
-        // and re-hydrate the local feature record so downstream getters
-        // — turnOnState, showRequiredSection, showAdvancedSection — see
-        // the flag on the same paint tick as the animation finish.
-        this._turnOnLoading = true;
-        this._completedTurnOnStepIds = new Set();
-        const steps = getFeatureTurnOnSteps(this.feature);
+
+        // Calendar Sync for Partner: gate the on-flow behind the
+        // Einstein-terms consent modal. User must check the "I'm
+        // authorized" box and click Turn On before we run the
+        // loading + activation sequence. Off-flow (already-on toggle
+        // click) falls through untouched.
+        if (
+            this.feature.id === 'calendar-sync-partner' &&
+            !this.isTurnOnActivated
+        ) {
+            const featureId = this.feature.id;
+            const result = await TurnOnConsentModal.open({
+                size: 'medium',
+                label: 'Turn on Einstein Activity Capture?',
+                featureName: 'Einstein Activity Capture',
+            });
+            if (!result || result.action !== 'turn-on') return;
+            if (!this.feature || this.feature.id !== featureId) return;
+            // Run the standard loading sequence: spinner + "This may
+            // take several minutes..." message, then flip to activated.
+            this._runTurnOnLoading(featureId);
+            return;
+        }
+        // Turn-off flow: when the section is toggle-controlled and
+        // already activated, the same `turnon` event doubles as a
+        // "turn off" click. Wipe the feature override entirely so
+        // the sfg-feature-card article resets to its authored
+        // baseline (state, turnOnActivated, and any completedStepIds
+        // all go away), cancel any mid-flight loading timers, and
+        // rehydrate the local feature record so downstream getters
+        // see the reset on the same paint tick.
+        if (this.isTurnOnActivated && this.turnOnControl === 'toggle') {
+            const featureId = this.feature.id;
+            // Cancel any in-flight loading timers from the on-flow and drop
+            // its step-completion markers so a subsequent turn-on cleanly
+            // re-runs the automation timeline.
+            this._turnOnLoadingTimers.forEach(clearTimeout);
+            this._turnOnLoadingTimers = [];
+            this._turnOnLoading = false;
+            this._completedTurnOnStepIds = new Set();
+            // Wipe the whole feature override — clears both `turnOnActivated`
+            // and any promoted `state` so the sfg-fcard on the landing page
+            // resets to its authored baseline. We deliberately do NOT wipe
+            // _completedPecStepIds / _userCompletedStepIds: those are the
+            // user's PEC + Required progress, and they are what unlocked
+            // the Turn On control in the first place. Clearing them would
+            // flip turnOnDisabled back to true and block the user from
+            // toggling the section back on.
+            setFeatureCardState(featureId, null);
+            if (this.feature?.id === featureId) {
+                this.feature = getFeature(featureId);
+            }
+            return;
+        }
+        // Already activated → no-op.
+        if (this.isTurnOnActivated) return;
+        // Turn On activates immediately — no automation loading sequence.
+        // Persist turnOnActivated so the landing card reads post-Turn-On
+        // on return + refresh, then rehydrate the local feature record so
+        // downstream getters (turnOnState, showRequiredSection,
+        // showAdvancedSection) flip on the same paint tick as the toggle.
         const featureId = this.feature.id;
-        for (let i = 0; i < steps.length; i += 1) {
-            const step = steps[i];
-            const isLast = i === steps.length - 1;
-            const timer = setTimeout(
-                () => {
-                    // Reassign the Set (mutations aren't reactive in LWC)
-                    // so the turnOnSteps overlay re-derives with this
-                    // step now marked complete.
-                    const next = new Set(this._completedTurnOnStepIds);
-                    next.add(step.id);
-                    this._completedTurnOnStepIds = next;
-                    if (isLast) {
-                        this._turnOnLoading = false;
-                        // Base override: persist Turn On activation.
-                        const patch = { turnOnActivated: true };
-                        // Agentforce carve-out: the header's status
-                        // badge is gated on `turnOnActivated` via
-                        // `headerCardState`, but the homepage
-                        // sfg-feature-card is still driven by raw
-                        // `state`. Promote pre-Turn-On states
-                        // (not-started / suggested) up to
-                        // 'in-progress' at the same time so the
-                        // card badge on the landing page stays in
-                        // lockstep with the header once the user
-                        // activates Turn On. States that already
-                        // sit at 'in-progress' / 'complete' /
-                        // 'view-only' / 'monitor' are left alone.
-                        if (this.isAgentforce) {
-                            const s = this.feature?.state;
-                            if (s === 'not-started' || s === 'suggested') {
-                                patch.state = 'in-progress';
-                            }
-                        }
-                        setFeatureOverride(featureId, patch);
-                        // Only rehydrate if we're still bound to the
-                        // same feature — a rapid nav to another feature
-                        // shouldn't hijack this one's post-load render.
-                        if (this.feature?.id === featureId) {
-                            this.feature = getFeature(featureId);
-                            // Post-activation: if this feature has no
-                            // Required steps at all, Turn On completing
-                            // is the last remaining gate — re-run the
-                            // Complete-transition check so we roll
-                            // straight to Completed on the same tick
-                            // instead of waiting for a subsequent step
-                            // event that will never fire.
-                            this._checkAllStepsComplete();
-                        }
-                    }
-                },
-                (i + 1) * 2000,
-            );
-            this._turnOnLoadingTimers.push(timer);
+        const patch = { turnOnActivated: true };
+        if (this.isAgentforce) {
+            const s = this.feature?.state;
+            if (s === 'not-started' || s === 'suggested') {
+                patch.state = 'in-progress';
+            }
+        }
+        setFeatureOverride(featureId, patch);
+        if (this.feature?.id === featureId) {
+            this.feature = getFeature(featureId);
+            this._checkAllStepsComplete();
         }
     }
 
@@ -1870,6 +2133,36 @@ export default class Feature extends LightningElement {
             [templateId]: nextSet,
         };
         this._persistTemplateState();
+    }
+
+    _runTurnOnLoading(featureId) {
+        if (!featureId || this._turnOnLoading) return;
+        this._turnOnLoading = true;
+        this._completedTurnOnStepIds = new Set();
+
+        const steps = getFeatureTurnOnSteps(this.feature) || [];
+        const stepInterval = 900;
+        const finalDelay = Math.max(steps.length, 1) * stepInterval + 400;
+
+        steps.forEach((step, idx) => {
+            const t = setTimeout(() => {
+                if (!this.feature || this.feature.id !== featureId) return;
+                this._completedTurnOnStepIds = new Set(
+                    this._completedTurnOnStepIds,
+                ).add(step.id);
+            }, (idx + 1) * stepInterval);
+            this._turnOnLoadingTimers.push(t);
+        });
+
+        const finish = setTimeout(() => {
+            if (!this.feature || this.feature.id !== featureId) return;
+            this._turnOnLoading = false;
+            this._completedTurnOnStepIds = new Set();
+            setFeatureOverride(featureId, { turnOnActivated: true });
+            this.feature = getFeature(featureId);
+            this._checkAllStepsComplete();
+        }, finalDelay);
+        this._turnOnLoadingTimers.push(finish);
     }
 
     disconnectedCallback() {

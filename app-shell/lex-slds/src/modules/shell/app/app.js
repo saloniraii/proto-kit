@@ -35,6 +35,12 @@ import Feature from 'page/feature';
 import Section from 'page/section';
 import InitialSetup from 'page/initialSetup';
 import ObjectManager from 'page/objectManager';
+import MulesoftIntegrations from 'page/mulesoftIntegrations';
+import PartnerCreateConnection from 'page/partnerCreateConnection';
+import PartnerConnectionDetail from 'page/partnerConnectionDetail';
+import PartnerFlowBuilder from 'page/partnerFlowBuilder';
+import EacSetup from 'page/eacSetup';
+import SchedulingPolicyEdit from 'page/schedulingPolicyEdit';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -64,6 +70,12 @@ const ROUTE_COMPONENTS = {
     'page-section': Section,
     'page-initial-setup': InitialSetup,
     'page-object-manager': ObjectManager,
+    'page-mulesoft-integrations': MulesoftIntegrations,
+    'page-partner-create-connection': PartnerCreateConnection,
+    'page-partner-connection-detail': PartnerConnectionDetail,
+    'page-partner-flow-builder': PartnerFlowBuilder,
+    'page-eac-setup': EacSetup,
+    'page-scheduling-policy-edit': SchedulingPolicyEdit,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
