@@ -19,19 +19,35 @@
                     <div class="app-main__inner">
                         <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack} ondial={handleDial}></lwc:component>
                     </div>
-                    <shell-theme-switcher
-                        slds-version={_sldsVersion}
-                        dark-mode={_darkMode}
-                        ontoggleslds={handleToggleSLDS}
-                        ontoggledarkmode={handleToggleDarkMode}>
-                    </shell-theme-switcher>
+                    <!-- Hidden while Work Mode V9's black softphone footer
+                         button is showing — its fixed bottom-right position
+                         otherwise overlaps that button. -->
+                    <template lwc:if={showThemeSwitcher}>
+                        <shell-theme-switcher
+                            slds-version={_sldsVersion}
+                            dark-mode={_darkMode}
+                            ontoggleslds={handleToggleSLDS}
+                            ontoggledarkmode={handleToggleDarkMode}>
+                        </shell-theme-switcher>
+                    </template>
                 </div>
             </div>
             <div class={panelClasses}>
                 <shell-panel selected-panel={selectedPanel} is-pinned={isPanelPinned} onpanelclose={handlePanelClose} onpanelpintoggle={handlePanelPinToggle}></shell-panel>
             </div>
-            <ui-todo-list-strip class="app-body__utility-bar" is-phone-open={isDialerOpen} onphonetoggle={handlePhoneToggle}></ui-todo-list-strip>
+            <ui-todo-list-strip
+                class="app-body__utility-bar"
+                is-phone-open={isFooterPhoneOpen}
+                use-softphone-variant={useSoftphoneFooterVariant}
+                softphone-badge-count={softphoneFooterBadgeCount}
+                onphonetoggle={handlePhoneToggle}
+                onsoftphonetoggle={handleSoftphoneToggle}>
+            </ui-todo-list-strip>
             <ui-dialer is-open={isDialerOpen} dial-request={dialRequest} onclose={handleDialerClose}></ui-dialer>
+            <!-- Work Mode V9 pops this instead of ui-dialer — see app.js handleDial -->
+            <template lwc:if={isSoftphoneOpen}>
+                <shell-softphone-widget dial-request={softphoneDialRequest} onclose={handleSoftphoneClose}></shell-softphone-widget>
+            </template>
         </main>
     </template>
 
@@ -54,12 +70,14 @@
                         <div class="app-main__inner">
                             <lwc:component lwc:is={componentCtor} onnavigateback={handleNavigateBack} ondial={handleDial}></lwc:component>
                         </div>
-                        <shell-theme-switcher
-                            slds-version={_sldsVersion}
-                            dark-mode={_darkMode}
-                            ontoggleslds={handleToggleSLDS}
-                            ontoggledarkmode={handleToggleDarkMode}>
-                        </shell-theme-switcher>
+                        <template lwc:if={showThemeSwitcher}>
+                            <shell-theme-switcher
+                                slds-version={_sldsVersion}
+                                dark-mode={_darkMode}
+                                ontoggleslds={handleToggleSLDS}
+                                ontoggledarkmode={handleToggleDarkMode}>
+                            </shell-theme-switcher>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -71,8 +89,18 @@
             <!-- Utility bar mounts here (sibling of scroll wrapper) so its
                  fixed positioning floats above content instead of scrolling
                  with the home grid. -->
-            <ui-todo-list-strip is-phone-open={isDialerOpen} onphonetoggle={handlePhoneToggle}></ui-todo-list-strip>
+            <ui-todo-list-strip
+                is-phone-open={isFooterPhoneOpen}
+                use-softphone-variant={useSoftphoneFooterVariant}
+                softphone-badge-count={softphoneFooterBadgeCount}
+                onphonetoggle={handlePhoneToggle}
+                onsoftphonetoggle={handleSoftphoneToggle}>
+            </ui-todo-list-strip>
             <ui-dialer is-open={isDialerOpen} dial-request={dialRequest} onclose={handleDialerClose}></ui-dialer>
+            <!-- Work Mode V9 pops this instead of ui-dialer — see app.js handleDial -->
+            <template lwc:if={isSoftphoneOpen}>
+                <shell-softphone-widget dial-request={softphoneDialRequest} onclose={handleSoftphoneClose}></shell-softphone-widget>
+            </template>
         </div>
     </template>
 

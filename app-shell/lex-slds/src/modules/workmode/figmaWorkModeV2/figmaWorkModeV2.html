@@ -66,67 +66,76 @@
                   <!-- CALL VIEW (Phone leads) -->
                   <template lwc:if={isCallAction}>
                     <div class="vd-center-col">
-                      <!-- ══ BEFORE YOU REACH OUT — same card as the other
-                           channels' AI brief, now shown for call leads too. ══ -->
-                      <div class={v8BriefBubbleClass}>
-                        <div class="v8-bubble-header">
-                          <div class="v8-bubble-avatar v8-avatar-system">
-                            <lightning-icon
-                              icon-name="utility:sparkles"
-                              size="x-small"
-                            ></lightning-icon>
-                          </div>
-                          <div class="v8-bubble-meta">
-                            <div class="v8-brief-header-row">
-                              <span class="v8-bubble-sender"
-                                >Before You Reach Out</span
-                              >
-                            </div>
-                          </div>
-                        </div>
-                        <div class="v8-bubble-content">
-                          <div class="v8-brief-section">
-                            <ul class="v8-why-list">
-                              <template for:each={v8WhyPoints} for:item="point">
-                                <li key={point.id} class="v8-why-item">
-                                  {point.text}
-                                </li>
-                              </template>
-                            </ul>
-                          </div>
-                          <div class="v8-brief-sources">
-                            <div
-                              class="v8-brief-sources__header"
-                              onclick={handleBriefSourcesToggle}
-                            >
+                      <!-- ══ BEFORE YOU REACH OUT — V10 ONLY. Same card as the
+                           other channels' AI brief; the docked dialer
+                           integration this card belongs to is V10-specific,
+                           so it must not leak into V7/8/9's Conversation
+                           panel (see the isV8V9CallLead branch below for
+                           their own AI Brief / Pre-Game Speech treatment). ══ -->
+                      <template lwc:if={isVersion10}>
+                        <div class={v8BriefBubbleClass}>
+                          <div class="v8-bubble-header">
+                            <div class="v8-bubble-avatar v8-avatar-system">
                               <lightning-icon
-                                icon-name={briefSourcesToggleIcon}
-                                size="xx-small"
-                                class="v8-brief-sources__arrow"
+                                icon-name="utility:sparkles"
+                                size="x-small"
                               ></lightning-icon>
-                              <span class="v8-brief-sources__label"
-                                >Sources ({v8BriefSourceCount})</span
-                              >
                             </div>
-                            <template lwc:if={briefSourcesExpanded}>
-                              <div class="v8-brief-sources__body">
-                                <template
-                                  for:each={v8BriefSources}
-                                  for:item="src"
+                            <div class="v8-bubble-meta">
+                              <div class="v8-brief-header-row">
+                                <span class="v8-bubble-sender"
+                                  >Before You Reach Out</span
                                 >
-                                  <span
-                                    key={src.id}
-                                    class="v8-brief-source-badge"
-                                    title={src.title}
-                                    style={src.style}
-                                    >{src.label}</span
-                                  >
-                                </template>
                               </div>
-                            </template>
+                            </div>
+                          </div>
+                          <div class="v8-bubble-content">
+                            <div class="v8-brief-section">
+                              <ul class="v8-why-list">
+                                <template
+                                  for:each={v8WhyPoints}
+                                  for:item="point"
+                                >
+                                  <li key={point.id} class="v8-why-item">
+                                    {point.text}
+                                  </li>
+                                </template>
+                              </ul>
+                            </div>
+                            <div class="v8-brief-sources">
+                              <div
+                                class="v8-brief-sources__header"
+                                onclick={handleBriefSourcesToggle}
+                              >
+                                <lightning-icon
+                                  icon-name={briefSourcesToggleIcon}
+                                  size="xx-small"
+                                  class="v8-brief-sources__arrow"
+                                ></lightning-icon>
+                                <span class="v8-brief-sources__label"
+                                  >Sources ({v8BriefSourceCount})</span
+                                >
+                              </div>
+                              <template lwc:if={briefSourcesExpanded}>
+                                <div class="v8-brief-sources__body">
+                                  <template
+                                    for:each={v8BriefSources}
+                                    for:item="src"
+                                  >
+                                    <span
+                                      key={src.id}
+                                      class="v8-brief-source-badge"
+                                      title={src.title}
+                                      style={src.style}
+                                      >{src.label}</span
+                                    >
+                                  </template>
+                                </div>
+                              </template>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </template>
 
                       <!-- ══ CONVERSATION FEED ══ -->
                       <div class="vd-conversation-card">
@@ -157,36 +166,88 @@
                           </div>
                         </div>
 
-                        <!-- Conversation feed: transcript blocks + interlaced AI suggestions,
-                             including the Opening Line brief inline (unchanged placement). -->
+                        <!-- Conversation feed. V8/V9 use their own dedicated
+                             AI Brief / Pre-Game Speech / chat-transcript
+                             layout (isV8V9CallLead). V10 uses the docked
+                             dialer's live/gradual reveal (visibleCallFeedItems).
+                             V7 keeps its original, always-visible feed
+                             unchanged (conversationFeedItems). -->
                         <div class="vd-conversation-card__transcript">
-                          <template
-                            for:each={visibleCallFeedItems}
-                            for:item="item"
-                          >
-                            <div key={item.id} class={item.wrapperClass}>
-                              <template lwc:if={item.isPregame}>
-                                <div class="vd-inline-pregame__header">
-                                  <lightning-icon
-                                    icon-name="utility:sparkles"
-                                    size="xx-small"
-                                    alternative-text="Opening Line"
-                                    class="vd-inline-pregame__icon"
-                                  ></lightning-icon>
-                                  <span class="vd-inline-pregame__label"
-                                    >Opening Line</span
+                          <template lwc:if={isV8V9CallLead}>
+                            <!-- AI Brief card — centered purple transcript
+                                 block, same treatment as
+                                 .vd-transcript__block_agent -->
+                            <div class="vd-transcript__block vd-transcript__block_agent">
+                              <div class="vd-transcript__bubble">
+                                <span class="vd-transcript__text"
+                                  >{callAiBrief}</span
+                                >
+                              </div>
+                              <div class="vd-transcript__meta">
+                                <span class="vd-transcript__speaker"
+                                  >AI Brief</span
+                                >
+                              </div>
+                            </div>
+
+                            <!-- Pre-Game Speech card -->
+                            <div class="vd-inline-pregame">
+                              <div class="vd-inline-pregame__header">
+                                <lightning-icon
+                                  icon-name="utility:sparkles"
+                                  size="xx-small"
+                                  alternative-text="Pre-Game"
+                                  class="vd-inline-pregame__icon"
+                                ></lightning-icon>
+                                <span class="vd-inline-pregame__label"
+                                  >Pre-Game Speech</span
+                                >
+                              </div>
+                              <p class="vd-inline-pregame__why">
+                                {callPreGameContext}
+                              </p>
+                              <p class="vd-inline-pregame__section"
+                                >Opening Line</p
+                              >
+                              <p class="vd-inline-pregame__body">
+                                {callOpeningLine}
+                              </p>
+                            </div>
+
+                            <!-- System / outbound-call context bubble —
+                                 centered, capped width, same treatment as
+                                 .vd-transcript__block_system. V8 shows it
+                                 immediately; V9 waits until the rep presses
+                                 Call in the softphone widget (see
+                                 showV8V9CallTranscript). -->
+                            <template lwc:if={showV8V9CallTranscript}>
+                              <div class="vd-transcript__block vd-transcript__block_system">
+                                <div class="vd-transcript__bubble">
+                                  <span class="vd-transcript__text"
+                                    >{callSystemBubbleText}</span
                                   >
                                 </div>
-                                <template lwc:if={item.whyNow}>
-                                  <p class="vd-inline-pregame__why">
-                                    {item.whyNow}
-                                  </p>
-                                </template>
-                                <p class="vd-inline-pregame__body">
-                                  {item.body}
-                                </p>
-                              </template>
-                              <template lwc:if={item.isTranscript}>
+                                <div class="vd-transcript__meta">
+                                  <span class="vd-transcript__speaker"
+                                    >System</span
+                                  >
+                                  <span class="vd-transcript__dot" aria-hidden="true"
+                                    >·</span
+                                  >
+                                  <span class="vd-transcript__time">0:00</span>
+                                </div>
+                              </div>
+                            </template>
+
+                            <!-- Chat-bubble transcript — v8v9VisibleChatItems
+                                 is the full mock transcript for V8, and the
+                                 gradually-revealed real call transcript for
+                                 V9 (see softphonecallconnected listener). -->
+                            <template
+                              for:each={v8v9VisibleChatItems}
+                              for:item="item"
+                            >
+                              <div key={item.id} class={item.wrapClass}>
                                 <div class="vd-transcript__bubble">
                                   <span class="vd-transcript__text"
                                     >{item.text}</span
@@ -196,77 +257,235 @@
                                   <span class="vd-transcript__speaker"
                                     >{item.speaker}</span
                                   >
-                                  <span
-                                    class="vd-transcript__dot"
-                                    aria-hidden="true"
+                                  <span class="vd-transcript__dot" aria-hidden="true"
                                     >·</span
                                   >
                                   <span class="vd-transcript__time"
                                     >{item.time}</span
                                   >
                                 </div>
-                              </template>
-                              <template lwc:if={item.isSuggestion}>
-                                <div
-                                  class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
-                                >
-                                  <lightning-icon
-                                    icon-name="utility:sparkles"
-                                    size="xx-small"
-                                    alternative-text="AI suggestion"
-                                    class="vd-inline-suggestion__icon"
-                                  ></lightning-icon>
-                                  <span class="vd-inline-suggestion__label"
-                                    >Suggested reply</span
-                                  >
-                                  <span class="vd-inline-suggestion__trigger"
-                                    >{item.title}</span
-                                  >
-                                </div>
-                                <p class="vd-inline-suggestion__body">
-                                  {item.body}
-                                </p>
-                                <div class="vd-inline-suggestion__actions">
-                                  <button
-                                    type="button"
-                                    class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_up"
-                                    data-id={item.suggestionId}
-                                    onclick={handleUseCallSuggestion}
-                                    title="Great suggestion"
+                              </div>
+                            </template>
+                          </template>
+                          <template lwc:elseif={isVersion10}>
+                            <template
+                              for:each={visibleCallFeedItems}
+                              for:item="item"
+                            >
+                              <div key={item.id} class={item.wrapperClass}>
+                                <template lwc:if={item.isPregame}>
+                                  <div class="vd-inline-pregame__header">
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                      alternative-text="Opening Line"
+                                      class="vd-inline-pregame__icon"
+                                    ></lightning-icon>
+                                    <span class="vd-inline-pregame__label"
+                                      >Opening Line</span
+                                    >
+                                  </div>
+                                  <template lwc:if={item.whyNow}>
+                                    <p class="vd-inline-pregame__why">
+                                      {item.whyNow}
+                                    </p>
+                                  </template>
+                                  <p class="vd-inline-pregame__body">
+                                    {item.body}
+                                  </p>
+                                </template>
+                                <template lwc:if={item.isTranscript}>
+                                  <div class="vd-transcript__bubble">
+                                    <span class="vd-transcript__text"
+                                      >{item.text}</span
+                                    >
+                                  </div>
+                                  <div class="vd-transcript__meta">
+                                    <span class="vd-transcript__speaker"
+                                      >{item.speaker}</span
+                                    >
+                                    <span
+                                      class="vd-transcript__dot"
+                                      aria-hidden="true"
+                                      >·</span
+                                    >
+                                    <span class="vd-transcript__time"
+                                      >{item.time}</span
+                                    >
+                                  </div>
+                                </template>
+                                <template lwc:if={item.isSuggestion}>
+                                  <div
+                                    class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
                                   >
                                     <lightning-icon
-                                      icon-name="utility:like"
+                                      icon-name="utility:sparkles"
                                       size="xx-small"
-                                      alternative-text="Great suggestion"
-                                      class="vd-inline-suggestion__thumb-icon"
+                                      alternative-text="AI suggestion"
+                                      class="vd-inline-suggestion__icon"
                                     ></lightning-icon>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_down"
-                                    data-id={item.suggestionId}
-                                    onclick={handleDismissCallSuggestion}
-                                    title="Not helpful"
+                                    <span class="vd-inline-suggestion__label"
+                                      >Suggested reply</span
+                                    >
+                                    <span class="vd-inline-suggestion__trigger"
+                                      >{item.title}</span
+                                    >
+                                  </div>
+                                  <p class="vd-inline-suggestion__body">
+                                    {item.body}
+                                  </p>
+                                  <div class="vd-inline-suggestion__actions">
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_up"
+                                      data-id={item.suggestionId}
+                                      onclick={handleUseCallSuggestion}
+                                      title="Great suggestion"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:like"
+                                        size="xx-small"
+                                        alternative-text="Great suggestion"
+                                        class="vd-inline-suggestion__thumb-icon"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_down"
+                                      data-id={item.suggestionId}
+                                      onclick={handleDismissCallSuggestion}
+                                      title="Not helpful"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:dislike"
+                                        size="xx-small"
+                                        alternative-text="Not helpful"
+                                        class="vd-inline-suggestion__thumb-icon"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__dismiss"
+                                      data-id={item.suggestionId}
+                                      onclick={handleDismissCallSuggestion}
+                                      title="Dismiss"
+                                    >
+                                      Dismiss
+                                    </button>
+                                  </div>
+                                </template>
+                              </div>
+                            </template>
+                          </template>
+                          <template lwc:else>
+                            <template
+                              for:each={conversationFeedItems}
+                              for:item="item"
+                            >
+                              <div key={item.id} class={item.wrapperClass}>
+                                <template lwc:if={item.isPregame}>
+                                  <div class="vd-inline-pregame__header">
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                      alternative-text="Opening Line"
+                                      class="vd-inline-pregame__icon"
+                                    ></lightning-icon>
+                                    <span class="vd-inline-pregame__label"
+                                      >Opening Line</span
+                                    >
+                                  </div>
+                                  <template lwc:if={item.whyNow}>
+                                    <p class="vd-inline-pregame__why">
+                                      {item.whyNow}
+                                    </p>
+                                  </template>
+                                  <p class="vd-inline-pregame__body">
+                                    {item.body}
+                                  </p>
+                                </template>
+                                <template lwc:if={item.isTranscript}>
+                                  <div class="vd-transcript__bubble">
+                                    <span class="vd-transcript__text"
+                                      >{item.text}</span
+                                    >
+                                  </div>
+                                  <div class="vd-transcript__meta">
+                                    <span class="vd-transcript__speaker"
+                                      >{item.speaker}</span
+                                    >
+                                    <span
+                                      class="vd-transcript__dot"
+                                      aria-hidden="true"
+                                      >·</span
+                                    >
+                                    <span class="vd-transcript__time"
+                                      >{item.time}</span
+                                    >
+                                  </div>
+                                </template>
+                                <template lwc:if={item.isSuggestion}>
+                                  <div
+                                    class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
                                   >
                                     <lightning-icon
-                                      icon-name="utility:dislike"
+                                      icon-name="utility:sparkles"
                                       size="xx-small"
-                                      alternative-text="Not helpful"
-                                      class="vd-inline-suggestion__thumb-icon"
+                                      alternative-text="AI suggestion"
+                                      class="vd-inline-suggestion__icon"
                                     ></lightning-icon>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="vd-inline-suggestion__dismiss"
-                                    data-id={item.suggestionId}
-                                    onclick={handleDismissCallSuggestion}
-                                    title="Dismiss"
-                                  >
-                                    Dismiss
-                                  </button>
-                                </div>
-                              </template>
-                            </div>
+                                    <span class="vd-inline-suggestion__label"
+                                      >Suggested reply</span
+                                    >
+                                    <span class="vd-inline-suggestion__trigger"
+                                      >{item.title}</span
+                                    >
+                                  </div>
+                                  <p class="vd-inline-suggestion__body">
+                                    {item.body}
+                                  </p>
+                                  <div class="vd-inline-suggestion__actions">
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_up"
+                                      data-id={item.suggestionId}
+                                      onclick={handleUseCallSuggestion}
+                                      title="Great suggestion"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:like"
+                                        size="xx-small"
+                                        alternative-text="Great suggestion"
+                                        class="vd-inline-suggestion__thumb-icon"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_down"
+                                      data-id={item.suggestionId}
+                                      onclick={handleDismissCallSuggestion}
+                                      title="Not helpful"
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:dislike"
+                                        size="xx-small"
+                                        alternative-text="Not helpful"
+                                        class="vd-inline-suggestion__thumb-icon"
+                                      ></lightning-icon>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="vd-inline-suggestion__dismiss"
+                                      data-id={item.suggestionId}
+                                      onclick={handleDismissCallSuggestion}
+                                      title="Dismiss"
+                                    >
+                                      Dismiss
+                                    </button>
+                                  </div>
+                                </template>
+                              </div>
+                            </template>
                           </template>
                         </div>
 

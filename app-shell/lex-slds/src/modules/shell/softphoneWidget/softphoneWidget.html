@@ -1,0 +1,588 @@
+<template>
+    <div class="vd-phone vd-phone_docked" style={dialerPositionStyle} role="dialog" aria-label="Keypad">
+        <template lwc:if={showTopDragHandle}>
+            <button type="button" class="vd-phone__collapse-handle vd-phone__collapse-handle_drag" onmousedown={handleDialerDragStart} onclick={handleDragHandleTap} title="Drag to move · tap to close" aria-label="Drag or close keypad">
+                <span class="vd-phone__collapse-pill"></span>
+            </button>
+        </template>
+
+        <!-- ── Post-call log screen ── -->
+        <template lwc:if={showDialerLog}>
+            <div class="vd-dialer-log">
+                <div class="vd-dialer-log__header">
+                    <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Call ended" class="vd-dialer-log__header-icon"></lightning-icon>
+                    <span class="vd-dialer-log__who">{dialerLogWho}</span>
+                    <span class="vd-dialer-log__duration">{callTimerLabel}</span>
+                </div>
+                <p class="vd-dialer-log__section-label">Outcome</p>
+                <div class="vd-dialer-log__chips">
+                    <template for:each={dialerOutcomeChips} for:item="chip">
+                        <button key={chip.value} type="button" class={chip.chipClass} data-value={chip.value} onclick={handleDialerOutcome}>{chip.label}</button>
+                    </template>
+                </div>
+                <p class="vd-dialer-log__section-label">Notes</p>
+                <textarea class="vd-dialer-log__notes" placeholder="Add call notes..." value={dialerNote} oninput={handleDialerNoteInput}></textarea>
+                <template lwc:if={isDialerAutoLogging}>
+                    <div class="vd-dialer-log__ai-row">
+                        <lightning-icon icon-name="utility:einstein" size="xx-small" alternative-text="AI" class="vd-dialer-log__ai-icon"></lightning-icon>
+                        <span class="vd-dialer-log__ai-text">AI logging in <strong>{dialerLogCountdown}s</strong></span>
+                        <button type="button" class="vd-dialer-log__ai-cancel" onclick={handleCancelDialerAutoLog}>Cancel</button>
+                    </div>
+                    <div class="vd-dialer-log__bar">
+                        <div class="vd-dialer-log__bar-fill" style={dialerLogProgressStyle}></div>
+                    </div>
+                </template>
+                <div class="vd-dialer-log__footer">
+                    <button type="button" class="vd-dialer-log__submit" onclick={handleDialerLogSubmit}>
+                        Log &amp; Close
+                        <lightning-icon icon-name="utility:check" size="xx-small" alternative-text=""></lightning-icon>
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <!-- ── Compact active call pill ── -->
+        <template lwc:if={isCompactCall}>
+            <div class="vd-phone__compact">
+                <button type="button" class="vd-phone__compact-drag" onmousedown={handleDialerDragStart} title="Drag to move">
+                    <span class="vd-phone__grip"></span>
+                </button>
+                <div class="vd-phone__compact-info">
+                    <span class="vd-phone__compact-name">{liveDisplayName}</span>
+                    <div class="vd-phone__compact-sub-row">
+                        <span class="vd-phone__compact-connected">Connected</span>
+                        <span class="vd-phone__compact-num">{liveStatusLabel}</span>
+                    </div>
+                </div>
+                <div class="vd-phone__compact-actions">
+                    <button type="button" class="vd-phone__compact-btn vd-phone__compact-end" onclick={handleEndCall} title="End call">
+                        <lightning-icon icon-name="utility:end_call" size="x-small" alternative-text="End call"></lightning-icon>
+                    </button>
+                    <button type="button" class={compactMuteClass} onclick={handleToggleMute} title={muteLabel}>
+                        <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
+                    </button>
+                    <button type="button" class={compactHoldClass} onclick={handleToggleHold} title={holdLabel}>
+                        <lightning-icon icon-name="utility:pause" size="x-small" alternative-text={holdLabel}></lightning-icon>
+                    </button>
+                    <button type="button" class="vd-phone__compact-btn vd-phone__compact-expand" onclick={handleExpandCall} title="Open controls">
+                        <lightning-icon icon-name="utility:expand_alt" size="x-small" alternative-text="Expand"></lightning-icon>
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <!-- ── Active call (ringing / connected) ── -->
+        <template lwc:if={isExpandedCall}>
+            <div class="vd-phone__live-header">
+                <div class="vd-phone__live-identity">
+                    <span class="vd-phone__number">{liveDisplayName}</span>
+                    <span class={liveSubClass}>{liveStatusLabel}</span>
+                </div>
+                <div class="vd-phone__live-header-actions">
+                    <button type="button" class="vd-phone__pill-btn vd-phone__pill-btn_red" onclick={handleEndCall} aria-label="End call">
+                        <lightning-icon icon-name="utility:end_call" size="x-small" alternative-text="End" style="transform:rotate(135deg)"></lightning-icon>
+                        <span>End</span>
+                    </button>
+                    <button type="button" class="vd-phone__collapse-call-btn" onclick={handleCollapseCall} title="Collapse to compact view">
+                        <lightning-icon icon-name="utility:contract_alt" size="xx-small" alternative-text="Collapse"></lightning-icon>
+                    </button>
+                </div>
+            </div>
+            <div class="vd-phone__callfrom">
+                <button type="button" class="vd-phone__callfrom-btn" onclick={handleToggleCallFrom}>
+                    <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Calling from" class="vd-phone__callfrom-icon"></lightning-icon>
+                    <div class="vd-phone__callfrom-text">
+                        <span class="vd-phone__callfrom-label">CALLING FROM</span>
+                        <span class="vd-phone__callfrom-number">{activeCallerNumber}</span>
+                    </div>
+                </button>
+                <button type="button" class={localPresenceClass} onclick={handleToggleLocalPresence}>
+                    <lightning-icon icon-name="utility:location" size="xx-small" alternative-text="Local Presence"></lightning-icon>
+                    <span class="vd-local-presence-btn__label">{localPresenceLabel}</span>
+                    <span class="vd-local-presence-btn__state">{localPresenceStateLabel}</span>
+                </button>
+            </div>
+            <div class="vd-phone__controls">
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={muteClass} onclick={handleToggleMute} title={muteLabel}>
+                        <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={holdClass} onclick={handleToggleHold} title={holdLabel}>
+                        <lightning-icon icon-name="utility:pause" size="x-small" alternative-text={holdLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={recordClass} onclick={handleToggleRecord} title={recordLabel}>
+                        <lightning-icon icon-name={recordIcon} size="x-small" alternative-text={recordLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class="vd-phone__ctrl-btn" title="Transfer" onclick={handleTransfer}>
+                        <lightning-icon icon-name="utility:forward_up" size="x-small" alternative-text="Transfer"></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <div class="vd-vm-anchor">
+                        <button type="button" class="vd-phone__ctrl-btn" onclick={handleToggleVmMenu} title="VM Drop" aria-haspopup="listbox" aria-expanded={isVmMenuOpen}>
+                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="x-small" alternative-text="VM Drop"></lightning-icon>
+                        </button>
+                        <template lwc:if={isVmMenuOpen}>
+                            <div class="vd-vm-menu" role="dialog" aria-label="Drop Voicemail">
+                                <p class="vd-vm-menu__label">Drop Voicemail</p>
+                                <ul class="vd-vm-menu__list" role="listbox">
+                                    <template for:each={voicemailOptions} for:item="vm">
+                                        <li key={vm.id} role="option" class="vd-vm-menu__item" data-id={vm.id} onclick={handleDropVoicemail}>
+                                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="xx-small" alternative-text="Play" class="vd-vm-menu__play"></lightning-icon>
+                                            <div class="vd-vm-menu__info">
+                                                <span class="vd-vm-menu__name">{vm.name}</span>
+                                                <span class="vd-vm-menu__duration">{vm.duration}</span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab content (above tab bar, same as idle) -->
+            <template lwc:if={showDialerKeypad}>
+                <div class="vd-live-dialer__keypad">
+                    <div class="vd-live-dialer__keypad-grid">
+                        <button type="button" class="vd-live-dialer__key" data-digit="1"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">1</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="2"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">2</span><span class="vd-live-dialer__key-alpha">ABC</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="3"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">3</span><span class="vd-live-dialer__key-alpha">DEF</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="4"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">4</span><span class="vd-live-dialer__key-alpha">GHI</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="5"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">5</span><span class="vd-live-dialer__key-alpha">JKL</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="6"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">6</span><span class="vd-live-dialer__key-alpha">MNO</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="7"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">7</span><span class="vd-live-dialer__key-alpha">PQRS</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="8"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">8</span><span class="vd-live-dialer__key-alpha">TUV</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="9"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">9</span><span class="vd-live-dialer__key-alpha">WXYZ</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="*"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">*</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="0"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">0</span><span class="vd-live-dialer__key-alpha">+</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="#"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">#</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                        <button type="button" class="vd-live-dialer__key vd-live-dialer__key_delete" onclick={handleDialpadDelete}><span class="vd-live-dialer__delete-glyph">⌫</span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                    </div>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabCalls}>
+                <div class="vd-dialer-calls">
+                    <template for:each={recentCalls} for:item="call">
+                        <div key={call.id} class={call.itemClass}>
+                            <span class={call.avatarClass}>{call.initials}</span>
+                            <div class="vd-dialer-calls__info">
+                                <span class="vd-dialer-calls__name">{call.name}</span>
+                                <div class="vd-dialer-calls__meta">
+                                    <lightning-icon icon-name={call.typeIcon} size="xx-small" alternative-text={call.type} class={call.typeClass}></lightning-icon>
+                                    <span>{call.meta}</span>
+                                </div>
+                            </div>
+                            <div class="vd-dialer-calls__actions">
+                                <button type="button" class="vd-dialer-calls__action-btn" title="Call back" data-num={call.phone} data-name={call.name} onclick={handleCallBack}>
+                                    <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Call back"></lightning-icon>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabVoicemail}>
+                <div class="vd-dialer-vm-inbox">
+                    <template for:each={vmInboxItems} for:item="vm">
+                        <div key={vm.id} class={vm.dialerItemClass}>
+                            <span class="vd-dialer-vm-inbox__avatar">{vm.initials}</span>
+                            <div class="vd-dialer-vm-inbox__info">
+                                <span class="vd-dialer-vm-inbox__name">{vm.name}</span>
+                                <div class="vd-dialer-vm-inbox__meta">
+                                    <template lwc:if={vm.unread}><span class="vd-dialer-vm-inbox__unread-dot"></span></template>
+                                    <span>{vm.duration}</span><span>·</span><span>{vm.time}</span>
+                                </div>
+                            </div>
+                            <button type="button" class="vd-dialer-vm-inbox__play-btn" data-id={vm.id} onclick={handlePlayVoicemail} title="Play voicemail">
+                                <lightning-icon icon-name="utility:play" size="xx-small" alternative-text="Play"></lightning-icon>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabNotes}>
+                <div class="vd-mid-call-log">
+                    <p class="vd-mid-call-log__label">Outcome</p>
+                    <div class="vd-mid-call-log__chips">
+                        <template for:each={dialerOutcomeChips} for:item="chip">
+                            <button key={chip.value} type="button" class={chip.chipClass} data-value={chip.value} onclick={handleDialerOutcome}>{chip.label}</button>
+                        </template>
+                    </div>
+                    <p class="vd-mid-call-log__label">Notes</p>
+                    <textarea class="vd-mid-call-log__notes" placeholder="Type notes during the call..." oninput={handleDialerNoteInput}></textarea>
+                    <div class="vd-mid-call-log__bottom-row">
+                        <label class="vd-mid-call-log__autolog">
+                            <lightning-icon icon-name="utility:sparkles" size="xx-small" alternative-text="AI" class="vd-mid-call-log__sparkle"></lightning-icon>
+                            <input type="checkbox" class="vd-mid-call-log__checkbox" checked={autoLogEnabled} onchange={handleAutoLogToggle} />
+                            <span class="vd-mid-call-log__autolog-text">Auto log</span>
+                        </label>
+                        <template lwc:if={isAiOutcome}>
+                            <span class="vd-mid-call-log__ai-hint">
+                                <lightning-icon icon-name="utility:einstein" size="xx-small" alternative-text="Listening" class="vd-mid-call-log__ai-hint-icon"></lightning-icon>
+                                Listening
+                            </span>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Tab bar pinned at bottom -->
+            <div class="vd-phone__tab-bar">
+                <button type="button" class={dialerTabCallsClass} data-tab="calls" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:clock" size="x-small" alternative-text="Calls"></lightning-icon>
+                    <span>Calls</span>
+                    <span class="vd-phone-bar__badge">1</span>
+                </button>
+                <button type="button" class={dialerTabVmClass} data-tab="voicemail" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:voicemail_drop" size="x-small" alternative-text="Voicemail"></lightning-icon>
+                    <span>Voicemail</span>
+                    <span class="vd-phone-bar__badge">2</span>
+                </button>
+                <button type="button" class={dialerTabKeypadClass} data-tab="keypad" onclick={handleDialerTabSelect} title="Keypad" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:keypad" size="x-small" alternative-text="Keypad"></lightning-icon>
+                </button>
+                <button type="button" class={dialerTabNotesClass} data-tab="notes" onclick={handleDialerTabSelect} title="Notes" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:note" size="x-small" alternative-text="Notes"></lightning-icon>
+                </button>
+            </div>
+        </template>
+
+        <!-- ── Pre-call ready state (phone pre-filled, default view) ── -->
+        <template lwc:if={isPreCallReady}>
+            <div class="vd-phone__live-header">
+                <div class="vd-phone__live-identity">
+                    <span class="vd-phone__number">{displayNumber}</span>
+                    <span class="vd-phone__sub">Ready to dial</span>
+                </div>
+                <button type="button" class="vd-phone__pill-btn vd-phone__pill-btn_green vd-phone__pill-btn_dial" onclick={handleStartCall}>
+                    <lightning-icon icon-name="utility:call" size="x-small" alternative-text="Dial"></lightning-icon>
+                    <span>Dial</span>
+                </button>
+            </div>
+            <div class="vd-phone__callfrom">
+                <div class="vd-call-from__anchor">
+                    <button type="button" class="vd-phone__callfrom-btn" onclick={handleToggleCallFrom}>
+                        <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Calling from" class="vd-phone__callfrom-icon"></lightning-icon>
+                        <div class="vd-phone__callfrom-text">
+                            <span class="vd-phone__callfrom-label">CALLING FROM</span>
+                            <span class="vd-phone__callfrom-number">{activeCallerNumber}
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Change"></lightning-icon>
+                            </span>
+                        </div>
+                    </button>
+                    <template lwc:if={isCallFromOpen}>
+                        <ul class="vd-call-from__dropdown vd-call-from__dropdown_dark" role="listbox">
+                            <template for:each={callerNumbers} for:item="num">
+                                <li key={num.value} role="option" class={num.itemClass} data-value={num.value} onclick={handleSelectCallerNumber}>
+                                    <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="" class={num.checkClass}></lightning-icon>
+                                    <div class="vd-call-from__num-info">
+                                        <span class="vd-call-from__num-label">{num.label}</span>
+                                        <span class="vd-call-from__num-sub">{num.sub}</span>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </div>
+                <button type="button" class={localPresenceClass} onclick={handleToggleLocalPresence} title="Local Presence">
+                    <lightning-icon icon-name="utility:location" size="xx-small" alternative-text="Local Presence"></lightning-icon>
+                    <span class="vd-local-presence-btn__label">{localPresenceLabel}</span>
+                    <span class="vd-local-presence-btn__state">{localPresenceStateLabel}</span>
+                </button>
+            </div>
+            <div class="vd-phone__controls">
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={muteClass} onclick={handleToggleMute} title={muteLabel} aria-pressed={_isMuted}>
+                        <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={holdClass} onclick={handleToggleHold} title={holdLabel} aria-pressed={_isOnHold}>
+                        <lightning-icon icon-name="utility:pause" size="x-small" alternative-text={holdLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class={recordClass} onclick={handleToggleRecord} title={recordLabel} aria-pressed={_isRecording}>
+                        <lightning-icon icon-name={recordIcon} size="x-small" alternative-text={recordLabel}></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <button type="button" class="vd-phone__ctrl-btn" title="Transfer" onclick={handleTransfer}>
+                        <lightning-icon icon-name="utility:forward_up" size="x-small" alternative-text="Transfer"></lightning-icon>
+                    </button>
+                </div>
+                <div class="vd-phone__ctrl-item">
+                    <div class="vd-vm-anchor">
+                        <button type="button" class="vd-phone__ctrl-btn" onclick={handleToggleVmMenu} title="VM Drop" aria-haspopup="listbox" aria-expanded={isVmMenuOpen}>
+                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="x-small" alternative-text="VM Drop"></lightning-icon>
+                        </button>
+                        <template lwc:if={isVmMenuOpen}>
+                            <div class="vd-vm-menu" role="dialog" aria-label="Drop Voicemail">
+                                <p class="vd-vm-menu__label">Drop Voicemail</p>
+                                <ul class="vd-vm-menu__list" role="listbox">
+                                    <template for:each={voicemailOptions} for:item="vm">
+                                        <li key={vm.id} role="option" class="vd-vm-menu__item" data-id={vm.id} onclick={handleDropVoicemail}>
+                                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="xx-small" alternative-text="Play" class="vd-vm-menu__play"></lightning-icon>
+                                            <div class="vd-vm-menu__info">
+                                                <span class="vd-vm-menu__name">{vm.name}</span>
+                                                <span class="vd-vm-menu__duration">{vm.duration}</span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <!-- Tab content for pre-call state -->
+            <template lwc:if={showDialerKeypad}>
+                <div class="vd-live-dialer__keypad">
+                    <div class="vd-live-dialer__keypad-grid">
+                        <button type="button" class="vd-live-dialer__key" data-digit="1"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">1</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="2"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">2</span><span class="vd-live-dialer__key-alpha">ABC</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="3"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">3</span><span class="vd-live-dialer__key-alpha">DEF</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="4"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">4</span><span class="vd-live-dialer__key-alpha">GHI</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="5"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">5</span><span class="vd-live-dialer__key-alpha">JKL</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="6"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">6</span><span class="vd-live-dialer__key-alpha">MNO</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="7"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">7</span><span class="vd-live-dialer__key-alpha">PQRS</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="8"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">8</span><span class="vd-live-dialer__key-alpha">TUV</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="9"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">9</span><span class="vd-live-dialer__key-alpha">WXYZ</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="*"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">*</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="0"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">0</span><span class="vd-live-dialer__key-alpha">+</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="#"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">#</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                        <button type="button" class="vd-live-dialer__key vd-live-dialer__key_delete" onclick={handleDialpadDelete}><span class="vd-live-dialer__delete-glyph">⌫</span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                    </div>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabCalls}>
+                <div class="vd-dialer-calls">
+                    <template for:each={recentCalls} for:item="call">
+                        <div key={call.id} class={call.itemClass}>
+                            <span class={call.avatarClass}>{call.initials}</span>
+                            <div class="vd-dialer-calls__info">
+                                <span class="vd-dialer-calls__name">{call.name}</span>
+                                <div class="vd-dialer-calls__meta">
+                                    <lightning-icon icon-name={call.typeIcon} size="xx-small" alternative-text={call.type} class={call.typeClass}></lightning-icon>
+                                    <span>{call.meta}</span>
+                                </div>
+                            </div>
+                            <div class="vd-dialer-calls__actions">
+                                <button type="button" class="vd-dialer-calls__action-btn" title="Call back" data-num={call.phone} data-name={call.name} onclick={handleCallBack}>
+                                    <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Call back"></lightning-icon>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabVoicemail}>
+                <div class="vd-dialer-vm-inbox">
+                    <template for:each={vmInboxItems} for:item="vm">
+                        <div key={vm.id} class={vm.dialerItemClass}>
+                            <span class="vd-dialer-vm-inbox__avatar">{vm.initials}</span>
+                            <div class="vd-dialer-vm-inbox__info">
+                                <span class="vd-dialer-vm-inbox__name">{vm.name}</span>
+                                <div class="vd-dialer-vm-inbox__meta">
+                                    <template lwc:if={vm.unread}><span class="vd-dialer-vm-inbox__unread-dot"></span></template>
+                                    <span>{vm.duration}</span><span>·</span><span>{vm.time}</span>
+                                </div>
+                            </div>
+                            <button type="button" class="vd-dialer-vm-inbox__play-btn" data-id={vm.id} onclick={handlePlayVoicemail} title="Play voicemail">
+                                <lightning-icon icon-name="utility:play" size="xx-small" alternative-text="Play"></lightning-icon>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabNotes}>
+                <div class="vd-mid-call-log">
+                    <p class="vd-mid-call-log__label">Notes</p>
+                    <textarea class="vd-mid-call-log__notes" placeholder="Type notes before the call..." oninput={handleDialerNoteInput}></textarea>
+                    <label class="vd-mid-call-log__autolog">
+                        <lightning-icon icon-name="utility:sparkles" size="xx-small" alternative-text="AI" class="vd-mid-call-log__sparkle"></lightning-icon>
+                        <input type="checkbox" class="vd-mid-call-log__checkbox" checked={autoLogEnabled} onchange={handleAutoLogToggle} />
+                        <span class="vd-mid-call-log__autolog-text">Auto log</span>
+                    </label>
+                </div>
+            </template>
+
+            <div class="vd-phone__tab-bar">
+                <button type="button" class={dialerTabCallsClass} data-tab="calls" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:clock" size="x-small" alternative-text="Calls"></lightning-icon>
+                    <span>Calls</span>
+                    <span class="vd-phone-bar__badge">1</span>
+                </button>
+                <button type="button" class={dialerTabVmClass} data-tab="voicemail" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:voicemail_drop" size="x-small" alternative-text="Voicemail"></lightning-icon>
+                    <span>Voicemail</span>
+                    <span class="vd-phone-bar__badge">2</span>
+                </button>
+                <button type="button" class={dialerTabKeypadClass} data-tab="keypad" onclick={handleDialerTabSelect} title="Keypad" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:keypad" size="x-small" alternative-text="Keypad"></lightning-icon>
+                </button>
+                <button type="button" class={dialerTabNotesClass} data-tab="notes" onclick={handleDialerTabSelect} title="Notes" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:note" size="x-small" alternative-text="Notes"></lightning-icon>
+                </button>
+            </div>
+        </template>
+
+        <!-- ── Idle keypad (no pre-filled number, or Keypad/Calls/VM tab selected) ── -->
+        <template lwc:if={isIdleKeypad}>
+            <div class="vd-phone__header">
+                <input type="tel" class="vd-phone__number-input" value={displayNumber} placeholder="Enter a number to dial" oninput={handleDialpadInputChange} aria-label="Phone number" maxlength="16" />
+            </div>
+            <div class="vd-phone__callfrom">
+                <div class="vd-call-from__anchor">
+                    <button type="button" class="vd-phone__callfrom-btn" onclick={handleToggleCallFrom}>
+                        <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Calling from" class="vd-phone__callfrom-icon"></lightning-icon>
+                        <div class="vd-phone__callfrom-text">
+                            <span class="vd-phone__callfrom-label">CALLING FROM</span>
+                            <span class="vd-phone__callfrom-number">{activeCallerNumber}
+                                <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="Change"></lightning-icon>
+                            </span>
+                        </div>
+                    </button>
+                    <template lwc:if={isCallFromOpen}>
+                        <ul class="vd-call-from__dropdown vd-call-from__dropdown_dark" role="listbox">
+                            <template for:each={callerNumbers} for:item="num">
+                                <li key={num.value} role="option" class={num.itemClass} data-value={num.value} onclick={handleSelectCallerNumber}>
+                                    <lightning-icon icon-name="utility:check" size="xx-small" alternative-text="" class={num.checkClass}></lightning-icon>
+                                    <div class="vd-call-from__num-info">
+                                        <span class="vd-call-from__num-label">{num.label}</span>
+                                        <span class="vd-call-from__num-sub">{num.sub}</span>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </div>
+                <button type="button" class={localPresenceClass} onclick={handleToggleLocalPresence} title="Local Presence">
+                    <lightning-icon icon-name="utility:location" size="xx-small" alternative-text="Local Presence"></lightning-icon>
+                    <span class="vd-local-presence-btn__label">{localPresenceLabel}</span>
+                    <span class="vd-local-presence-btn__state">{localPresenceStateLabel}</span>
+                </button>
+            </div>
+            <template lwc:if={showDialerKeypad}>
+                <div class="vd-live-dialer__keypad">
+                    <div class="vd-live-dialer__keypad-grid">
+                        <button type="button" class="vd-live-dialer__key" data-digit="1"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">1</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="2"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">2</span><span class="vd-live-dialer__key-alpha">ABC</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="3"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">3</span><span class="vd-live-dialer__key-alpha">DEF</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="4"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">4</span><span class="vd-live-dialer__key-alpha">GHI</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="5"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">5</span><span class="vd-live-dialer__key-alpha">JKL</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="6"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">6</span><span class="vd-live-dialer__key-alpha">MNO</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="7"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">7</span><span class="vd-live-dialer__key-alpha">PQRS</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="8"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">8</span><span class="vd-live-dialer__key-alpha">TUV</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="9"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">9</span><span class="vd-live-dialer__key-alpha">WXYZ</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="*"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">*</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="0"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">0</span><span class="vd-live-dialer__key-alpha">+</span></button>
+                        <button type="button" class="vd-live-dialer__key" data-digit="#"  onclick={handleDialpadKey}><span class="vd-live-dialer__key-num">#</span><span class="vd-live-dialer__key-alpha"></span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                        <button type="button" class="vd-live-dialer__key vd-live-dialer__key_delete" onclick={handleDialpadDelete}><span class="vd-live-dialer__delete-glyph">⌫</span></button>
+                        <span class="vd-live-dialer__key-empty"></span>
+                    </div>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabCalls}>
+                <div class="vd-dialer-calls">
+                    <template for:each={recentCalls} for:item="call">
+                        <div key={call.id} class={call.itemClass}>
+                            <span class={call.avatarClass}>{call.initials}</span>
+                            <div class="vd-dialer-calls__info">
+                                <span class="vd-dialer-calls__name">{call.name}</span>
+                                <div class="vd-dialer-calls__meta">
+                                    <lightning-icon icon-name={call.typeIcon} size="xx-small" alternative-text={call.type} class={call.typeClass}></lightning-icon>
+                                    <span>{call.meta}</span>
+                                </div>
+                            </div>
+                            <div class="vd-dialer-calls__actions">
+                                <button type="button" class="vd-dialer-calls__action-btn" title="Call back" data-num={call.phone} data-name={call.name} onclick={handleCallBack}>
+                                    <lightning-icon icon-name="utility:call" size="xx-small" alternative-text="Call back"></lightning-icon>
+                                </button>
+                                <button type="button" class="vd-dialer-calls__action-btn" title="Email">
+                                    <lightning-icon icon-name="utility:email" size="xx-small" alternative-text="Email"></lightning-icon>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isDialerTabVoicemail}>
+                <div class="vd-dialer-vm-inbox">
+                    <template for:each={vmInboxItems} for:item="vm">
+                        <div key={vm.id} class={vm.dialerItemClass}>
+                            <span class="vd-dialer-vm-inbox__avatar">{vm.initials}</span>
+                            <div class="vd-dialer-vm-inbox__info">
+                                <span class="vd-dialer-vm-inbox__name">{vm.name}</span>
+                                <div class="vd-dialer-vm-inbox__meta">
+                                    <template lwc:if={vm.unread}>
+                                        <span class="vd-dialer-vm-inbox__unread-dot"></span>
+                                    </template>
+                                    <span>{vm.duration}</span>
+                                    <span>·</span>
+                                    <span>{vm.time}</span>
+                                </div>
+                            </div>
+                            <button type="button" class="vd-dialer-vm-inbox__play-btn" data-id={vm.id} onclick={handlePlayVoicemail} title="Play voicemail">
+                                <lightning-icon icon-name="utility:play" size="xx-small" alternative-text="Play"></lightning-icon>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <!-- Dial row: appears below keypad once a number has been entered -->
+            <template lwc:if={showDialerKeypad}>
+                <template lwc:if={displayNumber}>
+                    <div class="vd-idle-dial-row">
+                        <button type="button" class="vd-phone__pill-btn vd-phone__pill-btn_green vd-phone__pill-btn_dial" onclick={handleStartCall}>
+                            <lightning-icon icon-name="utility:call" size="x-small" alternative-text="Dial"></lightning-icon>
+                            <span>Dial</span>
+                        </button>
+                    </div>
+                </template>
+            </template>
+            <template lwc:if={isDialerTabNotes}>
+                <div class="vd-mid-call-log">
+                    <p class="vd-mid-call-log__label">Notes</p>
+                    <textarea class="vd-mid-call-log__notes" placeholder="Type notes before the call..." oninput={handleDialerNoteInput}></textarea>
+                    <label class="vd-mid-call-log__autolog">
+                        <lightning-icon icon-name="utility:sparkles" size="xx-small" alternative-text="AI" class="vd-mid-call-log__sparkle"></lightning-icon>
+                        <input type="checkbox" class="vd-mid-call-log__checkbox" checked={autoLogEnabled} onchange={handleAutoLogToggle} />
+                        <span class="vd-mid-call-log__autolog-text">Auto log</span>
+                    </label>
+                </div>
+            </template>
+            <div class="vd-phone__tab-bar">
+                <button type="button" class={dialerTabCallsClass} data-tab="calls" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:clock" size="x-small" alternative-text="Calls"></lightning-icon>
+                    <span>Calls</span>
+                    <span class="vd-phone-bar__badge">1</span>
+                </button>
+                <button type="button" class={dialerTabVmClass} data-tab="voicemail" onclick={handleDialerTabSelect}>
+                    <lightning-icon icon-name="utility:voicemail_drop" size="x-small" alternative-text="Voicemail"></lightning-icon>
+                    <span>Voicemail</span>
+                    <span class="vd-phone-bar__badge">2</span>
+                </button>
+                <button type="button" class={dialerTabKeypadClass} data-tab="keypad" onclick={handleDialerTabSelect} title="Keypad" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:keypad" size="x-small" alternative-text="Keypad"></lightning-icon>
+                </button>
+                <button type="button" class={dialerTabNotesClass} data-tab="notes" onclick={handleDialerTabSelect} title="Notes" style="flex:0 0 auto;padding:0 12px;">
+                    <lightning-icon icon-name="utility:note" size="x-small" alternative-text="Notes"></lightning-icon>
+                </button>
+            </div>
+        </template>
+    </div>
+</template>

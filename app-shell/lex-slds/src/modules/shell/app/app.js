@@ -87,6 +87,26 @@ export default class App extends LightningElement {
     isDialerOpen = false;
     dialRequest = null;
     /**
+     * Work Mode Version 9's Conversation panel is ported from the
+     * voice-dialer-v2 (voice-dialer-v4) reference repo and pops the ported
+     * shell-softphone-widget instead of the lighter ui-dialer widget every
+     * other version/page uses — see FigmaWorkModeV2.requestDial(), which
+     * tags each "dial" event's detail.widget as 'softphone' only for V9.
+     */
+    isSoftphoneOpen = false;
+    softphoneDialRequest = null;
+    /**
+     * Work Mode Version 9 has its own docked black shell-softphone-widget
+     * (see isSoftphoneOpen above) instead of the plain ui-dialer every
+     * other version/page uses. Rather than showing two competing "Phone"
+     * entry points in the footer, ui-todo-list-strip's single Phone button
+     * switches to a black-themed variant that opens/closes the softphone
+     * widget while V9 is active — see the "workmodeversionchange" window
+     * event FigmaWorkModeV2 fires (on mount, version-dropdown change, and
+     * teardown) and handleSoftphoneToggle below.
+     */
+    isWorkModeV9Active = false;
+    /**
      * Pinned controls overlay vs push: unpinned (default on open) overlays
      * page content; pinned shrinks inner content regions to make room. Matches
      * core LEX Guidance Center / Agentforce panel behavior.
@@ -192,6 +212,10 @@ export default class App extends LightningElement {
                 setEditionFromApp(newApp);
             }
         });
+        this._workModeVersionHandler = (event) => {
+            this.isWorkModeV9Active = !!event.detail?.isVersion9;
+        };
+        window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
 
     _restorePreferences() {
@@ -209,6 +233,9 @@ export default class App extends LightningElement {
 
     disconnectedCallback() {
         this.unsubscribe?.();
+        if (this._workModeVersionHandler) {
+            window.removeEventListener('workmodeversionchange', this._workModeVersionHandler);
+        }
     }
 
     async handleToggleSLDS() {
@@ -344,15 +371,70 @@ export default class App extends LightningElement {
         this.isDialerOpen = false;
     }
 
+    handleSoftphoneClose() {
+        this.isSoftphoneOpen = false;
+    }
+
+    /**
+     * Footer "Phone" button pressed while Work Mode V9 is active — open/
+     * close the docked shell-softphone-widget directly, same as tapping
+     * the reference repo's own black utility-bar Phone pill. Mirrors
+     * handlePhoneToggle's open/close semantics for the ui-dialer widget.
+     */
+    handleSoftphoneToggle() {
+        this.isSoftphoneOpen = !this.isSoftphoneOpen;
+    }
+
+    /** True while V9's black softphone widget should be the footer's Phone action. */
+    get useSoftphoneFooterVariant() {
+        return this.isWorkModeV9Active;
+    }
+
+    /** Reflects the correct widget's open state on the single footer Phone button. */
+    get isFooterPhoneOpen() {
+        return this.isWorkModeV9Active ? this.isSoftphoneOpen : this.isDialerOpen;
+    }
+
+    /**
+     * Matches the softphone widget's own mock missed-calls (2) + unread
+     * voicemails (2) count — see shell/softphoneWidget's _recentCalls /
+     * _vmInboxItems seed data — so the footer pill's badge stays in sync
+     * with the reference repo's own vd-utilbar-dialer pill-badge total.
+     */
+    get softphoneFooterBadgeCount() {
+        return 4;
+    }
+
+    /**
+     * The theme switcher's floating palette icon is fixed to the same
+     * bottom-right corner as the footer's Phone button. Every other
+     * version's white Phone button sits far enough left of it to avoid
+     * overlap, but V9's black pill (plus its red badge) collides with it —
+     * so hide the theme switcher specifically while V9 is active.
+     */
+    get showThemeSwitcher() {
+        return !this.isWorkModeV9Active;
+    }
+
     /**
      * A page (e.g. Work Mode's Call-lead flow, or a record page's pinned
      * Phone field) requested the softphone dialer. Auto-pop the docked
      * widget pre-filled with the number/name — user still presses Call.
      * New object identity each time so the dialer's @api setter always
      * fires, even if the same number is dialed twice in a row.
+     *
+     * Work Mode Version 9 pops the ported voice-dialer-v2 softphone widget
+     * instead (see FigmaWorkModeV2.requestDial(), which sets
+     * detail.widget = 'softphone' only when isVersion9) — every other
+     * caller keeps the existing ui-dialer widget.
      */
     handleDial(event) {
-        const { phone, name } = event.detail || {};
+        const { phone, name, widget } = event.detail || {};
+        if (widget === 'softphone') {
+            this.softphoneDialRequest = { phone, name, ts: Date.now() };
+            this.isSoftphoneOpen = true;
+            return;
+        }
         this.dialRequest = { phone, name, ts: Date.now() };
         this.isDialerOpen = true;
     }

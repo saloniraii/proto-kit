@@ -309,12 +309,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   /** Reveals the call transcript one line at a time, on a randomized delay,
    * to feel like a live call happening in real time rather than a static
-   * transcript dump. Stops once every non-suggestion line is shown. */
+   * transcript dump. Stops once every non-suggestion line is shown. V7/V10
+   * reveal callConversationFeed; V9 reveals its own ported voice-dialer-v2
+   * chat transcript (v8v9CallFeedItems) instead. */
   _startCallTranscriptReveal() {
     this._clearCallReveal();
-    const timeline = this.callConversationFeed.filter(
-      (item) => !item.isSuggestion
-    );
+    const timeline = this.isVersion9
+      ? this.v8v9CallFeedItems
+      : this.callConversationFeed.filter((item) => !item.isSuggestion);
     const revealNext = () => {
       if (this._revealedCallItemCount >= timeline.length) {
         this._callRevealTimeoutId = null;
@@ -994,22 +996,119 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return feed.slice(0, this._revealedCallItemCount);
   }
 
+  // ===== V8/V9 Call-Lead Conversation Panel (mock-matched layout) =====
+  // V8 and V9 never wired up the docked dialer — their call-lead
+  // Conversation panel keeps its own static AI Brief / Pre-Game Speech /
+  // System bubble / chat-transcript design instead of V10's live-call reveal
+  // or V7's original feed-based layout.
+  get isV8V9CallLead() {
+    return (this.isVersion8 || this.isVersion9) && this.isCallAction;
+  }
+
+  get callSystemBubbleText() {
+    if (!this.selection) return "";
+    const name = this.selection.name || "the lead";
+    return `Outbound call to ${name} initiated.`;
+  }
+
+  get v8v9CallFeedItems() {
+    if (!this.selection) return [];
+    const name = this.selection.name || "Lead";
+    return [
+      {
+        id: "v8v9-chat-lead-1",
+        wrapClass: "vd-transcript__block vd-transcript__block_prospect",
+        speaker: name,
+        time: "0:02",
+        text: "Hello?"
+      },
+      {
+        id: "v8v9-chat-rep-1",
+        wrapClass: "vd-transcript__block vd-transcript__block_rep",
+        speaker: "You",
+        time: "0:04",
+        text: this.callOpeningLine
+      },
+      {
+        id: "v8v9-chat-lead-2",
+        wrapClass: "vd-transcript__block vd-transcript__block_prospect",
+        speaker: name,
+        time: "0:12",
+        text: this.callProspectReply
+      }
+    ];
+  }
+
+  // The lead's reply once the rep delivers the opening line — matches the
+  // scripted Maria Torres demo scenario in voice-dialer-v2 (voice-dialer-v4)
+  // that this V9 chat transcript is ported from.
+  get callProspectReply() {
+    return "Yeah actually — good timing. We're still struggling with this. Our close cycle is running around 8 days right now and my CFO just set a target to get it under 4. Honestly we're not sure if it's a tooling issue or a process issue at this point.";
+  }
+
+  /**
+   * V8 shows the whole static chat-transcript mock immediately (no live
+   * call concept, unchanged from the mock-matched first pass) — the System
+   * bubble + chat transcript render right away. V9 pulls in the real docked
+   * softphone experience ported from voice-dialer-v2: the System bubble and
+   * chat transcript stay hidden until the rep actually presses Call in the
+   * softphone widget, then reveal line by line as the call plays out (see
+   * _startCallTranscriptReveal / softphonecallconnected listener below) —
+   * matching the reference's _startMariaDemoScenario, which only appends
+   * the System/transcript blocks once the call connects. The AI Brief and
+   * Pre-Game Speech cards are unaffected by this — both versions show them
+   * immediately, same as the reference's pre_0 block + its attached
+   * pregame suggestion.
+   */
+  get showV8V9CallTranscript() {
+    return this.isVersion8 || this.isCallLive;
+  }
+
+  get v8v9VisibleChatItems() {
+    if (!this.showV8V9CallTranscript) return [];
+    if (this.isVersion9) {
+      return this.v8v9CallFeedItems.slice(0, this._revealedCallItemCount);
+    }
+    return this.v8v9CallFeedItems;
+  }
+
   connectedCallback() {
     this.injectHeaderHideStyle();
     this._outsideClickHandler = this.handleOutsideClick.bind(this);
     document.addEventListener("click", this._outsideClickHandler, true);
-    // The docked ui-dialer widget lives outside this component's DOM tree
+    // The docked dialer widgets live outside this component's DOM tree
     // (mounted directly in the app shell), so there's no prop/event path
-    // back from its own Call button — listen for the window-level event it
-    // fires instead, so pressing Call *inside the dialer* is what flips the
-    // Conversation panel into its live/transcript state (see dialer.js's
-    // _startCall).
+    // back from their own Call button — listen for the window-level events
+    // they fire instead, so pressing Call *inside the dialer* is what flips
+    // the Conversation panel into its live/transcript state.
+    // V7/V8/V10 use ui-dialer (dialer.js), which fires "vddialercallstart"
+    // the instant Call is pressed (call goes straight to "ringing").
     this._dialerCallStartHandler = () => {
+      if (this.isVersion9) return; // V9 waits for softphonecallconnected below
       this.isCallLive = true;
       this._revealedCallItemCount = 1;
       this._startCallTranscriptReveal();
     };
     window.addEventListener("vddialercallstart", this._dialerCallStartHandler);
+    // V9 uses the ported voice-dialer-v2 softphone widget
+    // (softphoneWidget.js), which fires "softphonecallconnected" once the
+    // simulated ringing delay resolves — matching the reference
+    // implementation's _startMariaDemoScenario, which only starts once the
+    // call is actually "connected", not merely ringing.
+    this._softphoneConnectedHandler = () => {
+      if (!this.isVersion9) return;
+      this.isCallLive = true;
+      this._revealedCallItemCount = 1;
+      this._startCallTranscriptReveal();
+    };
+    window.addEventListener(
+      "softphonecallconnected",
+      this._softphoneConnectedHandler
+    );
+    // Tell the shell which version is active on first mount too — not just
+    // on later dropdown changes — so the footer Phone button starts hidden
+    // if V9 is somehow the initial version (e.g. deep link / persisted state).
+    this._announceVersionChange();
   }
 
   disconnectedCallback() {
@@ -1022,9 +1121,22 @@ export default class FigmaWorkModeV2 extends LightningElement {
         this._dialerCallStartHandler
       );
     }
+    if (this._softphoneConnectedHandler) {
+      window.removeEventListener(
+        "softphonecallconnected",
+        this._softphoneConnectedHandler
+      );
+    }
     this._clearCallReveal();
     // Clean up auto-submit timer
     this._stopAutoSubmitCountdown();
+    // Leaving Work Mode entirely (e.g. nav away) — make sure the shell's
+    // footer Phone button reappears rather than staying hidden forever.
+    window.dispatchEvent(
+      new CustomEvent("workmodeversionchange", {
+        detail: { version: null, isVersion9: false }
+      })
+    );
   }
 
   renderedCallback() {
@@ -1156,11 +1268,17 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.isVersion10 && this.isCallAction;
   }
 
-  // "Live Transcription" badge in the Conversation card header — visible
-  // next to the AI Autofill badge whenever a call is in progress for the
-  // currently-viewed lead.
+  // "Live Transcription" badge in the Conversation card header. V10 ties
+  // this to the docked dialer's live-call state (isCallLive) since that's
+  // what actually starts a transcript there. V8/V9 have no dialer
+  // integration — their mock always shows the badge alongside the static
+  // chat transcript, so it's unconditional for them. V7 never had this
+  // badge at all.
   get showLiveTranscriptionBadge() {
-    return this.isCallAction && this.isCallLive;
+    if (this.isVersion10 || this.isVersion9) {
+      return this.isCallAction && this.isCallLive;
+    }
+    return this.isV8V9CallLead;
   }
 
   // ===== V8: Conversation Feed Data =====
@@ -2599,8 +2717,27 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (id && id !== this.version) {
       this.version = id;
       console.log("Version changed to:", this.version);
+      this._announceVersionChange();
     }
     this.versionMenuOpen = false;
+  }
+
+  /**
+   * This component lives several layers below the app shell (routed via
+   * <lwc:component>, with page-work-mode as a plain pass-through wrapper),
+   * so there's no prop/event path upward for something as simple as "which
+   * version is active". Reuse the same window-CustomEvent pattern already
+   * used for the dialer/softphone cross-tree signals (see connectedCallback)
+   * so app.js can hide its white footer Phone button while V9's black
+   * shell-softphone-widget is the active call surface — showing both at
+   * once puts two competing dialer entry points on screen simultaneously.
+   */
+  _announceVersionChange() {
+    window.dispatchEvent(
+      new CustomEvent("workmodeversionchange", {
+        detail: { version: this.version, isVersion9: this.isVersion9 }
+      })
+    );
   }
 
   handleOutsideClick(event) {
@@ -2650,14 +2787,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.prefillAiContent();
     }
 
-    // V10: Auto-pop the docked dialer for phone/call leads, pre-filled with
-    // the lead's real number/name. User still presses Call — this only
-    // surfaces the widget so they don't have to hunt for the utility bar.
-    // Deliberately does NOT set isCallLive: the Conversation panel should
-    // still show only the Opening Line until the rep actually presses Call
-    // inside the dialer widget (see the vddialercallstart listener wired up
-    // in connectedCallback).
-    if (this.isVersion10 && this.isCallAction) {
+    // V9/V10: Auto-pop the docked dialer for phone/call leads, pre-filled
+    // with the lead's real number/name. User still presses Call — this
+    // only surfaces the widget so they don't have to hunt for the utility
+    // bar. Deliberately does NOT set isCallLive: the Conversation panel
+    // should still show only the Opening Line/empty chat transcript until
+    // the rep actually presses Call inside the dialer widget (see the
+    // vddialercallstart/softphonecallconnected listeners wired up in
+    // connectedCallback). V9 pops the ported voice-dialer-v2 softphone
+    // widget; V10 keeps the existing lighter ui-dialer widget.
+    if ((this.isVersion9 || this.isVersion10) && this.isCallAction) {
       this.requestDial(this.viewedContactPhone, this.selection?.name);
     }
   }
@@ -3018,14 +3157,21 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   /**
    * Bubble a "dial" request up to the app shell, which owns the docked
-   * ui-dialer widget. Pre-fills the number/name — does not auto-start the
+   * dialer widgets. Pre-fills the number/name — does not auto-start the
    * call, matching the click-to-dial pattern used elsewhere in the shell.
+   * V9 uses the ported voice-dialer-v2 softphone widget (shell-softphone-widget);
+   * every other version keeps the existing lighter ui-dialer widget — the
+   * `widget` field tells app.js which one to pop.
    */
   requestDial(phone, name) {
     if (!phone) return;
     this.dispatchEvent(
       new CustomEvent("dial", {
-        detail: { phone, name: name || "" },
+        detail: {
+          phone,
+          name: name || "",
+          widget: this.isVersion9 ? "softphone" : "dialer"
+        },
         bubbles: true,
         composed: true
       })
