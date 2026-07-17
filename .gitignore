@@ -1,6 +1,9 @@
 # ai
 .cursor
 
+# Local QA screenshots captured while eyeballing previews (per-clone, not shared).
+.qa-screens/
+
 # Claude Code state for this repo.
 # The directory and its committed contents (README.md, settings.json,
 # hooks/) are tracked; per-clone files are not.
@@ -27,6 +30,16 @@
 # Top-level rule inherits into app-shell/* subtrees automatically — no
 # per-subtree .gitignore needed.
 package-lock.json
+
+# Per-clone npm registry override for the app-shells. proto-kit is
+# public-npm-first and does NOT commit a registry-pinning .npmrc into the
+# shells (see docs/engineering-reference.md § "npm registry policy"). The
+# create-new-project flow may write app-shell/<shell>/.npmrc → public npm
+# as a per-clone fallback when a contributor's machine has a broken Nexus
+# token; that's a local unblock, not shared project state, so keep it out
+# of version control. (If proto-kit ever flips to Nexus-required, this rule
+# is removed so the Nexus pin becomes shared — see that policy section.)
+app-shell/*/.npmrc
 
 # Python
 __pycache__/
@@ -173,13 +186,3 @@ dist
 
 # superpowers claude plugin
 .superpowers
-
-# Vite per-clone build cache. Vite writes /.vite/ inside each app-shell
-# at dev/build time; it's ephemeral and not for version control.
-**/.vite/
-
-# Claude settings backup files written before harness migrations.
-.claude/.claude.json.bak-*
-
-# Local-only skill evaluation notes (per-user; intentionally untracked).
-docs/skill-evaluations.md
