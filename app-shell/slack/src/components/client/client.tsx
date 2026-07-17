@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { TopNav } from '@slack/components/top-nav/top-nav';
 import TabRail from '@slack/components/tab-rail/tab-rail';
@@ -100,11 +100,52 @@ export function Client({
     };
   }, []);
 
+  const SPLIT_MIN = 320;
+  const SPLIT_MAX = 900;
+  const [splitWidth, setSplitWidth] = useState<number>(() => {
+    const stored = typeof window !== 'undefined' && window.localStorage.getItem('slack-split-width');
+    const n = stored ? parseInt(stored, 10) : NaN;
+    return Number.isFinite(n) && n >= SPLIT_MIN ? Math.min(n, SPLIT_MAX) : 380;
+  });
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [isResizing, setIsResizing] = useState(false);
+
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isResizing) return;
+    const onMove = (e: MouseEvent) => {
+      const body = bodyRef.current;
+      if (!body) return;
+      const rect = body.getBoundingClientRect();
+      const next = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, rect.right - e.clientX));
+      setSplitWidth(next);
+    };
+    const onUp = () => setIsResizing(false);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isResizing]);
+
+  useEffect(() => {
+    window.localStorage.setItem('slack-split-width', String(splitWidth));
+  }, [splitWidth]);
+
   return (
     <div className={`${styles.root}${isWindowBlurred ? ' p-window--blurred' : ''}`} data-qa="workspace-layout">
       <TopNav teamName={workspaceName} onSlackbotAiClick={onSlackbotAiClick} isSlackbotAiActive={isSplitViewOpen} />
 
-      <div className={styles.body}>
+      <div className={styles.body} ref={bodyRef}>
         <TabRail
           workspaceIcon={workspaceIcon}
           workspaceName={workspaceName}
@@ -134,9 +175,18 @@ export function Client({
         </div>
 
         {isSplitViewOpen && splitView && (
-          <div className={styles.splitView}>
-            {splitView}
-          </div>
+          <>
+            <div
+              className={`${styles.splitResizer}${isResizing ? ` ${styles.splitResizerActive}` : ''}`}
+              onMouseDown={handleResizeStart}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize Slackbot panel"
+            />
+            <div className={styles.splitView} style={{ width: `${splitWidth}px` }}>
+              {splitView}
+            </div>
+          </>
         )}
       </div>
     </div>

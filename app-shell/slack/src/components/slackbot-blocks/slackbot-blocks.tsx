@@ -26,7 +26,6 @@ export function BotMessage({ timestamp, children, showAuthor = true }: BotMessag
         {showAuthor && (
           <div className={styles.authorRow}>
             <span className={styles.authorName}>Slackbot</span>
-            <span className={styles.appBadge}>APP</span>
             <span className={styles.timestamp}>{timestamp}</span>
           </div>
         )}

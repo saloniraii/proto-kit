@@ -12,6 +12,7 @@ interface WorkObjectEntityProps {
   secondaryLabel?: string;
   children?: React.ReactNode;
   onClick?: () => void;
+  headerAction?: React.ReactNode;
 }
 
 export function WorkObjectEntity({
@@ -25,6 +26,7 @@ export function WorkObjectEntity({
   secondaryLabel,
   children,
   onClick,
+  headerAction,
 }: WorkObjectEntityProps) {
   return (
     <div
@@ -156,6 +158,12 @@ export function WorkObjectEntity({
             </p>
           )}
         </div>
+
+        {headerAction && (
+          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
+            {headerAction}
+          </div>
+        )}
       </div>
 
       {/* Body — content area below header separator */}
