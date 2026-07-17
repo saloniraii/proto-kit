@@ -1,4 +1,5 @@
 import { LightningElement, api } from 'lwc';
+import { assetUrl } from 'data/assetUrl';
 
 /**
  * Individual nav item on the Suite vertical rail. Mirrors
@@ -42,7 +43,11 @@ export default class VerticalNavItem extends LightningElement {
     get cloudIconSrc() {
         if (!this.isCloudIcon) return null;
         const name = this.item.icon.split(':')[1];
-        return `images/icons/cloud/${name}.svg`;
+        // BASE_URL-resolved (data/assetUrl) — correct in dev (base "/") AND under a
+        // static sub-path (base "./"). A bare "images/…" 404s in dev at a deep route
+        // (/starter/coworker → /starter/images/…); a hard "/images/…" 404s on a
+        // sub-path host. BASE_URL is the one form correct in both.
+        return assetUrl(`images/icons/cloud/${name}.svg`);
     }
 
     handleClick(event) {

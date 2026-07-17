@@ -36,6 +36,16 @@ export const routes = [
     navDescription: 'Reference gallery of SLDS icons.',
   },
   {
+    // Chrome-less builder surface. Intentionally NO navPage/navLabel/navIcon:
+    // the builder must not appear in any other app's nav.
+    // Logical path is '/canvas' (matched after the '/builder' app prefix is
+    // stripped); the full URL is '/builder/canvas'. A bare '/builder' would
+    // strip to '/' and collide with the home route.
+    path: '/canvas',
+    component: 'page-builder',
+    title: 'Builder',
+  },
+  {
     path: '/users/:id',
     component: 'page-user',
     title: (params) => `User ${params.id}`,
