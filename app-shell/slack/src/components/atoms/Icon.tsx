@@ -55,7 +55,13 @@ export type IconName =
   | 'sf-opportunity'
   | 'calendar'
   | 'sidebar-left'
-  | 'ai-skills';
+  | 'ai-skills'
+  | 'paragraph'
+  | 'text'
+  | 'bulleted-list'
+  | 'section'
+  | 'image'
+  | 'divider';
 
 export interface IconProps {
   name: IconName;
@@ -115,6 +121,12 @@ const iconNameMap: Record<IconName, string> = {
   'calendar': 'calendar',
   'sidebar-left': 'sidebar-left',
   'ai-skills': 'ai-skills',
+  'paragraph': 'paragraph',
+  'text': 'text',
+  'bulleted-list': 'bulleted-list',
+  'section': 'section',
+  'image': 'image',
+  'divider': 'divider',
 };
 
 export function Icon({

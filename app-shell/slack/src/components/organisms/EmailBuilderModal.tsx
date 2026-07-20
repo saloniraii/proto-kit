@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react';
-import { Icon } from '../atoms/Icon';
+import { Icon, IconName } from '../atoms/Icon';
 import { Avatar } from '../atoms/Avatar';
 import { Typography, Caption, Micro } from '../atoms/Typography';
 
@@ -18,24 +18,28 @@ interface EmailBuilderModalProps {
 interface BrandTheme {
   id: string;
   name: string;
-  colors: string[];
+  primaryColor: string;
+  accentColor: string;
 }
 
 const BRAND_THEMES: BrandTheme[] = [
   {
     id: 'default',
     name: 'Default',
-    colors: ['#1d9bd1', '#4b4e52', '#1d1c1d', '#ae8370', '#f8f8f8'],
+    primaryColor: '#1264a3',
+    accentColor: '#ff6f2c',
   },
   {
     id: 'earth',
     name: 'Earth',
-    colors: ['#2d5016', '#7cb342', '#a5d6a7', '#6d4c41', '#f1f1f1'],
+    primaryColor: '#2d5016',
+    accentColor: '#7cb342',
   },
   {
     id: 'royal',
     name: 'Royal',
-    colors: ['#673ab7', '#9575cd', '#1d1c1d', '#b0bec5', '#fafafa'],
+    primaryColor: '#673ab7',
+    accentColor: '#9575cd',
   },
 ];
 
@@ -83,21 +87,21 @@ function PrimaryButton({
   children,
   onClick,
   variant = 'primary',
+  fullWidth = false,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   variant?: 'primary' | 'secondary' | 'success';
+  fullWidth?: boolean;
 }) {
   const bgColor =
     variant === 'success'
       ? 'var(--color-jade-70)'
       : variant === 'primary'
       ? 'var(--color-ocean-70)'
-      : 'var(--base-primary)';
-  const textColor =
-    variant === 'secondary' ? 'var(--content-primary)' : '#ffffff';
-  const borderColor =
-    variant === 'secondary' ? 'var(--outline-tertiary)' : 'transparent';
+      : '#ffffff';
+  const textColor = variant === 'secondary' ? 'var(--content-primary)' : '#ffffff';
+  const borderColor = variant === 'secondary' ? 'var(--outline-tertiary)' : 'transparent';
 
   return (
     <button
@@ -115,6 +119,8 @@ function PrimaryButton({
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
+        width: fullWidth ? '100%' : 'auto',
+        justifyContent: 'center',
       }}
       onMouseEnter={(e) => {
         if (variant === 'success') {
@@ -140,12 +146,12 @@ function ElementButton({
   iconName,
 }: {
   label: string;
-  iconName: string;
+  iconName: IconName;
 }) {
   return (
     <button
       style={{
-        background: 'var(--base-primary)',
+        background: '#ffffff',
         border: '1px solid var(--outline-tertiary)',
         borderRadius: '4px',
         padding: '12px 8px',
@@ -162,11 +168,11 @@ function ElementButton({
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.borderColor = 'var(--outline-tertiary)';
-        e.currentTarget.style.backgroundColor = 'var(--base-primary)';
+        e.currentTarget.style.backgroundColor = '#ffffff';
       }}
     >
       <div style={{ color: 'var(--color-ocean-70)' }}>
-        <Icon name={iconName as any} size={20} />
+        <Icon name={iconName} size={20} />
       </div>
       <Micro weight="regular" style={{ color: 'var(--content-primary)', textAlign: 'center' }}>
         {label}
@@ -175,7 +181,7 @@ function ElementButton({
   );
 }
 
-// Brand Selector Card
+// Modern Brand Selector Card
 function BrandCard({
   theme,
   selected,
@@ -189,45 +195,68 @@ function BrandCard({
     <button
       onClick={onClick}
       style={{
-        border: selected
-          ? '2px solid var(--color-ocean-70)'
-          : '2px solid transparent',
-        borderRadius: '4px',
-        padding: '8px',
+        border: selected ? '2px solid var(--color-ocean-70)' : '1px solid var(--outline-tertiary)',
+        borderRadius: '8px',
+        padding: '16px',
         cursor: 'pointer',
-        background: 'var(--base-primary)',
+        background: '#ffffff',
         width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '12px',
+        transition: 'all 0.2s',
       }}
       onMouseEnter={(e) => {
         if (!selected) {
           e.currentTarget.style.borderColor = 'var(--outline-secondary)';
+          e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
         }
       }}
       onMouseLeave={(e) => {
         if (!selected) {
-          e.currentTarget.style.borderColor = 'transparent';
+          e.currentTarget.style.borderColor = 'var(--outline-tertiary)';
+          e.currentTarget.style.boxShadow = 'none';
         }
       }}
     >
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}>
-        {theme.colors.map((color, i) => (
-          <div
-            key={i}
-            style={{
-              width: '20px',
-              height: '20px',
-              borderRadius: '50%',
-              backgroundColor: color,
-              border: '2px solid var(--base-primary)',
-              boxShadow: '0 0 0 1px var(--outline-tertiary)',
-              flexShrink: 0,
-            }}
-          />
-        ))}
+      <div
+        style={{
+          display: 'flex',
+          gap: '4px',
+          flexShrink: 0,
+        }}
+      >
+        <div
+          style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '6px',
+            backgroundColor: theme.primaryColor,
+            flexShrink: 0,
+          }}
+        />
+        <div
+          style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '6px',
+            backgroundColor: theme.accentColor,
+            flexShrink: 0,
+          }}
+        />
       </div>
-      <Caption weight="regular" style={{ color: 'var(--content-primary)' }}>
-        {theme.name}
-      </Caption>
+      <div style={{ flex: 1, textAlign: 'left' }}>
+        <Caption weight="bold" style={{ color: 'var(--content-primary)' }}>
+          {theme.name}
+        </Caption>
+      </div>
+      {selected && (
+        <div style={{ color: 'var(--color-ocean-70)' }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M13.854 4.146a.5.5 0 010 .708l-7 7a.5.5 0 01-.708 0l-3-3a.5.5 0 11.708-.708L6.5 10.793l6.646-6.647a.5.5 0 01.708 0z" />
+          </svg>
+        </div>
+      )}
     </button>
   );
 }
@@ -257,7 +286,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
       {/* Modal Container */}
       <div
         style={{
-          backgroundColor: 'var(--base-primary)',
+          backgroundColor: '#ffffff',
           borderRadius: '8px',
           width: '100%',
           maxWidth: '1200px',
@@ -357,7 +386,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
             style={{
               width: '400px',
               borderRight: '1px solid var(--outline-tertiary)',
-              backgroundColor: 'var(--base-primary)',
+              backgroundColor: '#ffffff',
               overflowY: 'auto',
               padding: '24px',
             }}
@@ -415,7 +444,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 weight="bold"
                 style={{ marginBottom: '12px', display: 'block' }}
               >
-                Brand
+                Brand Theme
               </Caption>
 
               <div
@@ -436,11 +465,9 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 ))}
               </div>
 
-              <div style={{ width: '100%' }}>
-                <PrimaryButton variant="secondary" onClick={() => {}}>
-                  Create/Upload Brand
-                </PrimaryButton>
-              </div>
+              <PrimaryButton variant="secondary" onClick={() => {}} fullWidth>
+                Create/Upload Brand
+              </PrimaryButton>
             </div>
 
             {/* AI Editing Section */}
@@ -478,7 +505,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   marginBottom: '12px',
                   boxSizing: 'border-box',
                   color: 'var(--content-primary)',
-                  backgroundColor: 'var(--base-primary)',
+                  backgroundColor: '#ffffff',
                 }}
               />
 
@@ -614,6 +641,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            backgroundColor: '#ffffff',
           }}
         >
           <PrimaryButton variant="secondary" onClick={onClose}>
