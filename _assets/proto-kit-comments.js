@@ -1559,7 +1559,6 @@
     var user = currentUser();
     if (user.name === "You") {
       view.namePrompt = { x: x, y: y, draft: "" };
-      setAddMode(false);
       render();
       return;
     }
@@ -1589,10 +1588,10 @@
       draft: "",
       committed: false,
     };
-    // Leaving add-mode after the click makes the crosshair go away and
-    // returns clicks to the shell — the user is now typing.
-    setAddMode(false);
-    // setAddMode(false) already called render(); composer paints then.
+    // Keep add-mode enabled so the cursor stays as the comment icon.
+    // The composer will capture focus, and after submit we stay in add mode
+    // so the user can immediately place another comment.
+    render();
   });
 
   /* ── composer: input, submit, cancel ────────────────────────── */
@@ -1621,6 +1620,9 @@
     // and a still-open composer would repaint over the fresh marker).
     view.composer = null;
     txAdd(makePin({ body: body, anchor: anchor, surface: surface, state: state }));
+    // Re-enable add mode immediately so the user can place another comment
+    // without having to reopen the panel or press C again.
+    setAddMode(true);
   }
 
   // Delegated listeners on the overlay for composer children. Composer
@@ -1918,6 +1920,9 @@
     open: function () {
       host.classList.add("rail-open");
       rail.setAttribute("aria-hidden", "false");
+      // Enable add mode whenever the rail opens — the user should always
+      // be able to click to add a comment when the panel is visible.
+      setAddMode(true);
       try { localStorage.setItem(LS_RAIL_OPEN, "true"); } catch (e) {}
     },
     close: function () {
