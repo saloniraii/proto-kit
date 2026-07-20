@@ -137,10 +137,10 @@ function PrimaryButton({
 // Element Button for Insert Element grid
 function ElementButton({
   label,
-  icon,
+  iconName,
 }: {
   label: string;
-  icon: string;
+  iconName: string;
 }) {
   return (
     <button
@@ -165,19 +165,8 @@ function ElementButton({
         e.currentTarget.style.backgroundColor = 'var(--base-primary)';
       }}
     >
-      <div
-        style={{
-          width: '24px',
-          height: '24px',
-          color: 'var(--color-ocean-70)',
-          fontWeight: 'var(--weight-bold)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '16px',
-        }}
-      >
-        {icon}
+      <div style={{ color: 'var(--color-ocean-70)' }}>
+        <Icon name={iconName as any} size={20} />
       </div>
       <Micro weight="regular" style={{ color: 'var(--content-primary)', textAlign: 'center' }}>
         {label}
@@ -304,7 +293,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
         <div
           style={{
             padding: '16px 24px',
-            backgroundColor: 'var(--surface-primary)',
+            backgroundColor: '#ffffff',
             borderBottom: '1px solid var(--outline-tertiary)',
             display: 'flex',
             gap: '12px',
@@ -398,14 +387,14 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   display: 'grid',
                   gridTemplateColumns: 'repeat(5, 1fr)',
                   gap: '8px',
-                  marginBottom: '16px',
+                  marginBottom: '8px',
                 }}
               >
-                <ElementButton label="Paragraph" icon="¶" />
-                <ElementButton label="Button" icon="▭" />
-                <ElementButton label="Heading" icon="H" />
-                <ElementButton label="List" icon="≡" />
-                <ElementButton label="Section" icon="▦" />
+                <ElementButton label="Paragraph" iconName="paragraph" />
+                <ElementButton label="Button" iconName="canvas" />
+                <ElementButton label="Heading" iconName="text" />
+                <ElementButton label="List" iconName="bulleted-list" />
+                <ElementButton label="Section" iconName="section" />
               </div>
 
               <div
@@ -415,8 +404,8 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   gap: '8px',
                 }}
               >
-                <ElementButton label="Image" icon="🖼" />
-                <ElementButton label="Divider" icon="—" />
+                <ElementButton label="Image" iconName="image" />
+                <ElementButton label="Divider" iconName="divider" />
               </div>
             </div>
 
@@ -431,9 +420,9 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
 
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: '12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
                   marginBottom: '12px',
                 }}
               >
@@ -447,9 +436,11 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 ))}
               </div>
 
-              <PrimaryButton variant="secondary" onClick={() => {}}>
-                Create/Upload Brand
-              </PrimaryButton>
+              <div style={{ width: '100%' }}>
+                <PrimaryButton variant="secondary" onClick={() => {}}>
+                  Create/Upload Brand
+                </PrimaryButton>
+              </div>
             </div>
 
             {/* AI Editing Section */}
@@ -528,7 +519,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
             {/* Email Content */}
             <div
               style={{
-                background: 'var(--base-primary)',
+                background: '#ffffff',
                 borderRadius: '4px',
                 border: '1px solid var(--outline-tertiary)',
                 padding: '32px',
@@ -543,19 +534,19 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   borderRadius: '4px 4px 0 0',
                 }}
               >
-                <Typography variant="title" weight="bold" as="h1">
+                <Typography variant="title" weight="bold" as="h1" style={{ color: '#1d1c1d' }}>
                   Summer Sale – 20% Off All Plans!
                 </Typography>
               </div>
 
-              <Typography variant="body" weight="regular" style={{ marginBottom: 0 }}>
+              <Typography variant="body" weight="regular" style={{ marginBottom: 0, color: '#1d1c1d' }}>
                 Hi there,
               </Typography>
 
               <Typography
                 variant="body"
                 weight="regular"
-                style={{ lineHeight: '22px', marginTop: '16px' }}
+                style={{ lineHeight: '22px', marginTop: '16px', color: '#1d1c1d' }}
               >
                 We're excited to announce our biggest sale of the season! For a limited
                 time, enjoy 20% off all plans when you upgrade or renew. Whether you're
@@ -566,7 +557,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
               <Typography
                 variant="body"
                 weight="regular"
-                style={{ lineHeight: '22px', marginTop: '16px' }}
+                style={{ lineHeight: '22px', marginTop: '16px', color: '#1d1c1d' }}
               >
                 This offer won't last long, so take advantage of these savings while you
                 can. Our team is here to help you find the plan that fits your needs.
@@ -575,7 +566,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
               <Typography
                 variant="body"
                 weight="regular"
-                style={{ lineHeight: '22px', marginTop: '16px' }}
+                style={{ lineHeight: '22px', marginTop: '16px', color: '#1d1c1d' }}
               >
                 Don't miss out—your upgraded experience is just a click away!
               </Typography>
@@ -602,11 +593,11 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 style={{
                   fontFamily: 'var(--font-sans)',
                   fontSize: 'var(--text-micro)',
-                  color: 'var(--content-tertiary)',
+                  color: '#868686',
                   textAlign: 'center',
                   marginTop: '32px',
                   paddingTop: '24px',
-                  borderTop: '1px solid var(--outline-tertiary)',
+                  borderTop: '1px solid #e8e8e8',
                 }}
               >
                 © 2026 Your Company
