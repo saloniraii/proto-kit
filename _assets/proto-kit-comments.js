@@ -1283,6 +1283,16 @@
     // opposite tab, flip so the highlighted card is actually visible.
     var t = toThreads(getRecords()).filter(function (x) { return x.pin.pinId === pinId; })[0];
     if (!t) return;
+
+    // Cross-shell navigation: if the pin belongs to a different shell,
+    // construct the target URL and do a full page navigation.
+    var pinShell = t.pin.shell || "";
+    if (pinShell && pinShell !== SHELL && PROJECT && REV && ROOT) {
+      var targetUrl = new URL(PROJECT + "/" + REV + "/" + pinShell + "/#pin=" + pinId, ROOT).href;
+      location.href = targetUrl;
+      return;
+    }
+
     var wantTab = t.resolved ? "resolved" : "open";
     if (view.tab !== wantTab) {
       view.tab = wantTab;
