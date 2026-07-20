@@ -53,6 +53,7 @@
   var SCHEMA = 1;
   var LS_RECORDS = "proto-kit-comments/v1/records";
   var LS_DISPLAY_NAME = "protoKitDisplayName";
+  var LS_RAIL_OPEN = "proto-kit-comments/v1/rail-open";
   var BC_NAME = "proto-kit-comments/v1";
   var CHANGE_EVENT = "proto-kit-comments-change";
 
@@ -145,6 +146,16 @@
     REV = seg[1] || "";
     SHELL = seg[2] || "";
   }
+
+  // Fallback for dev: if SHELL is empty, detect from the current HTML file
+  if (!SHELL) {
+    var path = location.pathname;
+    var filename = path.split("/").pop() || "index.html";
+    if (filename === "admin.html") SHELL = "admin";
+    else if (filename === "checkout.html") SHELL = "checkout";
+    else SHELL = "index";
+  }
+
   // Rev key namespaces the local store so two revs previewing in the same
   // browser don't cross-contaminate. In dev (no ROOT), a stable fallback.
   var REV_KEY = PROJECT && REV ? PROJECT + "/" + REV : "dev";
@@ -362,23 +373,20 @@
   var transport = localTransport;
 
   // Refill the synchronous cache from whatever transport is active.
-  // Called after every write and on subscribe events. Always emits
-  // CHANGE_EVENT on window when the cache updates so the UI (which
-  // subscribes to that event) repaints. Local transport's own
-  // broadcast() also fires the event, producing a double-fire; render
-  // is idempotent so that's harmless.
+  // Called on subscribe events. Updates _records then calls render()
+  // directly so the UI reflects the new data.
   function refreshCache() {
     var result = transport.list();
     if (result && typeof result.then === "function") {
       result.then(function (rows) {
         _records = Array.isArray(rows) ? rows : [];
-        window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+        render();
       }).catch(function (e) {
         if (window.console) console.warn("[proto-kit] transport.list failed", e);
       });
     } else {
       _records = Array.isArray(result) ? result : [];
-      window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+      render();
     }
   }
 
@@ -733,7 +741,7 @@
     ".rail__head{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px;}" +
     ".rail__title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;letter-spacing:-.01em;color:#f4f4f6;}" +
     ".rail__count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;" +
-    "border-radius:10px;background:rgba(91,107,214,.20);color:#c3ccff;font-size:11px;font-weight:700;" +
+    "border-radius:10px;background:rgba(92,200,160,.20);color:#5cc8a0;font-size:11px;font-weight:700;" +
     "font-variant-numeric:tabular-nums;}" +
     ".rail__close{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;" +
     "border:none;border-radius:8px;background:transparent;color:#8a8a95;cursor:pointer;transition:background .13s;}" +
@@ -745,7 +753,7 @@
     "font-size:12.5px;font-weight:600;letter-spacing:-.005em;cursor:pointer;transition:color .13s;}" +
     ".rail-tab:hover{color:#c2c2cb;}" +
     ".rail-tab.on{color:#f4f4f6;}" +
-    ".rail-tab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:#5b6bd6;}" +
+    ".rail-tab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:#5cc8a0;}" +
 
     ".rail__body{flex:1 1 auto;overflow-y:auto;padding:6px 18px 24px;}" +
     ".rail__empty{margin:56px 0;text-align:center;font-size:12.5px;color:#8a8a95;}" +
@@ -823,29 +831,22 @@
     "background:rgba(255,255,255,.02);}" +
     ".reply-form textarea{width:100%;min-height:60px;padding:6px 8px;border:none;border-radius:6px;" +
     "background:rgba(255,255,255,.04);color:#eef0f6;font:inherit;resize:vertical;outline:none;}" +
-    ".reply-form textarea:focus{background:rgba(255,255,255,.06);box-shadow:0 0 0 1px #5b6bd6 inset;}" +
+    ".reply-form textarea:focus{background:rgba(255,255,255,.06);box-shadow:0 0 0 1px #5cc8a0 inset;}" +
     ".reply-form__row{display:flex;justify-content:flex-end;gap:6px;margin-top:8px;}" +
     ".reply-form__btn{padding:5px 12px;border:1px solid rgba(255,255,255,.12);border-radius:6px;" +
     "background:transparent;color:#c2c2cb;font-size:12px;font-weight:600;cursor:pointer;transition:background .12s;}" +
     ".reply-form__btn:hover{background:rgba(255,255,255,.06);color:#f4f4f6;}" +
-    ".reply-form__btn--primary{background:#5b6bd6;border-color:#5b6bd6;color:#fff;}" +
+    ".reply-form__btn--primary{background:#5cc8a0;border-color:#5cc8a0;color:#fff;}" +
     ".reply-form__btn--primary:hover{background:#6f7ee0;}" +
     ".reply-form__btn:disabled{opacity:.4;cursor:not-allowed;}" +
 
-    /* ── header actions (add button beside close) ── */
-    ".rail__actions{display:flex;gap:4px;align-items:center;}" +
-    ".rail__add{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;" +
-    "border:none;border-radius:8px;background:transparent;color:#8a8a95;cursor:pointer;transition:background .13s,color .13s;}" +
-    ".rail__add:hover{background:rgba(255,255,255,.08);color:#f4f4f6;}" +
-    ".rail__add[aria-pressed='true']{background:#5b6bd6;color:#fff;}" +
-    ".rail__add[aria-pressed='true']:hover{background:#6f7ee0;}" +
-    ".rail__add svg{width:14px;height:14px;display:block;}" +
 
     /* ── overlay: pin placement mode ── */
     // Overlay is see-through by default; in add-mode it opts back in to
     // pointer events, gets a tinted scrim so the mode is obvious, and
-    // shows a crosshair cursor so the click intent reads.
-    ":host(.add-mode) .overlay{pointer-events:auto;cursor:crosshair;" +
+    // shows a custom cursor matching the marker shape exactly.
+    ":host(.add-mode) .overlay{pointer-events:auto;" +
+    "cursor:url('data:image/svg+xml;utf8,<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><defs><filter id=\"s\"><feDropShadow dx=\"0\" dy=\"1\" stdDeviation=\"1\" flood-opacity=\"0.25\"/></filter></defs><path d=\"M12 0C18.6274 0 24 5.37258 24 12C24 18.6274 18.6274 24 12 24H0V12C0 5.37258 5.37258 0 12 0Z\" fill=\"%235cc8a0\" filter=\"url(%23s)\"/></svg>') 12 12,crosshair;" +
     "background:rgba(91,107,214,.06);box-shadow:inset 0 0 0 2px rgba(91,107,214,.35);}" +
     // Small floating chip near the pointer telling the user what to do.
     ".add-hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);" +
@@ -859,18 +860,18 @@
     /* ── pin markers on the overlay ── */
     // Positioned in absolute coordinates written by the render loop.
     // Small dot with author initials; hover expands slightly; keeps the
-    // shell visible around it.
+    // shell visible around it. Green for open, gray for resolved.
     ".marker{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);" +
     "display:inline-flex;align-items:center;justify-content:center;" +
-    "border-radius:12px 12px 12px 3px;background:#5b6bd6;color:#fff;" +
+    "border-radius:12px 12px 12px 3px;background:#5cc8a0;color:#fff;" +
     "font-size:10px;font-weight:700;letter-spacing:.02em;cursor:pointer;" +
-    "box-shadow:0 4px 12px -3px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.7);" +
+    "box-shadow:0 2px 6px -1px rgba(0,0,0,.25);" +
     "transition:transform .12s,box-shadow .12s;pointer-events:auto;}" +
     ".marker:hover{transform:translate(-50%,-50%) scale(1.08);" +
-    "box-shadow:0 6px 16px -3px rgba(0,0,0,.5),0 0 0 2px #fff;}" +
-    ".marker--resolved{background:#2e844a;opacity:.6;}" +
+    "box-shadow:0 3px 8px -1px rgba(0,0,0,.3);}" +
+    ".marker--resolved{background:#6b6b78;opacity:.6;}" +
     ".marker--focus{transform:translate(-50%,-50%) scale(1.15);" +
-    "box-shadow:0 0 0 3px #5b6bd6,0 0 0 5px rgba(91,107,214,.35);}" +
+    "box-shadow:0 0 0 3px #5cc8a0,0 0 0 5px rgba(92,200,160,.35);}" +
 
     /* ── floating composer ── */
     // Anchored at the click point, offset a hair so it doesn't cover the
@@ -882,14 +883,14 @@
     ".composer textarea{width:100%;min-height:70px;padding:6px 8px;border:none;border-radius:6px;" +
     "background:rgba(255,255,255,.04);color:#eef0f6;font:inherit;resize:vertical;outline:none;" +
     "font-size:13px;line-height:1.4;}" +
-    ".composer textarea:focus{background:rgba(255,255,255,.06);box-shadow:0 0 0 1px #5b6bd6 inset;}" +
+    ".composer textarea:focus{background:rgba(255,255,255,.06);box-shadow:0 0 0 1px #5cc8a0 inset;}" +
     ".composer__where{margin:0 0 8px;font-size:11px;color:#8a8a95;" +
     "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}" +
     ".composer__row{display:flex;justify-content:flex-end;gap:6px;margin-top:8px;}" +
     ".composer__btn{padding:5px 12px;border:1px solid rgba(255,255,255,.12);border-radius:6px;" +
     "background:transparent;color:#c2c2cb;font-size:12px;font-weight:600;cursor:pointer;transition:background .12s;}" +
     ".composer__btn:hover{background:rgba(255,255,255,.06);color:#f4f4f6;}" +
-    ".composer__btn--primary{background:#5b6bd6;border-color:#5b6bd6;color:#fff;}" +
+    ".composer__btn--primary{background:#5cc8a0;border-color:#5cc8a0;color:#fff;}" +
     ".composer__btn--primary:hover{background:#6f7ee0;}" +
     ".composer__btn:disabled{opacity:.4;cursor:not-allowed;}" +
     "</style>" +
@@ -902,14 +903,9 @@
     "<aside class='rail' role='complementary' aria-label='Comments' aria-hidden='true'>" +
     "<div class='rail__head'>" +
     "<div class='rail__title'>Comments <span class='rail__count' data-head-count>0</span></div>" +
-    "<div class='rail__actions'>" +
-    "<button type='button' class='rail__add' data-add aria-pressed='false' aria-label='Add comment' title='Add comment'>" +
-    "<svg viewBox='0 0 14 14' aria-hidden='true'><path d='M7 2 L7 12 M2 7 L12 7' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' fill='none'/></svg>" +
-    "</button>" +
     "<button type='button' class='rail__close' aria-label='Close comments'>" +
     "<svg viewBox='0 0 14 14' aria-hidden='true'><path d='M2 2 L12 12 M12 2 L2 12' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' fill='none'/></svg>" +
     "</button>" +
-    "</div>" +
     "</div>" +
     "<div class='rail__tabs' role='tablist'>" +
     "<button type='button' class='rail-tab on' role='tab' data-tab='open' aria-selected='true'>Open</button>" +
@@ -937,7 +933,6 @@
   var railBody = root.querySelector("[data-body]");
   var tabs = Array.prototype.slice.call(root.querySelectorAll(".rail-tab"));
   var railClose = root.querySelector(".rail__close");
-  var railAdd = root.querySelector("[data-add]");
   var overlay = root.querySelector(".overlay");
   var markerHost = root.querySelector("[data-markers]");
   var addHint = root.querySelector("[data-hint]");
@@ -948,6 +943,7 @@
   //   addMode:    click-to-drop is armed
   //   composer:   { x, y, anchor, surface, draft } | null — floating composer
   //   focusPinId: pin currently emphasized on the overlay (post-navigate flash)
+  //   namePrompt: { x, y, draft } | null — first-time name collection
   var view = {
     tab: "open",
     replyOpenFor: null,
@@ -956,6 +952,7 @@
     addMode: false,
     composer: null,
     focusPinId: null,
+    namePrompt: null,
   };
 
   function esc(s) {
@@ -1046,7 +1043,6 @@
       "<span class='thread__time'>" + esc(relTime(pin.createdAt)) + "</span>" +
       (t.resolved ? "<span class='thread__badge'>Resolved</span>" : "") +
       "</div>" +
-      (where ? "<div class='thread__where'>" + esc(where) + "</div>" : "") +
       "<p class='thread__body'>" + esc(pin.body) + "</p>" +
       renderReplies(t.replies) +
       "<div class='thread__actions'>" +
@@ -1065,7 +1061,7 @@
     }
     return "<div class='rail__empty'>" +
       "<strong>No comments yet</strong>" +
-      "Click <em style='color:#c3ccff;font-style:normal'>+</em> above, then click anywhere on the page to drop a pin." +
+      "Press <kbd style='padding:2px 6px;border-radius:3px;background:rgba(255,255,255,.08);color:#c3ccff;font-size:11px'>C</kbd> then click anywhere to add a comment." +
       "</div>";
   }
 
@@ -1081,16 +1077,35 @@
   }
 
   function renderMarkers(threads) {
+    // Only show markers when the rail is open
+    var railOpen = host.classList.contains("rail-open");
+    if (!railOpen) {
+      markerHost.innerHTML = "";
+      return;
+    }
+
+    // Filter by shell (index/admin/checkout pages) - pins are tied to the HTML page
+    var currentShell = SHELL || "";
+
+    // Filter threads: match current shell, only show open OR resolved on resolved tab.
+    // Always show the focused pin even if it would normally be filtered out.
+    var filtered = threads.filter(function (t) {
+      // Always show focused pin
+      if (view.focusPinId === t.pin.pinId) return true;
+      // Shell filter: only show pins from the current page
+      if (t.pin.shell && t.pin.shell !== currentShell) return false;
+      // Resolution filter: open comments always visible, resolved only on resolved tab
+      if (!t.resolved) return true;
+      return view.tab === "resolved";
+    });
+
     // Anchors are document-relative fractions (0..1 of scrollWidth/Height).
     // The overlay is fixed to the viewport, so each marker needs its
     // pixel position converted to viewport-space:  docPx - scrollY.
-    // Markers outside the viewport are painted anyway — they cost
-    // nothing and appear on scroll without a rerender. Stage 2 will
-    // replace this with container-scoped anchor resolution.
     var pageW = Math.max(document.documentElement.scrollWidth, window.innerWidth);
     var pageH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     var sx = window.scrollX, sy = window.scrollY;
-    var html = threads.map(function (t) {
+    var html = filtered.map(function (t) {
       var a = t.pin.anchor;
       if (!a || typeof a.relX !== "number" || typeof a.relY !== "number") return "";
       var docX = a.relX * pageW;
@@ -1105,6 +1120,19 @@
         esc(initials(t.pin.author && t.pin.author.name)) +
         "</button>";
     }).join("");
+
+    // Add a preview marker when composer is open (Figma-style)
+    if (view.composer && view.composer.anchor) {
+      var user = currentUser();
+      var a = view.composer.anchor;
+      var docX = a.relX * pageW;
+      var docY = a.relY * pageH;
+      var vx = (docX - sx).toFixed(1);
+      var vy = (docY - sy).toFixed(1);
+      html += "<div class='marker' style='left:" + vx + "px;top:" + vy + "px'>" +
+        esc(initials(user.name)) + "</div>";
+    }
+
     markerHost.innerHTML = html;
   }
 
@@ -1118,16 +1146,16 @@
     if (!view.composer) return;
 
     var c = view.composer;
-    // Keep the composer inside the viewport: if the click is close to the
-    // right edge, flip it to the LEFT of the click point.
-    var flipLeft = c.x > (window.innerWidth - 340);
+    // Position the composer to the LEFT of the pin so it's less likely to
+    // appear under the comments rail. If too close to the left edge, flip right.
+    var flipRight = c.x < 360;
     var el = document.createElement("div");
     el.className = "composer";
     el.style.left = c.x + "px";
     el.style.top = c.y + "px";
-    if (flipLeft) el.style.transform = "translate(calc(-100% - 14px),-6px)";
+    // Default: to the left. Flip right only when close to left edge.
+    el.style.transform = flipRight ? "translate(14px,-6px)" : "translate(calc(-100% - 14px),-6px)";
     el.innerHTML =
-      (c.surface ? "<p class='composer__where'>" + esc(c.surface) + "</p>" : "") +
       "<textarea data-composer-input placeholder='Comment on this spot…' aria-label='New comment'>" + esc(c.draft || "") + "</textarea>" +
       "<div class='composer__row'>" +
       "<button type='button' class='composer__btn' data-composer-cancel>Cancel</button>" +
@@ -1141,6 +1169,46 @@
     if (ta) {
       ta.focus();
       try { ta.setSelectionRange((c.draft || "").length, (c.draft || "").length); } catch (e) {}
+    }
+  }
+
+  /* ── name prompt (first-time user) ──────────────────────────────── */
+
+  function renderNamePrompt() {
+    var existing = root.querySelector(".name-prompt");
+    if (existing) existing.remove();
+    if (!view.namePrompt) return;
+
+    var p = view.namePrompt;
+    var flipRight = p.x < 360;
+    var el = document.createElement("div");
+    el.className = "composer name-prompt";
+    el.style.left = p.x + "px";
+    el.style.top = p.y + "px";
+    el.style.transform = flipRight ? "translate(14px,-6px)" : "translate(calc(-100% - 14px),-6px)";
+    el.innerHTML =
+      "<p class='composer__where' style='margin-bottom:4px;font-weight:600;color:#f4f4f6'>What's your name?</p>" +
+      "<p style='margin:0 0 8px;font-size:12px;line-height:1.4;color:#c2c2cb'>So we know who wrote this comment</p>" +
+      "<input type='text' data-name-input placeholder='Your name' aria-label='Your name' value='" + esc(p.draft || "") + "' " +
+      "style='width:100%;padding:6px 8px;border:none;border-radius:6px;background:rgba(255,255,255,.04);color:#eef0f6;font:inherit;outline:none' />" +
+      "<div class='composer__row'>" +
+      "<button type='button' class='composer__btn' data-name-cancel>Cancel</button>" +
+      "<button type='button' class='composer__btn composer__btn--primary' data-name-submit" +
+      ((p.draft || "").trim() ? "" : " disabled") + ">Continue</button>" +
+      "</div>";
+    overlay.appendChild(el);
+
+    var input = el.querySelector("[data-name-input]");
+    if (input) {
+      input.focus();
+      input.addEventListener("focus", function () {
+        this.style.background = "rgba(255,255,255,.06)";
+        this.style.boxShadow = "0 0 0 1px #5cc8a0 inset";
+      });
+      input.addEventListener("blur", function () {
+        this.style.background = "rgba(255,255,255,.04)";
+        this.style.boxShadow = "none";
+      });
     }
   }
 
@@ -1171,6 +1239,7 @@
     // the full pin population regardless of which tab is up.
     renderMarkers(threads);
     renderComposer();
+    renderNamePrompt();
 
     // Restore focus + caret to the reply composer after re-render, so
     // typing → subscribe → re-render doesn't yank the user's cursor.
@@ -1222,6 +1291,13 @@
         b.classList.toggle("on", on);
         b.setAttribute("aria-selected", on ? "true" : "false");
       });
+    }
+
+    // Update URL hash so cross-page navigation preserves the focus
+    if (history.replaceState) {
+      history.replaceState(null, "", "#pin=" + pinId);
+    } else {
+      location.hash = "#pin=" + pinId;
     }
 
     view.menuOpenFor = null;
@@ -1431,7 +1507,6 @@
     if (view.addMode === on) return;
     view.addMode = on;
     host.classList.toggle("add-mode", on);
-    railAdd.setAttribute("aria-pressed", on ? "true" : "false");
     addHint.hidden = !on;
     // NOTE: we deliberately do NOT clear view.composer here — the
     // drop-pin flow sets composer THEN calls setAddMode(false) to leave
@@ -1439,10 +1514,6 @@
     // Cancelling a half-typed composer happens through Esc → closeComposer().
     render();
   }
-
-  railAdd.addEventListener("click", function () {
-    setAddMode(!view.addMode);
-  });
 
   // Walk up from a target and describe its most useful container as a
   // "where did they click" breadcrumb. Prefers explicit hints
@@ -1470,11 +1541,22 @@
     e.preventDefault();
     e.stopPropagation();
 
+    var x = e.clientX, y = e.clientY;
+
+    // Check if the user has set a display name. If not, show the name
+    // prompt first before letting them drop a pin.
+    var user = currentUser();
+    if (user.name === "You") {
+      view.namePrompt = { x: x, y: y, draft: "" };
+      setAddMode(false);
+      render();
+      return;
+    }
+
     // Anchor: DOCUMENT-relative fraction so pins move with the page
     // when it scrolls (a shell taller than the viewport places pins
     // by page position, not screen position). Window resize still
     // reflows proportionally since the numerator is the ratio.
-    var x = e.clientX, y = e.clientY;
     var pageW = Math.max(document.documentElement.scrollWidth, window.innerWidth);
     var pageH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     var relX = (x + window.scrollX) / pageW;
@@ -1552,13 +1634,73 @@
   });
 
   overlay.addEventListener("keydown", function (e) {
-    if (!(e.target && e.target.hasAttribute && e.target.hasAttribute("data-composer-input"))) return;
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      submitComposer();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      closeComposer();
+    if (!(e.target && e.target.hasAttribute)) return;
+    if (e.target.hasAttribute("data-composer-input")) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitComposer();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeComposer();
+      }
+    }
+    if (e.target.hasAttribute("data-name-input")) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitNamePrompt();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeNamePrompt();
+      }
+    }
+  });
+
+  /* ── name prompt: input, submit, cancel ─────────────────────── */
+
+  function closeNamePrompt() {
+    view.namePrompt = null;
+    render();
+  }
+
+  function submitNamePrompt() {
+    if (!view.namePrompt) return;
+    var name = (view.namePrompt.draft || "").trim();
+    if (!name) return;
+
+    // Save to localStorage
+    try { localStorage.setItem(LS_DISPLAY_NAME, name); } catch (e) {}
+
+    // Clear the prompt and re-enter add mode so they can place the pin
+    var x = view.namePrompt.x, y = view.namePrompt.y;
+    view.namePrompt = null;
+    setAddMode(true);
+    render();
+  }
+
+  overlay.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!(t.hasAttribute)) return;
+    if (t.hasAttribute("data-name-cancel")) {
+      e.stopPropagation();
+      closeNamePrompt();
+      return;
+    }
+    if (t.hasAttribute("data-name-submit")) {
+      e.stopPropagation();
+      submitNamePrompt();
+      return;
+    }
+  }, true);
+
+  overlay.addEventListener("input", function (e) {
+    if (!(e.target && e.target.hasAttribute && e.target.hasAttribute("data-name-input"))) return;
+    if (!view.namePrompt) return;
+    var prevEmpty = !(view.namePrompt.draft || "").trim();
+    view.namePrompt.draft = e.target.value;
+    var nowEmpty = !(view.namePrompt.draft || "").trim();
+    if (prevEmpty !== nowEmpty) {
+      var btn = overlay.querySelector("[data-name-submit]");
+      if (btn) btn.disabled = nowEmpty;
     }
   });
 
@@ -1669,11 +1811,8 @@
     navigateToPin(id);
   });
 
-  // Any transport change (local mutation, another tab, another frame, or
-  // an async transport's fetch/write completion) triggers a repaint.
-  window.addEventListener(CHANGE_EVENT, render);
   // Kick the transport for the first time — populates the cache and
-  // fires CHANGE_EVENT so render() runs. If the host page has set
+  // calls render(). If the host page has set
   // window.protoKitCommentsConfig.transport = "github-mock" (or any
   // other supported name) before this script loaded, honor it here.
   var cfg = (window.protoKitCommentsConfig || {});
@@ -1763,10 +1902,12 @@
       parse: parse,
     },
     // UI toggles. Aria stays in sync so the rail is properly hidden from
-    // assistive tech when closed.
+    // assistive tech when closed. Persists state to localStorage so the
+    // rail stays open across page navigations.
     open: function () {
       host.classList.add("rail-open");
       rail.setAttribute("aria-hidden", "false");
+      try { localStorage.setItem(LS_RAIL_OPEN, "true"); } catch (e) {}
     },
     close: function () {
       host.classList.remove("rail-open");
@@ -1777,6 +1918,7 @@
       // Disarm add-mode so the cursor reverts to the default arrow —
       // otherwise closing the rail leaves the page in click-to-drop mode.
       setAddMode(false);
+      try { localStorage.setItem(LS_RAIL_OPEN, "false"); } catch (e) {}
       render();
     },
   };
@@ -1809,6 +1951,12 @@
   };
 
   window.protoKitComments = api;
+
+  // Restore rail state from localStorage so it stays open across page navigations
+  try {
+    var wasOpen = localStorage.getItem(LS_RAIL_OPEN) === "true";
+    if (wasOpen) api.open();
+  } catch (e) {}
 
   // Now that `api` exists, honor any #pin=<uuid> hash present at load.
   // hashchange listener registered earlier already handles later updates.

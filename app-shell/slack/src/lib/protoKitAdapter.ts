@@ -132,26 +132,11 @@ function makeAppStateAdapter() {
 }
 
 /**
- * Frame-the-prototype behavior: when comment mode is on, reserve room on
- * the right of <body> so the rail parks in vacated space instead of
- * overlaying content. Ported from the LWC shell in
- * damsalem/workforce-scheduling-flow — the body-level `padding-right`
- * transition is in index.css; here we just toggle the class.
- */
-function installCommentFraming() {
-  window.addEventListener('commentsmodetoggle', (e: Event) => {
-    const open = !!(e as CustomEvent).detail?.active;
-    document.body.classList.toggle('proto-comments-open', open);
-  });
-}
-
-/**
  * Register the URL/scroll adapter (all pages) plus the App-state adapter
  * (main app only). Safe to call before the comment surface script has
  * evaluated — we poll for a short window, then give up quietly.
  */
 export function registerSlackRouteAdapter() {
-  installCommentFraming();
 
   const adapters: Array<{
     id: string;
