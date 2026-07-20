@@ -65,6 +65,15 @@ export const routes = [
     navDescription: 'Store details about individual people associated with accounts.',
   },
   {
+    path: '/call-library',
+    component: 'page-call-library',
+    title: 'Call Library',
+    navPage: 'callIntelligence',
+    navLabel: 'Call Intelligence',
+    navIcon: 'utility:call',
+    navDescription: 'Review, record, and organize your calls.',
+  },
+  {
     path: '/contacts/:id',
     component: 'page-contact-detail',
     title: (params) => `Contact ${params.id}`,

@@ -1,0 +1,266 @@
+<template>
+    <div class="slds-p-horizontal_medium page">
+        <ui-page-header
+            variant="record-home"
+            icon-name="standard:call_history"
+            object-label="Call Intelligence"
+            title="Call Library">
+            <div slot="actions">
+                <div class="slds-page-header__controls">
+                    <div class="slds-page-header__control">
+                        <lightning-button-group>
+                            <lightning-button
+                                label="Invite bot"
+                                onclick={handleInviteBot}
+                            ></lightning-button>
+                            <lightning-button
+                                label="Upload Video Call"
+                                onclick={handleUploadCall}
+                            ></lightning-button>
+                        </lightning-button-group>
+                    </div>
+                </div>
+            </div>
+        </ui-page-header>
+
+        <!-- Outer container holding tabs/KPIs/data table -->
+        <div class="slds-col slds-grid slds-grid_horizontal outerIntelligenceContainer">
+            <div class="slds-col slds-grid slds-grid_vertical innerIntelligenceContainer">
+                <div class="mainContainerHeader">
+                    <div class="topSection slds-panel__header no-border slds-shrink-none no-top-radius">
+                        <div class="topSectionTabs">
+                            <div class="slds-tabs_default">
+                                <ul class="slds-tabs_default__nav" role="tablist">
+                                    <li
+                                        class={upcomingTabClass}
+                                        title="Upcoming Calls"
+                                        role="presentation"
+                                        data-tab="upcoming"
+                                        onclick={handleTabClick}
+                                    >
+                                        <a
+                                            class="slds-tabs_default__link"
+                                            role="tab"
+                                            tabindex="0"
+                                            aria-selected={isUpcomingActive}
+                                        >Upcoming Calls</a>
+                                    </li>
+                                    <li
+                                        class={recordedTabClass}
+                                        title="Recorded Calls"
+                                        role="presentation"
+                                        data-tab="recorded"
+                                        onclick={handleTabClick}
+                                    >
+                                        <a
+                                            class="slds-tabs_default__link"
+                                            role="tab"
+                                            tabindex="-1"
+                                            aria-selected={isRecordedActive}
+                                        >Recorded Calls</a>
+                                    </li>
+                                    <li
+                                        class={collectionsTabClass}
+                                        title="Collections"
+                                        role="presentation"
+                                        data-tab="collections"
+                                        onclick={handleTabClick}
+                                    >
+                                        <a
+                                            class="slds-tabs_default__link"
+                                            role="tab"
+                                            tabindex="-1"
+                                            aria-selected={isCollectionsActive}
+                                        >Collections</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- Tab-aware controls: Recorded shows search-on-transcript + filter button -->
+                        <div class="slds-panel__header-actions highlightPanel">
+                            <template lwc:if={isRecordedActive}>
+                                <div class="recordedControls">
+                                    <lightning-input
+                                        type="search"
+                                        variant="label-hidden"
+                                        label="Search on transcript"
+                                        placeholder="Search on transcript"
+                                        class="transcriptSearch"
+                                        onchange={handleSearchChange}
+                                    ></lightning-input>
+                                    <lightning-button-icon
+                                        icon-name="utility:filterList"
+                                        variant="border-filled"
+                                        size="medium"
+                                        alternative-text="Filter"
+                                        title="Filter"
+                                        class="filterButton"
+                                        onclick={handleFilterClick}
+                                    ></lightning-button-icon>
+                                </div>
+                            </template>
+                            <template lwc:if={isCollectionsActive}>
+                                <div class="collectionsControls">
+                                    <lightning-button
+                                        label="+ New collection"
+                                        variant="brand-outline"
+                                        onclick={handleNewCollection}
+                                    ></lightning-button>
+                                    <lightning-button-icon
+                                        icon-name="utility:filterList"
+                                        variant="border-filled"
+                                        size="medium"
+                                        alternative-text="Filter"
+                                        title="Filter"
+                                        class="filterButton"
+                                        onclick={handleFilterClick}
+                                    ></lightning-button-icon>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <template lwc:if={isUpcomingActive}>
+                    <div class="mainContainerHeader">
+                        <div
+                            class="slds-grid kpiElementsWrapper"
+                            role="group"
+                            aria-label="Call Library Metrics"
+                        >
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="today"
+                                    aria-pressed={isTodayActive}
+                                    onclick={handleKpiClick}
+                                >
+                                    <div class={todayKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Today's Calls</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{todaysCallsCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="weekly"
+                                    aria-pressed={isWeeklyActive}
+                                    onclick={handleKpiClick}
+                                >
+                                    <div class={weeklyKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Weekly Calls</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{weeklyCallsCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="attention"
+                                    aria-pressed={isAttentionActive}
+                                    onclick={handleKpiClick}
+                                >
+                                    <div class={attentionKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Needs attention</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{needsAttentionCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template lwc:if={isUpcomingActive}>
+                    <ui-call-library-table rows={visibleCalls}></ui-call-library-table>
+                </template>
+
+                <template lwc:if={isRecordedActive}>
+                    <div class="mainContainerHeader">
+                        <div
+                            class="slds-grid kpiElementsWrapper"
+                            role="group"
+                            aria-label="Recorded Calls Metrics"
+                        >
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="my"
+                                    aria-pressed={isRecordedMyActive}
+                                    onclick={handleRecordedKpiClick}
+                                >
+                                    <div class={recordedMyKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">My calls</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{recordedMyCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="team"
+                                    aria-pressed={isRecordedTeamActive}
+                                    onclick={handleRecordedKpiClick}
+                                >
+                                    <div class={recordedTeamKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Team Calls</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{recordedTeamCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="slds-is-relative kpiButtonContainer">
+                                <button
+                                    class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
+                                    type="button"
+                                    data-kpi="company"
+                                    aria-pressed={isRecordedCompanyActive}
+                                    onclick={handleRecordedKpiClick}
+                                >
+                                    <div class={recordedCompanyKpiClass}>
+                                        <div class="slds-grid">
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Company Calls</p>
+                                        </div>
+                                        <p class="slds-text-align_left kpiDisplayText">{recordedCompanyCount}</p>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <ui-call-library-table rows={visibleRecordedCalls} mode="recorded"></ui-call-library-table>
+                </template>
+
+                <template lwc:if={isCollectionsActive}>
+                    <div class="collectionsBody">
+                        <ui-collection-list
+                            class="collectionListPane"
+                            collections={collectionListItems}
+                            active-collection-id={activeCollectionId}
+                            onselect={handleCollectionSelect}
+                            onedit={handleCollectionEdit}
+                        ></ui-collection-list>
+                        <ui-call-library-table
+                            class="collectionsTablePane"
+                            rows={visibleCollectionCalls}
+                            mode="collections"
+                        ></ui-call-library-table>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>
