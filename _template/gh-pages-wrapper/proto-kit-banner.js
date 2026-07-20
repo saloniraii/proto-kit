@@ -118,7 +118,7 @@
     ':host(.open) .handle{opacity:0;pointer-events:none;}' +
     '.brand{display:flex;align-items:center;gap:7px;font-weight:600;color:#fff;white-space:nowrap;}' +
     '.brand svg{width:16px;height:16px;display:block;}' +
-    '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;}' +
+    '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;font-size:12px;}' +
     '.crumb[hidden]{display:none;}' +
     '.crumb a{color:#cfd5e6;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;}' +
     '.crumb a:hover{color:#fff;text-decoration:underline;}' +
@@ -151,8 +151,8 @@
     '.action{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;margin-left:16px;' +
     'border:1px solid #333b4d;background:#232838;color:#eef0f6;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}' +
     '.action:hover{background:#2c3243;}' +
-    '.action.on{background:#5b6bd6;border-color:#5b6bd6;color:#fff;}' +
-    '.action.on:hover{background:#6a78dc;}' +
+    '.action.on{background:#5cc8a0;border-color:#5cc8a0;color:#fff;}' +
+    '.action.on:hover{background:#6dd4ae;}' +
     '.action svg{width:14px;height:14px;display:block;}' +
     '.action .count{display:inline-flex;min-width:16px;height:16px;padding:0 4px;border-radius:8px;' +
     'background:#ff5c78;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;}' +
@@ -231,11 +231,13 @@
   }
   setBannerHeight(0, false);
 
+  var LS_BANNER_OPEN = "proto-kit-banner/v1/open";
   var hideTimer = null;
   function open() {
     clearTimeout(hideTimer);
     host.classList.add("open");
     setBannerHeight(BAR_H, false); // snap: panel parks below the bar
+    try { localStorage.setItem(LS_BANNER_OPEN, "true"); } catch (e) {}
   }
   function scheduleHide() {
     clearTimeout(hideTimer);
@@ -243,6 +245,7 @@
       if (anyMenuOpen()) return;
       host.classList.remove("open");
       setBannerHeight(0, true);
+      try { localStorage.setItem(LS_BANNER_OPEN, "false"); } catch (e) {}
     }, 260);
   }
   var bar = root.querySelector(".bar");
@@ -469,4 +472,14 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
+
+  // Restore banner open state from localStorage so it stays visible across
+  // page navigations (e.g., switching between shells).
+  try {
+    var wasOpen = localStorage.getItem(LS_BANNER_OPEN) === "true";
+    if (wasOpen) {
+      host.classList.add("open");
+      setBannerHeight(BAR_H, false);
+    }
+  } catch (e) {}
 })();
