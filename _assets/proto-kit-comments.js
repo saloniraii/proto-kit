@@ -1288,7 +1288,8 @@
     // construct the target URL and do a full page navigation.
     var pinShell = t.pin.shell || "";
     if (pinShell && pinShell !== SHELL && PROJECT && REV && ROOT) {
-      var targetUrl = new URL(PROJECT + "/" + REV + "/" + pinShell + "/#pin=" + pinId, ROOT).href;
+      // Construct target: /project/rev/shell/ → the shell's index.html
+      var targetUrl = new URL(PROJECT + "/" + REV + "/" + pinShell + "/index.html#pin=" + pinId, ROOT).href;
       location.href = targetUrl;
       return;
     }
