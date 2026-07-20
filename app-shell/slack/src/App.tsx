@@ -4,6 +4,7 @@ import { ConversationView } from './components/organisms/ConversationView'
 import { SlackbotConversationView } from './components/organisms/SlackbotConversationView'
 import { SkillsbotConversationView } from './components/organisms/SkillsbotConversationView'
 import { DetailPanel, type LeadDetailData } from './components/organisms/DetailPanel'
+import { EmailBuilderModal } from './components/organisms/EmailBuilderModal'
 import { useState } from 'react'
 import {
   mockSalesforceItems,
@@ -38,6 +39,7 @@ function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activePage, setActivePage] = useState('slackbot');
   const [detailLead, setDetailLead] = useState<LeadDetailData | null>(null);
+  const [showEmailBuilder, setShowEmailBuilder] = useState(true);
 
   const activeItem = allSidebarItems.find((item) => item.id === activePage);
   const activeChannelName = activeItem?.name ?? activePage;
@@ -111,6 +113,12 @@ function App() {
           )}
         </div>
       </WorkspaceLayout>
+
+      {/* Email Builder Modal */}
+      <EmailBuilderModal
+        isOpen={showEmailBuilder}
+        onClose={() => setShowEmailBuilder(false)}
+      />
     </div>
   )
 }
