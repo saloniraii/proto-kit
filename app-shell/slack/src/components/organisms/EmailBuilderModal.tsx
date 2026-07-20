@@ -1,4 +1,14 @@
-import React, { useState } from 'react';
+/**
+ * EmailBuilderModal Organism
+ *
+ * Modal for building marketing emails with element insertion, brand selection, and AI editing.
+ * Uses Slack proto-kit components, tokens, and patterns only.
+ */
+
+import { useState } from 'react';
+import { Icon } from '../atoms/Icon';
+import { Avatar } from '../atoms/Avatar';
+import { Typography, Caption, Micro } from '../atoms/Typography';
 
 interface EmailBuilderModalProps {
   isOpen?: boolean;
@@ -29,6 +39,210 @@ const BRAND_THEMES: BrandTheme[] = [
   },
 ];
 
+// Header Icon Button (from DetailPanel pattern)
+function HeaderIconButton({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: 'close' | 'share';
+  label: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      aria-label={label}
+      onClick={onClick}
+      style={{
+        width: '28px',
+        height: '28px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        border: 'none',
+        borderRadius: '4px',
+        background: 'none',
+        cursor: 'pointer',
+        color: 'var(--content-secondary)',
+        flexShrink: 0,
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = 'var(--surface-primary)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = 'transparent';
+      }}
+    >
+      <Icon name={icon} size={18} color="var(--content-secondary)" />
+    </button>
+  );
+}
+
+// Primary Button
+function PrimaryButton({
+  children,
+  onClick,
+  variant = 'primary',
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  variant?: 'primary' | 'secondary' | 'success';
+}) {
+  const bgColor =
+    variant === 'success'
+      ? 'var(--color-jade-70)'
+      : variant === 'primary'
+      ? 'var(--color-ocean-70)'
+      : 'var(--base-primary)';
+  const textColor =
+    variant === 'secondary' ? 'var(--content-primary)' : '#ffffff';
+  const borderColor =
+    variant === 'secondary' ? 'var(--outline-tertiary)' : 'transparent';
+
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        background: bgColor,
+        border: `1px solid ${borderColor}`,
+        padding: '8px 16px',
+        borderRadius: '4px',
+        fontFamily: 'var(--font-sans)',
+        fontSize: 'var(--text-caption)',
+        fontWeight: 'var(--weight-bold)',
+        color: textColor,
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+      }}
+      onMouseEnter={(e) => {
+        if (variant === 'success') {
+          e.currentTarget.style.backgroundColor = 'var(--color-jade-80)';
+        } else if (variant === 'primary') {
+          e.currentTarget.style.backgroundColor = 'var(--color-ocean-80)';
+        } else {
+          e.currentTarget.style.backgroundColor = 'var(--surface-primary)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = bgColor;
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// Element Button for Insert Element grid
+function ElementButton({
+  label,
+  icon,
+}: {
+  label: string;
+  icon: string;
+}) {
+  return (
+    <button
+      style={{
+        background: 'var(--base-primary)',
+        border: '1px solid var(--outline-tertiary)',
+        borderRadius: '4px',
+        padding: '12px 8px',
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '6px',
+        flexShrink: 0,
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.borderColor = 'var(--color-ocean-70)';
+        e.currentTarget.style.backgroundColor = 'var(--surface-primary)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = 'var(--outline-tertiary)';
+        e.currentTarget.style.backgroundColor = 'var(--base-primary)';
+      }}
+    >
+      <div
+        style={{
+          width: '24px',
+          height: '24px',
+          color: 'var(--color-ocean-70)',
+          fontWeight: 'var(--weight-bold)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '16px',
+        }}
+      >
+        {icon}
+      </div>
+      <Micro weight="regular" style={{ color: 'var(--content-primary)', textAlign: 'center' }}>
+        {label}
+      </Micro>
+    </button>
+  );
+}
+
+// Brand Selector Card
+function BrandCard({
+  theme,
+  selected,
+  onClick,
+}: {
+  theme: BrandTheme;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        border: selected
+          ? '2px solid var(--color-ocean-70)'
+          : '2px solid transparent',
+        borderRadius: '4px',
+        padding: '8px',
+        cursor: 'pointer',
+        background: 'var(--base-primary)',
+        width: '100%',
+      }}
+      onMouseEnter={(e) => {
+        if (!selected) {
+          e.currentTarget.style.borderColor = 'var(--outline-secondary)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!selected) {
+          e.currentTarget.style.borderColor = 'transparent';
+        }
+      }}
+    >
+      <div style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}>
+        {theme.colors.map((color, i) => (
+          <div
+            key={i}
+            style={{
+              width: '20px',
+              height: '20px',
+              borderRadius: '50%',
+              backgroundColor: color,
+              border: '2px solid var(--base-primary)',
+              boxShadow: '0 0 0 1px var(--outline-tertiary)',
+              flexShrink: 0,
+            }}
+          />
+        ))}
+      </div>
+      <Caption weight="regular" style={{ color: 'var(--content-primary)' }}>
+        {theme.name}
+      </Caption>
+    </button>
+  );
+}
+
 export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalProps) {
   const [selectedBrand, setSelectedBrand] = useState<string>('default');
   const [aiPrompt, setAiPrompt] = useState<string>('');
@@ -54,8 +268,8 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
       {/* Modal Container */}
       <div
         style={{
-          backgroundColor: 'var(--base-primary, #fff)',
-          borderRadius: 'var(--radius-lg, 8px)',
+          backgroundColor: 'var(--base-primary)',
+          borderRadius: '8px',
           width: '100%',
           maxWidth: '1200px',
           maxHeight: '90vh',
@@ -68,63 +282,21 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
         <div
           style={{
             padding: '20px 24px',
-            borderBottom: '1px solid var(--outline-tertiary, #e8e8e8)',
+            borderBottom: '1px solid var(--outline-tertiary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              style={{ color: 'var(--content-secondary, #616061)' }}
-            >
-              <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-              <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-            </svg>
-            <span
-              style={{
-                fontSize: 'var(--text-base, 15px)',
-                fontWeight: 700,
-                color: 'var(--content-primary, #1d1c1d)',
-              }}
-            >
+            <Icon name="send" size={18} color="var(--content-secondary)" />
+            <Typography variant="body" weight="bold" as="span">
               &lt;Email Name Here&gt;
-            </span>
+            </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--outline-tertiary, #ddd)',
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm, 4px)',
-                fontSize: 'var(--text-sm, 13px)',
-                fontWeight: 700,
-                color: 'var(--content-primary, #1d1c1d)',
-                cursor: 'pointer',
-              }}
-            >
-              Share
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: '6px',
-                cursor: 'pointer',
-                color: 'var(--content-secondary, #616061)',
-                borderRadius: 'var(--radius-sm, 4px)',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M4.646 4.646a.5.5 0 01.708 0L8 7.293l2.646-2.647a.5.5 0 01.708.708L8.707 8l2.647 2.646a.5.5 0 01-.708.708L8 8.707l-2.646 2.647a.5.5 0 01-.708-.708L7.293 8 4.646 5.354a.5.5 0 010-.708z" />
-              </svg>
-            </button>
+            <PrimaryButton variant="secondary">Share</PrimaryButton>
+            <HeaderIconButton icon="close" label="Close" onClick={onClose} />
           </div>
         </div>
 
@@ -132,8 +304,8 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
         <div
           style={{
             padding: '16px 24px',
-            backgroundColor: 'var(--surface-primary, #f8f8f8)',
-            borderBottom: '1px solid var(--outline-tertiary, #e8e8e8)',
+            backgroundColor: 'var(--surface-primary)',
+            borderBottom: '1px solid var(--outline-tertiary)',
             display: 'flex',
             gap: '12px',
           }}
@@ -142,14 +314,15 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
             style={{
               width: '36px',
               height: '36px',
-              borderRadius: 'var(--radius-sm, 4px)',
+              borderRadius: '4px',
               backgroundColor: '#4a56e2',
-              color: 'white',
+              color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 'var(--text-sm, 14px)',
-              fontWeight: 700,
+              fontFamily: 'var(--font-sans)',
+              fontSize: 'var(--text-sm)',
+              fontWeight: 'var(--weight-bold)',
               flexShrink: 0,
             }}
           >
@@ -157,53 +330,35 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
           </div>
           <div style={{ flex: 1 }}>
             <div>
-              <span
-                style={{
-                  fontSize: 'var(--text-base, 15px)',
-                  fontWeight: 700,
-                  color: 'var(--content-primary, #1d1c1d)',
-                }}
-              >
+              <Typography variant="body" weight="bold" as="span">
                 Erin Meadows
-              </span>
-              <span
-                style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  color: 'var(--content-secondary, #616061)',
-                  marginLeft: '4px',
-                }}
+              </Typography>
+              <Caption
+                weight="regular"
+                style={{ color: 'var(--content-secondary)', marginLeft: '4px' }}
               >
                 &lt;erin.meadows@acme.com&gt;
-              </span>
+              </Caption>
             </div>
-            <div
-              style={{
-                fontSize: 'var(--text-sm, 13px)',
-                color: 'var(--content-secondary, #616061)',
-                marginTop: '2px',
-              }}
+            <Caption
+              weight="regular"
+              style={{ color: 'var(--content-secondary)', marginTop: '2px' }}
             >
               to Astrocraft Support
-            </div>
-            <div
-              style={{
-                fontSize: 'var(--text-base, 15px)',
-                color: 'var(--content-primary, #1d1c1d)',
-                lineHeight: 1.5,
-                marginTop: '8px',
-              }}
+            </Caption>
+            <Typography
+              variant="body"
+              weight="regular"
+              style={{ marginTop: '8px', lineHeight: '22px' }}
             >
-              Hi there, I bought a Wizmo 2000 last month and the battery won't hold a charge. It dies in 20 minutes. I need it working before a trip next week. Can you help or send a replacement?
-            </div>
+              Hi there, I bought a Wizmo 2000 last month and the battery won't hold a
+              charge. It dies in 20 minutes. I need it working before a trip next week. Can
+              you help or send a replacement?
+            </Typography>
           </div>
-          <div
-            style={{
-              fontSize: 'var(--text-xs, 12px)',
-              color: 'var(--content-secondary, #616061)',
-            }}
-          >
+          <Micro weight="regular" style={{ color: 'var(--content-secondary)' }}>
             8:01 AM
-          </div>
+          </Micro>
         </div>
 
         {/* Modal Body */}
@@ -212,33 +367,30 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
           <div
             style={{
               width: '400px',
-              borderRight: '1px solid var(--outline-tertiary, #e8e8e8)',
-              backgroundColor: 'var(--base-primary, white)',
+              borderRight: '1px solid var(--outline-tertiary)',
+              backgroundColor: 'var(--base-primary)',
               overflowY: 'auto',
               padding: '24px',
             }}
           >
             {/* Insert Element Section */}
             <div style={{ marginBottom: '32px' }}>
-              <div
-                style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  fontWeight: 700,
-                  color: 'var(--content-primary, #1d1c1d)',
-                  marginBottom: '8px',
-                }}
+              <Caption
+                weight="bold"
+                style={{ marginBottom: '8px', display: 'block' }}
               >
                 Insert Element
-              </div>
-              <div
+              </Caption>
+              <Caption
+                weight="regular"
                 style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  color: 'var(--content-secondary, #616061)',
+                  color: 'var(--content-secondary)',
                   marginBottom: '16px',
+                  display: 'block',
                 }}
               >
                 Drag any element to add or simply click any element on the Preview
-              </div>
+              </Caption>
 
               {/* Element Grid */}
               <div
@@ -249,48 +401,11 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   marginBottom: '16px',
                 }}
               >
-                {[
-                  { label: 'Paragraph', icon: 'M' },
-                  { label: 'Button', icon: 'B' },
-                  { label: 'Heading', icon: 'H' },
-                  { label: 'List', icon: 'L' },
-                  { label: 'Section', icon: 'S' },
-                ].map((item) => (
-                  <button
-                    key={item.label}
-                    style={{
-                      background: 'var(--base-primary, white)',
-                      border: '1px solid var(--outline-tertiary, #ddd)',
-                      borderRadius: 'var(--radius-sm, 4px)',
-                      padding: '12px 8px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        color: '#1264a3',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {item.icon}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 'var(--text-xs, 12px)',
-                        color: 'var(--content-primary, #1d1c1d)',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
+                <ElementButton label="Paragraph" icon="¶" />
+                <ElementButton label="Button" icon="▭" />
+                <ElementButton label="Heading" icon="H" />
+                <ElementButton label="List" icon="≡" />
+                <ElementButton label="Section" icon="▦" />
               </div>
 
               <div
@@ -300,60 +415,19 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   gap: '8px',
                 }}
               >
-                {[
-                  { label: 'Image', icon: 'I' },
-                  { label: 'Divider', icon: '—' },
-                ].map((item) => (
-                  <button
-                    key={item.label}
-                    style={{
-                      background: 'var(--base-primary, white)',
-                      border: '1px solid var(--outline-tertiary, #ddd)',
-                      borderRadius: 'var(--radius-sm, 4px)',
-                      padding: '12px 8px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        color: '#1264a3',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {item.icon}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 'var(--text-xs, 12px)',
-                        color: 'var(--content-primary, #1d1c1d)',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
+                <ElementButton label="Image" icon="🖼" />
+                <ElementButton label="Divider" icon="—" />
               </div>
             </div>
 
             {/* Brand Section */}
             <div style={{ marginBottom: '32px' }}>
-              <div
-                style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  fontWeight: 700,
-                  color: 'var(--content-primary, #1d1c1d)',
-                  marginBottom: '12px',
-                }}
+              <Caption
+                weight="bold"
+                style={{ marginBottom: '12px', display: 'block' }}
               >
                 Brand
-              </div>
+              </Caption>
 
               <div
                 style={{
@@ -364,86 +438,38 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 }}
               >
                 {BRAND_THEMES.map((theme) => (
-                  <button
+                  <BrandCard
                     key={theme.id}
+                    theme={theme}
+                    selected={selectedBrand === theme.id}
                     onClick={() => setSelectedBrand(theme.id)}
-                    style={{
-                      border:
-                        selectedBrand === theme.id
-                          ? '2px solid #1264a3'
-                          : '2px solid transparent',
-                      borderRadius: 'var(--radius-sm, 4px)',
-                      padding: '8px',
-                      cursor: 'pointer',
-                      background: 'var(--base-primary, white)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}>
-                      {theme.colors.map((color, i) => (
-                        <div
-                          key={i}
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            backgroundColor: color,
-                            border: '2px solid white',
-                            boxShadow: '0 0 0 1px #ddd',
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 'var(--text-sm, 13px)',
-                        color: 'var(--content-primary, #1d1c1d)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {theme.name}
-                    </div>
-                  </button>
+                  />
                 ))}
               </div>
 
-              <button
-                style={{
-                  width: '100%',
-                  background: 'transparent',
-                  border: '1px solid var(--outline-tertiary, #ddd)',
-                  padding: '8px 12px',
-                  borderRadius: 'var(--radius-sm, 4px)',
-                  fontSize: 'var(--text-sm, 13px)',
-                  fontWeight: 700,
-                  color: 'var(--content-primary, #1d1c1d)',
-                  cursor: 'pointer',
-                }}
-              >
+              <PrimaryButton variant="secondary" onClick={() => {}}>
                 Create/Upload Brand
-              </button>
+              </PrimaryButton>
             </div>
 
             {/* AI Editing Section */}
             <div>
-              <div
-                style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  fontWeight: 700,
-                  color: 'var(--content-primary, #1d1c1d)',
-                  marginBottom: '8px',
-                }}
+              <Caption
+                weight="bold"
+                style={{ marginBottom: '8px', display: 'block' }}
               >
                 AI Editing
-              </div>
-              <div
+              </Caption>
+              <Caption
+                weight="regular"
                 style={{
-                  fontSize: 'var(--text-sm, 13px)',
-                  color: 'var(--content-secondary, #616061)',
+                  color: 'var(--content-secondary)',
                   marginBottom: '16px',
+                  display: 'block',
                 }}
               >
                 Select any element to invoke an AI change you want
-              </div>
+              </Caption>
 
               <textarea
                 value={aiPrompt}
@@ -451,50 +477,28 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 placeholder="Generate what you want - e.g. 'friendly promo intro for a summer sale"
                 style={{
                   width: '100%',
-                  border: '1px solid var(--outline-tertiary, #ddd)',
-                  borderRadius: 'var(--radius-sm, 4px)',
+                  border: '1px solid var(--outline-tertiary)',
+                  borderRadius: '4px',
                   padding: '10px',
-                  fontSize: 'var(--text-sm, 13px)',
-                  fontFamily: 'inherit',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 'var(--text-caption)',
                   resize: 'vertical',
                   minHeight: '80px',
                   marginBottom: '12px',
+                  boxSizing: 'border-box',
+                  color: 'var(--content-primary)',
+                  backgroundColor: 'var(--base-primary)',
                 }}
               />
 
               <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  style={{
-                    background: 'white',
-                    border: '1px solid #1264a3',
-                    color: '#1264a3',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm, 4px)',
-                    fontSize: 'var(--text-sm, 13px)',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
+                <PrimaryButton variant="primary" onClick={() => {}}>
                   <span>⚡</span>
                   Generate/Refine
-                </button>
-                <button
-                  style={{
-                    background: 'white',
-                    border: '1px solid var(--outline-tertiary, #ddd)',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm, 4px)',
-                    fontSize: 'var(--text-sm, 13px)',
-                    fontWeight: 700,
-                    color: 'var(--content-primary, #1d1c1d)',
-                    cursor: 'pointer',
-                  }}
-                >
+                </PrimaryButton>
+                <PrimaryButton variant="secondary" onClick={() => {}}>
                   Undo
-                </button>
+                </PrimaryButton>
               </div>
             </div>
           </div>
@@ -503,16 +507,17 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
           <div
             style={{
               flex: 1,
-              backgroundColor: 'var(--surface-primary, #f8f8f8)',
+              backgroundColor: 'var(--surface-primary)',
               overflowY: 'auto',
               padding: '24px',
             }}
           >
             <div
               style={{
+                fontFamily: 'var(--font-sans)',
                 fontSize: '11px',
-                fontWeight: 700,
-                color: 'var(--content-secondary, #616061)',
+                fontWeight: 'var(--weight-bold)',
+                color: 'var(--content-secondary)',
                 letterSpacing: '0.5px',
                 marginBottom: '16px',
               }}
@@ -523,9 +528,9 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
             {/* Email Content */}
             <div
               style={{
-                background: 'var(--base-primary, white)',
-                borderRadius: 'var(--radius-sm, 4px)',
-                border: '1px solid var(--outline-tertiary, #e8e8e8)',
+                background: 'var(--base-primary)',
+                borderRadius: '4px',
+                border: '1px solid var(--outline-tertiary)',
                 padding: '32px',
               }}
             >
@@ -538,43 +543,55 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                   borderRadius: '4px 4px 0 0',
                 }}
               >
-                <h1
-                  style={{
-                    fontSize: '24px',
-                    fontWeight: 700,
-                    color: 'var(--content-primary, #1d1c1d)',
-                    margin: 0,
-                  }}
-                >
+                <Typography variant="title" weight="bold" as="h1">
                   Summer Sale – 20% Off All Plans!
-                </h1>
+                </Typography>
               </div>
 
-              <p style={{ marginBottom: 0 }}>Hi there,</p>
+              <Typography variant="body" weight="regular" style={{ marginBottom: 0 }}>
+                Hi there,
+              </Typography>
 
-              <p style={{ lineHeight: 1.6 }}>
-                We're excited to announce our biggest sale of the season! For a limited time, enjoy 20% off all plans when you upgrade or renew. Whether you're looking to grow your business, streamline your workflow, or unlock premium features, now is the perfect time to make the move.
-              </p>
+              <Typography
+                variant="body"
+                weight="regular"
+                style={{ lineHeight: '22px', marginTop: '16px' }}
+              >
+                We're excited to announce our biggest sale of the season! For a limited
+                time, enjoy 20% off all plans when you upgrade or renew. Whether you're
+                looking to grow your business, streamline your workflow, or unlock premium
+                features, now is the perfect time to make the move.
+              </Typography>
 
-              <p style={{ lineHeight: 1.6 }}>
-                This offer won't last long, so take advantage of these savings while you can. Our team is here to help you find the plan that fits your needs.
-              </p>
+              <Typography
+                variant="body"
+                weight="regular"
+                style={{ lineHeight: '22px', marginTop: '16px' }}
+              >
+                This offer won't last long, so take advantage of these savings while you
+                can. Our team is here to help you find the plan that fits your needs.
+              </Typography>
 
-              <p style={{ lineHeight: 1.6 }}>
+              <Typography
+                variant="body"
+                weight="regular"
+                style={{ lineHeight: '22px', marginTop: '16px' }}
+              >
                 Don't miss out—your upgraded experience is just a click away!
-              </p>
+              </Typography>
 
               <a
                 href="#"
                 style={{
                   display: 'inline-block',
-                  background: '#ff6f2c',
-                  color: 'white',
+                  background: 'var(--color-paprika-60)',
+                  color: '#ffffff',
                   padding: '12px 32px',
-                  borderRadius: 'var(--radius-sm, 4px)',
+                  borderRadius: '4px',
                   textDecoration: 'none',
-                  fontSize: 'var(--text-base, 15px)',
-                  fontWeight: 700,
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 'var(--text-base)',
+                  fontWeight: 'var(--weight-bold)',
                   margin: '24px 0',
                 }}
               >
@@ -583,12 +600,13 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
 
               <div
                 style={{
-                  fontSize: 'var(--text-xs, 12px)',
-                  color: '#868686',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 'var(--text-micro)',
+                  color: 'var(--content-tertiary)',
                   textAlign: 'center',
                   marginTop: '32px',
                   paddingTop: '24px',
-                  borderTop: '1px solid var(--outline-tertiary, #e8e8e8)',
+                  borderTop: '1px solid var(--outline-tertiary)',
                 }}
               >
                 © 2026 Your Company
@@ -601,41 +619,18 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
         <div
           style={{
             padding: '20px 24px',
-            borderTop: '1px solid var(--outline-tertiary, #e8e8e8)',
+            borderTop: '1px solid var(--outline-tertiary)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
           }}
         >
-          <button
-            onClick={onClose}
-            style={{
-              background: 'white',
-              border: '1px solid var(--outline-tertiary, #ddd)',
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-sm, 4px)',
-              fontSize: 'var(--text-sm, 13px)',
-              fontWeight: 700,
-              color: 'var(--content-primary, #1d1c1d)',
-              cursor: 'pointer',
-            }}
-          >
+          <PrimaryButton variant="secondary" onClick={onClose}>
             Close
-          </button>
-          <button
-            style={{
-              background: '#007a5a',
-              color: 'white',
-              border: 'none',
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-sm, 4px)',
-              fontSize: 'var(--text-sm, 13px)',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
+          </PrimaryButton>
+          <PrimaryButton variant="success" onClick={() => {}}>
             Save Email
-          </button>
+          </PrimaryButton>
         </div>
       </div>
     </div>
