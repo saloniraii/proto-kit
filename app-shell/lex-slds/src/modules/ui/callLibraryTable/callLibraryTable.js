@@ -5,7 +5,7 @@ import { LightningElement, api, track } from 'lwc';
  *
  * This stays a hand-rolled `<table class="slds-table">` rather than
  * `lightning-datatable` because the cells host custom components
- * (ui-cell-toggle, ui-participant-avatar-stack) and a per-row action menu
+ * (ui-cell-toggle, ui-attendee-popover) and a per-row action menu
  * that a standard datatable column type can't render.
  *
  * Three modes drive which columns show:
@@ -45,6 +45,10 @@ export default class CallLibraryTable extends LightningElement {
         return 'Upcoming Calls';
     }
 
+    get participantsColumnLabel() {
+        return this.isUpcomingMode ? 'Invitees' : 'Participants';
+    }
+
     get rowActions() {
         if (this.isCollectionsMode) {
             return [
@@ -70,14 +74,33 @@ export default class CallLibraryTable extends LightningElement {
                 ? state.visibleOn
                 : !!row.visibleToTeam;
 
+            const participantsArr = row.participants || [];
+            const externalAttendees = participantsArr.filter((p) => p.isExternal === true);
+            const internalAttendees = participantsArr.filter((p) => p.isExternal !== true);
+            const firstExternalName = externalAttendees.length > 0
+                ? externalAttendees[0].name
+                : participantsArr.length > 0 ? participantsArr[0].name : '';
+            const otherCount = participantsArr.length - 1;
+            let attendeeSummary = firstExternalName;
+            if (otherCount === 1) {
+                attendeeSummary = `${firstExternalName} + 1 other`;
+            } else if (otherCount > 1) {
+                attendeeSummary = `${firstExternalName} + ${otherCount} others`;
+            }
+
             return {
                 ...row,
                 rowNumber: i + 1,
                 isVideo: row.type === 'video',
                 isPhone: row.type === 'phone',
                 relatedToLabel: row.relatedTo ? row.relatedTo.label : '',
-                participantsArr: row.participants || [],
+                participantsArr,
                 overflowCount: row.overflow || 0,
+                externalAttendees,
+                internalAttendees,
+                firstExternalName,
+                otherCount,
+                attendeeSummary,
                 recordOn,
                 visibleOn,
                 visibleDisabled: !recordOn

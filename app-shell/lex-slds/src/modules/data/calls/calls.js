@@ -24,10 +24,10 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Acme Q3 Renewal/2-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'BH', color: '#9061F9' },
-            { initials: 'TH', color: '#3BB4A1' },
-            { initials: 'GB', color: '#4CAF50' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TH', color: '#3BB4A1', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false },
+            { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Champion', isExternal: true }
         ],
         overflow: 12,
         record: 'on',
@@ -45,8 +45,8 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Globex Expansion/4-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'JH', color: '#9061F9' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'JH', color: '#9061F9', name: 'Jordan Hayes', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         record: 'on',
@@ -64,10 +64,10 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Initech Platform/1-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'BH', color: '#9061F9' },
-            { initials: 'CS', color: '#3BB4A1' },
-            { initials: 'JT', color: '#FFCA28' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+            { initials: 'JT', color: '#FFCA28', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 2,
         record: 'on',
@@ -85,9 +85,9 @@ const UPCOMING_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'XL', color: '#9061F9' },
-            { initials: 'CS', color: '#3BB4A1' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'XL', color: '#9061F9', name: 'Xavier Lee', role: 'Champion', isExternal: true },
+            { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         record: 'on',
@@ -105,9 +105,9 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Wayne Cloud Migration/3-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'BH', color: '#9061F9' },
-            { initials: 'RM', color: '#E57373' },
-            { initials: 'TH', color: '#3BB4A1' }
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'TH', color: '#3BB4A1', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false }
         ],
         overflow: 5,
         record: 'on',
@@ -125,8 +125,8 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Umbrella Renewal/2-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'JT', color: '#FFCA28' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#FFCA28', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 0,
         record: 'on',
@@ -144,10 +144,10 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Hooli Platform/5-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GB', color: '#4CAF50' },
-            { initials: 'BH', color: '#9061F9' },
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'RM', color: '#E57373' }
+            { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Account Owner', isExternal: false }
         ],
         overflow: 1,
         record: 'off',
@@ -165,9 +165,9 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Pied Piper Compression/1-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TH', color: '#3BB4A1' },
-            { initials: 'CS', color: '#3BB4A1' },
-            { initials: 'JT', color: '#FFCA28' }
+            { initials: 'TH', color: '#3BB4A1', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false },
+            { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#FFCA28', name: 'Jamie Torres', role: 'Champion', isExternal: true }
         ],
         overflow: 3,
         record: 'on',
@@ -185,10 +185,10 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Massive Dynamic QBR/2-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'RM', color: '#E57373' },
-            { initials: 'BH', color: '#9061F9' },
-            { initials: 'GB', color: '#4CAF50' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Sales Manager', isExternal: false },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Champion', isExternal: true }
         ],
         overflow: 8,
         record: 'on',
@@ -206,8 +206,8 @@ const UPCOMING_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'JH', color: '#9061F9' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Sales Manager', isExternal: false },
+            { initials: 'JH', color: '#9061F9', name: 'Jordan Hayes', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         record: 'on',
@@ -225,9 +225,9 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Soylent Onboarding/3-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TH', color: '#3BB4A1' },
-            { initials: 'GB', color: '#4CAF50' },
-            { initials: 'BH', color: '#9061F9' }
+            { initials: 'TH', color: '#3BB4A1', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         record: 'on',
@@ -245,10 +245,10 @@ const UPCOMING_CALLS = [
         relatedTo: { label: 'Tyrell Enterprise/4-2026', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'RM', color: '#E57373' },
-            { initials: 'JT', color: '#FFCA28' },
-            { initials: 'CS', color: '#3BB4A1' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#FFCA28', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Account Owner', isExternal: false }
         ],
         overflow: 4,
         record: 'on',
@@ -269,10 +269,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'CS', color: '#9061F9' },
-            { initials: 'JT', color: '#3BB4A1' },
-            { initials: 'GT', color: '#4CAF50' }
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'CS', color: '#9061F9', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#3BB4A1', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'GT', color: '#4CAF50', name: 'Grey Taylor', role: 'Account Owner', isExternal: false }
         ],
         overflow: 2,
         context: 'Genius Solutions mentions missing key features for two years',
@@ -288,10 +288,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'RM', color: '#9061F9' },
-            { initials: 'KL', color: '#9061F9' },
-            { initials: 'PO', color: '#42A5F5' },
-            { initials: 'GB', color: '#9061F9' }
+            { initials: 'RM', color: '#9061F9', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'KL', color: '#9061F9', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+            { initials: 'PO', color: '#42A5F5', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+            { initials: 'GB', color: '#9061F9', name: 'Grace Bell', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 0,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -307,10 +307,10 @@ const RECORDED_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'LP', color: '#4CAF50' },
-            { initials: 'PO', color: '#E57373' },
-            { initials: 'CS', color: '#9061F9' },
-            { initials: 'BH', color: '#4CAF50' }
+            { initials: 'LP', color: '#4CAF50', name: 'Logan Price', role: 'Champion', isExternal: true },
+            { initials: 'PO', color: '#E57373', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+            { initials: 'CS', color: '#9061F9', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+            { initials: 'BH', color: '#4CAF50', name: 'Brian Harris', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -326,9 +326,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TY', color: '#E57373' },
-            { initials: 'QR', color: '#EC407A' },
-            { initials: 'XL', color: '#4CAF50' }
+            { initials: 'TY', color: '#E57373', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+            { initials: 'QR', color: '#EC407A', name: 'Quinn Reed', role: 'Champion', isExternal: true },
+            { initials: 'XL', color: '#4CAF50', name: 'Xavier Lee', role: 'Procurement', isExternal: true }
         ],
         overflow: 14,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -344,11 +344,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'XL', color: '#4CAF50' },
-            { initials: 'QR', color: '#EC407A' },
-            { initials: 'KL', color: '#EC407A' },
-            { initials: 'RM', color: '#E57373' },
-            { initials: 'HK', color: '#26A69A' }
+            { initials: 'XL', color: '#4CAF50', name: 'Xavier Lee', role: 'Champion', isExternal: true },
+            { initials: 'QR', color: '#EC407A', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true },
+            { initials: 'KL', color: '#EC407A', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'HK', color: '#26A69A', name: 'Harper King', role: 'Champion', isExternal: true }
         ],
         overflow: 2,
         context: 'Negotiation centered on volume discounting and multi-year incentives',
@@ -364,11 +364,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'WX', color: '#EC407A' },
-            { initials: 'CS', color: '#E57373' },
-            { initials: 'XL', color: '#EC407A' },
-            { initials: 'HK', color: '#E4A201' },
-            { initials: 'QR', color: '#9061F9' }
+            { initials: 'WX', color: '#EC407A', name: 'Wesley Xavier', role: 'Procurement', isExternal: true },
+            { initials: 'CS', color: '#E57373', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'XL', color: '#EC407A', name: 'Xavier Lee', role: 'Procurement', isExternal: true },
+            { initials: 'HK', color: '#E4A201', name: 'Harper King', role: 'Champion', isExternal: true },
+            { initials: 'QR', color: '#9061F9', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 14,
         context: 'Executive sponsor reaffirmed strategic partnership commitment for Q3',
@@ -384,8 +384,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/8-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TH', color: '#26A69A' },
-            { initials: 'EF', color: '#4CAF50' }
+            { initials: 'TH', color: '#26A69A', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'EF', color: '#4CAF50', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -401,9 +401,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/9-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'LP', color: '#FF7043' },
-            { initials: 'CS', color: '#9061F9' },
-            { initials: 'WX', color: '#EC407A' }
+            { initials: 'LP', color: '#FF7043', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'CS', color: '#9061F9', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+            { initials: 'WX', color: '#EC407A', name: 'Wesley Xavier', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Discussion of competitive landscape and feature parity with main rivals',
@@ -419,11 +419,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GT', color: '#E4A201' },
-            { initials: 'JT', color: '#26A69A' },
-            { initials: 'LP', color: '#EC407A' },
-            { initials: 'CS', color: '#4CAF50' },
-            { initials: 'GB', color: '#26A69A' }
+            { initials: 'GT', color: '#E4A201', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false },
+            { initials: 'JT', color: '#26A69A', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'LP', color: '#EC407A', name: 'Logan Price', role: 'Champion', isExternal: true },
+            { initials: 'CS', color: '#4CAF50', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'GB', color: '#26A69A', name: 'Grace Bell', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Genius Solutions mentions missing key features for two years',
@@ -439,9 +439,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'LP', color: '#4CAF50' },
-            { initials: 'WX', color: '#FF7043' },
-            { initials: 'DV', color: '#42A5F5' }
+            { initials: 'LP', color: '#4CAF50', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'WX', color: '#FF7043', name: 'Wesley Xavier', role: 'Procurement', isExternal: true },
+            { initials: 'DV', color: '#42A5F5', name: 'Devon Vale', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -457,10 +457,10 @@ const RECORDED_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'GT', color: '#EC407A' },
-            { initials: 'JT', color: '#FF7043' },
-            { initials: 'PO', color: '#3BB4A1' },
-            { initials: 'HK', color: '#42A5F5' }
+            { initials: 'GT', color: '#EC407A', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false },
+            { initials: 'JT', color: '#FF7043', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'PO', color: '#3BB4A1', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+            { initials: 'HK', color: '#42A5F5', name: 'Harper King', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Procurement flagged contract redlines on data residency clause',
@@ -476,11 +476,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'PO', color: '#E4A201' },
-            { initials: 'XL', color: '#42A5F5' },
-            { initials: 'BH', color: '#E57373' },
-            { initials: 'TY', color: '#FF7043' },
-            { initials: 'LP', color: '#E57373' }
+            { initials: 'PO', color: '#E4A201', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+            { initials: 'XL', color: '#42A5F5', name: 'Xavier Lee', role: 'Champion', isExternal: true },
+            { initials: 'BH', color: '#E57373', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TY', color: '#FF7043', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+            { initials: 'LP', color: '#E57373', name: 'Logan Price', role: 'Champion', isExternal: true }
         ],
         overflow: 2,
         context: 'Executive sponsor reaffirmed strategic partnership commitment for Q3',
@@ -496,9 +496,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'BH', color: '#3BB4A1' },
-            { initials: 'EF', color: '#9061F9' },
-            { initials: 'CS', color: '#26A69A' }
+            { initials: 'BH', color: '#3BB4A1', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'EF', color: '#9061F9', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false },
+            { initials: 'CS', color: '#26A69A', name: 'Casey Silva', role: 'Account Owner', isExternal: false }
         ],
         overflow: 0,
         context: 'Champion confirmed budget approval for FY27 expansion across regions',
@@ -514,9 +514,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GB', color: '#42A5F5' },
-            { initials: 'JT', color: '#3BB4A1' },
-            { initials: 'RM', color: '#E57373' }
+            { initials: 'GB', color: '#42A5F5', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'JT', color: '#3BB4A1', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 2,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -532,9 +532,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'JH', color: '#FF7043' },
-            { initials: 'TH', color: '#EC407A' },
-            { initials: 'TY', color: '#E57373' }
+            { initials: 'JH', color: '#FF7043', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TH', color: '#EC407A', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false },
+            { initials: 'TY', color: '#E57373', name: 'Taylor Young', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 5,
         context: 'Executive sponsor reaffirmed strategic partnership commitment for Q3',
@@ -550,9 +550,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/8-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GB', color: '#EC407A' },
-            { initials: 'PO', color: '#FF7043' },
-            { initials: 'RM', color: '#E57373' }
+            { initials: 'GB', color: '#EC407A', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'PO', color: '#FF7043', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+            { initials: 'RM', color: '#E57373', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 0,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -568,8 +568,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/9-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'CS', color: '#EC407A' },
-            { initials: 'KL', color: '#E4A201' }
+            { initials: 'CS', color: '#EC407A', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'KL', color: '#E4A201', name: 'Kelly Lane', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         context: 'Negotiation centered on volume discounting and multi-year incentives',
@@ -585,9 +585,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GT', color: '#42A5F5' },
-            { initials: 'JH', color: '#26A69A' },
-            { initials: 'HK', color: '#3BB4A1' }
+            { initials: 'GT', color: '#42A5F5', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+            { initials: 'JH', color: '#26A69A', name: 'Jordan Hayes', role: 'Procurement', isExternal: true },
+            { initials: 'HK', color: '#3BB4A1', name: 'Harper King', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Discussion of competitive landscape and feature parity with main rivals',
@@ -603,11 +603,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'JT', color: '#4CAF50' },
-            { initials: 'PO', color: '#4CAF50' },
-            { initials: 'QR', color: '#E4A201' },
-            { initials: 'JH', color: '#4CAF50' },
-            { initials: 'TH', color: '#42A5F5' }
+            { initials: 'JT', color: '#4CAF50', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'PO', color: '#4CAF50', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+            { initials: 'QR', color: '#E4A201', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true },
+            { initials: 'JH', color: '#4CAF50', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TH', color: '#42A5F5', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         context: 'Procurement flagged contract redlines on data residency clause',
@@ -623,10 +623,10 @@ const RECORDED_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'BH', color: '#FFCA28' },
-            { initials: 'GT', color: '#42A5F5' },
-            { initials: 'MN', color: '#26A69A' },
-            { initials: 'JH', color: '#EC407A' }
+            { initials: 'BH', color: '#FFCA28', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'GT', color: '#42A5F5', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false },
+            { initials: 'MN', color: '#26A69A', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+            { initials: 'JH', color: '#EC407A', name: 'Jordan Hayes', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -642,8 +642,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TH', color: '#E57373' },
-            { initials: 'EF', color: '#42A5F5' }
+            { initials: 'TH', color: '#E57373', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'EF', color: '#42A5F5', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -659,8 +659,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TH', color: '#4CAF50' },
-            { initials: 'WX', color: '#42A5F5' }
+            { initials: 'TH', color: '#4CAF50', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'WX', color: '#42A5F5', name: 'Wesley Xavier', role: 'Procurement', isExternal: true }
         ],
         overflow: 5,
         context: 'Negotiation centered on volume discounting and multi-year incentives',
@@ -676,10 +676,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'CS', color: '#4CAF50' },
-            { initials: 'JT', color: '#3BB4A1' },
-            { initials: 'TH', color: '#E4A201' },
-            { initials: 'LP', color: '#E4A201' }
+            { initials: 'CS', color: '#4CAF50', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#3BB4A1', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'TH', color: '#E4A201', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'LP', color: '#E4A201', name: 'Logan Price', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Customer requested deep dive into roadmap for AI-driven automation',
@@ -695,8 +695,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'MN', color: '#3BB4A1' },
-            { initials: 'JT', color: '#EC407A' }
+            { initials: 'MN', color: '#3BB4A1', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+            { initials: 'JT', color: '#EC407A', name: 'Jamie Torres', role: 'Champion', isExternal: true }
         ],
         overflow: 2,
         context: 'Genius Solutions mentions missing key features for two years',
@@ -712,11 +712,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/8-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TY', color: '#E57373' },
-            { initials: 'DV', color: '#EC407A' },
-            { initials: 'QR', color: '#FF7043' },
-            { initials: 'RM', color: '#4CAF50' },
-            { initials: 'JT', color: '#E57373' }
+            { initials: 'TY', color: '#E57373', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+            { initials: 'DV', color: '#EC407A', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+            { initials: 'QR', color: '#FF7043', name: 'Quinn Reed', role: 'Champion', isExternal: true },
+            { initials: 'RM', color: '#4CAF50', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'JT', color: '#E57373', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 2,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -732,9 +732,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/9-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'CS', color: '#FFCA28' },
-            { initials: 'MN', color: '#EC407A' },
-            { initials: 'LP', color: '#FF7043' }
+            { initials: 'CS', color: '#FFCA28', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+            { initials: 'MN', color: '#EC407A', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+            { initials: 'LP', color: '#FF7043', name: 'Logan Price', role: 'Champion', isExternal: true }
         ],
         overflow: 2,
         context: 'Genius Solutions mentions missing key features for two years',
@@ -750,11 +750,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'HK', color: '#E57373' },
-            { initials: 'WX', color: '#42A5F5' },
-            { initials: 'JT', color: '#FF7043' },
-            { initials: 'DV', color: '#E4A201' },
-            { initials: 'LP', color: '#42A5F5' }
+            { initials: 'HK', color: '#E57373', name: 'Harper King', role: 'Champion', isExternal: true },
+            { initials: 'WX', color: '#42A5F5', name: 'Wesley Xavier', role: 'Procurement', isExternal: true },
+            { initials: 'JT', color: '#FF7043', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'DV', color: '#E4A201', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+            { initials: 'LP', color: '#42A5F5', name: 'Logan Price', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 0,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -770,9 +770,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'BH', color: '#FFCA28' },
-            { initials: 'RM', color: '#4CAF50' },
-            { initials: 'XL', color: '#FF7043' }
+            { initials: 'BH', color: '#FFCA28', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true },
+            { initials: 'RM', color: '#4CAF50', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+            { initials: 'XL', color: '#FF7043', name: 'Xavier Lee', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -788,8 +788,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'BH', color: '#4CAF50' },
-            { initials: 'AG', color: '#4CAF50' }
+            { initials: 'BH', color: '#4CAF50', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'AG', color: '#4CAF50', name: 'Alice Green', role: 'Account Owner', isExternal: false }
         ],
         overflow: 0,
         context: 'Negotiation centered on volume discounting and multi-year incentives',
@@ -805,8 +805,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TY', color: '#9061F9' },
-            { initials: 'TH', color: '#26A69A' }
+            { initials: 'TY', color: '#9061F9', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+            { initials: 'TH', color: '#26A69A', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 0,
         context: 'Procurement flagged contract redlines on data residency clause',
@@ -822,8 +822,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'JH', color: '#42A5F5' },
-            { initials: 'HK', color: '#FFCA28' }
+            { initials: 'JH', color: '#42A5F5', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+            { initials: 'HK', color: '#FFCA28', name: 'Harper King', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         context: 'Executive sponsor reaffirmed strategic partnership commitment for Q3',
@@ -839,10 +839,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'WX', color: '#42A5F5' },
-            { initials: 'HK', color: '#26A69A' },
-            { initials: 'DV', color: '#E57373' },
-            { initials: 'QR', color: '#FFCA28' }
+            { initials: 'WX', color: '#42A5F5', name: 'Wesley Xavier', role: 'Champion', isExternal: true },
+            { initials: 'HK', color: '#26A69A', name: 'Harper King', role: 'Procurement', isExternal: true },
+            { initials: 'DV', color: '#E57373', name: 'Devon Vale', role: 'Procurement', isExternal: true },
+            { initials: 'QR', color: '#FFCA28', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 0,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -858,10 +858,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'RM', color: '#EC407A' },
-            { initials: 'GB', color: '#E4A201' },
-            { initials: 'WX', color: '#EC407A' },
-            { initials: 'HK', color: '#4CAF50' }
+            { initials: 'RM', color: '#EC407A', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+            { initials: 'GB', color: '#E4A201', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'WX', color: '#EC407A', name: 'Wesley Xavier', role: 'Champion', isExternal: true },
+            { initials: 'HK', color: '#4CAF50', name: 'Harper King', role: 'Procurement', isExternal: true }
         ],
         overflow: 0,
         context: 'Champion confirmed budget approval for FY27 expansion across regions',
@@ -877,11 +877,11 @@ const RECORDED_CALLS = [
         relatedTo: null,
         missMapped: true,
         participants: [
-            { initials: 'JT', color: '#42A5F5' },
-            { initials: 'TH', color: '#EC407A' },
-            { initials: 'JH', color: '#FFCA28' },
-            { initials: 'DV', color: '#FFCA28' },
-            { initials: 'HK', color: '#FF7043' }
+            { initials: 'JT', color: '#42A5F5', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TH', color: '#EC407A', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false },
+            { initials: 'JH', color: '#FFCA28', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+            { initials: 'DV', color: '#FFCA28', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+            { initials: 'HK', color: '#FF7043', name: 'Harper King', role: 'Champion', isExternal: true }
         ],
         overflow: 0,
         context: 'Procurement flagged contract redlines on data residency clause',
@@ -897,11 +897,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/9-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'RM', color: '#4CAF50' },
-            { initials: 'LP', color: '#E57373' },
-            { initials: 'EF', color: '#4CAF50' },
-            { initials: 'TH', color: '#FFCA28' },
-            { initials: 'GT', color: '#3BB4A1' }
+            { initials: 'RM', color: '#4CAF50', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+            { initials: 'LP', color: '#E57373', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'EF', color: '#4CAF50', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false },
+            { initials: 'TH', color: '#FFCA28', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+            { initials: 'GT', color: '#3BB4A1', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 0,
         context: 'Genius Solutions mentions missing key features for two years',
@@ -917,8 +917,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'LP', color: '#FF7043' },
-            { initials: 'TH', color: '#FF7043' }
+            { initials: 'LP', color: '#FF7043', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TH', color: '#FF7043', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 2,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -934,10 +934,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'CS', color: '#26A69A' },
-            { initials: 'JT', color: '#26A69A' },
-            { initials: 'GT', color: '#26A69A' },
-            { initials: 'MN', color: '#4CAF50' }
+            { initials: 'CS', color: '#26A69A', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#26A69A', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'GT', color: '#26A69A', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+            { initials: 'MN', color: '#4CAF50', name: 'Morgan Nash', role: 'Account Owner', isExternal: false }
         ],
         overflow: 5,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -953,10 +953,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'CS', color: '#EC407A' },
-            { initials: 'TY', color: '#9061F9' },
-            { initials: 'JT', color: '#3BB4A1' },
-            { initials: 'LP', color: '#E4A201' }
+            { initials: 'CS', color: '#EC407A', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'TY', color: '#9061F9', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+            { initials: 'JT', color: '#3BB4A1', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'LP', color: '#E4A201', name: 'Logan Price', role: 'Champion', isExternal: true }
         ],
         overflow: 2,
         context: 'Customer requested deep dive into roadmap for AI-driven automation',
@@ -972,10 +972,10 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'LP', color: '#EC407A' },
-            { initials: 'PO', color: '#4CAF50' },
-            { initials: 'MN', color: '#3BB4A1' },
-            { initials: 'GT', color: '#E57373' }
+            { initials: 'LP', color: '#EC407A', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'PO', color: '#4CAF50', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+            { initials: 'MN', color: '#3BB4A1', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+            { initials: 'GT', color: '#E57373', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 0,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -991,11 +991,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'QR', color: '#26A69A' },
-            { initials: 'CS', color: '#E57373' },
-            { initials: 'BH', color: '#E4A201' },
-            { initials: 'MN', color: '#9061F9' },
-            { initials: 'GB', color: '#4CAF50' }
+            { initials: 'QR', color: '#26A69A', name: 'Quinn Reed', role: 'Champion', isExternal: true },
+            { initials: 'CS', color: '#E57373', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+            { initials: 'BH', color: '#E4A201', name: 'Brian Harris', role: 'Champion', isExternal: true },
+            { initials: 'MN', color: '#9061F9', name: 'Morgan Nash', role: 'Account Owner', isExternal: false },
+            { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 14,
         context: 'Negotiation centered on volume discounting and multi-year incentives',
@@ -1011,11 +1011,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'DV', color: '#FFCA28' },
-            { initials: 'CS', color: '#FFCA28' },
-            { initials: 'WX', color: '#9061F9' },
-            { initials: 'JH', color: '#3BB4A1' },
-            { initials: 'MN', color: '#FFCA28' }
+            { initials: 'DV', color: '#FFCA28', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+            { initials: 'CS', color: '#FFCA28', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+            { initials: 'WX', color: '#9061F9', name: 'Wesley Xavier', role: 'Procurement', isExternal: true },
+            { initials: 'JH', color: '#3BB4A1', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+            { initials: 'MN', color: '#FFCA28', name: 'Morgan Nash', role: 'Account Owner', isExternal: false }
         ],
         overflow: 2,
         context: 'Customer requested deep dive into roadmap for AI-driven automation',
@@ -1031,8 +1031,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'HK', color: '#42A5F5' },
-            { initials: 'QR', color: '#E4A201' }
+            { initials: 'HK', color: '#42A5F5', name: 'Harper King', role: 'Champion', isExternal: true },
+            { initials: 'QR', color: '#E4A201', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true }
         ],
         overflow: 0,
         context: 'Executive sponsor reaffirmed strategic partnership commitment for Q3',
@@ -1048,11 +1048,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/8-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'GT', color: '#EC407A' },
-            { initials: 'AG', color: '#E4A201' },
-            { initials: 'JT', color: '#EC407A' },
-            { initials: 'TY', color: '#42A5F5' },
-            { initials: 'TH', color: '#9061F9' }
+            { initials: 'GT', color: '#EC407A', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+            { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'JT', color: '#EC407A', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+            { initials: 'TY', color: '#42A5F5', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+            { initials: 'TH', color: '#9061F9', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false }
         ],
         overflow: 0,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -1068,9 +1068,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/9-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'XL', color: '#3BB4A1' },
-            { initials: 'PO', color: '#9061F9' },
-            { initials: 'EF', color: '#E57373' }
+            { initials: 'XL', color: '#3BB4A1', name: 'Xavier Lee', role: 'Procurement', isExternal: true },
+            { initials: 'PO', color: '#9061F9', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+            { initials: 'EF', color: '#E57373', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 2,
         context: 'Technical buyer asked about SSO integration timeline and SCIM support',
@@ -1086,11 +1086,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'QR', color: '#4CAF50' },
-            { initials: 'GB', color: '#42A5F5' },
-            { initials: 'PO', color: '#E4A201' },
-            { initials: 'JT', color: '#FFCA28' },
-            { initials: 'XL', color: '#FF7043' }
+            { initials: 'QR', color: '#4CAF50', name: 'Quinn Reed', role: 'Champion', isExternal: true },
+            { initials: 'GB', color: '#42A5F5', name: 'Grace Bell', role: 'Champion', isExternal: true },
+            { initials: 'PO', color: '#E4A201', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+            { initials: 'JT', color: '#FFCA28', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+            { initials: 'XL', color: '#FF7043', name: 'Xavier Lee', role: 'Champion', isExternal: true }
         ],
         overflow: 14,
         context: 'Renewal mentioned at risk pending resolution of platform stability issues',
@@ -1106,11 +1106,11 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'AG', color: '#FF7043' },
-            { initials: 'KL', color: '#E57373' },
-            { initials: 'MN', color: '#FFCA28' },
-            { initials: 'LP', color: '#26A69A' },
-            { initials: 'CS', color: '#42A5F5' }
+            { initials: 'AG', color: '#FF7043', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+            { initials: 'KL', color: '#E57373', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+            { initials: 'MN', color: '#FFCA28', name: 'Morgan Nash', role: 'Account Owner', isExternal: false },
+            { initials: 'LP', color: '#26A69A', name: 'Logan Price', role: 'Economic Buyer', isExternal: true },
+            { initials: 'CS', color: '#42A5F5', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
         ],
         overflow: 14,
         context: 'Customer raised concerns about pricing tier alignment with usage growth',
@@ -1126,8 +1126,8 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'MN', color: '#9061F9' },
-            { initials: 'GT', color: '#FF7043' }
+            { initials: 'MN', color: '#9061F9', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+            { initials: 'GT', color: '#FF7043', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false }
         ],
         overflow: 0,
         context: 'Procurement flagged contract redlines on data residency clause',
@@ -1143,9 +1143,9 @@ const RECORDED_CALLS = [
         relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
         missMapped: false,
         participants: [
-            { initials: 'TY', color: '#26A69A' },
-            { initials: 'WX', color: '#42A5F5' },
-            { initials: 'CS', color: '#26A69A' }
+            { initials: 'TY', color: '#26A69A', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+            { initials: 'WX', color: '#42A5F5', name: 'Wesley Xavier', role: 'Procurement', isExternal: true },
+            { initials: 'CS', color: '#26A69A', name: 'Casey Silva', role: 'Account Owner', isExternal: false }
         ],
         overflow: 14,
         context: 'Champion confirmed budget approval for FY27 expansion across regions',
@@ -1169,8 +1169,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'RM', color: '#EC407A' },
-                    { initials: 'XL', color: '#EC407A' }
+                    { initials: 'RM', color: '#EC407A', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+                    { initials: 'XL', color: '#EC407A', name: 'Xavier Lee', role: 'Champion', isExternal: true }
                 ],
                 overflow: 0,
                 duration: '51:30'
@@ -1184,11 +1184,11 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'PO', color: '#26A69A' },
-                    { initials: 'KL', color: '#FFCA28' },
-                    { initials: 'QR', color: '#9061F9' },
-                    { initials: 'GB', color: '#EC407A' },
-                    { initials: 'CS', color: '#9061F9' }
+                    { initials: 'PO', color: '#26A69A', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'KL', color: '#FFCA28', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+                    { initials: 'QR', color: '#9061F9', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'GB', color: '#EC407A', name: 'Grace Bell', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'CS', color: '#9061F9', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 5,
                 duration: '38:55'
@@ -1202,8 +1202,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'QR', color: '#4CAF50' },
-                    { initials: 'EF', color: '#26A69A' }
+                    { initials: 'QR', color: '#4CAF50', name: 'Quinn Reed', role: 'Champion', isExternal: true },
+                    { initials: 'EF', color: '#26A69A', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 5,
                 duration: '12:34'
@@ -1217,9 +1217,9 @@ const COLLECTIONS = [
                 relatedTo: null,
                 missMapped: true,
                 participants: [
-                    { initials: 'EF', color: '#9061F9' },
-                    { initials: 'TY', color: '#E4A201' },
-                    { initials: 'BH', color: '#3BB4A1' }
+                    { initials: 'EF', color: '#9061F9', name: 'Emerson Ford', role: 'Account Owner', isExternal: false },
+                    { initials: 'TY', color: '#E4A201', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'BH', color: '#3BB4A1', name: 'Brian Harris', role: 'Champion', isExternal: true }
                 ],
                 overflow: 5,
                 duration: '44:08'
@@ -1233,8 +1233,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'XL', color: '#3BB4A1' },
-                    { initials: 'GB', color: '#EC407A' }
+                    { initials: 'XL', color: '#3BB4A1', name: 'Xavier Lee', role: 'Procurement', isExternal: true },
+                    { initials: 'GB', color: '#EC407A', name: 'Grace Bell', role: 'Economic Buyer', isExternal: true }
                 ],
                 overflow: 5,
                 duration: '27:13'
@@ -1248,9 +1248,9 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'JH', color: '#3BB4A1' },
-                    { initials: 'DV', color: '#26A69A' },
-                    { initials: 'BH', color: '#3BB4A1' }
+                    { initials: 'JH', color: '#3BB4A1', name: 'Jordan Hayes', role: 'Procurement', isExternal: true },
+                    { initials: 'DV', color: '#26A69A', name: 'Devon Vale', role: 'Procurement', isExternal: true },
+                    { initials: 'BH', color: '#3BB4A1', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true }
                 ],
                 overflow: 14,
                 duration: '44:08'
@@ -1271,10 +1271,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'AG', color: '#E4A201' },
-                    { initials: 'CK', color: '#9061F9' },
-                    { initials: 'CS', color: '#3BB4A1' },
-                    { initials: 'GT', color: '#4CAF50' }
+                    { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Sales Manager', isExternal: false },
+                    { initials: 'CK', color: '#9061F9', name: 'Cameron Kelly', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+                    { initials: 'GT', color: '#4CAF50', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false }
                 ],
                 overflow: 2,
                 duration: '32:21'
@@ -1288,9 +1288,9 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'KL', color: '#E57373' },
-                    { initials: 'TY', color: '#3BB4A1' },
-                    { initials: 'CS', color: '#42A5F5' }
+                    { initials: 'KL', color: '#E57373', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+                    { initials: 'TY', color: '#3BB4A1', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'CS', color: '#42A5F5', name: 'Casey Silva', role: 'Account Owner', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '32:21'
@@ -1304,8 +1304,8 @@ const COLLECTIONS = [
                 relatedTo: null,
                 missMapped: true,
                 participants: [
-                    { initials: 'AG', color: '#E4A201' },
-                    { initials: 'BH', color: '#9061F9' }
+                    { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+                    { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Champion', isExternal: true }
                 ],
                 overflow: 0,
                 duration: '32:21'
@@ -1319,9 +1319,9 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'BH', color: '#E57373' },
-                    { initials: 'AG', color: '#FF7043' },
-                    { initials: 'CS', color: '#42A5F5' }
+                    { initials: 'BH', color: '#E57373', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'AG', color: '#FF7043', name: 'Alice Green', role: 'Sales Manager', isExternal: false },
+                    { initials: 'CS', color: '#42A5F5', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '32:21'
@@ -1335,10 +1335,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'PO', color: '#42A5F5' },
-                    { initials: 'BH', color: '#9061F9' },
-                    { initials: 'CS', color: '#3BB4A1' },
-                    { initials: 'TT', color: '#FFCA28' }
+                    { initials: 'PO', color: '#42A5F5', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+                    { initials: 'BH', color: '#9061F9', name: 'Brian Harris', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'CS', color: '#3BB4A1', name: 'Casey Silva', role: 'Account Owner', isExternal: false },
+                    { initials: 'TT', color: '#FFCA28', name: 'Taylor Tate', role: 'Champion', isExternal: true }
                 ],
                 overflow: 14,
                 duration: '32:21'
@@ -1359,8 +1359,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'EF', color: '#E4A201' },
-                    { initials: 'PO', color: '#EC407A' }
+                    { initials: 'EF', color: '#E4A201', name: 'Emerson Ford', role: 'Account Owner', isExternal: false },
+                    { initials: 'PO', color: '#EC407A', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true }
                 ],
                 overflow: 2,
                 duration: '22:45'
@@ -1374,10 +1374,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/2-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'PO', color: '#E57373' },
-                    { initials: 'AG', color: '#9061F9' },
-                    { initials: 'GT', color: '#26A69A' },
-                    { initials: 'XL', color: '#E4A201' }
+                    { initials: 'PO', color: '#E57373', name: 'Parker Oliver', role: 'Procurement', isExternal: true },
+                    { initials: 'AG', color: '#9061F9', name: 'Alice Green', role: 'Account Owner', isExternal: false },
+                    { initials: 'GT', color: '#26A69A', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+                    { initials: 'XL', color: '#E4A201', name: 'Xavier Lee', role: 'Procurement', isExternal: true }
                 ],
                 overflow: 0,
                 duration: '44:08'
@@ -1391,11 +1391,11 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'XL', color: '#3BB4A1' },
-                    { initials: 'TY', color: '#3BB4A1' },
-                    { initials: 'RM', color: '#FF7043' },
-                    { initials: 'JT', color: '#42A5F5' },
-                    { initials: 'EF', color: '#42A5F5' }
+                    { initials: 'XL', color: '#3BB4A1', name: 'Xavier Lee', role: 'Champion', isExternal: true },
+                    { initials: 'TY', color: '#3BB4A1', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'RM', color: '#FF7043', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+                    { initials: 'JT', color: '#42A5F5', name: 'Jamie Torres', role: 'Champion', isExternal: true },
+                    { initials: 'EF', color: '#42A5F5', name: 'Emerson Ford', role: 'Account Owner', isExternal: false }
                 ],
                 overflow: 14,
                 duration: '22:45'
@@ -1409,11 +1409,11 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'DV', color: '#FF7043' },
-                    { initials: 'TY', color: '#EC407A' },
-                    { initials: 'CS', color: '#E4A201' },
-                    { initials: 'RM', color: '#9061F9' },
-                    { initials: 'GT', color: '#FFCA28' }
+                    { initials: 'DV', color: '#FF7043', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'TY', color: '#EC407A', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+                    { initials: 'CS', color: '#E4A201', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'RM', color: '#9061F9', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+                    { initials: 'GT', color: '#FFCA28', name: 'Grey Taylor', role: 'Sales Manager', isExternal: false }
                 ],
                 overflow: 5,
                 duration: '18:02'
@@ -1427,10 +1427,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'MN', color: '#26A69A' },
-                    { initials: 'RM', color: '#E4A201' },
-                    { initials: 'TY', color: '#42A5F5' },
-                    { initials: 'CS', color: '#E4A201' }
+                    { initials: 'MN', color: '#26A69A', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+                    { initials: 'RM', color: '#E4A201', name: 'Riley Morgan', role: 'Sales Manager', isExternal: false },
+                    { initials: 'TY', color: '#42A5F5', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+                    { initials: 'CS', color: '#E4A201', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '38:55'
@@ -1444,11 +1444,11 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/6-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'JT', color: '#E57373' },
-                    { initials: 'PO', color: '#E57373' },
-                    { initials: 'GT', color: '#FFCA28' },
-                    { initials: 'HK', color: '#9061F9' },
-                    { initials: 'CS', color: '#EC407A' }
+                    { initials: 'JT', color: '#E57373', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'PO', color: '#E57373', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'GT', color: '#FFCA28', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+                    { initials: 'HK', color: '#9061F9', name: 'Harper King', role: 'Procurement', isExternal: true },
+                    { initials: 'CS', color: '#EC407A', name: 'Casey Silva', role: 'Account Owner', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '58:14'
@@ -1462,9 +1462,9 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'KL', color: '#E4A201' },
-                    { initials: 'HK', color: '#EC407A' },
-                    { initials: 'CS', color: '#42A5F5' }
+                    { initials: 'KL', color: '#E4A201', name: 'Kelly Lane', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'HK', color: '#EC407A', name: 'Harper King', role: 'Champion', isExternal: true },
+                    { initials: 'CS', color: '#42A5F5', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '38:55'
@@ -1485,10 +1485,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/1-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'MN', color: '#9061F9' },
-                    { initials: 'PO', color: '#3BB4A1' },
-                    { initials: 'TH', color: '#FF7043' },
-                    { initials: 'CS', color: '#EC407A' }
+                    { initials: 'MN', color: '#9061F9', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+                    { initials: 'PO', color: '#3BB4A1', name: 'Parker Oliver', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'TH', color: '#FF7043', name: 'Taylor Hunt', role: 'Account Owner', isExternal: false },
+                    { initials: 'CS', color: '#EC407A', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '27:13'
@@ -1502,9 +1502,9 @@ const COLLECTIONS = [
                 relatedTo: null,
                 missMapped: true,
                 participants: [
-                    { initials: 'TY', color: '#E57373' },
-                    { initials: 'QR', color: '#FFCA28' },
-                    { initials: 'JH', color: '#26A69A' }
+                    { initials: 'TY', color: '#E57373', name: 'Taylor Young', role: 'Sales Manager', isExternal: false },
+                    { initials: 'QR', color: '#FFCA28', name: 'Quinn Reed', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'JH', color: '#26A69A', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true }
                 ],
                 overflow: 0,
                 duration: '44:08'
@@ -1518,10 +1518,10 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'TH', color: '#9061F9' },
-                    { initials: 'GT', color: '#E4A201' },
-                    { initials: 'DV', color: '#FFCA28' },
-                    { initials: 'PO', color: '#3BB4A1' }
+                    { initials: 'TH', color: '#9061F9', name: 'Taylor Hunt', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'GT', color: '#E4A201', name: 'Grey Taylor', role: 'Account Owner', isExternal: false },
+                    { initials: 'DV', color: '#FFCA28', name: 'Devon Vale', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'PO', color: '#3BB4A1', name: 'Parker Oliver', role: 'Procurement', isExternal: true }
                 ],
                 overflow: 14,
                 duration: '38:55'
@@ -1535,9 +1535,9 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/4-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'HK', color: '#E57373' },
-                    { initials: 'KL', color: '#42A5F5' },
-                    { initials: 'AG', color: '#42A5F5' }
+                    { initials: 'HK', color: '#E57373', name: 'Harper King', role: 'Procurement', isExternal: true },
+                    { initials: 'KL', color: '#42A5F5', name: 'Kelly Lane', role: 'Account Owner', isExternal: false },
+                    { initials: 'AG', color: '#42A5F5', name: 'Alice Green', role: 'Account Owner', isExternal: false }
                 ],
                 overflow: 14,
                 duration: '27:13'
@@ -1551,8 +1551,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/5-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'MN', color: '#26A69A' },
-                    { initials: 'AG', color: '#E4A201' }
+                    { initials: 'MN', color: '#26A69A', name: 'Morgan Nash', role: 'Sales Manager', isExternal: false },
+                    { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '22:45'
@@ -1566,8 +1566,8 @@ const COLLECTIONS = [
                 relatedTo: null,
                 missMapped: true,
                 participants: [
-                    { initials: 'BH', color: '#42A5F5' },
-                    { initials: 'EF', color: '#FF7043' }
+                    { initials: 'BH', color: '#42A5F5', name: 'Brian Harris', role: 'Champion', isExternal: true },
+                    { initials: 'EF', color: '#FF7043', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 0,
                 duration: '22:45'
@@ -1581,8 +1581,8 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/7-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'JH', color: '#3BB4A1' },
-                    { initials: 'EF', color: '#4CAF50' }
+                    { initials: 'JH', color: '#3BB4A1', name: 'Jordan Hayes', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'EF', color: '#4CAF50', name: 'Emerson Ford', role: 'Sales Engineer', isExternal: false }
                 ],
                 overflow: 14,
                 duration: '51:30'
@@ -1596,11 +1596,11 @@ const COLLECTIONS = [
                 relatedTo: { label: 'Ramp RB Duetto/8-2027', url: '#' },
                 missMapped: false,
                 participants: [
-                    { initials: 'JT', color: '#EC407A' },
-                    { initials: 'TY', color: '#EC407A' },
-                    { initials: 'RM', color: '#EC407A' },
-                    { initials: 'CS', color: '#9061F9' },
-                    { initials: 'GB', color: '#4CAF50' }
+                    { initials: 'JT', color: '#EC407A', name: 'Jamie Torres', role: 'Economic Buyer', isExternal: true },
+                    { initials: 'TY', color: '#EC407A', name: 'Taylor Young', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'RM', color: '#EC407A', name: 'Riley Morgan', role: 'Account Owner', isExternal: false },
+                    { initials: 'CS', color: '#9061F9', name: 'Casey Silva', role: 'Sales Engineer', isExternal: false },
+                    { initials: 'GB', color: '#4CAF50', name: 'Grace Bell', role: 'Economic Buyer', isExternal: true }
                 ],
                 overflow: 0,
                 duration: '58:14'
