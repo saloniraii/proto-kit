@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react';
-import { Icon, IconName } from '../atoms/Icon';
+import { Icon } from '../atoms/Icon';
 import { Avatar } from '../atoms/Avatar';
 import { Typography, Caption, Micro } from '../atoms/Typography';
 
@@ -146,7 +146,7 @@ function ElementButton({
   iconName,
 }: {
   label: string;
-  iconName: IconName;
+  iconName: string;
 }) {
   return (
     <button
