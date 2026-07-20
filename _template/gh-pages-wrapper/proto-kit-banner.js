@@ -118,12 +118,12 @@
     ':host(.open) .handle{opacity:0;pointer-events:none;}' +
     '.brand{display:flex;align-items:center;gap:7px;font-weight:600;color:#fff;white-space:nowrap;}' +
     '.brand svg{width:16px;height:16px;display:block;}' +
-    '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;font-size:12px;}' +
+    '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;font-size:10px;}' +
     '.crumb[hidden]{display:none;}' +
     '.crumb a{color:#cfd5e6;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;}' +
     '.crumb a:hover{color:#fff;text-decoration:underline;}' +
     '.crumb .sep{color:#5b6478;}' +
-    '.crumb .here{color:#fff;font-weight:600;white-space:nowrap;}' +
+    '.crumb .here{color:#fff;font-weight:400;white-space:nowrap;}' +
     '.spacer{flex:1 1 auto;}' +
     /* surface switcher — labels stay in one readable color; a 3px underline
        slides between them. The switcher stretches to fill the bar's full
