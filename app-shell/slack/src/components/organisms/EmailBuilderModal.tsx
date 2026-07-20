@@ -264,6 +264,7 @@ function BrandCard({
 export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalProps) {
   const [selectedBrand, setSelectedBrand] = useState<string>('default');
   const [aiPrompt, setAiPrompt] = useState<string>('');
+  const emailTitle = 'Summer Sale – 20% Off All Plans!';
 
   if (!isOpen) return null;
 
@@ -309,7 +310,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Icon name="send" size={18} color="var(--content-secondary)" />
             <Typography variant="body" weight="bold" as="span">
-              &lt;Email Name Here&gt;
+              {emailTitle}
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
