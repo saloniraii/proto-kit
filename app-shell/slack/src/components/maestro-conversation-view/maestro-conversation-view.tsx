@@ -14,19 +14,19 @@ interface MaestroConversationViewProps {
   // Props can be added as needed
 }
 
-type ViewState = 'conversation' | 'form' | 'preview';
+type ViewState = 'conversation' | 'form' | 'generating' | 'preview';
 
 interface Message {
   id: string;
   role: 'user' | 'bot';
   content: string;
+  timestamp?: string;
 }
 
 interface EmailFormData {
   goal: string;
   tone: string;
   audience: string;
-  layout: 'single-column' | 'two-column' | 'hero-image' | '';
 }
 
 const MOCK_AUDIENCES = [
@@ -45,25 +45,30 @@ const MOCK_TONES = [
 
 export function MaestroConversationView(_props: MaestroConversationViewProps) {
   const [viewState, setViewState] = useState<ViewState>('conversation');
+  const [isGenerating, setIsGenerating] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
       role: 'bot',
       content: "Hi! I'm Maestro, your marketing orchestration agent. I can help you create and send email campaigns. What would you like to create today?",
+      timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
     },
   ]);
   const [formData, setFormData] = useState<EmailFormData>({
     goal: '',
     tone: '',
     audience: '',
-    layout: '',
   });
 
   const handleUserMessage = (text: string) => {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: text,
+      timestamp: timeStr,
     };
     setMessages((prev) => [...prev, userMessage]);
 
@@ -72,6 +77,7 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
         id: `bot-${Date.now()}`,
         role: 'bot',
         content: "Great! Let me set up the email creation form for you...",
+        timestamp: timeStr,
       };
       setMessages((prev) => [...prev, botMessage]);
 
@@ -82,16 +88,27 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
   };
 
   const handleFormSubmit = () => {
-    setViewState('preview');
-    const botMessage: Message = {
-      id: `bot-${Date.now()}`,
-      role: 'bot',
-      content: "✓ Your email template is generated! You can view the preview and approve when ready.",
-    };
-    setMessages((prev) => [...prev, botMessage]);
+    const timeStr = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+    // Hide form and show generating state in conversation
+    setViewState('conversation');
+    setIsGenerating(true);
+
+    // After 2 seconds, stop generating and show completion + preview
+    setTimeout(() => {
+      setIsGenerating(false);
+      const completionMessage: Message = {
+        id: `bot-complete-${Date.now()}`,
+        role: 'bot',
+        content: "✅ Your email is created! Check out the preview below. Feel free to chat with me here to make any edits or changes directly to your email. Just describe what you'd like to adjust, and I'll update it for you.",
+        timestamp: timeStr,
+      };
+      setMessages((prev) => [...prev, completionMessage]);
+      setViewState('preview');
+    }, 2000);
   };
 
-  const isFormValid = formData.goal && formData.tone && formData.audience && formData.layout;
+  const isFormValid = formData.goal && formData.tone && formData.audience;
 
   return (
     <div className={styles.root}>
@@ -100,18 +117,36 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
           <div className={styles.feedSpacer} />
 
           <div className={styles.messageContainer}>
-            {/* Conversation messages */}
-            {viewState === 'conversation' && (
+            {/* Conversation messages - always show */}
+            {messages.length > 0 && (
               <div className={styles.conversationFeed}>
                 {messages.map((msg) => (
                   <div key={msg.id} className={styles.messageWrapper}>
                     {msg.role === 'bot' ? (
-                      <BotMessage>{msg.content}</BotMessage>
+                      <BotMessage timestamp={msg.timestamp || '12:00 PM'}>
+                        {msg.content}
+                      </BotMessage>
                     ) : (
-                      <UserMessage>{msg.content}</UserMessage>
+                      <UserMessage
+                        name="You"
+                        avatarSrc="images/avatar-photo/Carmen Vega.png"
+                        text={msg.content}
+                        timestamp={msg.timestamp || '12:00 PM'}
+                      />
                     )}
                   </div>
                 ))}
+                {/* Generating state indicator */}
+                {isGenerating && (
+                  <div className={styles.messageWrapper}>
+                    <BotMessage timestamp={new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}>
+                      <div className={styles.generatingIndicator}>
+                        <span className={styles.spinner}></span>
+                        Generating your email now...
+                      </div>
+                    </BotMessage>
+                  </div>
+                )}
               </div>
             )}
 
@@ -120,7 +155,7 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
               <div className={styles.formContainer}>
                 <div className={styles.formCard}>
                   <div className={styles.formHeader}>
-                    <span className={styles.formIcon}>📧</span>
+                    <span className={styles.formIcon}>✉️</span>
                     <h2 className={styles.formTitle}>Email Configuration</h2>
                   </div>
 
@@ -129,6 +164,9 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
                       <label htmlFor="goal" className={styles.formLabel}>
                         WHAT'S THIS EMAIL ABOUT?
                       </label>
+                      <p className={styles.fieldHelp}>
+                        Tell us as much or as little as you'd like — the more context you give (what you're promoting, why it matters, what you want people to do), the better your first draft will be.
+                      </p>
                       <textarea
                         id="goal"
                         className={styles.textarea}
@@ -162,61 +200,14 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
                       <label htmlFor="audience" className={styles.formLabel}>
                         WHO ARE YOU SENDING THIS TO?
                       </label>
-                      <select
+                      <input
+                        type="text"
                         id="audience"
-                        className={styles.select}
+                        className={styles.input}
+                        placeholder="e.g. 'Active Customers', 'Newsletter Subscribers', 'Enterprise Prospects'..."
                         value={formData.audience}
                         onChange={(e) => setFormData({ ...formData, audience: e.target.value })}
-                      >
-                        <option value="">Select an audience list...</option>
-                        {MOCK_AUDIENCES.map((aud) => (
-                          <option key={aud.id} value={aud.id}>
-                            {aud.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className={styles.formField}>
-                      <label className={styles.formLabel}>CHOOSE LAYOUT</label>
-                      <div className={styles.layoutOptions}>
-                        <button
-                          type="button"
-                          className={`${styles.layoutOption} ${formData.layout === 'single-column' ? styles.layoutOptionSelected : ''}`}
-                          onClick={() => setFormData({ ...formData, layout: 'single-column' })}
-                        >
-                          <div className={styles.layoutPreview}>
-                            <div className={styles.layoutSingleColumn} />
-                          </div>
-                          <span className={styles.layoutLabel}>Single Column</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.layoutOption} ${formData.layout === 'two-column' ? styles.layoutOptionSelected : ''}`}
-                          onClick={() => setFormData({ ...formData, layout: 'two-column' })}
-                        >
-                          <div className={styles.layoutPreview}>
-                            <div className={styles.layoutTwoColumn}>
-                              <div className={styles.col} />
-                              <div className={styles.col} />
-                            </div>
-                          </div>
-                          <span className={styles.layoutLabel}>Two Column</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.layoutOption} ${formData.layout === 'hero-image' ? styles.layoutOptionSelected : ''}`}
-                          onClick={() => setFormData({ ...formData, layout: 'hero-image' })}
-                        >
-                          <div className={styles.layoutPreview}>
-                            <div className={styles.layoutHeroImage}>
-                              <div className={styles.hero} />
-                              <div className={styles.content} />
-                            </div>
-                          </div>
-                          <span className={styles.layoutLabel}>Hero Image</span>
-                        </button>
-                      </div>
+                      />
                     </div>
 
                     <button
@@ -235,18 +226,17 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
             {/* Preview view */}
             {viewState === 'preview' && (
               <div className={styles.previewContainer}>
-                <div className={styles.previewCard}>
-                  <BotMessage>
-                    ✓ Your email template is generated! Check the preview and click "Approve & Send" when ready.
-                  </BotMessage>
-
+                <div className={styles.previewWrapper}>
+                  <div className={styles.previewLabel}>Email Preview</div>
                   <div className={styles.emailPreview}>
                     <div className={styles.emailHeader}>
                       <h1>Summer Sale – 20% Off All Plans!</h1>
                     </div>
                     <div className={styles.emailBody}>
                       <p>Hi there,</p>
-                      <p>We're excited to announce our biggest sale of the season!</p>
+                      <p>We're excited to announce our biggest sale of the season! For a limited time, enjoy 20% off all plans when you upgrade or renew. Whether you're looking to grow your business, streamline your workflow, or unlock premium features, now is the perfect time to make the move.</p>
+                      <p>This offer won't last long, so take advantage of these savings while you can. Our team is here to help you find the plan that fits your needs.</p>
+                      <p>Don't miss out—your upgraded experience is just a click away!</p>
                       <div className={styles.emailCta}>
                         <button type="button">Shop Now</button>
                       </div>
@@ -255,15 +245,27 @@ export function MaestroConversationView(_props: MaestroConversationViewProps) {
                       <p>© 2026 Your Company</p>
                     </div>
                   </div>
+                </div>
 
-                  <div className={styles.approvalActions}>
-                    <button type="button" className={styles.sendTestButton}>
-                      Send Test
-                    </button>
-                    <button type="button" className={styles.approveButton}>
-                      Approve & Send
-                    </button>
-                  </div>
+                <div className={styles.messageWrapper}>
+                  <BotMessage timestamp={new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}>
+                    <div>
+                      <p style={{ marginBottom: 'var(--dt_static_space-075)' }}>
+                        Ready to send? Click "Approve & Send" below to send this email to your audience, or click "Send Test" to preview it in your inbox first.
+                      </p>
+                      <div className={styles.approvalActions}>
+                        <button type="button" className={styles.sendTestButton}>
+                          Send Test
+                        </button>
+                        <button type="button" className={styles.sendTestButton}>
+                          Manually Edit Email
+                        </button>
+                        <button type="button" className={styles.approveButton}>
+                          Approve & Send
+                        </button>
+                      </div>
+                    </div>
+                  </BotMessage>
                 </div>
               </div>
             )}
