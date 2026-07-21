@@ -32,6 +32,7 @@ import FreeQuote from 'page/freeQuote';
 import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
 import SalesCommandCenter from 'page/salesCommandCenter';
+import GuidedConfig from 'page/guidedConfig';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -57,6 +58,7 @@ const ROUTE_COMPONENTS = {
     'page-marketing': Marketing,
     'page-commerce': Commerce,
     'page-sales-command-center': SalesCommandCenter,
+    'page-guided-config': GuidedConfig,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */

@@ -181,6 +181,15 @@ export const routes = [
     navDescription: 'Daily KPIs and top actions for your sales day.',
   },
   {
+    path: '/guided-config',
+    component: 'page-guided-config',
+    title: 'Agent Home',
+    navPage: 'guidedConfig',
+    navLabel: 'Agent Home',
+    navIcon: 'utility:einstein',
+    navDescription: 'Guided config for Agentforce: agents, permissions, knowledge, channels.',
+  },
+  {
     path: '/commerce',
     component: 'page-commerce',
     title: 'Commerce',

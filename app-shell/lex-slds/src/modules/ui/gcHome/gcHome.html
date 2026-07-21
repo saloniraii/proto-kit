@@ -1,0 +1,132 @@
+<template>
+    <template lwc:if={isBuilt}>
+        <section class="gc-home" aria-labelledby="gc-home-title">
+            <header class="gc-home__header slds-m-bottom_medium">
+                <h2 id="gc-home-title" class="slds-text-heading_medium">Agent Dashboard</h2>
+            </header>
+
+            <div class="gc-tiles">
+                <ui-chart-metric-card
+                    class="gc-tile gc-tile_full"
+                    label="Total Agents"
+                    value="11"
+                    change-percent="+2"
+                    change-direction="up"
+                    change-note="new this month"
+                    has-menu
+                    chart-data={totalAgentsTrend}
+                    chart-labels={totalAgentsLabels}
+                    chart-highlight-peak>
+                </ui-chart-metric-card>
+
+                <ui-chart-metric-card
+                    class="gc-tile gc-tile_full"
+                    label="Average Engagement Score"
+                    value="6.1"
+                    change-percent="+0.4"
+                    change-direction="up"
+                    change-note="vs last quarter"
+                    has-menu
+                    chart-data={engagementScoreTrend}
+                    chart-labels={engagementScoreLabels}
+                    chart-highlight-peak>
+                </ui-chart-metric-card>
+
+                <template for:each={kpiTiles} for:item="t">
+                    <article key={t.id} class="gc-tile">
+                        <header class="gc-tile__header">
+                            <span class="gc-tile__label">{t.label}</span>
+                            <lightning-button-icon
+                                icon-name="utility:down"
+                                variant="bare"
+                                size="small"
+                                alternative-text="More">
+                            </lightning-button-icon>
+                        </header>
+
+                        <div class="gc-tile__value-row">
+                            <span class="gc-tile__value">{t.value}</span>
+                            <template lwc:if={t.suffix}>
+                                <span class="gc-tile__suffix">{t.suffix}</span>
+                            </template>
+                            <template lwc:if={t.trendLabel}>
+                                <span class="gc-tile__trend" data-variant={t.trendVariant}>{t.trendLabel}</span>
+                            </template>
+                        </div>
+
+                        <template lwc:if={t.subValue}>
+                            <p class="gc-tile__sub">{t.subValue}</p>
+                        </template>
+
+                        <template lwc:if={t.barClass}>
+                            <div class={t.barClass} aria-hidden="true">
+                                <span class="gc-bar__seg gc-bar__seg_a"></span>
+                                <span class="gc-bar__seg gc-bar__seg_b"></span>
+                                <span class="gc-bar__seg gc-bar__seg_c"></span>
+                            </div>
+                        </template>
+
+                        <template lwc:if={t.splitLegend}>
+                            <ul class="gc-legend" role="list">
+                                <template for:each={t.splitLegend} for:item="l">
+                                    <li key={l.id} class="gc-legend__item">
+                                        <span class={l.swatch} aria-hidden="true"></span>
+                                        <span class="gc-legend__label">{l.label}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+
+                        <template lwc:if={t.sparkPath}>
+                            <svg class="gc-spark" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true">
+                                <path d={t.sparkFillPath} class={t.sparkFillClass}></path>
+                                <path d={t.sparkPath} class={t.sparkClass}></path>
+                            </svg>
+                        </template>
+                    </article>
+                </template>
+            </div>
+        </section>
+    </template>
+
+    <template lwc:if={isZero}>
+        <section class="gc-zero" aria-labelledby="gc-zero-title">
+            <header class="gc-zero__header slds-m-bottom_medium">
+                <h2 id="gc-zero-title" class="slds-text-heading_medium">Home</h2>
+            </header>
+            <div class="gc-zero__body">
+                <div class="gc-zero__einstein" aria-hidden="true">
+                    <lightning-icon
+                        icon-name="utility:einstein"
+                        size="large"
+                        alternative-text="">
+                    </lightning-icon>
+                </div>
+                <p class="gc-zero__eyebrow">FIRST-TIME SETUP</p>
+                <h3 class="gc-zero__title slds-text-heading_medium">Start with the Knowledge Center</h3>
+                <p class="gc-zero__lede">
+                    Before you build any agents, teach Agentforce who you are. Drop in your website and
+                    we'll scan your value props, customer stories, and key achievements in minutes —
+                    every agent you build later grounds its answers in this verified content.
+                </p>
+                <ol class="gc-zero__steps" aria-label="Setup steps">
+                    <template for:each={setupSteps} for:item="s">
+                        <li key={s.id} class="gc-zero__step">
+                            <span class="gc-zero__step-num" aria-hidden="true">{s.id}</span>
+                            <span class="gc-zero__step-label">{s.label}</span>
+                        </li>
+                    </template>
+                </ol>
+                <div class="gc-zero__cta">
+                    <lightning-button
+                        variant="brand"
+                        label="Build a new agent"
+                        icon-name="utility:add"
+                        icon-position="left"
+                        onclick={handleBuildAgent}>
+                    </lightning-button>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>
