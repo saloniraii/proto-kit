@@ -5,7 +5,7 @@
  * Uses Slack proto-kit components, tokens, and patterns only.
  */
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Icon } from '../atoms/Icon';
 import { Avatar } from '../atoms/Avatar';
 import { Typography, Caption, Micro } from '../atoms/Typography';
@@ -181,6 +181,119 @@ function ElementButton({
   );
 }
 
+// Inline Editable Field Component
+function EditableField({
+  value,
+  isEditing,
+  onEdit,
+  onSave,
+  onChange,
+  multiline = false,
+  variant = 'caption',
+  weight = 'regular',
+  style = {},
+}: {
+  value: string;
+  isEditing: boolean;
+  onEdit: () => void;
+  onSave: () => void;
+  onChange: (value: string) => void;
+  multiline?: boolean;
+  variant?: 'body' | 'caption';
+  weight?: 'regular' | 'bold';
+  style?: React.CSSProperties;
+}) {
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      if (inputRef.current instanceof HTMLInputElement || inputRef.current instanceof HTMLTextAreaElement) {
+        inputRef.current.select();
+      }
+    }
+  }, [isEditing]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !multiline) {
+      e.preventDefault();
+      onSave();
+    } else if (e.key === 'Escape') {
+      onSave();
+    }
+  };
+
+  if (isEditing) {
+    const baseStyle = {
+      fontFamily: 'var(--font-sans)',
+      fontSize: variant === 'body' ? 'var(--text-base)' : 'var(--text-caption)',
+      fontWeight: weight === 'bold' ? 'var(--weight-bold)' : 'var(--weight-regular)',
+      color: 'var(--content-primary)',
+      border: '1px solid var(--color-ocean-70)',
+      borderRadius: '4px',
+      padding: multiline ? '8px' : '4px 8px',
+      outline: 'none',
+      backgroundColor: '#ffffff',
+      width: '100%',
+      boxSizing: 'border-box' as const,
+      ...style,
+    };
+
+    if (multiline) {
+      return (
+        <textarea
+          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onSave}
+          onKeyDown={handleKeyDown}
+          style={{ ...baseStyle, resize: 'none' as const, minHeight: '60px' }}
+        />
+      );
+    }
+
+    return (
+      <input
+        ref={inputRef as React.RefObject<HTMLInputElement>}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onSave}
+        onKeyDown={handleKeyDown}
+        style={baseStyle}
+      />
+    );
+  }
+
+  return (
+    <div
+      onClick={onEdit}
+      style={{
+        cursor: 'pointer',
+        borderRadius: '4px',
+        padding: multiline ? '8px' : '2px 4px',
+        margin: multiline ? '0' : '-2px -4px',
+        transition: 'background-color 0.15s',
+        ...style,
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = 'var(--surface-primary)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = 'transparent';
+      }}
+    >
+      {variant === 'body' ? (
+        <Typography variant="body" weight={weight} style={{ margin: 0 }}>
+          {value}
+        </Typography>
+      ) : (
+        <Caption weight={weight}>{value}</Caption>
+      )}
+    </div>
+  );
+}
+
 // Modern Brand Selector Card
 function BrandCard({
   theme,
@@ -265,6 +378,14 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
   const [selectedBrand, setSelectedBrand] = useState<string>('default');
   const [aiPrompt, setAiPrompt] = useState<string>('');
   const emailTitle = 'Summer Sale – 20% Off All Plans!';
+
+  // Email header editable fields
+  const [fromEmail, setFromEmail] = useState('erin.meadows@acme.com');
+  const [toRecipient, setToRecipient] = useState('Astrocraft Support');
+  const [preheader, setPreheader] = useState('Hi there, I bought a Wizmo 2000 last month and the battery won\'t hold a charge. It dies in 20 minutes. I need it working before a trip next week. Can you help or send a replacement?');
+
+  // Edit states
+  const [editingField, setEditingField] = useState<'fromEmail' | 'toRecipient' | 'preheader' | null>(null);
 
   if (!isOpen) return null;
 
@@ -352,28 +473,48 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
               <Typography variant="body" weight="bold" as="span">
                 Erin Meadows
               </Typography>
-              <Caption
-                weight="regular"
-                style={{ color: 'var(--content-secondary)', marginLeft: '4px' }}
-              >
-                &lt;erin.meadows@acme.com&gt;
-              </Caption>
+              <span style={{ marginLeft: '4px', display: 'inline-block' }}>
+                <EditableField
+                  value={`<${fromEmail}>`}
+                  isEditing={editingField === 'fromEmail'}
+                  onEdit={() => setEditingField('fromEmail')}
+                  onSave={() => setEditingField(null)}
+                  onChange={(val) => {
+                    const clean = val.replace(/[<>]/g, '');
+                    setFromEmail(clean);
+                  }}
+                  variant="caption"
+                  weight="regular"
+                  style={{ color: 'var(--content-secondary)' }}
+                />
+              </span>
             </div>
-            <Caption
-              weight="regular"
-              style={{ color: 'var(--content-secondary)', marginTop: '2px' }}
-            >
-              to Astrocraft Support
-            </Caption>
-            <Typography
-              variant="body"
-              weight="regular"
-              style={{ marginTop: '8px', lineHeight: '22px' }}
-            >
-              Hi there, I bought a Wizmo 2000 last month and the battery won't hold a
-              charge. It dies in 20 minutes. I need it working before a trip next week. Can
-              you help or send a replacement?
-            </Typography>
+            <div style={{ marginTop: '2px' }}>
+              <span style={{ color: 'var(--content-secondary)' }}>to </span>
+              <EditableField
+                value={toRecipient}
+                isEditing={editingField === 'toRecipient'}
+                onEdit={() => setEditingField('toRecipient')}
+                onSave={() => setEditingField(null)}
+                onChange={setToRecipient}
+                variant="caption"
+                weight="regular"
+                style={{ color: 'var(--content-secondary)', display: 'inline-block' }}
+              />
+            </div>
+            <div style={{ marginTop: '8px' }}>
+              <EditableField
+                value={preheader}
+                isEditing={editingField === 'preheader'}
+                onEdit={() => setEditingField('preheader')}
+                onSave={() => setEditingField(null)}
+                onChange={setPreheader}
+                multiline
+                variant="body"
+                weight="regular"
+                style={{ lineHeight: '22px' }}
+              />
+            </div>
           </div>
           <Micro weight="regular" style={{ color: 'var(--content-secondary)' }}>
             8:01 AM
