@@ -421,7 +421,7 @@ export function EmailBuilderModal({ isOpen = true, onClose }: EmailBuilderModalP
                 }}
               >
                 <ElementButton label="Paragraph" iconName="paragraph" />
-                <ElementButton label="Button" iconName="canvas" />
+                <ElementButton label="Button" iconName="square" />
                 <ElementButton label="Heading" iconName="text" />
                 <ElementButton label="List" iconName="bulleted-list" />
                 <ElementButton label="Section" iconName="section" />

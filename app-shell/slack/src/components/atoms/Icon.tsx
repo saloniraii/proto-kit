@@ -61,7 +61,8 @@ export type IconName =
   | 'bulleted-list'
   | 'section'
   | 'image'
-  | 'divider';
+  | 'divider'
+  | 'square';
 
 export interface IconProps {
   name: IconName;
@@ -127,6 +128,7 @@ const iconNameMap: Record<IconName, string> = {
   'section': 'section',
   'image': 'image',
   'divider': 'divider',
+  'square': 'square',
 };
 
 export function Icon({
