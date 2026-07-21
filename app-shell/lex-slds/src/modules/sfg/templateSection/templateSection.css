@@ -237,6 +237,108 @@
     height: 20px;
 }
 
+/* v2 icon slot — v2 templates ship the SLDS utility:info glyph at
+   20×20 (Figma 22608:102561 — the expanded/incomplete state
+   reference for Approach 2), rather than the 18px warning glyph
+   v1 uses. Bump the slot height to 20px so the glyph doesn't
+   crop, and override the base `.sfg-tsec__pec-icon svg` 18px
+   size so the SVG occupies its full authored 20×20 footprint.
+   Double-class selector (`.sfg-tsec__pec-icon.sfg-tsec__pec-icon_v2 svg`)
+   raises specificity above the base rule so declaration order
+   doesn't matter. v6 also opts into `_v2` on the icon slot (same
+   20px SLDS utility:info glyph in the pending state), so this
+   rule serves both variants. */
+.sfg-tsec__pec-icon_v2 {
+    height: 20px;
+}
+
+.sfg-tsec__pec-icon.sfg-tsec__pec-icon_v2 svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* v6 (borderless, flush-in-body) wrap. Same collapse-to-title-
+   tile behaviour as v2/v3 (uses `.sfg-tsec__pec-wrap`'s max-
+   height + margin-bottom transition — see the base rule
+   above), but visually stripped: no border, no fill, no
+   border-radius. The PEC block reads as an in-flow section
+   of the surrounding page rather than a floating card, per
+   Figma 22610:1060584 / 1061404 / 1062246. Applied to the
+   outer wrap via `pecWrapClass` when a template opts into
+   `pec-approach="v6"`. */
+.sfg-tsec__pec-wrap_v6 {
+    /* Wrap chrome cleared — no bg/border/radius (base
+       `.sfg-tsec__pec-wrap` already carries `overflow: hidden`
+       + the max-height/margin transitions we need for the
+       shrink animation).
+       ONE exception: a `border-bottom` hairline that sits
+       flush at the wrap's bottom edge in both the expanded and
+       collapsed states, matching Figma 22610:1060854's
+       `border-b` on the Accordion frame and 22610:1062246's
+       persistent divider below the "Prerequisite Completed"
+       tile.
+       Placing this on the WRAP (rather than on
+       `.sfg-tsec__pec-body`) is what lets the line stay visible
+       AFTER the collapse: the body is clipped by the wrap's
+       max-height animation, but the wrap's own bottom edge is
+       what the border-bottom rides on, so the line tracks the
+       wrap's height and lands just under the "Prerequisites
+       Completed" title once the collapse settles. */
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--slds-g-color-neutral-base-90, #e5e5e5);
+}
+
+/* Suppress the inner card's own border + radius + fill when it's
+   in a v6 wrap — matches the v3 pattern of "chrome lives on the
+   wrap, not the card." For v6 there IS no wrap chrome either
+   (see .sfg-tsec__pec-wrap_v6 above), so the effective result
+   is a completely flush block.
+   Padding-top: 8px, per Figma 22610:1060854. The outer article
+   (`.sfg-tsec`) already contributes 16px of top padding above
+   its first child, and Figma's inner PEC "Section" adds a
+   further 8px — landing the amber info icon + title at a total
+   of 24px from the outer card's top edge. A previous version of
+   this rule used 16px here, which double-counted the article
+   padding and stacked to 32px total (an 8px overshoot). No
+   bottom padding — the `.sfg-tsec__pec-body` below owns its
+   own top padding above the divider (see line ~358). */
+.sfg-tsec__pec_v6 {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: var(--slds-g-spacing-2, 8px) 0 0 0;
+}
+
+/* Suppress the body's own `border-top` divider (declared on
+   `.sfg-tsec__pec-body` further below at line ~358) whenever a
+   v6 wrap is in its POST-COMPLETION collapsed-tile state
+   (title-only, steps hidden, user hasn't clicked to review).
+   Why: v6 keeps the pec-body mounted forever (max-height
+   animation, not unmount), so its 1px `border-top` still
+   renders at the top of the body's border-box even after the
+   collapse — sitting right below the header row. Combined with
+   the wrap's own `border-bottom` (see .sfg-tsec__pec-wrap_v6
+   above), that's TWO hairlines a few px apart in the
+   collapsed tile — a visual "doubled divider" the Figma spec
+   (22610:1062246) never shows.
+   Keyed off the `_tile` modifier the wrap emits IFF
+   `isV6 && isV2Collapsed && !isV2Expanded` — i.e. the pure
+   "just the title-only tile visible" state. The moment the
+   user clicks the tile to re-expand and review the completed
+   steps (`isV2Expanded` flips true), `_tile` drops off, this
+   rule stops matching, and the body's top divider is
+   restored — giving the tile-reopened state a single divider
+   between the title and the completed steps (matching the
+   Figma spec for that state, and mirroring the two-divider
+   Accordion layout in the pre-completion expanded state). */
+.sfg-tsec__pec-wrap_v6.sfg-tsec__pec-wrap_tile
+    .sfg-tsec__pec-body {
+    border-top: 0;
+}
+
 .sfg-tsec__pec-header {
     /* Icon + inline title, single row.  Header is just the title row —
        the divider lives above the steps (see .sfg-tsec__pec-body). */

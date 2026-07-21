@@ -221,9 +221,9 @@ const TEMPLATE_CATALOG = {
             // Case Triage opts into PEC "Approach 2" (white surface,
             // shrink-to-title tile with the "Prerequisites
             // Completed" click-to-expand affordance). Same opt-in
-            // marker as the Sales Emails template on the Sales
-            // page — see the block comment on Sales Emails for the
-            // full description.
+            // marker as the historical Sales Emails template — see
+            // the isV2 branch in sfg/templateSection for the state
+            // machine + animation timeline.
             name: 'Case Triage',
             description:
                 'Auto-classify inbound cases and route them to the right queue with a first-response draft.',
@@ -341,6 +341,41 @@ const TEMPLATE_CATALOG = {
                 'Auto-summarize the visit, log parts used, and open follow-up work orders when needed.',
         },
     ],
+    'agentforce-healthcare': [
+        {
+            // Patient Triage opts into PEC "Approach 6" — the
+            // borderless, flush-in-body variant introduced on the
+            // Healthcare feature page. Same lifecycle as v2 (kept
+            // mounted, shrink-to-title tile with the click-to-
+            // expand affordance), but the outer wrap has no card
+            // chrome (no border, no fill, no radius) and the
+            // collapsed check-icon is neutral grey rather than
+            // v2's green or v3's blue. See sfg/templateSection
+            // (`isV6`) + Figma 22610:1060584 / 1061404 / 1062246
+            // for the state machine + layout reference.
+            //
+            // The `pecApproach: 'v6'` marker also opts this slot
+            // into PEC step generation via the builder rule
+            // further down (which triggers PEC for slot 0 by
+            // default, so this line is belt-and-suspenders in
+            // this position but keeps the marker close to the
+            // template metadata for readability).
+            name: 'Patient Triage',
+            description:
+                'Auto-classify inbound patient inquiries and route them to the right care team member with a first-response draft.',
+            pecApproach: 'v6',
+        },
+        {
+            name: 'Care Plan Drafts',
+            description:
+                'Draft personalized care-plan updates that pick up recent visit notes and open action items.',
+        },
+        {
+            name: 'Follow-Up Coordination',
+            description:
+                'Schedule follow-up appointments and send timely reminders so patients stay on top of their care.',
+        },
+    ],
 };
 
 /** Stable id per template slot. Derived from featureId + slot index
@@ -377,16 +412,21 @@ function buildTemplatesForFeature(featureId) {
         //   • Slot 0 always gets PEC (mirrors Figma Sales Coaching
         //     reference — "first template on the page has PEC" is
         //     the product default).
-        //   • Any other slot that opts into `pecApproach: 'v2'` in
-        //     the catalog also gets PEC — v2 is defined as an
-        //     alternate surfacing pattern for a PEC block, so it
-        //     only makes sense on a template that has one. Today
-        //     this hand-picks the Sales Emails template only; if
-        //     more v2 templates appear the same rule keeps them
-        //     honest.
+        //   • Any other slot that opts into an alternate PEC
+        //     surfacing approach (`v2` or `v6` today) also gets
+        //     PEC — those approaches are defined ONLY as
+        //     surfacing patterns for a PEC block, so they only
+        //     make sense on a template that has one. Today
+        //     Patient Triage (Healthcare, v6) sits at slot 0 and
+        //     inherits PEC via the index rule anyway, but this
+        //     keeps future non-slot-0 opt-ins honest.
         //   • All other slots are treated as "ready to turn on
         //     immediately" — no PEC card at all.
-        if (index === 0 || entry.pecApproach === 'v2') {
+        if (
+            index === 0 ||
+            entry.pecApproach === 'v2' ||
+            entry.pecApproach === 'v6'
+        ) {
             record.pecSteps = samplePecSteps(id);
         }
         // Pass the surfacing approach through to the record so

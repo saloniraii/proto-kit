@@ -330,6 +330,18 @@ export const FEATURES = [
         optionalLinks: SAMPLE_LINKS,
         resources: SAMPLE_RESOURCES,
     },
+    {
+        id: 'agentforce-healthcare',
+        cloud: 'healthcare',
+        section: 'get-started-with-agentforce',
+        type: 'agentforce',
+        title: 'Agentforce for Healthcare',
+        description:
+            'Give care teams an agent that triages patient inquiries, drafts care-plan updates, and coordinates follow-ups.',
+        state: 'suggested',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
 
     {
         // Sales-cloud native — moved here from the Agentforce section

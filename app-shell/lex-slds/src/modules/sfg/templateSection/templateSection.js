@@ -246,7 +246,7 @@ export default class TemplateSection extends LightningElement {
             this._v4EnableExpanded = true;
         }
     }
-    // Surfacing approach for the PEC card. Two variants today:
+    // Surfacing approach for the PEC card. Six variants today:
     //
     //   'v1' (default) : Yellow warning surface. Once every PEC
     //                    step ticks over, the card holds for 800ms
@@ -268,6 +268,25 @@ export default class TemplateSection extends LightningElement {
     //                    steps in read-only form. Currently used
     //                    only on the Sales Emails template on the
     //                    Agentforce for Sales feature page.
+    //
+    //   'v3'-'v5'      : See the individual `isV3`/`isV4`/`isV5`
+    //                    getters further down for the DOM-position
+    //                    and layout differences.
+    //
+    //   'v6'           : Borderless, flush-in-body PEC block.
+    //                    Same v2 lifecycle (kept mounted, shrink
+    //                    to title tile, click-to-expand) but with
+    //                    no card chrome — no border, no
+    //                    background fill, no border-radius. Just
+    //                    the amber info-icon + title, a hairline
+    //                    divider, and the step rows. Once every
+    //                    PEC step completes, the block shrinks to
+    //                    a title-only row ("Prerequisites
+    //                    Completed" + neutral-grey filled-check
+    //                    circle, no ready-badge). Currently used
+    //                    on the Patient Triage template on the
+    //                    Agentforce for Healthcare feature page
+    //                    (Figma 22610:1060584 / 1061404 / 1062246).
     //
     // Parent supplies via the template record's `pecApproach`
     // field; sfg-templateSection reads via the pec-approach
@@ -385,6 +404,21 @@ export default class TemplateSection extends LightningElement {
     // ─────────────────────────────────────────────────────────────
     _v2Collapsed = false;
     _v2Expanded = false;
+    // Re-render trigger for the v2/v6 "tile → re-expanded" flip.
+    // The handler that mutates `_v2Expanded` (handlePecV2HeaderClick)
+    // was originally written under the assumption that nothing in
+    // the template reads `_v2Expanded`, so it doesn't try to force
+    // a re-render — see the long-form comment on that handler.
+    // v6's `pecWrapClass` NOW reads `_v2Expanded` (transitively via
+    // isV2Expanded) to drop the `_tile` modifier class when the user
+    // re-expands the completed tile, and dropping that class is what
+    // restores the body's border-top divider between the title and
+    // the completed steps (matches Figma 22610:1061674).
+    // LWC's plain-class-field reactivity has proven unreliable for
+    // that chained-getter read across HMR reloads, so we bump this
+    // counter in the click handler and READ it inside pecWrapClass
+    // as an explicit reactive dependency. Cost is one integer +.
+    _v6RenderRev = 0;
     _needsV2ShrinkAnimation = false;
     // Hydration-only flag — set by connectedCallback when the
     // component mounts already in v2-collapsed state (e.g. user
@@ -447,14 +481,20 @@ export default class TemplateSection extends LightningElement {
         // template. v2 doesn't have a defined "reset" (parent
         // never flips completed back to false) — if that ever
         // changes we can add a mirror-image restoration path.
-        // v2 and v3 share the same collapse-to-title-tile
+        // v2, v3, and v6 share the same collapse-to-title-tile
         // sequence. v2 renders the tile as a sibling above the
         // template header; v3 renders it inside the template
-        // body. The DOM difference is handled by whichever wrap
-        // (outer for v2, inline for v3) exists at query time —
-        // both carry the `.sfg-tsec__pec-wrap` class the
-        // animation methods look for.
-        if (this.pecApproach === 'v2' || this.pecApproach === 'v3') {
+        // body; v6 renders as a sibling above the header (like
+        // v2) but with no card chrome. The DOM difference is
+        // handled by whichever wrap (outer for v2/v6, inline for
+        // v3) exists at query time — all three carry the
+        // `.sfg-tsec__pec-wrap` class the animation methods look
+        // for.
+        if (
+            this.pecApproach === 'v2' ||
+            this.pecApproach === 'v3' ||
+            this.pecApproach === 'v6'
+        ) {
             if (next) this._runV2CollapseSequence();
             return;
         }
@@ -573,7 +613,9 @@ export default class TemplateSection extends LightningElement {
         // we don't have to worry about the @api attribute order
         // in the parent's template.
         if (
-            (this.pecApproach === 'v2' || this.pecApproach === 'v3') &&
+            (this.pecApproach === 'v2' ||
+                this.pecApproach === 'v3' ||
+                this.pecApproach === 'v6') &&
             this._bool(this.hasPec) &&
             this._bool(this.pecCompleted)
         ) {
@@ -1193,6 +1235,21 @@ export default class TemplateSection extends LightningElement {
         return this.pecApproach === 'v5';
     }
 
+    /** True when this template uses the v6 (borderless, flush-in-
+     *  body) PEC surfacing. v6 shares v2's lifecycle exactly (kept
+     *  mounted, shrink-to-title-tile, click-to-expand) but drops
+     *  the card chrome — no border, no fill, no radius — so the
+     *  block reads as an in-flow section rather than a floating
+     *  card. Also swaps the collapsed-state check icon to a
+     *  neutral-grey filled circle and suppresses the "You can now
+     *  turn on the template" ready badge. See Figma frames
+     *  22610:1060584 (pending), 22610:1061404 (steps complete but
+     *  still expanded), and 22610:1062246 (collapsed) for the
+     *  three-state reference. */
+    get isV6() {
+        return this.pecApproach === 'v6';
+    }
+
     /** True once the shrink-to-title-tile sequence has fully
      *  landed: shrink + 400ms hold complete, header copy has
      *  swapped to "Prerequisites Completed" and the icon to a
@@ -1205,7 +1262,7 @@ export default class TemplateSection extends LightningElement {
      *  downstream getter reference; extended to also fire for
      *  v3 via the shared `_v2Collapsed` flag. */
     get isV2Collapsed() {
-        return (this.isV2 || this.isV3) && this._v2Collapsed;
+        return (this.isV2 || this.isV3 || this.isV6) && this._v2Collapsed;
     }
 
     /** True when the collapsed tile has been clicked open to
@@ -1278,6 +1335,11 @@ export default class TemplateSection extends LightningElement {
         // transform of the same card (title-only row with the
         // swapped copy + icon), not an unmount.
         if (this.isV2) return true;
+        // v6 shares v2's "kept mounted forever" behaviour — the
+        // only difference is the outer wrap has no card chrome
+        // (see .sfg-tsec__pec-wrap_v6). Same shrink-to-title
+        // tile, same click-to-expand on the collapsed header.
+        if (this.isV6) return true;
         if (!this.isPecCompleted) return true;
         return this._pecInPreDelay || this._pecCollapsing;
     }
@@ -1292,6 +1354,57 @@ export default class TemplateSection extends LightningElement {
         if (!this.isHasPec) return false;
         if (!this.isV3) return false;
         return true;
+    }
+
+    /** CSS class list for the OUTER PEC wrap. v6 layers the
+     *  `_v6` modifier so the wrap strips its border / fill /
+     *  radius and reads as a flush-in-body block (per Figma
+     *  22610:1060584). v1 / v2 keep the base bordered card
+     *  chrome. v3 renders through a different wrap path (see
+     *  showPecInline) and never lands here.
+     *
+     *  Additionally emits `_tile` when v6 is in its POST-
+     *  COMPLETION collapsed-tile state AND the user hasn't
+     *  clicked the tile open to review completed steps. This
+     *  is the "just a title-only row visible" state, and CSS
+     *  uses `_tile` to suppress the body's own top divider
+     *  (declared on `.sfg-tsec__pec-body`) so the wrap's
+     *  border-bottom is the SOLE hairline in view — otherwise
+     *  the doubled dividers (body's `border-top` peeking above
+     *  the fold + wrap's `border-bottom` right below the
+     *  header) read as two lines a few pixels apart. When the
+     *  user re-expands to review, `isV2Expanded` flips true,
+     *  `_tile` drops off, and the body's top divider is
+     *  restored (single divider between title and the
+     *  completed steps, matching the Figma spec for the
+     *  reopened state). */
+    get pecWrapClass() {
+        // Reactive-dependency sink — reading `_v6RenderRev` here
+        // registers it as a template dependency, so bumping the
+        // counter in handlePecV2HeaderClick forces LWC to re-run
+        // this getter and update the DOM class attribute.  Without
+        // this, LWC has been observed to skip the re-render for the
+        // `_tile` toggle on the tile → re-expanded flip (see the
+        // field comment on _v6RenderRev).
+        void this._v6RenderRev;
+        const classes = ['sfg-tsec__pec-wrap'];
+        if (this.isV6) classes.push('sfg-tsec__pec-wrap_v6');
+        if (this.isV6 && this.isV2Collapsed && !this.isV2Expanded) {
+            classes.push('sfg-tsec__pec-wrap_tile');
+        }
+        return classes.join(' ');
+    }
+
+    /** CSS class list for the OUTER PEC header icon slot. v2 and
+     *  v6 layer the `_v2` modifier so the slot grows to 20px tall
+     *  and the SVG inside occupies the full 20×20 (per Figma
+     *  22608:102561 for v2, 22610:1060584 for v6 — both use the
+     *  SLDS utility:info glyph at 20px). v1 keeps the base
+     *  24w×18h slot + 18×18 warning SVG. */
+    get pecIconWrapClass() {
+        const classes = ['sfg-tsec__pec-icon'];
+        if (this.isV2 || this.isV6) classes.push('sfg-tsec__pec-icon_v2');
+        return classes.join(' ');
     }
 
     /** CSS class list for the outer PEC container. `_v2` swaps the
@@ -1311,6 +1424,14 @@ export default class TemplateSection extends LightningElement {
         // churning the many CSS references; think of it as
         // "post-v1 light variant" that both approaches opt into.
         if (this.isV2 || this.isV3) classes.push('sfg-tsec__pec_v2');
+        // v6 gets its own modifier so the CSS can strip the
+        // padding + surface treatments v2 keeps (v6 is
+        // borderless + flush; v2 is a bordered white card).
+        // The class name is deliberately separate rather than
+        // extending `_v2` so the two variants can drift on
+        // future padding / typography tweaks without stepping
+        // on each other.
+        if (this.isV6) classes.push('sfg-tsec__pec_v6');
         return classes.join(' ');
     }
 
@@ -1379,6 +1500,13 @@ export default class TemplateSection extends LightningElement {
      *  inside the body) because both share the same collapsed
      *  header structure via `isV2Collapsed`. */
     get showPecReadyBadge() {
+        // v6's Figma spec (22610:1061404 / 1062246) doesn't
+        // include the ready-badge in either the pre-collapse or
+        // collapsed state — the neutral-grey check icon + the
+        // now-enabled template toggle are what signal "ready to
+        // turn on". Suppress here so v6 doesn't inherit the
+        // v2/v3 badge by accident.
+        if (this.isV6) return false;
         return this.isV2Collapsed && !this.isTurnOnActivated;
     }
 
@@ -1414,6 +1542,10 @@ export default class TemplateSection extends LightningElement {
         // doubles as the post-completion history affordance),
         // so the classic mini collapsible would double up.
         if (this.isV5) return false;
+        // v6 keeps its outer wrap mounted forever (same as
+        // v2/v3) and the collapsed tile IS the read-only
+        // history affordance — a mini here would just repeat.
+        if (this.isV6) return false;
         return this.isExpanded && this.isHasPec && this.isPecCompleted;
     }
 
@@ -2036,5 +2168,10 @@ export default class TemplateSection extends LightningElement {
             this._v2Expanded = true;
             this._runV2ExpandAnimation();
         }
+        // Force LWC to re-render so pecWrapClass drops / re-adds the
+        // `_tile` modifier and the body's border-top divider tracks
+        // the expanded / re-collapsed state.  See the field comment
+        // on _v6RenderRev for the full reactivity rationale.
+        this._v6RenderRev += 1;
     }
 }
