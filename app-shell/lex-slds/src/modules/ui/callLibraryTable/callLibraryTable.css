@@ -7,21 +7,22 @@
     height: 100%;
     border-radius: var(--slds-g-radius-border-2, 0.5rem);
     outline: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    /* When resized columns sum wider than the container, clip the overflow and
+       let the user scroll horizontally within the container rather than
+       spilling past its rounded border. */
+    overflow-x: auto;
 }
 
-/* Column widths — fixed px sizes for a stable fixed-layout table; no SLDS
-   hooks exist for arbitrary column widths, so these are intentional. */
-.col-num { width: var(--slds-g-sizing-10, 3rem); }
-.col-type { width: 88px; }
-.col-date { width: 200px; }
-.col-call { width: auto; }
-.col-related { width: 260px; }
-.col-participants { width: 168px; }
-.col-record { width: 110px; }
-.col-visible { width: 180px; }
-.col-context { width: auto; min-width: 220px; }
-.col-duration { width: 96px; }
-.col-action { width: 56px; }
+/* Column widths are data-driven per mode and applied imperatively in the
+   component's renderedCallback (LWC blocks dynamic inline `style`), so the
+   resizable columns intentionally carry NO width here — the JS map is the
+   single source of truth. The only exception is the Collections checkbox
+   column below, which is a fixed non-resizable 42px. */
+
+/* Collections-only leading checkbox column: fixed width, not resizable, no
+   header label. No SLDS hook exists for an arbitrary 42px column width. */
+.col-select { width: 42px; }
+.col-select-cell { text-align: center; }
 
 /* Recorded-only cells */
 .context-cell {
@@ -68,10 +69,37 @@
     line-height: normal;
     font-weight: var(--slds-g-font-weight-6, 600);
     border-bottom: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    /* Vertical column divider — same 1px border-1 hook as the table outline. */
+    border-right: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
     padding: 0;
     position: relative;
     /* Fixed header height to match the production datatable; no hook. */
     min-height: 41px;
+}
+
+/* No divider after the final column — the table outline handles that edge. */
+.c-call-table thead th:last-child {
+    border-right: none;
+}
+
+/* Drag-to-resize handle: a thin strip at the header's right edge. The <th>
+   is position:relative, so this anchors to it. Sits over the extreme edge so
+   it coexists with the column-actions chevron (which sits at right: 0.25rem). */
+.c-col-resizer {
+    position: absolute;
+    /* Stretch top-to-bottom via offsets rather than height:100% — percentage
+       heights don't resolve reliably against table cells, which would leave
+       the handle zero-height and unclickable. */
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--slds-g-sizing-3, 0.5rem);
+    cursor: col-resize;
+    z-index: 2;
+}
+
+.c-col-resizer:hover {
+    background: var(--slds-g-color-neutral-base-90, #e5e5e5);
 }
 
 .c-th-action {

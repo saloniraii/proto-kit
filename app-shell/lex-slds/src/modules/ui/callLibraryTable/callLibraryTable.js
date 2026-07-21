@@ -1,6 +1,34 @@
 import { LightningElement, api, track } from 'lwc';
 
 /**
+ * Per-mode default column widths (px), keyed by column key. These are the
+ * starting widths for each tab; the user can drag-resize any column at
+ * runtime and the result is persisted to localStorage per mode. The
+ * Collections-only `select` (checkbox) column is intentionally absent — it
+ * is a fixed 42px in CSS and is not resizable.
+ */
+const DEFAULT_WIDTHS = {
+    upcoming: {
+        num: 48, type: 70, date: 180, call: 300, related: 250,
+        participants: 340, record: 152, action: 56
+    },
+    recorded: {
+        num: 48, type: 70, date: 200, call: 200, related: 200,
+        participants: 200, context: 250, duration: 110, action: 56
+    },
+    collections: {
+        num: 48, type: 70, date: 180, call: 234, related: 234,
+        participants: 180, duration: 100, action: 56
+    }
+};
+
+/** Smallest a column can be dragged to. */
+const MIN_COL_WIDTH = 48;
+
+/** localStorage namespace for persisted per-mode column widths. */
+const LS_PREFIX = 'proto-kit:callLibraryTable:widths:';
+
+/**
  * Hand-rolled SLDS data table for the Call Library.
  *
  * This stays a hand-rolled `<table class="slds-table">` rather than
@@ -11,7 +39,12 @@ import { LightningElement, api, track } from 'lwc';
  * Three modes drive which columns show:
  *   upcoming    → Record + Visible to Team toggle columns
  *   recorded    → Context + Duration columns
- *   collections → Duration column
+ *   collections → leading checkbox column + Duration column
+ *
+ * Column widths are data-driven per mode (see DEFAULT_WIDTHS) and applied
+ * imperatively in renderedCallback — LWC blocks dynamic inline `style`
+ * bindings, so each <th> carries a data-col-key and we set el.style.width
+ * from the reactive columnWidths map (same pattern as participantAvatarStack).
  */
 export default class CallLibraryTable extends LightningElement {
     @api rows = [];
@@ -21,6 +54,92 @@ export default class CallLibraryTable extends LightningElement {
      *  so toggling a row in one KPI view, then switching views and back,
      *  preserves the user's choice. Only used in 'upcoming' mode. */
     @track _rowState = {};
+
+    /** Live column widths (px), keyed by column key. Seeded from
+     *  DEFAULT_WIDTHS[mode] merged over any persisted widths. */
+    @track columnWidths = {};
+
+    /** Transient drag state during a resize; null when not resizing. */
+    _resize = null;
+
+    connectedCallback() {
+        const defaults = DEFAULT_WIDTHS[this.mode] || {};
+        // Persisted widths win, but merge over defaults so a column added
+        // after the user last saved still gets a sensible starting width.
+        this.columnWidths = { ...defaults, ...this._loadPersistedWidths() };
+    }
+
+    renderedCallback() {
+        this.template.querySelectorAll('th[data-col-key]').forEach((el) => {
+            const w = this.columnWidths[el.dataset.colKey];
+            if (w) {
+                el.style.width = `${w}px`;
+            }
+        });
+    }
+
+    _loadPersistedWidths() {
+        try {
+            const raw = localStorage.getItem(LS_PREFIX + this.mode);
+            return raw ? JSON.parse(raw) : {};
+        } catch {
+            return {};
+        }
+    }
+
+    _persistWidths() {
+        try {
+            localStorage.setItem(LS_PREFIX + this.mode, JSON.stringify(this.columnWidths));
+        } catch {
+            /* ignore — persistence is best-effort */
+        }
+    }
+
+    // Drag-to-resize uses Pointer Events with pointer capture: on pointerdown
+    // the resizer element captures the pointer, so every subsequent pointermove
+    // / pointerup routes back to the declarative handlers on that same element.
+    // This avoids document-level listeners, which don't drive reliably inside
+    // LWC's synthetic shadow DOM.
+    //
+    // The live width is written straight to the <th> element's style during the
+    // drag rather than through columnWidths reactivity: columnWidths is never
+    // read in the template (widths are applied imperatively), so mutating it
+    // schedules no re-render and renderedCallback would never re-run mid-drag.
+    handleResizeStart(event) {
+        // Block text selection / native column-drag during the resize.
+        event.preventDefault();
+        const key = event.currentTarget.dataset.colKey;
+        if (!key) return;
+        const th = this.template.querySelector(`th[data-col-key="${key}"]`);
+        this._resize = {
+            key,
+            th,
+            startX: event.clientX,
+            startWidth: this.columnWidths[key] || (th && th.offsetWidth) || MIN_COL_WIDTH
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    handleResizeMove(event) {
+        if (!this._resize) return;
+        const delta = event.clientX - this._resize.startX;
+        const next = Math.max(MIN_COL_WIDTH, this._resize.startWidth + delta);
+        this.columnWidths[this._resize.key] = next;
+        // Apply straight to the DOM — table-layout:fixed makes the <th> width
+        // govern the whole column, so body cells follow automatically.
+        if (this._resize.th) {
+            this._resize.th.style.width = `${next}px`;
+        }
+    }
+
+    handleResizeEnd(event) {
+        if (!this._resize) return;
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+        this._resize = null;
+        this._persistWidths();
+    }
 
     get isUpcomingMode() {
         return this.mode === 'upcoming';
