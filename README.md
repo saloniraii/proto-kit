@@ -1,4 +1,4 @@
-# proto-kit
+# proto-kit (aka Loom)
 
 Where we build interactive prototypes of new Slack and Salesforce product ideas — fast.
 
