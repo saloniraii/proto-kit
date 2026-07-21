@@ -1,0 +1,338 @@
+<template>
+    <article class="cp-panel">
+        <!-- Header: orange icon chip + cluster name + subtitle + bare close -->
+        <header class="cp-header">
+            <div class="cp-header__text">
+                <h3 class="cp-header__title">{clusterName}</h3>
+                <p class="cp-header__subtitle">Cluster</p>
+            </div>
+            <button
+                class="slds-button slds-button_icon cp-nav-btn_close"
+                type="button"
+                title="Close"
+                onclick={handleClose}>
+                <lightning-icon
+                    icon-name="utility:close"
+                    size="small"
+                    alternative-text="Close">
+                </lightning-icon>
+            </button>
+        </header>
+
+        <!-- Search bar (pill-shaped SLDS input) -->
+        <div class="cp-search">
+            <lightning-input
+                type="search"
+                label="Ask anything about this cluster"
+                variant="label-hidden"
+                placeholder="Ask anything about this cluster..."
+                class="cp-search__input">
+            </lightning-input>
+        </div>
+
+        <!-- Tabs — SLDS default tabs (Actions | Conversations) -->
+        <div class="slds-tabs_default cp-tabs">
+            <ul class="slds-tabs_default__nav" role="tablist">
+                <li class={actionsTabItemClass} role="presentation">
+                    <a
+                        class="slds-tabs_default__link"
+                        href="javascript:void(0)"
+                        role="tab"
+                        aria-selected={isActionsTabActive}
+                        onclick={handleActionsTabClick}>
+                        Actions
+                    </a>
+                </li>
+                <li class={conversationsTabItemClass} role="presentation">
+                    <a
+                        class="slds-tabs_default__link"
+                        href="javascript:void(0)"
+                        role="tab"
+                        aria-selected={isConversationsTabActive}
+                        onclick={handleConversationsTabClick}>
+                        Conversations
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Body -->
+        <div class="cp-body">
+            <template lwc:if={isActionsTabActive}>
+                <!-- Two counter tiles — Needs Review (filled blue) +
+                     Updated (neutral gray). Values come from the JS
+                     getters; mock defaults match the screenshot. -->
+                <div class="cp-counter-tiles">
+                    <div class="cp-counter-tile cp-counter-tile_primary">
+                        <p class="cp-counter-tile__label">Needs Review</p>
+                        <p class="cp-counter-tile__value">{needsReviewCount}</p>
+                    </div>
+                    <div class="cp-counter-tile cp-counter-tile_neutral">
+                        <p class="cp-counter-tile__label">Updated</p>
+                        <p class="cp-counter-tile__value">{updatedCount}</p>
+                    </div>
+                </div>
+
+                <!-- Meta row: "Showing …" text on the left, bulk
+                     Accept All / Dismiss All links on the right. -->
+                <div class="cp-actions-meta">
+                    <p class="cp-actions-meta__text">Showing Lorem Ipsum</p>
+                    <div class="cp-actions-meta__bulk">
+                        <a href="javascript:void(0)"
+                           class="cp-actions-meta__link"
+                           onclick={handleAcceptAll}>Accept All</a>
+                        <span class="cp-actions-meta__sep" aria-hidden="true">·</span>
+                        <a href="javascript:void(0)"
+                           class="cp-actions-meta__link"
+                           onclick={handleDismissAll}>Dismiss All</a>
+                    </div>
+                </div>
+
+                <!-- Action cards list — each is one Agentforce suggestion.
+                     Buttons + Sources + feedback icons live inside the card. -->
+                <ul class="cp-action-cards" role="list">
+                    <template for:each={actionCards} for:item="card">
+                        <li key={card.id} class="cp-action-card">
+                            <header class="cp-action-card__header">
+                                <span class="cp-action-card__source">{card.source}</span>
+                                <span class="cp-action-card__date">{card.date}</span>
+                                <lightning-icon
+                                    icon-name="utility:einstein"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="cp-action-card__ai-icon">
+                                </lightning-icon>
+                            </header>
+
+                            <div class="cp-action-card__title-row">
+                                <lightning-icon
+                                    icon-name="utility:chevrondown"
+                                    size="xx-small"
+                                    alternative-text=""
+                                    class="cp-action-card__chevron">
+                                </lightning-icon>
+                                <h4 class="cp-action-card__title">{card.title}</h4>
+                            </div>
+
+                            <template lwc:if={card.hasValueChange}>
+                                <p class="cp-action-card__value">
+                                    <span class="cp-action-card__value-from">{card.valueChange.from}</span>
+                                    <span class="cp-action-card__value-sep"> to </span>
+                                    <span class="cp-action-card__value-to">{card.valueChange.to}</span>
+                                </p>
+                            </template>
+
+                            <template lwc:if={card.hasDescription}>
+                                <p class="cp-action-card__description">{card.description}</p>
+                            </template>
+
+                            <p class="cp-action-card__rationale">
+                                <strong>Rationale:</strong> {card.rationale}
+                            </p>
+
+                            <div class="cp-action-card__buttons">
+                                <button
+                                    type="button"
+                                    class="slds-button slds-button_brand cp-action-card__btn cp-action-card__btn_primary"
+                                    data-id={card.id}
+                                    onclick={handleAcceptCard}>
+                                    Accept
+                                </button>
+                                <button
+                                    type="button"
+                                    class="slds-button slds-button_neutral cp-action-card__btn cp-action-card__btn_outline"
+                                    data-id={card.id}
+                                    onclick={handleEditCard}>
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    class="slds-button slds-button_neutral cp-action-card__btn cp-action-card__btn_outline"
+                                    data-id={card.id}
+                                    onclick={handleDismissCard}>
+                                    Dismiss
+                                </button>
+                            </div>
+
+                            <footer class="cp-action-card__footer">
+                                <button
+                                    type="button"
+                                    class="cp-action-card__sources"
+                                    data-id={card.id}
+                                    onclick={handleToggleSources}>
+                                    <lightning-icon
+                                        icon-name="utility:chevronright"
+                                        size="xx-small"
+                                        alternative-text=""
+                                        class="cp-action-card__sources-chevron">
+                                    </lightning-icon>
+                                    <span>{card.sourcesLabel}</span>
+                                </button>
+                                <div class="cp-action-card__feedback">
+                                    <button
+                                        type="button"
+                                        class="slds-button slds-button_icon cp-action-card__fb-btn"
+                                        title="Helpful"
+                                        data-id={card.id}
+                                        onclick={handleThumbsUp}>
+                                        <lightning-icon
+                                            icon-name="utility:like"
+                                            size="xx-small"
+                                            alternative-text="Helpful">
+                                        </lightning-icon>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="slds-button slds-button_icon cp-action-card__fb-btn"
+                                        title="Not helpful"
+                                        data-id={card.id}
+                                        onclick={handleThumbsDown}>
+                                        <lightning-icon
+                                            icon-name="utility:dislike"
+                                            size="xx-small"
+                                            alternative-text="Not helpful">
+                                        </lightning-icon>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="slds-button slds-button_icon cp-action-card__fb-btn"
+                                        title="Copy"
+                                        data-id={card.id}
+                                        onclick={handleCopy}>
+                                        <lightning-icon
+                                            icon-name="utility:copy"
+                                            size="xx-small"
+                                            alternative-text="Copy">
+                                        </lightning-icon>
+                                    </button>
+                                </div>
+                            </footer>
+                        </li>
+                    </template>
+                </ul>
+
+                <p class="cp-actions-footer">Showing Lorem Ipsum</p>
+            </template>
+
+            <template lwc:elseif={isConversationsTabActive}>
+                <!-- Conversation card — chat or email based on mode -->
+                <article class="cp-conv-card">
+                    <header class="cp-conv-card__header">
+                        <div class="cp-conv-card__title-group">
+                            <span class={currentConversation.typeIconClass} aria-hidden="true">
+                                <lightning-icon
+                                    icon-name={currentConversation.typeIconName}
+                                    size="small"
+                                    alternative-text="">
+                                </lightning-icon>
+                            </span>
+                            <span class="cp-conv-card__type-label">{currentConversation.typeLabel}</span>
+                            <span class="cp-conv-card__score">{currentConversation.scoreLabel}</span>
+                        </div>
+                        <div class="cp-conv-card__pagination">
+                            <button
+                                class="slds-button slds-button_icon"
+                                type="button"
+                                title="Previous"
+                                disabled={isFirstConv}
+                                onclick={handlePrevConv}>
+                                <lightning-icon
+                                    icon-name="utility:chevronleft"
+                                    size="xx-small"
+                                    alternative-text="Previous">
+                                </lightning-icon>
+                            </button>
+                            <span class="cp-conv-card__pagination-label">{paginationLabel}</span>
+                            <button
+                                class="slds-button slds-button_icon"
+                                type="button"
+                                title="Next"
+                                disabled={isLastConv}
+                                onclick={handleNextConv}>
+                                <lightning-icon
+                                    icon-name="utility:chevronright"
+                                    size="xx-small"
+                                    alternative-text="Next">
+                                </lightning-icon>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="cp-conv-card__body">
+                        <template lwc:if={currentConversation.isEmail}>
+                            <h4 class="cp-email__subject">{currentConversation.subject}</h4>
+                            <div class="cp-email__meta">
+                                <p class="cp-email__meta-line">{currentConversation.fromLine}</p>
+                                <p class="cp-email__meta-line">{currentConversation.toLine}</p>
+                            </div>
+                            <div class="cp-email__body">
+                                <template for:each={currentConversation.bodyParagraphs} for:item="para">
+                                    <p key={para.key} class="cp-email__paragraph">{para.text}</p>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template lwc:elseif={currentConversation.isChat}>
+                            <ul class="cp-chat__turns" role="list">
+                                <template for:each={currentConversation.turns} for:item="turn">
+                                    <li key={turn.key} class={turn.rowClass}>
+                                        <template lwc:if={turn.isAgent}>
+                                            <span class="cp-turn__icon" aria-hidden="true">
+                                                <lightning-icon
+                                                    icon-name="standard:messaging_conversation"
+                                                    size="x-small"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                            </span>
+                                        </template>
+                                        <div class="cp-turn__body">
+                                            <div class={turn.bubbleClass}>{turn.text}</div>
+                                            <p class="cp-turn__meta">{turn.metaLabel}</p>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <template lwc:if={currentConversation.hasEndedLine}>
+                                <p class="cp-chat__ended">
+                                    <lightning-icon
+                                        icon-name="utility:offline"
+                                        size="xx-small"
+                                        alternative-text="">
+                                    </lightning-icon>
+                                    <span>
+                                        Chat ended by <strong>{currentConversation.endedBy}</strong>
+                                        &nbsp;·&nbsp;{currentConversation.endedAt}
+                                    </span>
+                                </p>
+                            </template>
+                        </template>
+
+                        <!-- Feedback snippets — small avatar-chip + author
+                             link + quoted reaction. Renders below the primary
+                             body for both Email and Chat modes when the
+                             current conversation has any feedback items. -->
+                        <template lwc:if={currentConversation.hasFeedback}>
+                            <div class="cp-snippets">
+                                <p class="cp-snippets__heading">Activity</p>
+                                <ul class="cp-snippets__list" role="list">
+                                    <template for:each={currentConversation.feedbackItems} for:item="snippet">
+                                        <li key={snippet.key} class="cp-snippet">
+                                            <div class="cp-snippet__header">
+                                                <span class={snippet.avatarClass} aria-hidden="true">
+                                                    <span class="cp-snippet__avatar-initials">{snippet.initials}</span>
+                                                </span>
+                                                <a class="cp-snippet__name" href="javascript:void(0)">{snippet.name}</a>
+                                            </div>
+                                            <blockquote class="cp-snippet__quote">{snippet.quote}</blockquote>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+                </article>
+            </template>
+        </div>
+    </article>
+</template>

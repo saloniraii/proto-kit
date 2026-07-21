@@ -104,3 +104,113 @@ body {
 .hunter-table .slds-pill__label {
     padding-right: var(--slds-g-spacing-2, 0.5rem);
 }
+
+/*
+ * Buyer Engagement datatable header — draw a 1px bottom divider under the
+ * <lightning-primitive-header-factory> host so the header row separates
+ * cleanly from the body. Uses an inset box-shadow instead of border-bottom
+ * because the factory host is inside the datatable's shadow DOM and this
+ * lets us style it without affecting layout (box-shadow doesn't change the
+ * factory's height). Color matches the outer card border for visual parity.
+ */
+.buyer-table lightning-primitive-header-factory {
+    box-shadow: 0 1px 0 light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    padding-bottom: 3px;
+}
+
+/*
+ * Buyer Engagement datatable header cells — force the inner spread-grid and
+ * its truncated label to fill the available column width so the sort icon
+ * pins to the right edge and the label truncates cleanly. Lives globally
+ * because the header cell's internal markup is inside lightning-datatable's
+ * shadow DOM.
+ */
+.buyer-table .slds-grid.slds-grid_align-spread {
+    width: 100%;
+}
+
+.buyer-table .slds-grid.slds-grid_align-spread .slds-truncate {
+    width: 100%;
+    flex: 1;
+}
+
+
+/*
+ * Remove SLDS's default fixed-header container divider. That rule draws a
+ * 1px border-bottom on the ::before pseudo of .slds-table_header-fixed_container
+ * (see the SLDS source), which double-drew with our own header divider on
+ * lightning-primitive-header-factory above. Killing the pseudo's border here
+ * keeps a single clean line between the sticky header and the body.
+ * Must live in global.css because .slds-table_header-fixed_container is
+ * inside the lightning-datatable shadow DOM.
+ */
+.slds-table_header-fixed_container:before,
+.slds-table--header-fixed_container:before {
+    border-bottom: 0;
+}
+
+/*
+ * Workmode modal sankey — hover highlight + dim. These rules live globally
+ * because d3-sankey appends <g>/<rect>/<path> elements at runtime; LWC's
+ * synthetic-shadow CSS scoping tags template elements at compile time, so
+ * dynamic children don't get the scope attribute and scoped selectors miss.
+ * Mirrors wallboard.html's `.sankey-node` / `.sankey-link` rules exactly.
+ */
+.wm-sankey-full .wm-sk-node rect {
+    transition: opacity 0.2s;
+    cursor: pointer;
+}
+.wm-sankey-full .wm-sk-node:hover rect {
+    opacity: 0.85;
+}
+.wm-sankey-full .wm-sk-node text {
+    pointer-events: none;
+}
+.wm-sankey-full .wm-sk-link {
+    transition: stroke-opacity 0.3s, opacity 0.3s;
+}
+
+/* Dimmed = pushed way to the back (matches source: link 0.08 / rect 0.15 / text 0.2) */
+.wm-sankey-full .wm-sk-link.is-dimmed {
+    opacity: 0.08;
+}
+.wm-sankey-full .wm-sk-node.is-dimmed rect {
+    opacity: 0.15;
+}
+.wm-sankey-full .wm-sk-node.is-dimmed text {
+    opacity: 0.2;
+}
+
+/* Highlighted = full opacity + subtle blue drop-shadow glow — same as
+ * `.sankey-node.highlighted rect { filter: drop-shadow(0 0 6px rgba(1,118,211,0.3)) }` */
+.wm-sankey-full .wm-sk-link.is-highlighted {
+    stroke-opacity: 1;
+    opacity: 1;
+}
+.wm-sankey-full .wm-sk-node.is-highlighted rect {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(1, 118, 211, 0.3));
+}
+
+/* ── Compact Sankey (workmode Conversation Outcomes card) ─────────────
+ * Same trace-on-hover behavior as the modal but scoped to the compact
+ * `.wm-sankey` SVG (see ui/workmodeView/workmodeView.js#_renderSankey).
+ * Lives in global.css instead of workmodeView.css because LWC's
+ * per-component stylesheet class-scoping doesn't reach d3-injected
+ * elements. */
+.wm-sankey .wm-sankey__link,
+.wm-sankey .wm-sankey__node rect,
+.wm-sankey .wm-sankey__node text {
+    transition: opacity 120ms ease-out;
+}
+.wm-sankey .wm-sankey__link.is-dimmed,
+.wm-sankey .wm-sankey__node.is-dimmed rect {
+    opacity: 0.18;
+}
+.wm-sankey .wm-sankey__node.is-dimmed text {
+    opacity: 0.35;
+}
+.wm-sankey .wm-sankey__link.is-highlighted,
+.wm-sankey .wm-sankey__node.is-highlighted rect {
+    opacity: 1;
+}

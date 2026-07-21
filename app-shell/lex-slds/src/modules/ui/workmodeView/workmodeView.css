@@ -1,0 +1,1968 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Three-column grid: left rail, main, right rail. Widths mirror the source
+ * bea prototype layout (~19rem rails, fluid centre). */
+.wm {
+    display: grid;
+    grid-template-columns: 19rem 1fr 500px;
+    /* Row 1: auto-sized header spanning cols 2-3.
+     * Row 2: 1fr — main + actions content columns.
+     * .wm-rail spans both rows in col 1 so it's a single scrollable region
+     * to the left of the header. */
+    grid-template-rows: auto 1fr;
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    /* Outer border + rounded corners on the whole workmode surface (matches
+     * the .cc-root .slds-card pattern used in the Monitor tab). `overflow:
+     * hidden` clips the three column tracks to the 20px radius so the
+     * columns themselves can stay flat/borderless. */
+    border: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    border-radius: 20px;
+}
+
+/* Every column can scroll independently. Border + radius live on the outer
+ * .wm grid; the columns themselves are flat so their edges butt against the
+ * outer rounded outline without doubling. */
+.wm-rail,
+.wm-main,
+.wm-actions {
+    min-height: 0;
+    overflow-y: auto;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* ── Left rail ─────────────────────────────────────────────────────── */
+.wm-rail {
+    display: flex;
+    flex-direction: column;
+    /* Span both grid rows so the rail is one uninterrupted scrollable
+     * region running the full height of the workmode surface (the detail
+     * header sits in row 1 to the rail's right). */
+    grid-column: 1 / 2;
+    grid-row: 1 / 3;
+    /* Vertical seam between the left rail and the main column. Matches the
+     * outer .wm border so the interior divider reads as a continuation of
+     * the outer outline. */
+    border-right: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+}
+
+/* Search block wraps the search input + filter icon on the top row and
+ * the filter meta caption on the bottom row (both flush inside the same
+ * padded container). Column-oriented flex gives a natural vertical gap. */
+.wm-rail__search {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 20px var(--slds-g-spacing-3, 0.75rem) 12px;
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.wm-rail__search-row {
+    display: flex;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-rail__search lightning-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wm-rail__filter {
+    flex: 0 0 auto;
+}
+
+/* Caption under the search input — "Displaying N of M signals · X dismissed".
+ * Lives inside .wm-rail__search now, so the container's padding + gap
+ * handle its spacing; this rule only owns typography. */
+.wm-rail__filter-meta {
+    display: none; /* TODO: re-enable once filter meta copy is finalized */
+    margin: 0;
+    padding: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.wm-signal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wm-signal-list__item {
+    display: block;
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    /* Dismiss animation is driven from the parent <li> so the row-height
+     * (and its border) can collapse together. `max-height` is set slightly
+     * larger than the tallest signal card so the natural card height is
+     * respected during normal render; on dismiss it collapses to 0. */
+    max-height: 8rem;
+    overflow: hidden;
+    transition:
+        max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-out,
+        border-bottom-color 0.2s ease-out;
+}
+
+.wm-signal-list__item_dismissing {
+    max-height: 0;
+    opacity: 0;
+    border-bottom-color: transparent;
+    pointer-events: none;
+}
+
+/*
+ * Signal card — flex row with content column on the left and an optional
+ * accessory (X close button or "Due in Nd" label) on the right.
+ * Three visual states:
+ *   default   → transparent bg, no accessory
+ *   selected  → blue-tinted bg, blue X close button (only when NOT scheduled)
+ *   scheduled → blue-tinted bg, "Due in Nd" label
+ * Selection and scheduled tint use the same cloud-blue-95 background so
+ * both states read as "highlighted" while the accessory disambiguates.
+ */
+.wm-signal-card {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+}
+.wm-signal-card:hover {
+    background-color: var(--slds-g-color-neutral-base-95, #f3f3f3);
+}
+.wm-signal-card:focus-visible {
+    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: -2px;
+}
+.wm-signal-card_selected,
+.wm-signal-card_scheduled {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eef4ff);
+}
+
+.wm-signal-card__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+/* Title — font-scale-1 regular per spec. */
+.wm-signal-card__title {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-5, 500);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1.35;
+}
+
+/* Meta line — font-scale-neg-1 regular per spec; conversation count is
+ * a blue link, "started N days ago" is muted. */
+.wm-signal-card__meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.4;
+}
+
+.wm-signal-card__conv {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-weight: var(--slds-g-font-weight-4, 400);
+}
+
+/* utility:comments icon — lighter than the count/text so it reads as a
+ * quieter secondary glyph next to the number and "started …" caption. */
+.wm-signal-card__conv-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-neutral-base-60, #939393);
+    flex: 0 0 auto;
+}
+
+.wm-signal-card__conv-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.wm-signal-card__sep {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    padding: 0 0.25rem;
+}
+
+.wm-signal-card__started {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Rail card layout options (design comparison) ────────────────────
+ * 3 alternate layouts for the signal card, switched via RAIL_CARD_VARIANT
+ * in workmodeView.js. Shared pieces (count badge, swatch, eyebrow,
+ * summary) are defined once here regardless of which variant uses them. */
+
+/* Count badge — used by Option 1 (left of title) and Option 2 (right-
+ * aligned, after the body). Base rule owns shape/sizing only; color comes
+ * from one of the 3 tone modifiers below (`_red` / `_yellow` / `_gray`),
+ * chosen per signal from its existing `iconAccent` severity color via
+ * `countBadgeClass` in workmodeView.js — so only the handful of
+ * red-accent signals get the red badge, orange-accent ones get yellow,
+ * and everything else reads as quiet gray. */
+.wm-signal-card__count-badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    font-variant-numeric: tabular-nums;
+}
+.wm-signal-card__count-badge_red {
+    background-color: var(--slds-g-color-palette-pink-90, #fbcedb);
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+.wm-signal-card__count-badge_yellow {
+    background-color: var(--slds-g-color-palette-yellow-90, #fef3c7);
+    color: var(--slds-g-color-palette-yellow-40, #71531c);
+}
+.wm-signal-card__count-badge_gray {
+    /* Bumped up to surface-container-3 for stronger contrast against
+     * the card background — surface-container-2 was reading too close
+     * to the card color for the pill to pop. */
+    background-color: var(--slds-g-color-surface-container-3, #ececec);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* Option 2 — uppercase category eyebrow above the title. */
+.wm-signal-card__eyebrow {
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Option 3 — colored swatch standing in for the count badge (no number,
+ * just a category-tinted color chip), plus a one-line summary under the
+ * meta line. */
+.wm-signal-card__v3-swatch {
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background-color: var(--slds-g-color-palette-pink-80, #f8b4cc);
+}
+.wm-signal-card__summary {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/*
+ * Right accessory — X dismiss button. `lightning-button-icon variant="bare"`
+ * supplies the base SLDS chrome (transparent bg + hover tint + icon color);
+ * this hook only owns visibility, positioning, and the accent color.
+ *   default   | hidden       (`visibility: hidden` keeps layout stable)
+ *   :hover    | visible      (revealed on parent card :hover / focus)
+ *   selected  | hidden       (X suppressed on the selected card, even on
+ *                             hover — the selected row reads as "current"
+ *                             without a dismiss affordance)
+ * `visibility` (rather than `opacity`) keeps the button out of the tab
+ * order and off screen readers while hidden.
+ */
+.wm-signal-card__close {
+    flex: 0 0 auto;
+    visibility: hidden;
+    --sds-c-button-color-foreground: var(--slds-g-color-accent-2, #0250d9);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+/* X is revealed only while the pointer is over the card. `:focus-within`
+ * was intentionally dropped — with it, clicking (selecting) a card left
+ * the button focused and the X stayed visible after the pointer left. */
+.wm-signal-card:hover .wm-signal-card__close {
+    visibility: visible;
+}
+/* Selected + idle → X hidden (selected row reads as "current" without a
+ * dismiss affordance). The explicit `:not(:hover)` guard prevents the X
+ * from lingering after click if the browser holds a stale hover state on
+ * the just-re-rendered button. `:hover` reveal rule above still applies
+ * to selected cards, so selected + hover shows the X. */
+.wm-signal-card_selected .wm-signal-card__close,
+.wm-signal-card_selected:not(:hover) .wm-signal-card__close {
+    visibility: hidden;
+}
+
+/* Right accessory — "Due in Nd" label (scheduled state). */
+.wm-signal-card__due {
+    flex: 0 0 auto;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    white-space: nowrap;
+}
+
+/* ── Middle column ─────────────────────────────────────────────────── */
+.wm-main {
+    display: flex;
+    flex-direction: column;
+    padding: var(--slds-g-spacing-5, 1.25rem);
+    gap: var(--slds-g-spacing-6, 1.5rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+
+.wm-detail-header {
+    /* Spans the middle main column (col 2) + the right actions rail (col 3)
+     * on row 1 of the .wm grid, so the signal title/subtitle reads across
+     * the full width to the right of .wm-rail. */
+    grid-column: 2 / 4;
+    grid-row: 1 / 2;
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    /* Own padding + white background + hairline separator, since the
+     * header was previously inheriting its padding from .wm-main and now
+     * sits outside it. */
+    padding: 11px var(--slds-g-spacing-4, 1rem) 8px var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-bottom: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+}
+.wm-detail-header__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Icon slightly larger than the standard `small` (~1.25rem) — matches
+     * the source's `slds-icon_medium`. `lightning-icon size="medium"` is
+     * the same size but we scale the box explicitly so the icon fills it. */
+    width: 2rem;
+    height: 2rem;
+    --sds-c-icon-sizing-width: 2rem;
+    --sds-c-icon-sizing-height: 2rem;
+}
+.wm-detail-header__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-3, 1.125rem);
+    font-weight: var(--slds-g-font-weight-5, 500);
+    color: var(--slds-g-color-on-surface-2, #032d60);
+}
+.wm-detail-header__sub {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.4;
+}
+
+/* ── Arrivals summary card ────────────────────────────────────────────
+ * 2-column layout with a center divider:
+ *   Left  — "Total Conversations" heading, big KPI number, rate/started
+ *            sub-label, channel-mix stacked bar + legend
+ *   Right — "Arrivals" heading + "Peak N/day · Last N days" meta,
+ *            bar chart that grows/shrinks with available height,
+ *            "Peak Days / Regular Days" legend
+ */
+
+
+.wm-trigger-card,
+.wm-arrivals-card {
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-color: transparent;
+    padding: 0;
+    /* padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem); */
+}
+.wm-arrivals-card {
+    display: flex;
+    flex-direction: row;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    flex-shrink: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+}
+
+/* Left column — KPI + channel mix */
+.wm-arrivals-card__left {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    min-width: 0;
+    flex: 1 1 50%;
+    height: 100%;
+    padding-right: var(--slds-g-spacing-4, 1rem);
+    border-right: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+.wm-arrivals-card__kpi-label {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    white-space: nowrap;
+    margin-bottom: 0.125rem;
+}
+.wm-arrivals-card__kpi-value {
+    font-size: var(--slds-g-font-scale-6, 2rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.wm-arrivals-card__kpi-sub {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    white-space: nowrap;
+    margin-bottom: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-arrivals-card__kpi-sub strong,
+.wm-arrivals-card__kpi-sub b {
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+/* Right column — arrivals bar chart */
+.wm-arrivals-card__right {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    flex: 1 1 50%;
+    height: 100%;
+    min-width: 0;
+    padding-left: var(--slds-g-spacing-4, 1rem);
+}
+
+.wm-arrivals-card__chart-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-arrivals-card__heading {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wm-arrivals-card__peak {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+.wm-arrivals-card__peak strong,
+.wm-arrivals-card__peak b {
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+/* Bar chart — flat row of equal-width bars, height driven by inline
+ * `style="height: N%"` set from JS. `flex: 1 1 auto` makes the bar area
+ * grow/shrink with the card height so it responds to resize. */
+.wm-arrivals-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    flex: 1 1 auto;
+    min-height: 2rem;
+}
+.wm-arrivals-bar-track {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    min-width: 2px;
+}
+.wm-arrivals-bar {
+    display: block;
+    width: 8px;
+    margin: 0 auto;
+    border-radius: 5px 5px 0 0;
+    background-color: var(--slds-g-color-palette-cloud-blue-80, #a5d5fb);
+}
+.wm-arrivals-bar_peak {
+    background-color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* Channel-mix segmented bar — single-row stacked bar, one segment per
+ * channel, width proportional to that channel's share of the total.
+ * Chunkier + more rounded than a typical thin progress line, matching
+ * the "Won / Commit" pipeline-bar reference — flat colored segments on
+ * a light gray pill track. */
+.wm-arrivals-segbar {
+    display: flex;
+    flex-direction: row-reverse;
+    width: 100%;
+    height: 8px;
+    background-color: transparent;
+    margin-left: -3px;
+}
+.wm-arrivals-seg {
+    display: block;
+    height: 100%;
+    border-radius: 999px; 
+    position: relative;
+}
+.wm-arrivals-seg_no-left-round {
+    border-radius: 0 999px 999px 0;
+}
+.wm-arrivals-seg-sep {
+    display: block;
+    width: 8px;
+    height: 100%;
+    background-color: #fff;
+    flex-shrink: 0;
+    border-radius: 0px 16px 15px 0px;
+    margin-left: -6px;
+    position: relative;
+}
+/* Trailing separator on the last (leftmost, in row-reverse) segment is
+ * hidden with a class rather than removed from the DOM — see the
+ * selectedArrivalsSummary getter for why every iteration must render a
+ * fixed set of keyed elements. */
+.wm-arrivals-seg-sep_hidden {
+    display: none;
+}
+/* Single electric-blue family, shading dark → light per segment position
+ * (not tied to channel type) — darkest for the first/largest segment. */
+.wm-arrivals-seg_tone1 { background-color: var(--slds-g-color-palette-electric-blue-40, #0250d9); margin-left: -3px; }
+.wm-arrivals-seg_tone2 { background-color: var(--slds-g-color-palette-electric-blue-60, #4992fe); margin-left: -3px; }
+.wm-arrivals-seg_tone3 { background-color: var(--slds-g-color-palette-electric-blue-80, #a8cbff); margin-left: -3px; }
+.wm-arrivals-seg_tone4 { background-color: var(--slds-g-color-palette-electric-blue-90, #d6e6ff); }
+
+/* Legend — colored dot + channel label only (no count), laid out inline
+ * and wrapping to a second line if the column gets narrow. Matches the
+ * reference's plain "● Won   ● Commit" style. */
+.wm-arrivals-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+.wm-arrivals-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    white-space: nowrap;
+}
+.wm-arrivals-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+.wm-arrivals-dot_tone1   { background-color: var(--slds-g-color-palette-electric-blue-40, #0250d9); }
+.wm-arrivals-dot_tone2   { background-color: var(--slds-g-color-palette-electric-blue-60, #4992fe); }
+.wm-arrivals-dot_tone3   { background-color: var(--slds-g-color-palette-electric-blue-80, #a8cbff); }
+.wm-arrivals-dot_tone4   { background-color: var(--slds-g-color-palette-electric-blue-90, #d6e6ff); }
+.wm-arrivals-dot_regular { background-color: var(--slds-g-color-neutral-base-80, #c9c9c9); }
+.wm-arrivals-card__no-channels {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    align-self: center;
+}
+
+/* Metrics grid — bordered 2×2 card: label left, value/badge right on
+ * each row, with a single hairline dividing the two columns and another
+ * dividing the two rows (drawn once each, not doubled). Matches the
+ * "VIP at risk / Referral window / Campaign / Auto-marketing" reference
+ * layout rather than the earlier stacked-label / wrapping-row version. */
+.wm-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    /* overflow: hidden; */
+}
+/* Tile — row layout: label on the left, value/badge on the right.
+ * Dividers: right column gets a left border (single vertical seam);
+ * top row gets a bottom border (single horizontal seam) — avoids the
+ * doubled-line look that `border` on every cell would produce. */
+.wm-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    min-width: 0;
+}
+.wm-metric:nth-child(even) {
+    border-left: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+.wm-metric:nth-child(-n+2) {
+    border-bottom: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+.wm-metric__label {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #032d60);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Plain (unbadged) numeric value — big and dark, no background. Used
+ * for tiles whose data omits a `badge` field. `flex-shrink: 0` keeps it
+ * from being squeezed by a long label sharing the same row. */
+.wm-metric__value {
+    font-size: var(--slds-g-font-scale-4, 1.5rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.wm-metric__badge {
+    /* Structural properties (padding, border-radius, font-size) are left
+     * to SLDS's own default `.slds-badge` styles — this class only adds
+     * the tone-specific background/text color modifiers below.
+     * `flex-shrink: 0` keeps it from being squeezed by a long label
+     * sharing the same row. */
+    font-weight: var(--slds-g-font-weight-6, 600);
+    flex-shrink: 0;
+}
+.wm-metric__badge_hot {
+    background-color: var(--slds-g-color-palette-pink-95, #fde7ed);
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+.wm-metric__badge_fit {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
+    color: var(--slds-g-color-palette-cloud-blue-40, #014486);
+}
+.wm-metric__badge_verified {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+/* Warm filled tone — soft aging cue used by "Oldest signal". Mirrors
+ * the conversation panel `cp-fact__badge_warm`. */
+.wm-metric__badge_warm {
+    background-color: var(--slds-g-color-palette-hot-orange-90, #fde3d9);
+    color: var(--slds-g-color-palette-hot-orange-40, #b34600);
+}
+/* Outlined pill — white background with a visible border, used for
+ * neutral data readouts like "Arrival rate". Mirrors the conv panel
+ * `cp-fact__badge_outline`. */
+.wm-metric__badge_outline {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+/* Filled cloud-blue tone — used by Status when Active. */
+.wm-metric__badge_blue {
+    background-color: var(--slds-g-color-palette-cloud-blue-90, #d6e6ff);
+    color: var(--slds-g-color-palette-cloud-blue-30, #014486);
+}
+
+/* ── Channel-mix parts (icon + count per channel) ────────────────────
+ * Sits inside the outlined Channel-mix pill. Each part is icon + count
+ * with a small gap; a "·" separator between adjacent parts is drawn by
+ * a sibling span so we don't have to special-case the last item. */
+.wm-channel-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    vertical-align: middle;
+}
+.wm-channel-part__icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #181818);
+    flex: 0 0 auto;
+}
+.wm-channel-part__count {
+    font-variant-numeric: tabular-nums;
+}
+.wm-channel-part__sep {
+    padding: 0 0.25rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+/* Trailing "·" on the last channel chip is hidden (not removed) so the
+ * for:each iteration keeps a fixed keyed-element shape — see selectedMetrics. */
+.wm-channel-part__sep_hidden {
+    display: none;
+}
+
+/* ── Featured Mention card ───────────────────────────────────────────
+ * Callout card matching the mock: rounded bordered surface, blue icon
+ * chip + heading, quoted body with a blue left rule, and a blue source
+ * link at the bottom. Renders only when `hasFeaturedMention` is true. */
+/* Legacy standalone Featured Mention card — no longer rendered in HTML
+ * (the mention is now the hero card at the top of the Conversations
+ * card; see .wm-conv_hero below). Kept only for compatibility with any
+ * older screens that still reference these classes. */
+.wm-featured {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+}
+
+.wm-featured__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-featured__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-surface-1, #ffffff);
+    flex: 0 0 auto;
+}
+
+.wm-featured__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    line-height: 1.3;
+}
+
+/* Quote body — dark text with a blue left rule to echo the icon-chip
+ * accent. Padding on the left creates room for the rule and gives the
+ * quote breathing room from the border. */
+.wm-featured__quote {
+    margin: 0;
+    padding-left: var(--slds-g-spacing-3, 0.75rem);
+    border-left: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    line-height: 1.55;
+}
+
+.wm-featured__source {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-decoration: none;
+    align-self: flex-start;
+}
+.wm-featured__source:hover,
+.wm-featured__source:focus {
+    text-decoration: underline;
+    outline: none;
+}
+.slds-badge.slds-badge_lightest.wm-metric__badge {
+    background-color: var(--slds-g-color-surface-container-1, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* Cards (shared) */
+.wm-card {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+/* Conversation Outcomes card only — border removed, keeps the same
+ * padding/spacing/radius as other .wm-card sections. */
+/* Conversation Outcomes card — same visual treatment as the Featured
+ * Mentions card (`.wm-conv-card`): keep the base .wm-card border but
+ * soften corners to 20px so both cards read as a matched pair. */
+.wm-outcomes-card {
+    border-radius: 20px;
+    padding: var(--slds-g-spacing-4, 1rem);
+}
+.wm-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-card__title {
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+/* Optional icon that sits next to a card title — currently used by the
+ * Conversations card to surface the "quotation marks" glyph that used
+ * to live on the Featured Mention hero. */
+.wm-card__title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-card__title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    /* background-color: var(--slds-g-color-accent-container-2, #e5efff); */
+    /* color: var(--slds-g-color-accent-2, #0250d9);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9); */
+    flex-shrink: 0;
+}
+.wm-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* ── Accordion sections (Reps feedback + Trigger breakdown) ────────────
+ * Header is a full-width button (chevron + title). Body is only rendered
+ * when the parent's `_repsAccordionOpen` / `_triggerAccordionOpen` is
+ * true, so hidden content is fully out of the DOM (no min-height quirks).
+ */
+.wm-accordion {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+
+.wm-accordion__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    align-self: flex-start;
+    padding: var(--slds-g-spacing-2, 0.5rem) 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+.wm-accordion__header:hover,
+.wm-accordion__header:focus-visible {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    outline: none;
+}
+
+.wm-accordion__chevron {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.wm-accordion__title {
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.wm-accordion__body {
+    padding: 0;
+}
+
+/* ── Reps feedback list (inside the "What Reps Said" accordion) ────────
+ * Each item is a compact snippet card: colored initials chip, blue name
+ * link, small timestamp, quoted reaction in a gray-tinted rounded box.
+ */
+.wm-reps-list {
+    list-style: none;
+    margin: 0;
+    padding: var(--slds-g-spacing-2, 0.5rem) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.wm-reps-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-reps-item__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+
+.wm-reps-item__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    flex: 0 0 auto;
+    color: var(--slds-g-color-surface-1, #ffffff);
+    background-color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.wm-reps-item__avatar-initials {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+/* Avatar palette — SLDS 2 accent hues. Index-rotated in JS so each rep
+ * keeps a stable color. `_yellow` gets white text via the base rule; the
+ * dark palettes work with white text out of the box. */
+.wm-reps-item__avatar_orange { background-color: var(--slds-g-color-palette-hot-orange-50, #fe5c4c); }
+.wm-reps-item__avatar_cloud  { background-color: var(--slds-g-color-palette-cloud-blue-30, #08abed); }
+.wm-reps-item__avatar_teal   { background-color: var(--slds-g-color-palette-teal-40, #056764); }
+.wm-reps-item__avatar_violet { background-color: var(--slds-g-color-palette-violet-40, #5867e8); }
+.wm-reps-item__avatar_pink   { background-color: var(--slds-g-color-palette-pink-40, #b60554); }
+.wm-reps-item__avatar_yellow { background-color: var(--slds-g-color-palette-yellow-40, #71531c); }
+
+.wm-reps-item__name {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+.wm-reps-item__name:hover,
+.wm-reps-item__name:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+.wm-reps-item__timestamp {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    white-space: nowrap;
+}
+
+.wm-reps-item__quote {
+    margin: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1.5;
+    /* Rely on the raw quote text — no auto-generated smart quotes here
+     * so we don't double-quote data that already includes them. */
+}
+
+/* ── Trigger breakdown card ──────────────────────────────────────────
+ * Static bordered card (not a collapsible accordion) — ported from a
+ * shared reference design. Header: title + gray subtitle. Body: a
+ * header row (Trigger | Conversations) followed by one row per trigger,
+ * each showing a monospace label with a thin proportional bar
+ * underneath it and a bold right-aligned count. */
+/* Trigger breakdown card — matched to .wm-conv-card (Featured
+ * Mentions) + .wm-outcomes-card: 1px gray border, 20px rounded
+ * corners, 1rem padding. So all three middle-column cards read as
+ * a matched set of panels. */
+.wm-trigger-card {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: 20px;
+    padding: var(--slds-g-spacing-4, 1rem);
+}
+
+.wm-trigger-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.25rem);
+    padding: 0;
+}
+.wm-trigger-card__title {
+    /* Match .wm-card__title (Conversation Outcomes, Featured Mentions,
+     * etc.) so the two cards' headings read at the same weight/scale. */
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    padding-bottom: 1rem;
+}
+.wm-trigger-card__subtitle {
+    display: none;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #4a5b7f);
+}
+
+.wm-trigger-card__body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--slds-g-spacing-5, 1.25rem) var(--slds-g-spacing-5, 1.25rem);
+    padding: 0;
+}
+
+.wm-trigger-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) 0;
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-bottom: none;
+}
+.wm-trigger-row:last-child {
+    border-bottom: none;
+}
+
+.wm-trigger-row_head {
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-1, #8697b6);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.wm-trigger-row__count-head {
+    text-align: right;
+}
+
+.wm-trigger-row__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    min-width: 0;
+}
+.wm-trigger-row__label {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    background: transparent;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wm-trigger-row__bar-track {
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--slds-g-color-palette-cloud-blue-90, #dbe6ff);
+    overflow: hidden;
+}
+.wm-trigger-row__bar-fill {
+    height: 100%;
+    background-color: var(--slds-g-color-accent-2, #2563eb);
+}
+
+.wm-trigger-row__count {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Trigger view switcher (segmented control in card header) ─────── */
+.wm-trigger-card__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.wm-trigger-viewswitcher {
+    /* Hidden in the card header — the trigger view mode is now set
+     * from the workmode settings modal (opened via `/` keyboard
+     * shortcut). Kept in the DOM so a11y roles + labels are still
+     * present if the view-mode picker needs to be re-surfaced later. */
+    display: none;
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.wm-trigger-viewbtn {
+    appearance: none;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 0;
+    border-left: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    padding: 0.375rem 0.625rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    cursor: pointer;
+    line-height: 1;
+    font-family: inherit;
+}
+.wm-trigger-viewbtn:first-child { border-left: 0; }
+.wm-trigger-viewbtn:hover {
+    background: var(--slds-g-color-surface-container-1, #f3f3f3);
+}
+.wm-trigger-viewbtn_active {
+    background: var(--slds-g-color-accent-2, #0250d9);
+    color: #ffffff;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+.wm-trigger-viewbtn_active:hover {
+    background: var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* ── C2 — combined bar (volume + block % as pink fill) ─────────────── */
+.wm-trigger-combo__head,
+.wm-trigger-combo__row {
+    display: grid;
+    grid-template-columns: 10rem 1fr 5rem;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) 0;
+}
+.wm-trigger-combo__head {
+    padding-top: 0;
+    padding-bottom: var(--slds-g-spacing-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+.wm-trigger-combo__head-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: var(--slds-g-font-weight-4, 400);
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+.wm-trigger-combo__head-count {
+    text-align: right;
+}
+.wm-trigger-combo__row + .wm-trigger-combo__row {
+    border-top: 1px solid var(--slds-g-color-border-1, #f0f0f0);
+}
+.wm-trigger-combo__label {
+    font-family: var(--slds-g-font-family-monospace, ui-monospace, "SF Mono", monospace);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wm-trigger-combo__track {
+    position: relative;
+    height: 12px;
+}
+.wm-trigger-combo__bar {
+    position: relative;
+    height: 100%;
+    background: var(--slds-g-color-palette-cloud-blue-90, #d6e5fc);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.wm-trigger-combo__bar-fill {
+    height: 100%;
+    background: #e3066a;
+    border-radius: 2px 0 0 2px;
+}
+.wm-trigger-combo__meta {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.wm-trigger-combo__count {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+}
+.wm-trigger-combo__pct {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.wm-trigger-combo__swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    vertical-align: middle;
+    margin: 0 3px 0 6px;
+}
+.wm-trigger-combo__swatch:first-child { margin-left: 0; }
+.wm-trigger-combo__swatch_pink  { background: #e3066a; }
+.wm-trigger-combo__swatch_blue  { background: var(--slds-g-color-palette-cloud-blue-90, #d6e5fc); }
+.wm-trigger-combo__swatch_amber { background: #da9401; }
+/* Treemap-severity blue variations — dark/mid/light. Same three hex
+ * values applied to SVG rects in workmodeView.js#_renderTriggerTreemap. */
+/* Treemap tint swatches — mirror the exact `severityFill` values in
+ * workmodeView.js#_renderTriggerTreemap so the legend matches the
+ * rendered tiles. `fill-opacity: 0.85` on the tiles is close enough
+ * to the flat swatch color that a further opacity match isn't needed. */
+.wm-trigger-combo__swatch_blue-dark  { background: var(--slds-g-color-palette-electric-blue-40, #0250d9); }
+.wm-trigger-combo__swatch_blue-mid   { background: var(--slds-g-color-palette-electric-blue-55, #2a7efe); }
+.wm-trigger-combo__swatch_blue-light { background: var(--slds-g-color-palette-electric-blue-70, #7cb1fe); }
+
+/* ── A2 — trigger treemap ────────────────────────────────────────── */
+.wm-trigger-treemap__wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-trigger-treemap {
+    width: 100%;
+    height: 240px;
+    display: block;
+}
+.wm-trigger-treemap__legend {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.5;
+}
+
+/* ── E1 — severity buckets (three columns) ────────────────────────── */
+.wm-trigger-buckets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-trigger-bucket {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-top: 3px solid transparent;
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+/* High/medium/low accent: single electric-blue family, darkest → lightest. */
+.wm-trigger-bucket[data-bucket="high"]   { border-top-color: var(--slds-g-color-palette-electric-blue-40, #0250d9); }
+.wm-trigger-bucket[data-bucket="medium"] { border-top-color: var(--slds-g-color-palette-electric-blue-55, #2a7efe); }
+.wm-trigger-bucket[data-bucket="low"]    { border-top-color: var(--slds-g-color-palette-electric-blue-70, #7cb1fe); }
+.wm-trigger-bucket__header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.wm-trigger-bucket__label {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.wm-trigger-bucket__sub {
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.wm-trigger-bucket__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.wm-trigger-bucket__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.wm-trigger-bucket__phrase {
+    font-family: var(--slds-g-font-family-monospace, ui-monospace, "SF Mono", monospace);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+.wm-trigger-bucket__count {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-2, #0d2149);
+    flex-shrink: 0;
+}
+.wm-trigger-bucket__empty {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #aeaeae);
+    font-style: italic;
+}
+.wm-trigger-bucket__footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+    border-top: 1px solid var(--slds-g-color-border-1, #f0f0f0);
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* Sankey */
+.wm-sankey {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+.wm-sankey__hint {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* Compact-Sankey hover tooltip — floating, position: fixed so it can
+ * escape the card if it lands near an edge. Hidden by default; JS toggles
+ * `display: block` and updates left/top/innerHTML on hover. */
+.wm-sankey__tooltip {
+    display: none;
+    position: fixed;
+    z-index: 20;
+    max-width: 260px;
+    padding: var(--slds-g-spacing-2, 0.5rem)
+        var(--slds-g-spacing-3, 0.75rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-1, #1b1b1b);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-2, 4px);
+    box-shadow: var(
+        --slds-g-shadow-2,
+        0 2px 8px rgba(0, 0, 0, 0.16)
+    );
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: var(--slds-g-font-lineheight-base, 1.375);
+    pointer-events: none;
+}
+.wm-sankey__tt-title {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #1b1b1b);
+}
+.wm-sankey__tt-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+}
+.wm-sankey__tt-sub {
+    margin-top: 0.125rem;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+.wm-sankey__tt-paths {
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+.wm-sankey__tt-paths-label {
+    font-size: 0.6875rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    margin-bottom: 0.125rem;
+}
+.wm-sankey__tt-path {
+    color: var(--slds-g-color-on-surface-1, #1b1b1b);
+}
+
+/* Faint dim on non-hovered ribbons when hover-lift is active — currently
+ * relies on browser :hover on the parent group, gives ribbons a subtle
+ * "come forward" effect. */
+.wm-sankey__node:hover rect,
+.wm-sankey__link:hover {
+    opacity: 1;
+    filter: brightness(1.05);
+}
+
+/* Ancestor/descendant highlight — while hovering any node or ribbon,
+ * the connected path stays full-opacity and everything else fades so
+ * the story reads as a single trace through the diagram. Applied by
+ * `applyHighlightForNode` / `applyHighlightForLink` in workmodeView.js.
+ *
+ * IMPORTANT: The `.is-dimmed` / `.is-highlighted` rules for the compact
+ * Sankey live in `src/styles/global.css` (see the `.wm-sankey .…`
+ * block there), not here — LWC scopes class selectors in per-component
+ * stylesheets with a hash attribute, but d3 injects raw SVG elements
+ * that don't carry that attribute, so class rules defined here won't
+ * match. The modal (`ui/sankeyModal`) uses the same workaround for its
+ * `.wm-sankey-full .…` rules. */
+
+/* Word cloud */
+.wm-wordcloud {
+    width: 100%;
+    height: 14rem;
+    display: block;
+}
+
+/* Conversations */
+/* Vertical wrapper inside the Conversations card. Stacks the optional
+ * Featured Mention hero card on top of the regular conversation grid so
+ * they read as one continuous card body. */
+.wm-conv-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    /* 20px breathing room between the card header ("Conversations" +
+     * "View all N…" link) and the first conversation snippet. */
+    margin-top: 20px;
+}
+/* Conversations card override — softer 20px corner radius (vs. the
+ * shared 0.5rem/8px on .wm-card) so it reads as a distinct panel.
+ * Padding pinned to spacing-3 so the card sits with tighter interior
+ * whitespace than the default wm-card padding. */
+.wm-conv-card {
+    border-radius: 20px;
+    padding: var(--slds-g-spacing-4, 1rem);
+}
+.wm-conv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+/* Single-conversation snippet — reference layout:
+ *   ┌───────────────────────────────────────────────────────┐
+ *   │  ⬤ Olivia Davis            2 Years · 47 Minutes      │
+ *   │    VP, Sales · Electra      oli.davis@electra.com     │
+ *   │                                                        │
+ *   │  ┃ Blocked outbound message: Agent claimed…            │
+ *   │  ┃ …flagged as an unverified pricing guarantee…        │
+ *   │                                                        │
+ *   │  1 of 7                                        ◄  ►    │
+ *   └───────────────────────────────────────────────────────┘
+ * Only one snippet renders at a time; the footer pager cycles through
+ * `selected.conversations` for the currently-selected signal. */
+.wm-conv {
+    border: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    background-color: transparent;
+}
+.wm-conv__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-conv__header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+.wm-conv__header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    text-align: right;
+    flex-shrink: 0;
+}
+.wm-conv__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    background-color: var(--slds-g-color-neutral-base-90, #ececec);
+    /* Darker icon color so utility:user reads against the very-light
+     * neutral-90 chip background. */
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+/* Avatar palette — kept for backward compat but all variants now
+ * render neutral gray to match the reference silhouette look. */
+.wm-conv__avatar_slate,
+.wm-conv__avatar_indigo,
+.wm-conv__avatar_teal,
+.wm-conv__avatar_amber,
+.wm-conv__avatar_rose,
+.wm-conv__avatar_forest {
+    background-color: var(--slds-g-color-neutral-base-90, #ececec);
+}
+
+.wm-conv__ident {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.wm-conv__name {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-2, #1b1b1b);
+    line-height: 1.2;
+}
+.wm-conv__meta {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.3;
+}
+.wm-conv__time {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-variant-numeric: tabular-nums;
+}
+.wm-conv__email {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+}
+.wm-conv__email:hover,
+.wm-conv__email:focus {
+    text-decoration: underline;
+    outline: none;
+}
+.wm-conv__preview {
+    margin: 0;
+    padding-left: var(--slds-g-spacing-4, 1rem);
+    border-left: 4px solid var(--slds-g-color-accent-2, #0250d9);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-style: normal;
+    line-height: 1.55;
+}
+
+/* Pager (lives in the card header). Mirrors the
+ * reviewConversationsModal `.rcm-log__pager` pattern: a single inline
+ * cluster of `[<  N of M  >]` (bare chevron icon-buttons with the
+ * pagination label sitting between them). */
+.wm-conv-footer__pager {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+.wm-conv-footer__pager-label {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    padding: 0 0.375rem;
+    font-variant-numeric: tabular-nums;
+}
+/* Footer under the Featured Mention card body. Holds the "View all N
+ * Conversations" link, right-aligned. */
+.wm-conv-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* "View all N Conversations" link in the Conversations card header —
+ * bumped up to font-scale-base + brand blue so it reads as a full
+ * secondary link, matching the reference visual weight. */
+.wm-card__view-all {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+}
+.wm-card__view-all:hover,
+.wm-card__view-all:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+/* Featured Mention hero — the first item in the Conversations card when
+ * a per-signal mention exists. Same rounded-corner card shell as the
+ * regular .wm-conv items but wider (full-width row), roomier padding,
+ * and a pull-quote treatment with a blue left rule. */
+.wm-conv_hero {
+    padding: 0;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+}
+.wm-conv-hero__header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-conv-hero__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background-color: var(--slds-g-color-accent-container-2, #e5efff);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-accent-2, #0250d9);
+}
+.wm-conv-hero__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+}
+.wm-conv-hero__quote {
+    margin: 0;
+    padding-left: var(--slds-g-spacing-3, 0.75rem);
+    border-left: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    line-height: 1.55;
+}
+.wm-conv-hero__source {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-decoration: none;
+    align-self: flex-start;
+}
+.wm-conv-hero__source:hover,
+.wm-conv-hero__source:focus {
+    text-decoration: underline;
+    outline: none;
+}
+
+/* ── Right rail (actions) ─────────────────────────────────────────── */
+.wm-actions {
+    display: flex;
+    flex-direction: column;
+    /* Vertical seam between the main column and the right actions rail.
+     * Same color/weight as .wm-rail's border-right so both interior seams
+     * match the outer .wm border. */
+    border-left: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+}
+
+.wm-actions__top {
+    background: linear-gradient(
+        0deg,
+        var(--slds-g-color-palette-violet-95, #f6f2fb) 0%,
+        rgba(246, 242, 251, 0.3) 100%
+    );
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    padding: var(--slds-g-spacing-4, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-actions__title {
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+.wm-actions__body-text {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.5;
+}
+
+.wm-actions-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding-bottom: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-actions-kpi__row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+}
+.wm-actions-kpi__current {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #747474);
+}
+.wm-actions-kpi__arrow {
+    font-size: 0.625rem;
+    color: var(--slds-g-color-on-surface-1, #747474);
+}
+.wm-actions-kpi__projected {
+    font-size: 1.125rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-success-1, #0b6f69);
+    line-height: 1.2;
+}
+.wm-actions-kpi__label {
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.wm-actions__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    padding-top: var(--slds-g-spacing-1, 0.25rem);
+}
+.wm-actions__meta-time {
+    color: var(--slds-g-color-on-surface-1, #706e6b);
+}
+.wm-actions__meta-priority {
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.wm-action-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-5, 1.25rem);
+    padding: var(--slds-g-spacing-5, 1.25rem);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+.wm-action-card {
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: 20px;
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-action-card__title {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-3, #494949);
+}
+.wm-action-card__body {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    line-height: 1.5;
+}
+.wm-action-card__btn {
+    align-self: flex-start;
+    border-radius: 999px;
+}
+
+.wm-actions__footer {
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ── Mitigating actions progress ──────────────────────────────────────
+ * Ported from bea's wallboard.html `navigation-steps-container
+ * wb-mitigating-steps` ("Mitigating actions: horizontal timeline, no
+ * labels, edge-to-edge, small" in that file). Structure: a <nav> of
+ * <a class="step-item step-item--{state}"> items, each holding a
+ * `.step-indicator` that shows exactly one of a completed ring / active
+ * ring / upcoming dot (chosen by the template's lwc:if, not by hiding
+ * siblings — LWC only renders the one that matches). The connecting
+ * line is drawn by two pseudo-elements on the <nav> itself: a static
+ * gray track (`::before`) and a blue fill (`::after`) that animates via
+ * `scaleX(var(--step-progress-scale))` with a 0.3s transition — the
+ * custom property is set from `stepProgressStyle` in the controller,
+ * mirroring wallboard's `el.style.setProperty('--step-progress-scale', …)`.
+ *
+ * The completed ring's green fill, the active ring's blue path, and the
+ * base ring sizing/background all come for free from SLDS's own
+ * `.slds-progress-ring` / `.slds-progress-ring_complete` /
+ * `.slds-progress-ring_active-step` rules (already loaded globally) —
+ * only the layout/sizing overrides below are custom, ported 1:1 from
+ * wallboard's `.ipw-actions .wb-mitigating-steps` scope. */
+.wm-actions-progress.navigation-steps-container {
+    /* `display:flex` is what actually makes the step items spread evenly
+     * across the row (via `flex:1 1 0` on `.step-item` below) — wallboard
+     * itself never sets this explicitly because its base `.navigation-
+     * steps-container` class (defined in an external stylesheet not part
+     * of that file) already supplies it. Since we don't have that base
+     * stylesheet here, this has to be declared directly or the items
+     * collapse to their natural inline size and the connector line (which
+     * spans the nav's full width) ends up completely disconnected from
+     * where the markers actually render. */
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wm-actions-progress .step-item {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 0.8rem;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+.wm-actions-progress .step-item:first-child { justify-content: flex-start; }
+.wm-actions-progress .step-item:last-child { justify-content: flex-end; }
+
+.wm-actions-progress .step-indicator {
+    width: 1rem;
+    height: 1rem;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* Both ring variants and the upcoming dot share the same 1rem box so
+ * none of them changes the step-item's layout size when the step
+ * transitions between states (avoids any reflow/shift in the row). */
+.wm-actions-progress .step-indicator .wm-step-ring,
+.wm-actions-progress .step-indicator .dot {
+    width: 1rem;
+    height: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+.wm-actions-progress .step-item--upcoming .step-indicator .wm-step-ring,
+.wm-actions-progress .step-item--upcoming .step-indicator .dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    background-color: #9b9b9b;
+    border: 2px solid  var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Upcoming (not yet reached) — small hollow dot, smaller than the ring
+ * states and centered within the same 1rem indicator box. */
+.wm-actions-progress .dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 2px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+
+/* Active step — white fill with a thick blue ring. */
+.wm-step-ring_active {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 3px solid var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* Completed step — solid green fill (matches SLDS's own
+ * `.slds-progress-ring_complete` success-green, so it still reads as
+ * "the same visual result" without relying on that component's fragile
+ * internal SVG/absolute-positioned sub-parts). */
+.wm-step-ring_complete {
+    background-color: var(--slds-g-color-success-1, #2e844a);
+    border: none;
+}
+
+/* Checkmark inside the completed ring. Set via the icon's own CSS custom
+ * property since a plain CSS `fill`/`color` rule from outside can't
+ * reach into `lightning-icon`'s shadow DOM. */
+/*
+ * Sizing note: this project loads the real SLDS1 bundle
+ * (salesforce-lightning-design-system.min.css) as a raw, UNSCOPED global
+ * stylesheet (see vite.config.js's LWC `exclude` list) — its plain
+ * `.slds-icon_xx-small{ width:0.875rem; height:0.875rem }` rule is what
+ * actually sizes this icon at runtime. `lightning-primitive-icon`'s own
+ * modern custom-property-driven sizing (in lightning-base-components'
+ * icon.slds.css) is entirely gated behind `:host([data-render-mode=
+ * "shadow"])`, which never applies in this project's synthetic-shadow
+ * build — so setting `--slds-c-icon-sizing-*` here has no effect, and
+ * (being a different component's own template) no selector written in
+ * OUR scoped .css can structurally reach that global rule either.
+ * `transform: scale()` on the <lightning-icon> HOST tag is the one thing
+ * that works regardless — we own that tag (it's in our own template), and
+ * a transform scales its whole rendered box, shadow content included,
+ * without needing to touch anything inside it. 12px / 14px (native
+ * xx-small) ≈ 0.857.
+ */
+.wm-progress-check {
+    display: inline-flex;
+    transform: scale(0.857);
+    margin-bottom: 1px;
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-surface-1, #ffffff);
+    --slds-c-icon-color-foreground: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Connecting line — gray static track + animated blue fill, both
+ * absolutely positioned across the full nav width so they sit centered
+ * behind the row of step indicators (z-index 0, indicators are z-index 1). */
+.wm-actions-progress.navigation-steps-container::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.5rem;
+    right: 0.5rem;
+    height: 2px;
+    background: var(--slds-g-color-border-1, #c9c9c9);
+    transform: translateY(-50%);
+    z-index: 0;
+}
+.wm-actions-progress.navigation-steps-container::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.5rem;
+    right: 0.5rem;
+    height: 2px;
+    background: var(--slds-g-color-accent-2, #0250d9);
+    transform: translateY(-50%) scaleX(var(--step-progress-scale, 0));
+    transform-origin: left center;
+    z-index: 0;
+    transition: transform 0.3s ease;
+}
+
+/* Labels are present in the DOM (for a11y-adjacent hooks / possible
+ * future use) but hidden — this is a compact, label-less timeline,
+ * matching wallboard's `.step-label{ display:none }`. */
+.wm-actions-progress .step-label {
+    display: none;
+}
+
+/* ── Action card states (completed / active / upcoming) ────────────────
+ * Completed cards dim slightly and their button swaps to a muted
+ * "Completed" pill with a small check icon. Disabled (non-active) cards
+ * that aren't yet completed stay full-opacity but the button greys out
+ * via the native `disabled` attribute (SLDS handles that styling). */
+.wm-action-card_completed {
+    /* opacity: 0.7; */
+}
+
+.wm-action-card__btn_completed {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    border-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-action-card__btn_completed:disabled,
+.wm-action-card__btn_completed[disabled] {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--slds-g-color-palette-teal-40, #056764);
+    opacity: 1;
+}
+
+.wm-action-card__btn-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-40, #056764);
+    margin-right: 0.25rem;
+}
+
+/* Responsive: collapse to single column below 1100px */
+@media (max-width: 1100px) {
+    .wm {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Expanded Sankey modal lives in ui/sankeyModal (extends lightning/modal
+ * per the AGENTS.md modals rule). Its markup and styles moved there. */

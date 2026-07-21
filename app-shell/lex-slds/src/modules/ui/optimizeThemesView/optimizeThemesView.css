@@ -1,16 +1,339 @@
-.agent-view {
-    padding: 0;
-    overflow: visible;
-    position: relative;
-    z-index: 2;
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
 }
 
-.optimize-themes-table {
-    --slds-c-datatable-radius-border: 0;
-    --slds-c-table-radius-border: 0;
-    --slds-c-table-header-radius-border: 0;
-    --_slds-c-datatable-radius-border: 0;
-    --_slds-c-datatable-color-border: transparent;
-    --slds-s-table-header-color-background: transparent;
-    box-shadow: inset 0 1px 0 var(--slds-g-color-border-base-1, #d8dde6);
+.agent-view {
+    padding: 0;
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ── Category KPI strip (SLDS visual picker) ─────────────────────────
+ *
+ * Uses the SLDS `.slds-visual-picker` markup pattern used by the monitor
+ * tab's page-header. Content per tile is intentionally minimal — big
+ * number + small label — to match that pattern exactly.
+ *
+ * Overrides here only:
+ *   1) lay the tiles out as an equal-width grid (SLDS ships tiles at a
+ *      fixed inline size on the `_small` variant),
+ *   2) let `.slds-visual-picker__figure` fill each grid cell,
+ *   3) neutralize the top margin on the two text spans so they hug the
+ *      figure's top-left corner (same fix used by pageHeader.css).
+ */
+.opt-kpi-picker.opt-kpi-picker {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-4, 1rem);
+    margin: 0;
+}
+
+.opt-kpi-picker .slds-visual-picker,
+.opt-kpi-picker .slds-visual-picker > label {
+    width: 100%;
+    min-width: 0;
+}
+
+.opt-kpi-picker .slds-visual-picker__figure.opt-kpi-card__figure {
+    width: 100%;
+    min-width: 0;
+    min-height: 6rem;
+    padding: var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-4, 1rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.opt-kpi-card__count {
+    color: var(--slds-g-color-on-surface-3, #3e3e3c);
+    margin-top: 0;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.opt-kpi-card__label {
+    display: block;
+    margin-top: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Scroll region — the table body scrolls inside this. */
+.opt-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* Bare table — no bordered / rounded modifier. The parent `.slds-card` in
+ * salesCommandCenter provides the outer bordered/rounded frame; this table
+ * sits flat inside it so we don't get a doubled rounded outline. */
+.opt-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+
+/* Column widths — reserved so the layout is stable when a row expands. */
+.opt-col-index    { width: 3rem; }
+.opt-col-theme    { width: 16rem; }
+.opt-col-mentions { width: 9rem; }
+.opt-col-category { width: 14rem; }
+/* Source column hidden. Data still on the row (row.skill) so it can be
+ * re-enabled by removing `display: none` here. */
+.opt-col-skill,
+.opt-cell-skill   { display: none; }
+
+/* View Details / View Fixes button column hidden. Row expansion is still
+ * available via the Cluster name link (which toggles the same handler).
+ * Re-enable by removing `display: none` here. */
+.opt-col-action,
+.opt-cell-action  { display: none; }
+.opt-col-status   { width: 8rem; }
+.opt-col-summary,
+.opt-col-tuning   { min-width: 12rem; }
+.opt-col-action   { width: 10rem; }
+
+/* Sticky header row. */
+.opt-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--slds-g-color-surface-container-1, #f9f9f9);
+    text-align: left;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    z-index: 3;
+    white-space: nowrap;
+}
+
+/* Body cells. */
+.opt-table tbody td {
+    vertical-align: top;
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    line-height: 1.35;
+}
+
+.opt-cell-index {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-variant-numeric: tabular-nums;
+}
+
+.opt-cell-summary,
+.opt-cell-tuning {
+    white-space: normal;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.opt-cell-action {
+    text-align: right;
+    vertical-align: middle;
+}
+
+/* ── Conversations badge (bordered SLDS badge with icon + count) ────
+ * Overrides `.slds-badge` background/border so the pill reads as a
+ * neutral outlined chip rather than a filled color. Sized to sit
+ * comfortably in the ~9rem Conversations column. */
+.opt-conv-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    background-color: transparent;
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    padding-block: 0.125rem;
+    padding-inline: var(--slds-g-spacing-2, 0.5rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25rem;
+}
+.opt-conv-badge__icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.opt-conv-badge__count {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Theme cell (chevron + label — rendered as an <a role="button">) ── */
+/* Anchor styling: kill the default underline + inherit color/font so the
+ * click target reads like a plain text link that reveals underline on hover.
+ * Kept .opt-theme-btn as the class name since HTML uses it. */
+.opt-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--slds-g-color-on-surface-2, #181818);
+    text-decoration: none;
+    font: inherit;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-align: left;
+}
+.opt-theme-btn:hover .opt-theme-label {
+    text-decoration: underline;
+}
+.opt-theme-btn:focus-visible {
+    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: 2px;
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+}
+.opt-theme-chevron {
+    --sds-c-icon-color-foreground: var(--slds-g-color-on-surface-2, #2e2e2e);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* ── Action button — pill-shaped outline, matches screenshot 2 ─────── */
+.opt-action-btn {
+    border-radius: 999px;
+    padding-inline: var(--slds-g-spacing-3, 0.75rem);
+    color: var(--slds-g-color-accent-2, #0250d9);
+    border-color: var(--slds-g-color-accent-2, #0250d9);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    white-space: nowrap;
+}
+
+/* ── Expanded row highlight + nested feedback table ────────────────── */
+.opt-row_expanded > td {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
+    border-top-color: var(--slds-g-color-palette-cloud-blue-80, #90d0fe);
+}
+
+.opt-expanded-row > td {
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    padding: 0;
+    border-top: 0;
+}
+
+.opt-feedback-panel {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    margin: var(--slds-g-spacing-2, 0.5rem)
+            var(--slds-g-spacing-4, 1rem)
+            var(--slds-g-spacing-3, 0.75rem)
+            var(--slds-g-spacing-4, 1rem);
+    overflow: hidden;
+}
+
+.opt-feedback-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.opt-feedback-table thead th {
+    text-align: left;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    white-space: nowrap;
+}
+
+.opt-feedback-table tbody td {
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    vertical-align: middle;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.opt-feedback-table tbody tr:first-child td { border-top: 0; }
+
+.opt-feedback-rep {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.opt-feedback-link {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+.opt-feedback-link:hover { text-decoration: underline; }
+
+/* Placeholder avatar — flat circle with SLDS neutral swatch. */
+.opt-avatar {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: linear-gradient(
+        135deg,
+        var(--slds-g-color-palette-cloud-blue-70, #57c1fd),
+        var(--slds-g-color-palette-cloud-blue-50, #1b96ff)
+    );
+    flex-shrink: 0;
+}
+
+.opt-feedback-quote {
+    font-style: italic;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    max-width: 32rem;
+}
+
+.opt-feedback-date {
+    white-space: nowrap;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* ── Category badges ────────────────────────────────────────────────── */
+.opt-category {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.opt-category_compliance {
+    background-color: var(--slds-g-color-palette-pink-95, #fde7ed);
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+
+.opt-category_knowledge {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
+    color: var(--slds-g-color-palette-cloud-blue-30, #014486);
+}
+
+.opt-category_personalization {
+    background-color: var(--slds-g-color-palette-violet-95, #f6f2fb);
+    color: var(--slds-g-color-palette-violet-40, #5867e8);
+}
+
+.opt-category_brand {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-30, #056764);
+}
+
+.opt-category_playbook {
+    background-color: var(--slds-g-color-neutral-base-95, #f3f3f3);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
 }

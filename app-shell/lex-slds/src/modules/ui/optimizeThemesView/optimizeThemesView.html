@@ -1,13 +1,150 @@
 <template>
     <section class="agent-view">
-        <ui-buyer-engagement-datatable
-            class="optimize-themes-table"
-            key-field="id"
-            data={rows}
-            columns={columns}
-            show-row-number-column
-            hide-checkbox-column
-            onrowaction={handleRowAction}>
-        </ui-buyer-engagement-datatable>
+        <!-- Category KPI strip — SLDS visual-picker pattern matching the
+             monitor tab's page-header visual picker. Radios in a single
+             group; the leading "All Categories" tile acts as the clear
+             affordance so no toggle-off on the active tile is required. -->
+        <div
+            class="slds-page-header__row page-header__visual-picker-row opt-kpi-picker"
+            role="radiogroup"
+            aria-label="Filter by category">
+            <template for:each={categoryCards} for:item="card">
+                <div key={card.key} class={card.wrapperClass}>
+                    <input
+                        type="radio"
+                        id={card.inputId}
+                        value={card.value}
+                        checked={card.isSelected}
+                        name="opt-kpi-picker"
+                        onchange={handleCategoryPick} />
+                    <label for={card.inputId}>
+                        <span class="slds-visual-picker__figure slds-visual-picker__text opt-kpi-card__figure">
+                            <span class="slds-text-heading_large opt-kpi-card__count">{card.convCount}</span>
+                            <span class="slds-text-body_small slds-m-top_x-small opt-kpi-card__label">{card.categoryLabel}</span>
+                        </span>
+                        <span class="slds-icon_container slds-visual-picker__text-check" title="Selected">
+                            <lightning-icon
+                                icon-name="utility:check"
+                                size="xx-small"
+                                alternative-text="Selected">
+                            </lightning-icon>
+                        </span>
+                    </label>
+                </div>
+            </template>
+        </div>
+
+        <div class="opt-table-wrap">
+            <table class="slds-table opt-table">
+                <thead>
+                    <tr>
+                        <th class="opt-col-index" scope="col">#</th>
+                        <th class="opt-col-theme" scope="col">Cluster</th>
+                        <th class="opt-col-mentions" scope="col">Conversations</th>
+                        <th class="opt-col-category" scope="col">Category</th>
+                        <th class="opt-col-skill" scope="col">Source</th>
+                        <th class="opt-col-status" scope="col">Status</th>
+                        <th class="opt-col-summary" scope="col">Summary</th>
+                        <th class="opt-col-tuning" scope="col">Recommended Fix</th>
+                        <th class="opt-col-action" scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={rows} for:item="row">
+                        <tr key={row.id} class={row.rowClass}>
+                            <td class="opt-cell-index">{row.index}</td>
+                            <td class="opt-cell-theme">
+                                <a
+                                    href="javascript:void(0)"
+                                    class="opt-theme-btn"
+                                    role="button"
+                                    data-id={row.id}
+                                    aria-expanded={row.isExpanded}
+                                    onclick={handleToggleExpand}>
+                                    <template if:true={row.isExpanded}>
+                                        <lightning-icon
+                                            icon-name="utility:chevrondown"
+                                            size="xx-small"
+                                            alternative-text=""
+                                            class="opt-theme-chevron">
+                                        </lightning-icon>
+                                    </template>
+                                    <span class="opt-theme-label">{row.feedbackTheme}</span>
+                                </a>
+                            </td>
+                            <td class="opt-cell-mentions">
+                                <button
+                                    type="button"
+                                    class="slds-badge opt-conv-badge"
+                                    data-id={row.id}
+                                    onclick={handleOpenConversations}
+                                    title="Show conversations">
+                                    <lightning-icon
+                                        icon-name="utility:comments"
+                                        size="xx-small"
+                                        alternative-text="Conversations"
+                                        class="opt-conv-badge__icon">
+                                    </lightning-icon>
+                                    <span class="opt-conv-badge__count">{row.mentionsCount}</span>
+                                </button>
+                            </td>
+                            <td class="opt-cell-category">
+                                <span class={row.categoryClass}>{row.category}</span>
+                            </td>
+                            <td class="opt-cell-skill">{row.skill}</td>
+                            <td class="opt-cell-status">
+                                <span class={row.statusThemeClass}>{row.statusLabel}</span>
+                            </td>
+                            <td class="opt-cell-summary">{row.summary}</td>
+                            <td class="opt-cell-tuning">{row.suggestedTuning}</td>
+                            <td class="opt-cell-action">
+                                <button
+                                    type="button"
+                                    class="slds-button slds-button_neutral opt-action-btn"
+                                    data-id={row.id}
+                                    onclick={handleToggleExpand}>
+                                    {row.actionLabel}
+                                </button>
+                            </td>
+                        </tr>
+                        <template if:true={row.isExpanded}>
+                            <tr class="opt-expanded-row" key={row.expandedRowKey}>
+                                <td class="opt-expanded-cell" colspan="9">
+                                    <div class="opt-feedback-panel">
+                                        <table class="slds-table opt-feedback-table">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Prospect</th>
+                                                    <th scope="col">Rep</th>
+                                                    <th scope="col">Feedback</th>
+                                                    <th scope="col">Date</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={row.feedback} for:item="fb">
+                                                    <tr key={fb.key}>
+                                                        <td>
+                                                            <a href="#" class="opt-feedback-link">{fb.prospect}</a>
+                                                        </td>
+                                                        <td>
+                                                            <span class="opt-feedback-rep">
+                                                                <span class="opt-avatar" aria-hidden="true"></span>
+                                                                <a href="#" class="opt-feedback-link">{fb.rep}</a>
+                                                            </span>
+                                                        </td>
+                                                        <td class="opt-feedback-quote">{fb.quote}</td>
+                                                        <td class="opt-feedback-date">{fb.date}</td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </template>
+                </tbody>
+            </table>
+        </div>
     </section>
 </template>

@@ -1,0 +1,143 @@
+/* Insight banner — narrative "Key finding: …" callout above the
+ * sankey. Warning icon removed; layout is now text on the left, stats
+ * on the right (stats currently hidden — see .wm-modal-stats). */
+.wm-modal-insight {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    align-items: center;
+    /* Horizontal padding matches .wm-modal-body (spacing-4 / 1rem) so
+     * the insight text lines up with the sankey diagram below. */
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem) 0 var(--slds-g-spacing-4, 1rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    margin-bottom: 0;
+}
+.wm-modal-insight__icon {
+    color: var(--slds-g-color-palette-red-40, #ea001e);
+    --sds-c-icon-color-foreground: var(--slds-g-color-palette-red-40, #ea001e);
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-red-40, #ea001e);
+}
+.wm-modal-insight__text {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    line-height: 1.5;
+}
+.wm-modal-insight__accent {
+    color: var(--slds-g-color-palette-red-40, #ea001e);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.wm-modal-stats {
+    /* Hidden — the stat tiles were showing numbers derived from mock
+     * per-signal insight data that doesn't line up with the sankey's
+     * own flow counts. The "Key finding: …" text remains so the
+     * narrative context is still visible. Re-enable by swapping
+     * `display: none` back to `display: flex`. */
+    display: none;
+    gap: var(--slds-g-spacing-5, 1.25rem);
+    align-items: center;
+    padding-inline: var(--slds-g-spacing-4, 1rem);
+    border-left: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+.wm-modal-stat {
+    text-align: center;
+}
+.wm-modal-stat__value {
+    font-size: var(--slds-g-font-scale-5, 1.5rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #032d60);
+    line-height: 1.15;
+}
+.wm-modal-stat__label {
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    color: var(--slds-g-color-on-surface-1, #706e6b);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 0.25rem;
+}
+
+/* Full sankey inside the modal — coordinate space is 1180×560. */
+.wm-modal-body {
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    padding: var(--slds-g-spacing-4, 1rem);
+    /* Positioned so the .wm-sk-tooltip inside this modal-body anchors
+     * to it (position: absolute) — see the tooltip CSS + moveTooltip
+     * comment below. */
+    position: relative;
+}
+.wm-sankey-full {
+    width: 100%;
+    height: auto;
+    display: block;
+    max-height: 60vh;
+    cursor: default;
+}
+
+/* Hover highlight rules for the modal sankey live in styles/global.css so
+ * they can reach elements d3 appends at runtime (LWC synthetic shadow's
+ * CSS scoping otherwise skips over dynamically-created descendants). */
+
+/* Floating tooltip — position: absolute anchored to the modal-body
+ * (its offsetParent). Was `position: fixed` before, but LWC's
+ * lightning-modal wraps its body in a `transform`ed ancestor which
+ * makes `fixed` anchor to THAT ancestor instead of the viewport, so
+ * the tooltip appeared offset from the cursor. Coords are computed
+ * relative to `tooltip.offsetParent` in sankeyModal.js#moveTooltip. */
+.wm-sk-tooltip {
+    position: absolute;
+    z-index: 9500;
+    display: none;
+    max-width: 240px;
+    padding: 0.5rem 0.75rem;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    pointer-events: none;
+}
+/* Tooltip content. Mirrors the compact widget's structure
+ * (workmodeView.css `.wm-sankey__tt-*`) so hovering a node reads the
+ * same way in both the expanded modal and the compact card:
+ * colored swatch + node name, an "N conversations" sub, and a
+ * "How we got here" per-lineage paths block. Class names stay in the
+ * modal's own `.wm-sk-tt__*` namespace to avoid cross-component CSS
+ * coupling (styles wouldn't pierce Shadow DOM anyway). */
+.wm-sk-tt__title {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #1b1b1b);
+    line-height: 1.3;
+}
+.wm-sk-tt__swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: 0 0 auto;
+}
+.wm-sk-tt__sub {
+    margin-top: 0.125rem;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+.wm-sk-tt__group {
+    margin-top: 0.375rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--slds-g-color-border-base-1, #e5e5e5);
+}
+.wm-sk-tt__paths-label {
+    font-size: 0.6875rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    margin-bottom: 0.125rem;
+}
+.wm-sk-tt__path {
+    color: var(--slds-g-color-on-surface-1, #1b1b1b);
+    word-break: break-word;
+}

@@ -1,0 +1,177 @@
+<template>
+    <!-- Info grid: Signal Score / Fit / Email / Phone -->
+    <div class="mdp-info-grid">
+        <div class="mdp-info-cell">
+            <span class="mdp-info-label">Signal Score</span>
+            <span class={signalScoreBadgeClass}>{record.signalScore}</span>
+        </div>
+        <div class="mdp-info-cell">
+            <span class="mdp-info-label">Fit</span>
+            <span class={fitBadgeClass}>{record.fit}</span>
+        </div>
+        <div class="mdp-info-cell">
+            <span class="mdp-info-label">Email</span>
+            <span class="slds-badge slds-theme_success mdp-badge">
+                Verified
+                <lightning-icon
+                    icon-name="utility:check"
+                    size="xx-small"
+                    alternative-text="Verified"
+                    class="mdp-check-icon">
+                </lightning-icon>
+            </span>
+        </div>
+        <div class="mdp-info-cell">
+            <span class="mdp-info-label">Phone</span>
+            <span class="slds-badge slds-theme_success mdp-badge">
+                Verified
+                <lightning-icon
+                    icon-name="utility:check"
+                    size="xx-small"
+                    alternative-text="Verified"
+                    class="mdp-check-icon">
+                </lightning-icon>
+            </span>
+        </div>
+    </div>
+
+    <!-- Tabs: Overview / Agent Activity -->
+    <div class="slds-tabs_default mdp-tabs">
+        <ul class="slds-tabs_default__nav" role="tablist">
+            <li class={overviewTabClass} role="presentation">
+                <a
+                    class="slds-tabs_default__link"
+                    href="javascript:void(0);"
+                    role="tab"
+                    tabindex={overviewTabIndex}
+                    aria-selected={isOverviewActive}
+                    onclick={handleTabOverview}>
+                    Overview
+                </a>
+            </li>
+            <li class={agentActivityTabClass} role="presentation">
+                <a
+                    class="slds-tabs_default__link mdp-tab-link"
+                    href="javascript:void(0);"
+                    role="tab"
+                    tabindex={agentActivityTabIndex}
+                    aria-selected={isAgentActivityActive}
+                    onclick={handleTabAgentActivity}>
+                    <lightning-icon
+                        icon-name="utility:sparkles"
+                        size="xx-small"
+                        alternative-text=""
+                        class="mdp-tab-icon">
+                    </lightning-icon>
+                    Agent Activity
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Overview pane -->
+    <template lwc:if={isOverviewActive}>
+        <article class="slds-card mdp-card">
+            <header class="slds-card__header mdp-card-header">
+                <h2 class="slds-card__header-title mdp-card-title">Activities Summary</h2>
+            </header>
+            <div class="slds-card__body mdp-card-body">
+                <div class="mdp-tags">
+                    <template for:each={record.intentTags} for:item="tag">
+                        <span key={tag} class="slds-badge slds-badge_lightest">{tag}</span>
+                    </template>
+                </div>
+                <ul class="mdp-summary-list">
+                    <template for:each={record.summaryItems} for:item="item">
+                        <li key={item.key}>{item.text}</li>
+                    </template>
+                </ul>
+                <div class="mdp-sources">
+                    <span class="mdp-sources-label">Sources</span>
+                    <template for:each={record.sourceChips} for:item="chip">
+                        <span key={chip.key} class={chip.chipClass}>{chip.label}</span>
+                    </template>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <!-- Agent Activity pane — card viewer -->
+    <template lwc:if={isAgentActivityActive}>
+        <template lwc:if={activityCard}>
+            <div class="mdp-act-card">
+                <!-- Card header: channel icon + name + score badge + nav -->
+                <div class="mdp-act-card__header">
+                    <div class="mdp-act-card__header-left">
+                        <span class={activityCard.iconClass} aria-hidden="true">
+                            <lightning-icon
+                                icon-name={activityCard.iconName}
+                                size="small"
+                                alternative-text={activityCard.channel}>
+                            </lightning-icon>
+                        </span>
+                        <span class="mdp-act-card__channel">{activityCard.channel}</span>
+                        <template lwc:if={activityCard.hasScore}>
+                            <span class="slds-badge slds-badge_lightest mdp-act-score">{activityCard.score}</span>
+                        </template>
+                    </div>
+                    <div class="mdp-act-card__nav">
+                        <button
+                            type="button"
+                            class="slds-button slds-button_icon slds-button_icon-border-filled mdp-act-nav-btn"
+                            disabled={isPrevDisabled}
+                            onclick={handleActivityPrev}
+                            title="Previous">
+                            <lightning-icon icon-name="utility:chevronleft" size="xx-small" alternative-text="Previous"></lightning-icon>
+                        </button>
+                        <span class="mdp-act-count">{activityCard.countLabel}</span>
+                        <button
+                            type="button"
+                            class="slds-button slds-button_icon slds-button_icon-border-filled mdp-act-nav-btn"
+                            disabled={isNextDisabled}
+                            onclick={handleActivityNext}
+                            title="Next">
+                            <lightning-icon icon-name="utility:chevronright" size="xx-small" alternative-text="Next"></lightning-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card body: subject, from/to, paragraphs, footer -->
+                <div class="mdp-act-card__body">
+                    <h3 class="mdp-act-subject">{activityCard.subject}</h3>
+                    <p class="mdp-act-meta">From: {activityCard.from}</p>
+                    <p class="mdp-act-meta">To: {activityCard.to}</p>
+                    <template for:each={activityCard.paragraphItems} for:item="para">
+                        <p key={para.key} class="mdp-act-para">{para.text}</p>
+                    </template>
+                    <template lwc:if={activityCard.hasFooter}>
+                        <div class="mdp-act-footer">
+                            <template for:each={activityCard.footerLines} for:item="line">
+                                <p key={line.key}>{line.text}</p>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Feedback bar -->
+                <div class="mdp-act-card__feedback">
+                    <span class="mdp-act-feedback-label">Rate this response</span>
+                    <button
+                        type="button"
+                        class={activityCard.thumbsUpClass}
+                        title="Good response"
+                        onclick={handleThumbsUp}>
+                        <lightning-icon icon-name="utility:like" size="xx-small" alternative-text="Good"></lightning-icon>
+                    </button>
+                    <button
+                        type="button"
+                        class={activityCard.thumbsDownClass}
+                        title="Give feedback"
+                        onclick={handleThumbsDown}>
+                        <lightning-icon icon-name="utility:dislike" size="xx-small" alternative-text="Give feedback"></lightning-icon>
+                    </button>
+                </div>
+            </div>
+        </template>
+    </template>
+</template>

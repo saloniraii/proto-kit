@@ -1,8 +1,9 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, track } from 'lwc';
 import { getAllOpportunities } from 'data/opportunities';
 import { getAllAccounts } from 'data/accounts';
 import { getAllLeads } from 'data/leads';
 import { S2 } from 'ui/chartTheme';
+import { hasFeature, hiddenVersions } from 'data/uxContext';
 
 const COLUMNS = [
     {
@@ -95,10 +96,36 @@ const HUNTER_VISUAL_PICKER_OPTIONS = [
 ];
 
 const LEAD_NURTURING_VISUAL_PICKER_OPTIONS = [
-    { value: 'nurturing-leads', metric: '8.5k', label: 'Nurturing Leads' },
-    { value: 'conversion-rate', metric: '34.2%', label: 'Conversion Rate' },
-    { value: 'avg-engagement', metric: '4.8', label: 'Avg Engagement Score' },
-    { value: 'hot-leads', metric: '156', label: 'Hot Leads' }
+    { value: 'records-assigned', metric: '800', label: 'Records Assigned', hasInfo: true },
+    { value: 'active-outreach', metric: '1,000', label: 'Active Outreach', hasInfo: true },
+    { value: 'completed-outreach', metric: '200', label: 'Completed Outreach', hasInfo: true },
+    { value: 'incomplete-outreach', metric: '200', label: 'Incomplete Outreach', hasInfo: true }
+];
+
+// Analyze tab KPI tiles. Category totals from the Optimize tab clusters:
+//   All Categories = 47+33+12+9+8+3+2+1+22+18+4 = 159 mentions across 11 clusters
+//   Compliance & Safety      = 47 + 12 + 8   = 67  (3 clusters)
+//   Knowledge & Grounding    = 33            = 33  (1 cluster)
+//   Personalization & Copy   = 9 + 3 + 2 + 18 = 32  (4 clusters)
+//   Brand Voice & Persona    = 22            = 22  (1 cluster)
+//   Playbook & Process       = 1 + 4         = 5   (2 clusters)
+// The values are the category label strings so the row filter that also
+// keys off category names could reuse them; the __all__ sentinel means
+// "no filter" and is intentionally not a real category label.
+const ANALYZE_CATEGORY_VISUAL_PICKER_OPTIONS = [
+    { value: '__all__',                  metric: '159', label: 'All Categories' },
+    { value: 'Compliance & Safety',      metric: '67',  label: 'Compliance & Safety' },
+    { value: 'Knowledge & Grounding',    metric: '33',  label: 'Knowledge & Grounding' },
+    { value: 'Personalization & Copy',   metric: '32',  label: 'Personalization & Copy' },
+    { value: 'Brand Voice & Persona',    metric: '22',  label: 'Brand Voice & Persona' },
+    { value: 'Playbook & Process',       metric: '5',   label: 'Playbook & Process' }
+];
+
+// Sub-chips rendered under the visual picker for the Lead Nurturing agent.
+// Two variants: 'filled' (solid brand fill) and 'outline'.
+const LEAD_NURTURING_SUB_CHIPS = [
+    { key: 'terminal', label: 'Terminal', value: '150', variant: 'filled' },
+    { key: 'errors', label: 'Errors', value: '50', variant: 'outline' }
 ];
 
 // -----------------------------------------------------------------------------
@@ -133,14 +160,30 @@ const CHANNEL_DATA = {
         health: {
             title: 'Web Health',
             segments: [
-                { key: 'pounce', label: 'Pounce shown but not engaged rate', value: 4.7, color: '#2e844a' },
-                { key: 'abandon', label: 'Abandon mid-conversation rate', value: 2.9, color: '#ba0517' }
+                { key: 'pounce', label: 'Pounce shown but not engaged rate', value: 4.7, color: '#1b96ff' },
+                { key: 'abandon', label: 'Abandon mid-conversation rate', value: 2.9, color: '#9050e9' }
             ]
         }
     },
     email: {
         label: 'Email',
+        // Default KPI set (below 266.9.0). Renders as a horizontal
+        // 4-tile row across the Overview engagement section when the
+        // funnel + donut charts are hidden. Values match the 266.7.0
+        // Overview image spec.
         kpis: [
+            { key: 'sent', label: 'Total Emails Sent', value: '68.8k', changePercent: '+12%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'replied', label: 'Emails Replied', value: '12.2k', changePercent: '+18%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'reply', label: 'Reply Rate', value: '13.3%', changePercent: '+8%', changeDirection: 'up', changeNote: 'vs last month' },
+            { key: 'no-response', label: 'Total No Response', value: '52.8k', changePercent: '-6%', changeDirection: 'down', changeNote: 'vs last month' }
+        ],
+        // Alternate KPI set used at 266.9.0+ when the funnel + donut
+        // charts are visible again. Stacks vertically as 3 tiles beside
+        // the charts, matching the pre-266.7.0 layout. Selected via
+        // hasFeature('scc.overview.engagement-charts') in
+        // `currentChannelKpis`. Values are the original pre-266.7.0
+        // numbers, kept consistent with email.funnel figures.
+        kpisWithCharts: [
             { key: 'sent', label: 'Total Emails Sent', value: '18.6k', changePercent: '+8.7%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'reply', label: 'Reply Rate', value: '38.0%', changePercent: '+3.1%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'mbr', label: 'Meeting Booking Rate', value: '24.0%', changePercent: '+1.8%', changeDirection: 'up', changeNote: 'vs last week' }
@@ -180,9 +223,12 @@ const CHANNEL_DATA = {
         },
         health: {
             title: 'Inbound Voice Health',
+            // Colors mirror the Email channel health palette (see
+            // email.health.segments): #1b96ff and #9050e9. Kept in sync
+            // so the two health donuts read as a consistent chart set.
             segments: [
-                { key: 'misdial', label: 'Sub 30 sec drop - Misdial', value: 6.4, color: '#2e844a' },
-                { key: 'instant-diseng', label: 'Sub 30 sec drop - Instant Disengagement', value: 3.2, color: '#ba0517' }
+                { key: 'misdial', label: 'Sub 30 sec drop - Misdial', value: 6.4, color: '#1b96ff' },
+                { key: 'instant-diseng', label: 'Sub 30 sec drop - Instant Disengagement', value: 3.2, color: '#9050e9' }
             ]
         }
     },
@@ -240,6 +286,10 @@ export default class SalesCommandCenter extends LightningElement {
   activeTab = 'monitor';
   currentAgentId = 'buyer-engagement-agent';
   selectedVisualPicker = 'blocked';
+  // Independent visual-picker state for the Analyze tab. Defaults to the
+  // "All Categories" sentinel — matches the user-facing "Selected" callout
+  // on the first tile in the spec.
+  selectedAnalyzeVisualPicker = '__all__';
   columns = COLUMNS;
   rows = [];
   leadColumns = LEAD_COLUMNS;
@@ -254,11 +304,95 @@ export default class SalesCommandCenter extends LightningElement {
   inlineOverlayOpen = false;
   inlineOverlayMode = '';
   inlineOverlayRecord = null;
+  // Conversation panel — right-side card that opens from the Optimize tab
+  // when the user clicks a row's Conversations badge. Reduces the outer
+  // .slds-card via flex, matching the Monitor tab's inline-overlay pattern.
+  // Analyze conversations side panel state — opens when the Analyze
+  // clusters table dispatches `conversationsopen`.
+  isAnalyzeConvPanelOpen = false;
+  analyzeConvPayload = null;
+  // Work2 tab: right-side ui-conversation-panel state. Opens when the
+  // conversations list's Analyze button OR row/chevron is clicked.
+  isWork2ConvPanelOpen = false;
+  work2ConvPayload = null;
   overlayFilterStatusOptions = [
       { label: 'Any', value: '' },
       { label: 'Working Well', value: 'working-well' },
       { label: 'Needs Tuning', value: 'needs-tuning' },
       { label: 'Critical', value: 'critical' }
+  ];
+
+  // Applied filters shared with <ui-filter-panel> and the agent-view datatables.
+  // Shape: { [facetId]: string[] } — same shape ui-filter-panel emits.
+  @track appliedFilters = {};
+
+  // Modular facet config for <ui-filter-panel>. Kept static here for the
+  // buyer-engagement Monitor tab; if we add per-agent facets later, this
+  // getter can branch on currentAgentId.
+  filterFacets = [
+      {
+          id: 'status',
+          label: 'Status',
+          emptyLabel: 'All statuses',
+          options: [
+              { value: 'Active', label: 'Active' },
+              { value: 'Blocked', label: 'Blocked' },
+              { value: 'Flagged', label: 'Flagged' },
+              { value: 'Escalated', label: 'Escalated' },
+              { value: 'Error', label: 'Error' }
+          ]
+      },
+      {
+          id: 'channel',
+          label: 'Channel',
+          emptyLabel: 'All channels',
+          options: [
+              { value: 'Email', label: 'Email' },
+              { value: 'Chat', label: 'Chat' }
+          ]
+      },
+      {
+          id: 'sentiment',
+          label: 'Sentiment',
+          emptyLabel: 'All sentiments',
+          options: [
+              { value: 'Excellent', label: 'Excellent' },
+              { value: 'Good', label: 'Good' },
+              { value: 'Bad', label: 'Bad' }
+          ]
+      },
+      {
+          id: 'qualification',
+          label: 'Qualification',
+          emptyLabel: 'All qualifications',
+          options: [
+              { value: 'Hot', label: 'Hot' },
+              { value: 'Warm', label: 'Warm' },
+              { value: 'Not Rated', label: 'Not Rated' }
+          ]
+      },
+      {
+          id: 'source',
+          label: 'Source',
+          emptyLabel: 'All sources',
+          options: [
+              { value: 'Web', label: 'Web' },
+              { value: 'Referral', label: 'Referral' },
+              { value: 'Event', label: 'Event' },
+              { value: 'Webinar', label: 'Webinar' },
+              { value: 'Partner', label: 'Partner' }
+          ]
+      },
+      {
+          id: 'assignedTo',
+          label: 'Assigned To',
+          emptyLabel: 'All agents',
+          options: [
+              { value: 'Buyer Engagement Agent', label: 'Buyer Engagement Agent' },
+              { value: 'Hunter Agent', label: 'Hunter Agent' },
+              { value: 'Pipeline Management Agent', label: 'Pipeline Management Agent' }
+          ]
+      }
   ];
 
   overviewChannel = 'email';
@@ -278,14 +412,28 @@ export default class SalesCommandCenter extends LightningElement {
       { label: 'Last 90 days', value: '90d' }
   ];
 
+  // Volatile day-over-day sparkline: alternates up/down while trending net-up
+  // to the current-day value shown on the card (345.8k). Daily deltas:
+  // +35k, -20k, +40k, -14.2k.
+  recordsAssignedKTrend = [305000, 340000, 320000, 360000, 345800];
   leadsEngagedTrend = [2, 3.5, 3, 2.8, 4, 3.5, 3.8, 4.5, 4.2, 5, 5.5, 6.5, 5.8, 6, 7, 8.5];
-  leadsEngagedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
+  leadsEngagedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
   meetingsBookedTrend = [3.0, 2.6, 2.8, 2.2, 2.5, 1.9, 2.1, 1.6, 1.8, 1.4, 1.6, 1.2];
-  meetingsBookedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '25 Apr', '30 Apr'];
+  // Volatile day-over-day sparkline: alternates down/up while trending net-down
+  // to the current-day value shown on the card (86.3k). Daily deltas:
+  // -14k, +10k, -16k, +8.3k.
+  meetingsBookedKTrend = [98000, 84000, 94000, 78000, 86300];
+  meetingsBookedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
+  // Raw record counts (not K-units). chart-metric-card's `chart-y-format="k"`
+  // callback divides values by 1000 to render the axis label, so raw
+  // numbers here yield a "200k" top tick (Chart.js rounds max 172000 up
+  // to the next nice tick). Last point 152800 lines up with the card
+  // value "152.8K" so the sparkline endpoint matches the callout.
   recordsAssignedTrend = [
-      110, 118, 122, 128, 132, 136, 140, 144, 149, 152, 156, 160, 165, 168, 172, 152.8
+      110000, 118000, 122000, 128000, 132000, 136000, 140000, 144000,
+      149000, 152000, 156000, 160000, 165000, 168000, 172000, 152800
   ];
   recordsAssignedLabels = ['1 Apr', '3 Apr', '5 Apr', '7 Apr', '9 Apr', '11 Apr', '13 Apr', '15 Apr', '17 Apr', '19 Apr', '21 Apr', '23 Apr', '25 Apr', '27 Apr', '29 Apr', '30 Apr'];
 
@@ -335,8 +483,16 @@ export default class SalesCommandCenter extends LightningElement {
     return this.activeTab === 'monitor';
   }
 
-  get isOptimizeActive() {
-    return this.activeTab === 'optimize';
+  get isAnalyzeActive() {
+    return this.activeTab === 'analyze';
+  }
+
+  get isWorkmodeActive() {
+    return this.activeTab === 'workmode';
+  }
+
+  get isWork2Active() {
+    return this.activeTab === 'work2';
   }
 
   get overviewTabItemClass() {
@@ -347,8 +503,16 @@ export default class SalesCommandCenter extends LightningElement {
     return `slds-tabs_default__item ${this.isMonitorActive ? 'slds-is-active' : ''}`;
   }
 
-  get optimizeTabItemClass() {
-    return `slds-tabs_default__item ${this.isOptimizeActive ? 'slds-is-active' : ''}`;
+  get analyzeTabItemClass() {
+    return `slds-tabs_default__item ${this.isAnalyzeActive ? 'slds-is-active' : ''}`;
+  }
+
+  get workmodeTabItemClass() {
+    return `slds-tabs_default__item ${this.isWorkmodeActive ? 'slds-is-active' : ''}`;
+  }
+
+  get work2TabItemClass() {
+    return `slds-tabs_default__item ${this.isWork2Active ? 'slds-is-active' : ''}`;
   }
 
   get overviewTabIndex() {
@@ -359,8 +523,16 @@ export default class SalesCommandCenter extends LightningElement {
     return this.isMonitorActive ? '0' : '-1';
   }
 
-  get optimizeTabIndex() {
-    return this.isOptimizeActive ? '0' : '-1';
+  get analyzeTabIndex() {
+    return this.isAnalyzeActive ? '0' : '-1';
+  }
+
+  get workmodeTabIndex() {
+    return this.isWorkmodeActive ? '0' : '-1';
+  }
+
+  get work2TabIndex() {
+    return this.isWork2Active ? '0' : '-1';
   }
 
   get currentAgentTitle() {
@@ -375,6 +547,16 @@ export default class SalesCommandCenter extends LightningElement {
           return LEAD_NURTURING_VISUAL_PICKER_OPTIONS;
       }
       return VISUAL_PICKER_OPTIONS;
+  }
+
+  // Analyze tab always shows the category KPI strip (category totals apply
+  // across agents; no need to gate on the active agent).
+  get analyzeVisualPickerOptions() {
+      return ANALYZE_CATEGORY_VISUAL_PICKER_OPTIONS;
+  }
+
+  get showAnalyzeKpis() {
+      return true;
   }
 
   get showKpis() {
@@ -395,6 +577,30 @@ export default class SalesCommandCenter extends LightningElement {
 
   get isLeadNurturingAgentActive() {
       return this.currentAgentId === 'lead-nurturing-agent';
+  }
+
+  get leadNurturingSubChips() {
+      return LEAD_NURTURING_SUB_CHIPS.map((chip) => ({
+          ...chip,
+          className: `lead-nurturing-chip lead-nurturing-chip_${chip.variant}`
+      }));
+  }
+
+  // Metric-scope toggle in the Lead Nurturing page header. Backs the
+  // "Showing Contacts Metrics" / "Showing Leads Metrics" button-menu.
+  metricScope = 'contacts';
+
+  get metricScopeLabel() {
+      return this.metricScope === 'leads'
+          ? 'Showing Leads Metrics'
+          : 'Showing Contacts Metrics';
+  }
+
+  handleMetricScopeSelect(event) {
+      const value = event.detail?.value;
+      if (value === 'contacts' || value === 'leads') {
+          this.metricScope = value;
+      }
   }
 
   get filteredRows() {
@@ -439,7 +645,7 @@ export default class SalesCommandCenter extends LightningElement {
   get overlayTitle() {
       if (this.inlineOverlayMode === 'filter') return 'Filters';
       if (this.inlineOverlayMode === 'activity') return 'Activity';
-      if (this.inlineOverlayMode === 'detail') return 'Details';
+      if (this.inlineOverlayMode === 'detail') return this.inlineOverlayRecord?.name || 'Details';
       return '';
   }
 
@@ -476,19 +682,133 @@ export default class SalesCommandCenter extends LightningElement {
       }, 200);
   }
 
+  /* ── Analyze conversations panel ────────────────────────────────────
+   * Opens when `ui-analyze-clusters-view` dispatches `conversationsopen`
+   * (fired from the row's Conversations badge). Mirrors the Optimize
+   * handler exactly — the panel sits as a sibling of the Analyze outer
+   * card and shares the same `ui-conversation-panel` component. */
+  handleOpenAnalyzeConversations(event) {
+      const detail = event.detail || {};
+      this.analyzeConvPayload = {
+          id: detail.id ?? '',
+          clusterName: detail.clusterName ?? 'Conversations',
+          category: detail.category ?? '',
+          convCount: detail.convCount ?? 0,
+          conversations: detail.conversations || []
+      };
+      this.isAnalyzeConvPanelOpen = true;
+  }
+
+  handleCloseAnalyzeConversations() {
+      this.isAnalyzeConvPanelOpen = false;
+      setTimeout(() => {
+          if (!this.isAnalyzeConvPanelOpen) {
+              this.analyzeConvPayload = null;
+          }
+      }, 200);
+  }
+
+  /* ── Work2 conversations panel ──────────────────────────────────────
+   * Handles both events fired by <ui-conversations-list-view>:
+   *   • `analyze` (Analyze button)
+   *   • `rowopen` (whole row / chevron click)
+   * Same panel opens for either interaction; payload shape mirrors the
+   * Analyze conv panel so the same <ui-conversation-panel> just works. */
+  handleOpenWork2Conversations(event) {
+      const detail = event.detail || {};
+      this.work2ConvPayload = {
+          id: detail.id ?? '',
+          clusterName: detail.title || detail.clusterName || 'Conversation',
+          category: detail.company || '',
+          convCount: 0,
+          conversations: []
+      };
+      this.isWork2ConvPanelOpen = true;
+  }
+
+  handleCloseWork2Conversations() {
+      this.isWork2ConvPanelOpen = false;
+      setTimeout(() => {
+          if (!this.isWork2ConvPanelOpen) {
+              this.work2ConvPayload = null;
+          }
+      }, 200);
+  }
+
+  /* ── Filter panel wiring ─────────────────────────────────────────────── */
+
+  handleFiltersApply(event) {
+      this.appliedFilters = event.detail?.filters ?? {};
+  }
+
+  handleFilterChipRemove(event) {
+      const id = event.currentTarget.dataset.facet;
+      if (!id) return;
+      this.appliedFilters = { ...this.appliedFilters, [id]: [] };
+  }
+
+  get hasFilterChips() {
+      return this.filterChips.length > 0;
+  }
+
+  // Derive display chips from appliedFilters. One chip per facet with a
+  // "Label: value +N more" string; parent renders them as <lightning-pill>.
+  get filterChips() {
+      const chips = [];
+      for (const facet of this.filterFacets) {
+          const values = this.appliedFilters?.[facet.id] ?? [];
+          if (!values.length) continue;
+          const labelByValue = Object.fromEntries(
+              (facet.options ?? []).map((o) => [o.value, o.label]),
+          );
+          const first = labelByValue[values[0]] ?? values[0];
+          const tail = values.length > 1 ? ` +${values.length - 1}` : '';
+          chips.push({
+              id: facet.id,
+              label: `${facet.label}: ${first}${tail}`
+          });
+      }
+      return chips;
+  }
+
   handleOverviewClick(event) {
     event.preventDefault();
     this.activeTab = 'overview';
+    this._resetConvPanels();
   }
 
   handleMonitorClick(event) {
     event.preventDefault();
     this.activeTab = 'monitor';
+    this._resetConvPanels();
   }
 
-  handleOptimizeClick(event) {
+  handleAnalyzeClick(event) {
     event.preventDefault();
-    this.activeTab = 'optimize';
+    this.activeTab = 'analyze';
+    this._resetConvPanels();
+  }
+
+  handleWorkmodeClick(event) {
+    event.preventDefault();
+    this.activeTab = 'workmode';
+    this._resetConvPanels();
+  }
+
+  handleWork2Click(event) {
+    event.preventDefault();
+    this.activeTab = 'work2';
+    this._resetConvPanels();
+  }
+
+  /* Hide the Analyze and Work2 conversations panels when any tab is
+   * clicked so panels don't linger across tab switches. Called from all
+   * tab handlers above. Idempotent when the panels are already closed. */
+  _resetConvPanels() {
+    this.isAnalyzeConvPanelOpen = false;
+    this.analyzeConvPayload = null;
+    this.isWork2ConvPanelOpen = false;
+    this.work2ConvPayload = null;
   }
 
   handleOverviewChannelChange(event) {
@@ -515,8 +835,20 @@ export default class SalesCommandCenter extends LightningElement {
       return CHANNEL_DATA[this.overviewEngagementChannel] || CHANNEL_DATA[DEFAULT_ENGAGEMENT_CHANNEL];
   }
 
+  /**
+   * KPI tiles for the Overview engagement section. Below 266.9.0 the
+   * funnel + donut charts are hidden and the KPIs render as a
+   * horizontal row (default `kpis`). At 266.9.0+ the charts return and
+   * the KPIs stack vertically beside them; when a channel provides a
+   * `kpisWithCharts` variant (currently just Email), use that instead.
+   * Falls back to the default `kpis` for channels without a variant.
+   */
   get currentChannelKpis() {
-      return this.currentChannel.kpis;
+      const ch = this.currentChannel;
+      if (hasFeature('scc.overview.engagement-charts') && Array.isArray(ch.kpisWithCharts)) {
+          return ch.kpisWithCharts;
+      }
+      return ch.kpis;
   }
 
   get currentChannelFunnelTitle() {
@@ -539,6 +871,37 @@ export default class SalesCommandCenter extends LightningElement {
       return `${this.currentChannel.label} funnel performance and outcome breakdown`;
   }
 
+  /**
+   * Agent Influenced Outcomes wrapper class. Below 266.9.0 the wrapper
+   * uses its default 3-column layout with the Records Assigned tile
+   * spanning both rows on the left. At 266.9.0+ the legacy top-row
+   * reappears (with its own Records Assigned chart card), so this
+   * modifier hides the AIO Records Assigned tile via CSS and flips the
+   * grid to a 4-column single row. Gated on `scc.overview.aio-4-tile-row`
+   * declared in uxReleases.js.
+   */
+  get agentInfluencedOutcomesClass() {
+      return hasFeature('scc.overview.aio-4-tile-row')
+          ? 'cc-agent-influenced-outcomes cc-agent-influenced-outcomes_row-4'
+          : 'cc-agent-influenced-outcomes';
+  }
+
+  /**
+   * Engagement grid layout class. At 266.9.0+ the base 3-column grid
+   * lays the KPI stack next to the funnel and donut cards (the current
+   * default). Below 266.9.0 the funnel + donut are hidden via their own
+   * data-ux-version tags; this modifier collapses the grid to a single
+   * column and turns the stack into a horizontal 4-tile KPI row so the
+   * lone remaining child fills the row. Gated on the
+   * `scc.overview.engagement-charts` feature key declared in
+   * uxReleases.js.
+   */
+  get engagementGridClass() {
+      return hasFeature('scc.overview.engagement-charts')
+          ? 'cc-overview__engagement-grid'
+          : 'cc-overview__engagement-grid cc-overview__engagement-grid_kpis-only';
+  }
+
   handleSearchFromHeader(event) {
       this._searchTerm = event.detail?.value || '';
   }
@@ -553,6 +916,27 @@ export default class SalesCommandCenter extends LightningElement {
       }
       if (event.detail.name === 'visualPicker') {
           this.selectedVisualPicker = event.detail.value || this.selectedVisualPicker;
+      }
+  }
+
+  /**
+   * Analyze tab wrapper for `<ui-page-header>`'s `change` event. Same shape
+   * as `handleAgentChange` but routes visualPicker changes to the Analyze
+   * tab's own state (`selectedAnalyzeVisualPicker`) so Monitor and Analyze
+   * KPI selections stay independent. Agent changes still update the shared
+   * `currentAgentId` — the agent picker is intentionally shared across tabs.
+   */
+  handleAnalyzeChange(event) {
+      if (!event.detail?.name) {
+          return;
+      }
+      if (event.detail.name === 'agent') {
+          this.currentAgentId = event.detail.agentId || 'buyer-engagement-agent';
+          return;
+      }
+      if (event.detail.name === 'visualPicker') {
+          this.selectedAnalyzeVisualPicker =
+              event.detail.value || this.selectedAnalyzeVisualPicker;
       }
   }
 
@@ -601,6 +985,61 @@ export default class SalesCommandCenter extends LightningElement {
           probability: (o.probability ?? 0) / 100,
       }));
       this._localLeadRows = getAllLeads();
+  }
+
+  renderedCallback() {
+      this._applyUxVersionVisibility();
+      this._syncEngagementChartHeight();
+  }
+
+  _applyUxVersionVisibility() {
+      this.template.querySelectorAll('[data-ux-version]').forEach((el) => {
+          const version = el.dataset.uxVersion;
+          el.style.display = hiddenVersions.includes(version) ? 'none' : '';
+      });
+  }
+
+  disconnectedCallback() {
+      this._teardownEngagementStackObserver();
+  }
+
+  _syncEngagementChartHeight() {
+      const stack = this.template.querySelector('.cc-overview__engagement-stack');
+      if (!stack) {
+          // Overview tab not mounted (or engagement grid not rendered). Detach any prior observer.
+          this._teardownEngagementStackObserver();
+          return;
+      }
+
+      if (this._observedStack !== stack) {
+          this._teardownEngagementStackObserver();
+          this._observedStack = stack;
+          if (typeof ResizeObserver !== 'undefined') {
+              this._stackObserver = new ResizeObserver(() => this._applyEngagementChartHeight());
+              this._stackObserver.observe(stack);
+          }
+      }
+
+      this._applyEngagementChartHeight();
+  }
+
+  _applyEngagementChartHeight() {
+      const stack = this._observedStack;
+      if (!stack) return;
+      const height = stack.getBoundingClientRect().height;
+      if (!height) return;
+      const chartHosts = this.template.querySelectorAll('.cc-overview__engagement-chart');
+      chartHosts.forEach((host) => {
+          host.style.height = `${height}px`;
+      });
+  }
+
+  _teardownEngagementStackObserver() {
+      if (this._stackObserver) {
+          this._stackObserver.disconnect();
+          this._stackObserver = null;
+      }
+      this._observedStack = null;
   }
 
 }

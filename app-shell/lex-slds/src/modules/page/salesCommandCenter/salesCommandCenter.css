@@ -1,19 +1,71 @@
+/* Host wraps .cc-root — needs to fill .app-main__inner so its 100% height
+ * children have a bounded parent. Without this, .cc-root's height: 100%
+ * would resolve to natural content height and .app-main (the shell's
+ * default scroll container) would scroll the whole page. */
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
 .cc-root {
-    min-height: 100%;
+    /* Fill the shell's route slot so only inner regions scroll — the page nav,
+       tabs, and header stay pinned; the datatable inside cc-monitor-main
+       handles its own overflow. */
+    height: 100%;
     padding: var(--slds-g-spacing-4, 1rem);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .cc-tabs {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 0;
 }
+
+.cc-tabs .slds-tabs_default {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Active tab panel fills remaining vertical space; scrolling happens deeper
+   in for the monitor tab (inside cc-monitor-main) and via cc-overview for
+   the overview tab. */
+.cc-tabs .slds-tabs_default__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-tabs .slds-tabs_default__content > .slds-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    flex-direction: column;
+}
+
+.cc-tabs .slds-tabs_default__content > .slds-card > .slds-card__header {
+    flex: 0 0 auto;
+}
+
 .cc-tabs__nav-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    flex: 0 0 auto;
     /* border-bottom: 1px solid var(--slds-g-color-border-1, #c9c9c9); */
 }
 
@@ -43,26 +95,172 @@
     padding: 0;
     margin-top: 0;
     border-top: 1px solid light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
-    overflow: visible;
-    position: relative;
-    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.cc-filter-chips {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-4, 1rem);
+}
+
+/* Lead Nurturing sub-chips shown below the visual picker for that agent.
+ * "filled" is a solid brand pill; "outline" is a bordered pill. Both are
+ * pill-shaped (fully rounded) and display "Label • Value". */
+.lead-nurturing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: 0.125rem var(--slds-g-spacing-3, 0.75rem);
+    border-radius: 999px;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+
+.lead-nurturing-chip__value::before {
+    content: '• ';
+}
+
+.lead-nurturing-chip_filled {
+    background-color: var(--slds-g-color-palette-cloud-blue-50, #1b96ff);
+    color: var(--slds-g-color-neutral-base-100, #ffffff);
+    border: 1px solid var(--slds-g-color-palette-cloud-blue-50, #1b96ff);
+}
+
+.lead-nurturing-chip_outline {
+    background-color: transparent;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    border: 1px solid var(--slds-g-color-border-base-2, #c9c9c9);
+}
+
+.cc-visual-picker-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
 }
 
 .cc-monitor-row {
-    position: relative;
     display: flex;
     align-items: stretch;
+    flex: 1 1 auto;
     min-height: 0;
 }
 
+.cc-monitor-overlay-panel {
+    --shell-panel-inline-width: 22rem;
+}
+
+/* No overflow here — the datatable itself is the scroll region and it uses
+ * lightning-datatable's built-in sticky header. Setting overflow: auto here
+ * would create a competing scroll container above the datatable and defeat
+ * the sticky-th behavior. */
 .cc-monitor-main {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: visible;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-monitor-main > * {
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .cc-root .slds-card {
     border: 1px solid light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+}
+
+/* ── Optimize conversations panel ────────────────────────────────────
+ * Right-side card that opens beside the Optimize OUTER card when the
+ * user clicks a row's Conversations badge. The wrapping .cc-optimize-
+ * with-panel is a flex row that hosts both cards as siblings — when the
+ * panel mounts, the outer card shrinks to make room.
+ *
+ * Note: the outer card's default `.cc-tabs .slds-tabs_default__content
+ * > .slds-card` sizing rule no longer matches (the row div breaks the
+ * `>` descendant relationship), so `.cc-optimize-outer-card` re-declares
+ * the equivalent flex sizing below. */
+.cc-optimize-with-panel {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    align-items: stretch;
+}
+
+.cc-optimize-outer-card {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    /* Positioned so the direct-child `shell-panel` (variant=inline-overlay)
+     * anchors to the whole card — matches the equivalent rule on
+     * `.cc-tabs .slds-tabs_default__content > .slds-card` above. */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Work2 outer wrapper — same sizing as `.cc-optimize-outer-card` but
+ * without the SLDS bordered card frame (the child component owns its
+ * own bordered .cvl-card). The nested LWC gets `height: 100%` via its
+ * :host block, so we make the wrapper a flex column with a defined
+ * height chain (flex: 1 1 auto + min-height: 0). */
+.cc-work2-outer {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cc-optimize-conv-panel {
+    flex: 0 0 24rem;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+}
+
+.cc-optimize-conv-card {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* Own bordered SLDS card frame so it reads as an independent surface
+     * next to the outer Optimize card. */
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.cc-optimize-conv-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    border-bottom: 1px solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+}
+
+.cc-optimize-conv-card__title-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.cc-optimize-conv-card__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .slds-tabs_default__content > .slds-card:first-child .slds-card__header {
@@ -74,11 +272,14 @@
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 1rem);
     padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .cc-overview__section-header {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--slds-g-spacing-4, 1rem);
     margin-top: var(--slds-g-spacing-5, 1.25rem);
@@ -134,6 +335,9 @@
     align-items: stretch;
 }
 
+/* Default outcomes grid layout: 4 equal columns. Used by the Campaign
+ * Performance section (4 KPI tiles: Active Campaigns, Leads in Active
+ * Campaigns, Contacts Engaged, Booking Rate). */
 .cc-overview__outcomes-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -142,7 +346,42 @@
     align-items: start;
 }
 
+/* Agent Influenced Outcomes variant (default, below 266.9.0): 3 columns
+ * with Records Assigned (first child) spanning both rows on the left
+ * and showing its sparkline; the four remaining outcome tiles fill the
+ * two right-hand columns across two rows.
+ *
+ *   ┌───────────────┬────────────┬────────────┐
+ *   │               │  Pipeline  │  Avg Deal  │
+ *   │   Records     ├────────────┼────────────┤
+ *   │   Assigned    │ Closed Won │ Lead Conv  │
+ *   └───────────────┴────────────┴────────────┘
+ */
+.cc-agent-influenced-outcomes .cc-overview__outcomes-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+}
+
 .cc-overview__records-assigned {
+    grid-row: span 2;
+}
+
+/* Agent Influenced Outcomes 266.9.0+ variant. Applied by
+ * `agentInfluencedOutcomesClass` in salesCommandCenter.js when the
+ * `scc.overview.aio-4-tile-row` feature is active. At 266.9.0 the legacy
+ * top-row reappears with its own Records Assigned chart card, so this
+ * variant hides the AIO Records Assigned tile (deduplication) and lays
+ * the remaining four outcome tiles in a single row:
+ *
+ *   ┌──────────┬──────────┬────────────┬────────────┐
+ *   │ Pipeline │ Avg Deal │ Closed Won │ Lead Conv  │
+ *   └──────────┴──────────┴────────────┴────────────┘
+ */
+.cc-agent-influenced-outcomes_row-4 .cc-overview__outcomes-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+}
+.cc-agent-influenced-outcomes_row-4 .cc-overview__records-assigned {
     display: none;
 }
 
@@ -170,7 +409,86 @@
 }
 
 .cc-overview__engagement-chart {
+    /* Height is set inline by salesCommandCenter.js to match .cc-overview__engagement-stack. */
     min-height: 0;
+}
+
+/* KPIs-only modifier. Applied by `engagementGridClass` in
+ * salesCommandCenter.js when the `scc.overview.engagement-charts`
+ * feature is inactive (below 266.9.0). At that point the funnel + donut
+ * children are hidden via their own data-ux-version tags; the grid
+ * collapses to a single track and the stack switches from a vertical
+ * column of KPIs to a horizontal 4-tile row. */
+.cc-overview__engagement-grid_kpis-only {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack {
+    flex-direction: row;
+    align-items: stretch;
+}
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack ui-metric-card,
+.cc-overview__engagement-grid_kpis-only .cc-overview__engagement-stack ui-chart-metric-card {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Agent Influenced Outcomes wrapper — stacks its two children (section
+ * header, KPI outcomes grid) with a consistent gap. flex-direction:
+ * column is what activates the gap between the block-level children. */
+.cc-agent-influenced-outcomes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Campaign Performance wrapper — stacks its three children (section
+ * header, KPI outcomes grid, campaign table) with a consistent gap.
+ * flex-direction: column is what activates the gap between the three
+ * block-level children. */
+.cc-campaign-performance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.cc-campaign-table {
+    flex-shrink: 0;
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-s-container-radius-border, 0.75rem);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    overflow: hidden;
+}
+
+.cc-campaign-table__scroll {
+    overflow-x: auto;
+}
+
+.cc-campaign-table .slds-table {
+    width: 100%;
+}
+
+.cc-campaign-table__table {
+    border: none;
+}
+
+/* Header-row separator: draws a hairline under the thead row so the header
+ * is visually distinct from the body rows.
+ *
+ * The shadow is applied to the <th> cells (not the <tr>). Native SLDS <th>
+ * cells paint their own backgrounds on top of any <tr>-level shadow, which
+ * hides <tr> box-shadows entirely. Cell-level inset shadow always renders.
+ * Same reason SLDS itself puts its cell borders on th/td, not on tr. */
+.cc-campaign-table__table thead th {
+    box-shadow: inset 0 calc(-1 * var(--slds-g-sizing-border-1, 1px)) 0
+        var(--slds-g-color-neutral-base-70, var(--lwc-colorGray5, #dddbda));
+}
+
+/* Table-bottom separator: hairline below the last data row. Applied to
+ * every cell in the last <tbody> row for the same reason as the header
+ * separator above (cell backgrounds cover any <tr>-level shadow). */
+.cc-campaign-table__table tbody tr:last-child > th,
+.cc-campaign-table__table tbody tr:last-child > td {
+    box-shadow: none;
 }
 
 @media (max-width: 900px) {
@@ -189,5 +507,11 @@
     }
     .cc-overview__engagement-grid {
         grid-template-columns: 1fr;
+    }
+    /* Inline height set by JS only makes sense in multi-column layout.
+       In single-column the cards stack naturally, so give charts a
+       sensible fixed height instead. */
+    .cc-overview__engagement-chart {
+        height: 280px !important;
     }
 }

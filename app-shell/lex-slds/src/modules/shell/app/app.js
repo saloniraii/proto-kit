@@ -10,6 +10,7 @@ import {
 } from '../../../apps.config';
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
+import { computeVersionContext } from '../../data/uxContext/uxContext';
 import Home from 'page/home';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
@@ -173,6 +174,15 @@ export default class App extends LightningElement {
         this._sldsVersion = activeSLDSVersion();
         setCurrentAppForLinks(this._currentApp);
         setEditionFromApp(this._currentApp);
+        this._injectVersionStyles();
+        // Re-inject when the user edits ?ux-version / ?ux-highlight in
+        // the address bar (fires `hashchange`) or navigates back/forward
+        // through history (fires `popstate`). Without this the ux
+        // context stays stuck at whatever the URL was at initial page
+        // load, so URL edits after boot silently do nothing.
+        this._onUxUrlChange = () => this._injectVersionStyles();
+        window.addEventListener('hashchange', this._onUxUrlChange);
+        window.addEventListener('popstate', this._onUxUrlChange);
         this.unsubscribe = subscribe((route) => {
             this.route = route;
             const newApp = route?.app;
@@ -200,6 +210,11 @@ export default class App extends LightningElement {
 
     disconnectedCallback() {
         this.unsubscribe?.();
+        if (this._onUxUrlChange) {
+            window.removeEventListener('hashchange', this._onUxUrlChange);
+            window.removeEventListener('popstate', this._onUxUrlChange);
+            this._onUxUrlChange = null;
+        }
     }
 
     async handleToggleSLDS() {
@@ -329,5 +344,58 @@ export default class App extends LightningElement {
 
     handleNavigateBack() {
         history.back();
+    }
+
+    /**
+     * Inject (or re-inject) the CSS rules that hide `data-ux-version`
+     * elements above the active version and highlight elements when
+     * `?ux-highlight` is set. Reads from `computeVersionContext()` so
+     * the current URL wins even when the ux-version param arrives after
+     * initial page load (address-bar edit, hashchange nav). Any prior
+     * `<style id="ux-version-styles">` is removed first so stale rules
+     * from an earlier URL don't stack.
+     */
+    _injectVersionStyles() {
+        const existing = document.getElementById('ux-version-styles');
+        if (existing) existing.remove();
+
+        const { hiddenVersions, highlightReleases } = computeVersionContext();
+        const rules = [];
+
+        // Hide elements tagged with versions above the active version.
+        for (const version of hiddenVersions) {
+            rules.push(`[data-ux-version="${version}"] { display: none !important; }`);
+        }
+
+        // Highlight elements tagged with the requested version(s).
+        for (const { version, label, color } of highlightReleases) {
+            rules.push(
+                `[data-ux-version="${version}"] {
+                    outline: 2px solid ${color} !important;
+                    outline-offset: 2px;
+                    position: relative;
+                }`,
+                `[data-ux-version="${version}"]::before {
+                    content: "${label}";
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    z-index: 9999;
+                    background: ${color};
+                    color: #fff;
+                    font: 600 10px/1 system-ui, sans-serif;
+                    padding: 2px 5px;
+                    border-radius: 0 0 4px 0;
+                    pointer-events: none;
+                    white-space: nowrap;
+                }`
+            );
+        }
+
+        if (!rules.length) return;
+        const style = document.createElement('style');
+        style.id = 'ux-version-styles';
+        style.textContent = rules.join('\n');
+        document.head.appendChild(style);
     }
 }

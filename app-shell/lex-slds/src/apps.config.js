@@ -140,7 +140,7 @@ export const apps = [
   },
 ];
 
-export const DEFAULT_APP_ID = 'standard';
+export const DEFAULT_APP_ID = 'sales';
 
 export function getAppById(id) {
   return apps.find((a) => a.id === id) ?? null;

@@ -30,19 +30,49 @@
                             Monitor
                         </a>
                     </li>
-                    <li class={optimizeTabItemClass} role="presentation">
+                    <!-- Analyze tab hidden. Uncomment to restore.
+                    <li class={analyzeTabItemClass} role="presentation">
                         <a
-                            id="optimize-tab"
+                            id="analyze-tab"
                             class="slds-tabs_default__link"
                             href="javascript:void(0)"
                             role="tab"
-                            aria-selected={isOptimizeActive}
-                            aria-controls="optimize-panel"
-                            tabindex={optimizeTabIndex}
-                            onclick={handleOptimizeClick}>
+                            aria-selected={isAnalyzeActive}
+                            aria-controls="analyze-panel"
+                            tabindex={analyzeTabIndex}
+                            onclick={handleAnalyzeClick}>
+                            Analyze
+                        </a>
+                    </li>
+                    -->
+                    <li class={workmodeTabItemClass} role="presentation" data-ux-version="266.9.0">
+                        <a
+                            id="workmode-tab"
+                            class="slds-tabs_default__link"
+                            href="javascript:void(0)"
+                            role="tab"
+                            aria-selected={isWorkmodeActive}
+                            aria-controls="workmode-panel"
+                            tabindex={workmodeTabIndex}
+                            onclick={handleWorkmodeClick}>
                             Optimize
                         </a>
                     </li>
+                    <!-- Work2 tab hidden. Uncomment to restore.
+                    <li class={work2TabItemClass} role="presentation">
+                        <a
+                            id="work2-tab"
+                            class="slds-tabs_default__link"
+                            href="javascript:void(0)"
+                            role="tab"
+                            aria-selected={isWork2Active}
+                            aria-controls="work2-panel"
+                            tabindex={work2TabIndex}
+                            onclick={handleWork2Click}>
+                            Work2
+                        </a>
+                    </li>
+                    -->
                 </ul>
                 <template lwc:if={isOverviewActive}>
                     <div class="cc-tabs__meta">
@@ -108,27 +138,30 @@
                             </div>
                         </ui-page-header>
 
-                        <div class="cc-overview__top-row">
+                        <div class="cc-overview__top-row" data-ux-version="266.9.0">
                             <ui-chart-metric-card
-                                label="Leads Engaged"
-                                value="12.5k"
+                                label="Records Assigned"
+                                value="345.8k"
                                 change-percent="+12%"
                                 change-direction="up"
                                 change-note="vs last week"
                                 has-menu
-                                chart-data={leadsEngagedTrend}
+                                chart-y-format="k"
+                                chart-y-max-only
+                                chart-data={recordsAssignedKTrend}
                                 chart-labels={leadsEngagedLabels}
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                             <ui-chart-metric-card
                                 label="Meetings Booked"
-                                value="1,200"
+                                value="86.3k"
                                 change-percent="-12%"
                                 change-direction="down"
                                 change-note="vs last week"
                                 has-menu
-                                chart-goal="2.2"
-                                chart-data={meetingsBookedTrend}
+                                chart-y-format="k"
+                                chart-y-max-only
+                                chart-data={meetingsBookedKTrend}
                                 chart-labels={meetingsBookedLabels}
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
@@ -138,7 +171,13 @@
                             </ui-agentic-card>
                         </div>
 
-                        <header class="cc-overview__section-header cc-overview__section-header_compact">
+                        <!--
+                          Agent Influenced Outcomes section — wrapper groups
+                          the section header and the 5-KPI outcomes grid so
+                          they can be styled/hidden as a unit.
+                        -->
+                        <div class={agentInfluencedOutcomesClass}>
+                        <header class="cc-overview__section-header cc-overview__section-header_compact" data-ux-version="266.9.0">
                             <div class="cc-overview__section-heading">
                                 <h3 class="slds-text-heading_small cc-overview__section-title">Agent Influenced Outcomes</h3>
                                 <p class="cc-overview__section-subtitle">Key metrics driven by AI agent activity</p>
@@ -154,13 +193,14 @@
                                 change-direction="up"
                                 change-note="vs last month"
                                 has-menu
-                                hide-chart
+                                chart-y-format="k"
+                                chart-y-max-only
                                 chart-data={recordsAssignedTrend}
                                 chart-labels={recordsAssignedLabels}
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                             <ui-chart-metric-card
-                                label="Pipeline"
+                                label="Pipeline - Agent Influenced"
                                 value="$7.2M"
                                 change-percent="+12%"
                                 change-direction="up"
@@ -172,7 +212,7 @@
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                             <ui-chart-metric-card
-                                label="Average Deal Size"
+                                label="Average Deal Size - Agent Influenced"
                                 value="$71.2k"
                                 change-percent="-6%"
                                 change-direction="down"
@@ -184,7 +224,7 @@
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                             <ui-chart-metric-card
-                                label="Closed Won"
+                                label="Closed Won - Agent Influenced"
                                 value="$1.8M"
                                 change-percent="+8%"
                                 change-direction="up"
@@ -196,7 +236,7 @@
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                             <ui-chart-metric-card
-                                label="Lead Conversion Rate"
+                                label="Lead Conversion Rate - Agent Influenced"
                                 value="12.4%"
                                 change-percent="+16%"
                                 change-direction="up"
@@ -208,6 +248,119 @@
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
                         </div>
+                        </div>
+                        <!-- /cc-agent-influenced-outcomes -->
+
+                        <!--
+                          Campaign Performance section — wrapper groups the
+                          section header, KPI outcomes grid, and campaign
+                          table so they can be styled/hidden as a unit.
+                        -->
+                        <div class="cc-campaign-performance" data-ux-version="266.8.0">
+                        <header class="cc-overview__section-header cc-overview__section-header_compact">
+                            <div class="cc-overview__section-heading">
+                                <h3 class="slds-text-heading_small cc-overview__section-title">Campaign Performance</h3>
+                                <p class="cc-overview__section-subtitle">Performance trends across channels for the selected period</p>
+                            </div>
+                        </header>
+
+                        <div class="cc-overview__outcomes-grid">
+                            <ui-chart-metric-card
+                                label="Active Campaigns"
+                                value="48"
+                                change-percent="+5%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={monthlyTrendLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Leads In Active Campaigns"
+                                value="22.4K"
+                                change-percent="+18%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={leadsEngagedTrend}
+                                chart-labels={leadsEngagedLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Contacts Engaged"
+                                value="9.1K"
+                                change-percent="+11%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={meetingsBookedTrend}
+                                chart-labels={meetingsBookedLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <ui-chart-metric-card
+                                label="Booking Rate"
+                                value="24.3%"
+                                change-percent="+2.1%"
+                                change-direction="up"
+                                change-note="vs. last month"
+                                has-menu
+                                hide-chart
+                                chart-data={leadConversionTrend}
+                                chart-labels={monthlyTrendLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                        </div>
+
+                        <article class="cc-campaign-table">
+                            <div class="cc-campaign-table__scroll">
+                                <table class="slds-table slds-table_cell-buffer slds-table_bordered cc-campaign-table__table">
+                                    <thead>
+                                        <tr class="slds-line-height_reset">
+                                            <th scope="col"><div class="slds-truncate" title="Campaign">Campaign</div></th>
+                                            <th scope="col"><div class="slds-truncate" title="Campaign Type">Campaign Type</div></th>
+                                            <th scope="col"><div class="slds-truncate" title="Leads Engaged">Leads Engaged</div></th>
+                                            <th scope="col"><div class="slds-truncate" title="Meetings Booked">Meetings Booked</div></th>
+                                            <th scope="col"><div class="slds-truncate" title="Booking Rate">Booking Rate</div></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <th scope="row"><div class="slds-truncate" title="Q2 Expansion Push">Q2 Expansion Push</div></th>
+                                            <td><div class="slds-truncate">Outbound</div></td>
+                                            <td><div class="slds-truncate">2,140</div></td>
+                                            <td><div class="slds-truncate">578</div></td>
+                                            <td><div class="slds-truncate">27.0%</div></td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"><div class="slds-truncate" title="SMB Reactivation">SMB Reactivation</div></th>
+                                            <td><div class="slds-truncate">Nurture</div></td>
+                                            <td><div class="slds-truncate">1,890</div></td>
+                                            <td><div class="slds-truncate">454</div></td>
+                                            <td><div class="slds-truncate">24.0%</div></td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"><div class="slds-truncate" title="Enterprise Outbound">Enterprise Outbound</div></th>
+                                            <td><div class="slds-truncate">Outbound</div></td>
+                                            <td><div class="slds-truncate">1,220</div></td>
+                                            <td><div class="slds-truncate">342</div></td>
+                                            <td><div class="slds-truncate">28.0%</div></td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"><div class="slds-truncate" title="Partner Co-Sell">Partner Co-Sell</div></th>
+                                            <td><div class="slds-truncate">Partner</div></td>
+                                            <td><div class="slds-truncate">980</div></td>
+                                            <td><div class="slds-truncate">240</div></td>
+                                            <td><div class="slds-truncate">24.5%</div></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </article>
+                        </div>
+                        <!-- /cc-campaign-performance -->
 
                         <header class="cc-overview__section-header">
                             <div class="cc-overview__section-heading">
@@ -226,7 +379,7 @@
                             </div>
                         </header>
 
-                        <div class="cc-overview__engagement-grid">
+                        <div class={engagementGridClass}>
                             <div class="cc-overview__engagement-stack">
                                 <template for:each={currentChannelKpis} for:item="kpi">
                                     <ui-chart-metric-card
@@ -242,16 +395,242 @@
                             </div>
                             <ui-funnel-card
                                 class="cc-overview__engagement-chart"
+                                data-ux-version="266.9.0"
                                 title={currentChannelFunnelTitle}
                                 stages={currentChannelFunnelStages}>
                             </ui-funnel-card>
                             <ui-donut-card
                                 class="cc-overview__engagement-chart"
+                                data-ux-version="266.9.0"
                                 title={currentChannelHealthTitle}
                                 segments={currentChannelHealthSegments}>
                             </ui-donut-card>
                         </div>
+
+                        <!-- Signals across all categories — Fin-style
+                             category-card stack + a category→outcome
+                             Sankey, ported from an external prototype's
+                             CategoryOverview/CategoryOutcomeSankey. -->
+                        <ui-category-signal-sankey data-ux-version="266.9.0" onviewallsignals={handleWorkmodeClick}></ui-category-signal-sankey>
                     </div>
+                    </div>
+                </div>
+                <div id="analyze-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="analyze-tab" if:true={isAnalyzeActive}>
+                    <!-- Reuses the Optimize tab's side-panel layout classes
+                         (`cc-optimize-with-panel`, `cc-optimize-outer-card`,
+                         `cc-optimize-conv-panel`, `cc-optimize-conv-card`) —
+                         same flex behavior, no new CSS needed. -->
+                    <div class="cc-optimize-with-panel">
+                    <div class="slds-card cc-optimize-outer-card">
+                        <!-- Header Section — cloned from Monitor. Only the
+                             KPI visual picker is Analyze-scoped (categories
+                             + own selection state + own onchange handler).
+                             Agent picker, meta text, and search stay shared. -->
+                        <div class="slds-card__header slds-has-bottom-magnet">
+                            <ui-page-header
+                                variant="object-home"
+                                icon-name="standard:agent_astro"
+                                object-label=""
+                                title={currentAgentTitle}
+                                buyer-mode={isBuyerEngagementAgentActive}
+                                enable-agent-picker
+                                show-visual-picker={showAnalyzeKpis}
+                                visual-picker-options={analyzeVisualPickerOptions}
+                                visual-picker-value={selectedAnalyzeVisualPicker}
+                                style="--slds-s-pageheader-color-background: transparent; --page-header-first-row-padding-bottom: var(--slds-g-spacing-3, 0.75rem);"
+                                meta-text={metaText}
+                                onsearch={handleSearchFromHeader}
+                                onchange={handleAnalyzeChange}
+                                onfilter={handleOpenFilterOverlay}>
+                                <lightning-button-icon
+                                    slot="switcher"
+                                    icon-name="utility:down"
+                                    variant="bare"
+                                    size="small"
+                                    alternative-text="Switch list view"
+                                    title="Switch list view">
+                                </lightning-button-icon>
+                                <div slot="actions">
+                                    <div class="slds-page-header__controls">
+                                        <template lwc:if={isBuyerEngagementAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="Reassign" variant="neutral"></lightning-button>
+                                                    <lightning-button-menu
+                                                        alternative-text="Reassign options"
+                                                        variant="border-filled"
+                                                        icon-size="medium"
+                                                        menu-alignment="right">
+                                                        <lightning-menu-item label="Assign to me" value="assign_me"></lightning-menu-item>
+                                                        <lightning-menu-item label="Assign to team" value="assign_team"></lightning-menu-item>
+                                                    </lightning-button-menu>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-icon
+                                                    icon-name="utility:settings"
+                                                    variant="border-filled"
+                                                    alternative-text="Settings"
+                                                    title="Settings">
+                                                </lightning-button-icon>
+                                            </div>
+                                        </template>
+                                        <template lwc:elseif={isLeadNurturingAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-menu
+                                                    label={metricScopeLabel}
+                                                    variant="border"
+                                                    menu-alignment="left"
+                                                    class="cc-metric-scope-menu"
+                                                    onselect={handleMetricScopeSelect}>
+                                                    <lightning-menu-item label="Showing Contacts Metrics" value="contacts"></lightning-menu-item>
+                                                    <lightning-menu-item label="Showing Leads Metrics" value="leads"></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:settings"
+                                                        variant="border-filled"
+                                                        alternative-text="Settings"
+                                                        title="Settings">
+                                                    </lightning-button-icon>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:refresh"
+                                                        variant="border-filled"
+                                                        alternative-text="Refresh"
+                                                        title="Refresh">
+                                                    </lightning-button-icon>
+                                                    <lightning-button
+                                                        label="Configure Agent"
+                                                        variant="neutral">
+                                                    </lightning-button>
+                                                </lightning-button-group>
+                                            </div>
+                                        </template>
+                                        <template lwc:else>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
+                                                    <lightning-button label="Import" variant="neutral"></lightning-button>
+                                                </lightning-button-group>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-menu
+                                                    alternative-text="More Actions"
+                                                    variant="border-filled"
+                                                    icon-size="medium"
+                                                    menu-alignment="right">
+                                                    <lightning-menu-item label="Printable view" value="printable"></lightning-menu-item>
+                                                    <lightning-menu-item label="Customize columns" value="columns"></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                                <template if:true={isLeadNurturingAgentActive}>
+                                    <div slot="visual-picker-footer" class="cc-visual-picker-footer">
+                                        <template for:each={leadNurturingSubChips} for:item="chip">
+                                            <span key={chip.key} class={chip.className}>
+                                                <span class="lead-nurturing-chip__label">{chip.label}</span>
+                                                <span class="lead-nurturing-chip__value">{chip.value}</span>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </template>
+                            </ui-page-header>
+                        </div>
+
+                        <!-- Data Table Section -->
+                        <div class="slds-card__body slds-card__body_inner cc-monitor-body">
+                            <template if:true={hasFilterChips}>
+                                <div class="cc-filter-chips">
+                                    <template for:each={filterChips} for:item="chip">
+                                        <lightning-pill
+                                            key={chip.id}
+                                            label={chip.label}
+                                            name={chip.id}
+                                            data-facet={chip.id}
+                                            class="cc-filter-chips__pill"
+                                            onremove={handleFilterChipRemove}>
+                                        </lightning-pill>
+                                    </template>
+                                </div>
+                            </template>
+                            <div class="cc-monitor-row">
+                                <div class="cc-monitor-main">
+                                    <!-- Analyze tab replaces the per-agent
+                                         monitor views with a single cluster
+                                         table. The KPI picker's category
+                                         value (or '__all__') filters the
+                                         rows via ui-analyze-clusters-view's
+                                         `category-filter` prop. -->
+                                    <ui-analyze-clusters-view
+                                        category-filter={selectedAnalyzeVisualPicker}
+                                        onconversationsopen={handleOpenAnalyzeConversations}>
+                                    </ui-analyze-clusters-view>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Analyze overlay panel — moved up here so it's
+                             a direct child of the outer .slds-card. As a
+                             sibling of .slds-card__header + .slds-card__body
+                             it anchors to the FULL card (including the
+                             header area) instead of just the card body,
+                             per the position: absolute in
+                             .slds-panel_inline-overlay. -->
+                        <shell-panel
+                            variant="inline-overlay"
+                            title={overlayTitle}
+                            open={inlineOverlayOpen}
+                            class="cc-monitor-overlay-panel"
+                            onpanelclose={handleCloseInlineOverlay}>
+                            <template lwc:if={isOverlayFilter}>
+                                <ui-filter-panel
+                                    facets={filterFacets}
+                                    applied={appliedFilters}
+                                    hide-header
+                                    onapply={handleFiltersApply}>
+                                </ui-filter-panel>
+                            </template>
+                            <template lwc:if={isOverlayActivity}>
+                                <template lwc:if={overlayRecord.name}>
+                                    <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                </template>
+                                <ul class="slds-list_vertical-space">
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template lwc:if={isOverlayDetail}>
+                                <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
+                            </template>
+                        </shell-panel>
+                    </div>
+                    <!-- Analyze-tab conversations side panel — opens when
+                         a Conversations badge in ui-analyze-clusters-view is
+                         clicked. Uses the shared `ui-conversation-panel`. -->
+                    <template lwc:if={isAnalyzeConvPanelOpen}>
+                        <aside class="cc-optimize-conv-panel">
+                            <div class="slds-card cc-optimize-conv-card">
+                                <ui-conversation-panel
+                                    payload={analyzeConvPayload}
+                                    onpanelclose={handleCloseAnalyzeConversations}>
+                                </ui-conversation-panel>
+                            </div>
+                        </aside>
+                    </template>
                     </div>
                 </div>
                 <div id="monitor-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab" if:true={isMonitorActive}>
@@ -283,7 +662,7 @@
                                 </lightning-button-icon>
                                 <div slot="actions">
                                     <div class="slds-page-header__controls">
-                                        <template if:true={isBuyerEngagementAgentActive}>
+                                        <template lwc:if={isBuyerEngagementAgentActive}>
                                             <div class="slds-page-header__control">
                                                 <lightning-button-group>
                                                     <lightning-button label="Reassign" variant="neutral"></lightning-button>
@@ -306,7 +685,40 @@
                                                 </lightning-button-icon>
                                             </div>
                                         </template>
-                                        <template if:false={isBuyerEngagementAgentActive}>
+                                        <template lwc:elseif={isLeadNurturingAgentActive}>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-menu
+                                                    label={metricScopeLabel}
+                                                    variant="border"
+                                                    menu-alignment="left"
+                                                    class="cc-metric-scope-menu"
+                                                    onselect={handleMetricScopeSelect}>
+                                                    <lightning-menu-item label="Showing Contacts Metrics" value="contacts"></lightning-menu-item>
+                                                    <lightning-menu-item label="Showing Leads Metrics" value="leads"></lightning-menu-item>
+                                                </lightning-button-menu>
+                                            </div>
+                                            <div class="slds-page-header__control">
+                                                <lightning-button-group>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:settings"
+                                                        variant="border-filled"
+                                                        alternative-text="Settings"
+                                                        title="Settings">
+                                                    </lightning-button-icon>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:refresh"
+                                                        variant="border-filled"
+                                                        alternative-text="Refresh"
+                                                        title="Refresh">
+                                                    </lightning-button-icon>
+                                                    <lightning-button
+                                                        label="Configure Agent"
+                                                        variant="neutral">
+                                                    </lightning-button>
+                                                </lightning-button-group>
+                                            </div>
+                                        </template>
+                                        <template lwc:else>
                                             <div class="slds-page-header__control">
                                                 <lightning-button-group>
                                                     <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
@@ -326,248 +738,136 @@
                                         </template>
                                     </div>
                                 </div>
+                                <template if:true={isLeadNurturingAgentActive}>
+                                    <div slot="visual-picker-footer" class="cc-visual-picker-footer">
+                                        <template for:each={leadNurturingSubChips} for:item="chip">
+                                            <span key={chip.key} class={chip.className}>
+                                                <span class="lead-nurturing-chip__label">{chip.label}</span>
+                                                <span class="lead-nurturing-chip__value">{chip.value}</span>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </template>
                             </ui-page-header>
                         </div>
 
                         <!-- Data Table Section -->
                         <div class="slds-card__body slds-card__body_inner cc-monitor-body">
+                            <template if:true={hasFilterChips}>
+                                <div class="cc-filter-chips">
+                                    <template for:each={filterChips} for:item="chip">
+                                        <lightning-pill
+                                            key={chip.id}
+                                            label={chip.label}
+                                            name={chip.id}
+                                            data-facet={chip.id}
+                                            class="cc-filter-chips__pill"
+                                            onremove={handleFilterChipRemove}>
+                                        </lightning-pill>
+                                    </template>
+                                </div>
+                            </template>
                             <div class="cc-monitor-row">
                                 <div class="cc-monitor-main">
                                     <template if:true={isBuyerEngagementAgentActive}>
-                                        <ui-buyer-engagement-agent-view onpreview={handleOpenDetailOverlay}></ui-buyer-engagement-agent-view>
+                                        <ui-buyer-engagement-agent-view
+                                            status-filter={selectedVisualPicker}
+                                            applied-filters={appliedFilters}
+                                            onpreview={handleOpenDetailOverlay}>
+                                        </ui-buyer-engagement-agent-view>
                                     </template>
                                     <template if:true={isHunterAgentActive}>
-                                        <ui-hunter-agent-view onpreview={handleOpenDetailOverlay}></ui-hunter-agent-view>
+                                        <ui-hunter-agent-view
+                                            status-filter={selectedVisualPicker}
+                                            onpreview={handleOpenDetailOverlay}>
+                                        </ui-hunter-agent-view>
                                     </template>
                                     <template if:true={isPipelineManagementAgentActive}>
                                         <ui-pipeline-management-agent-view></ui-pipeline-management-agent-view>
                                     </template>
                                     <template if:true={isLeadNurturingAgentActive}>
-                                        <ui-lead-nurturing-agent-view onpreview={handleOpenDetailOverlay}></ui-lead-nurturing-agent-view>
+                                        <ui-lead-nurturing-agent-view
+                                            status-filter={selectedVisualPicker}
+                                            onpreview={handleOpenDetailOverlay}>
+                                        </ui-lead-nurturing-agent-view>
                                     </template>
                                 </div>
-                                <shell-panel
-                                    variant="inline-overlay"
-                                    title={overlayTitle}
-                                    open={inlineOverlayOpen}
-                                    class="cc-monitor-overlay-panel"
-                                    onpanelclose={handleCloseInlineOverlay}>
-                                    <template lwc:if={isOverlayFilter}>
-                                        <div class="slds-form-element slds-m-bottom_small">
-                                            <label class="slds-form-element__label" for="overlay-filter-status">Status</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-combobox
-                                                    name="status"
-                                                    label="Status"
-                                                    variant="label-hidden"
-                                                    placeholder="Any status"
-                                                    options={overlayFilterStatusOptions}>
-                                                </lightning-combobox>
-                                            </div>
-                                        </div>
-                                        <div class="slds-form-element slds-m-bottom_small">
-                                            <label class="slds-form-element__label" for="overlay-filter-owner">Owner</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-input
-                                                    type="search"
-                                                    label="Owner"
-                                                    variant="label-hidden"
-                                                    placeholder="Search owners">
-                                                </lightning-input>
-                                            </div>
-                                        </div>
-                                        <div class="slds-form-element">
-                                            <label class="slds-form-element__label" for="overlay-filter-signals">Signals</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-input type="checkbox" label="Salesforce"></lightning-input>
-                                                <lightning-input type="checkbox" label="ZoomInfo"></lightning-input>
-                                                <lightning-input type="checkbox" label="LinkedIn"></lightning-input>
-                                            </div>
-                                        </div>
-                                    </template>
-                                    <template lwc:if={isOverlayActivity}>
-                                        <template lwc:if={overlayRecord.name}>
-                                            <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
-                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        </template>
-                                        <ul class="slds-list_vertical-space">
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
-                                            </li>
-                                        </ul>
-                                    </template>
-                                    <template lwc:if={isOverlayDetail}>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Record</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.name}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Company</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Owner</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.owner}</p>
-                                        <p class="slds-text-body_small slds-text-color_weak">ID: {overlayRecord.id}</p>
-                                    </template>
-                                </shell-panel>
                             </div>
                         </div>
+                        <!-- Monitor overlay panel — moved up here so it's
+                             a direct child of the outer .slds-card. As a
+                             sibling of .slds-card__header + .slds-card__body
+                             it anchors to the FULL card (including the
+                             header area) instead of just the card body,
+                             per the position: absolute in
+                             .slds-panel_inline-overlay. -->
+                        <shell-panel
+                            variant="inline-overlay"
+                            title={overlayTitle}
+                            open={inlineOverlayOpen}
+                            class="cc-monitor-overlay-panel"
+                            onpanelclose={handleCloseInlineOverlay}>
+                            <template lwc:if={isOverlayFilter}>
+                                <ui-filter-panel
+                                    facets={filterFacets}
+                                    applied={appliedFilters}
+                                    hide-header
+                                    onapply={handleFiltersApply}>
+                                </ui-filter-panel>
+                            </template>
+                            <template lwc:if={isOverlayActivity}>
+                                <template lwc:if={overlayRecord.name}>
+                                    <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                </template>
+                                <ul class="slds-list_vertical-space">
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template lwc:if={isOverlayDetail}>
+                                <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
+                            </template>
+                        </shell-panel>
                     </div>
                 </div>
-                <div id="optimize-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="optimize-tab" if:true={isOptimizeActive}>
-                    <div class="slds-card">
-                        <!-- Header Section -->
-                        <div class="slds-card__header slds-has-bottom-magnet">
-                            <ui-page-header
-                                variant="object-home"
-                                icon-name="standard:agent_astro"
-                                object-label=""
-                                title={currentAgentTitle}
-                                buyer-mode={isBuyerEngagementAgentActive}
-                                enable-agent-picker
-                                style="--slds-s-pageheader-color-background: transparent; --page-header-first-row-padding-bottom: var(--slds-g-spacing-3, 0.75rem);"
-                                meta-text={metaText}
-                                onsearch={handleSearchFromHeader}
-                                onchange={handleAgentChange}
-                                onfilter={handleOpenFilterOverlay}>
-                                <lightning-button-icon
-                                    slot="switcher"
-                                    icon-name="utility:down"
-                                    variant="bare"
-                                    size="small"
-                                    alternative-text="Switch list view"
-                                    title="Switch list view">
-                                </lightning-button-icon>
-                                <div slot="actions">
-                                    <div class="slds-page-header__controls">
-                                        <template if:true={isBuyerEngagementAgentActive}>
-                                            <div class="slds-page-header__control">
-                                                <lightning-button-group>
-                                                    <lightning-button label="Reassign" variant="neutral"></lightning-button>
-                                                    <lightning-button-menu
-                                                        alternative-text="Reassign options"
-                                                        variant="border-filled"
-                                                        icon-size="medium"
-                                                        menu-alignment="right">
-                                                        <lightning-menu-item label="Assign to me" value="assign_me"></lightning-menu-item>
-                                                        <lightning-menu-item label="Assign to team" value="assign_team"></lightning-menu-item>
-                                                    </lightning-button-menu>
-                                                </lightning-button-group>
-                                            </div>
-                                            <div class="slds-page-header__control">
-                                                <lightning-button-icon
-                                                    icon-name="utility:settings"
-                                                    variant="border-filled"
-                                                    alternative-text="Settings"
-                                                    title="Settings">
-                                                </lightning-button-icon>
-                                            </div>
-                                        </template>
-                                        <template if:false={isBuyerEngagementAgentActive}>
-                                            <div class="slds-page-header__control">
-                                                <lightning-button-group>
-                                                    <lightning-button label="New" variant="neutral" icon-name="utility:add"></lightning-button>
-                                                    <lightning-button label="Import" variant="neutral"></lightning-button>
-                                                </lightning-button-group>
-                                            </div>
-                                            <div class="slds-page-header__control">
-                                                <lightning-button-menu
-                                                    alternative-text="More Actions"
-                                                    variant="border-filled"
-                                                    icon-size="medium"
-                                                    menu-alignment="right">
-                                                    <lightning-menu-item label="Printable view" value="printable"></lightning-menu-item>
-                                                    <lightning-menu-item label="Customize columns" value="columns"></lightning-menu-item>
-                                                </lightning-button-menu>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </div>
-                            </ui-page-header>
+                <div id="workmode-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="workmode-tab" if:true={isWorkmodeActive} data-ux-version="266.9.0">
+                    <ui-workmode-view></ui-workmode-view>
+                </div>
+                <div id="work2-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="work2-tab" if:true={isWork2Active}>
+                    <!-- Reuses the Optimize-era side-panel layout classes
+                         (`cc-optimize-with-panel` + `cc-optimize-conv-panel`
+                         + `cc-optimize-conv-card`) — same flex behavior as
+                         the Analyze tab. `.cc-optimize-outer-card` is
+                         omitted since <ui-conversations-list-view> owns
+                         its own bordered .cvl-card frame. -->
+                    <div class="cc-optimize-with-panel">
+                        <div class="cc-work2-outer">
+                            <ui-conversations-list-view
+                                onanalyze={handleOpenWork2Conversations}
+                                onrowopen={handleOpenWork2Conversations}>
+                            </ui-conversations-list-view>
                         </div>
-
-                        <!-- Feedback Themes Section -->
-                        <div class="slds-card__body slds-card__body_inner cc-monitor-body">
-                            <div class="cc-monitor-row">
-                                <div class="cc-monitor-main">
-                                    <ui-optimize-themes-view></ui-optimize-themes-view>
+                        <template lwc:if={isWork2ConvPanelOpen}>
+                            <aside class="cc-optimize-conv-panel">
+                                <div class="slds-card cc-optimize-conv-card">
+                                    <ui-conversation-panel
+                                        payload={work2ConvPayload}
+                                        onpanelclose={handleCloseWork2Conversations}>
+                                    </ui-conversation-panel>
                                 </div>
-                                <shell-panel
-                                    variant="inline-overlay"
-                                    title={overlayTitle}
-                                    open={inlineOverlayOpen}
-                                    class="cc-monitor-overlay-panel"
-                                    onpanelclose={handleCloseInlineOverlay}>
-                                    <template lwc:if={isOverlayFilter}>
-                                        <div class="slds-form-element slds-m-bottom_small">
-                                            <label class="slds-form-element__label" for="overlay-filter-status">Status</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-combobox
-                                                    name="status"
-                                                    label="Status"
-                                                    variant="label-hidden"
-                                                    placeholder="Any status"
-                                                    options={overlayFilterStatusOptions}>
-                                                </lightning-combobox>
-                                            </div>
-                                        </div>
-                                        <div class="slds-form-element slds-m-bottom_small">
-                                            <label class="slds-form-element__label" for="overlay-filter-owner">Owner</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-input
-                                                    type="search"
-                                                    label="Owner"
-                                                    variant="label-hidden"
-                                                    placeholder="Search owners">
-                                                </lightning-input>
-                                            </div>
-                                        </div>
-                                        <div class="slds-form-element">
-                                            <label class="slds-form-element__label" for="overlay-filter-signals">Signals</label>
-                                            <div class="slds-form-element__control">
-                                                <lightning-input type="checkbox" label="Salesforce"></lightning-input>
-                                                <lightning-input type="checkbox" label="ZoomInfo"></lightning-input>
-                                                <lightning-input type="checkbox" label="LinkedIn"></lightning-input>
-                                            </div>
-                                        </div>
-                                    </template>
-                                    <template lwc:if={isOverlayActivity}>
-                                        <template lwc:if={overlayRecord.name}>
-                                            <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
-                                            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        </template>
-                                        <ul class="slds-list_vertical-space">
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
-                                            </li>
-                                            <li class="slds-item slds-p-around_x-small">
-                                                <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
-                                                <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
-                                            </li>
-                                        </ul>
-                                    </template>
-                                    <template lwc:if={isOverlayDetail}>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Record</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.name}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Company</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.company}</p>
-                                        <p class="slds-text-heading_small slds-m-bottom_x-small">Owner</p>
-                                        <p class="slds-text-body_regular slds-m-bottom_medium">{overlayRecord.owner}</p>
-                                        <p class="slds-text-body_small slds-text-color_weak">ID: {overlayRecord.id}</p>
-                                    </template>
-                                </shell-panel>
-                            </div>
-                        </div>
+                            </aside>
+                        </template>
                     </div>
                 </div>
             </div>

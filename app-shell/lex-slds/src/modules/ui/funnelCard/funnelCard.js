@@ -3,7 +3,7 @@ import { LightningElement, api } from 'lwc';
 const BAR_COLOR = '#4992FE';
 const CONNECTOR_COLOR = '#A8CBFF';
 const LABEL_COLOR = '#FFFFFF';
-const TEXT_FONT = "600 13px 'Salesforce Sans', -apple-system, system-ui, sans-serif";
+const TEXT_FONT = "600 12px 'Salesforce Sans', -apple-system, system-ui, sans-serif";
 
 const DEFAULT_STAGES = [
     { key: 'qualification', label: 'Qualification', value: 50 },
@@ -68,6 +68,7 @@ export default class FunnelCard extends LightningElement {
         if (!canvas) return;
 
         const wrap = canvas.parentElement;
+        const labelsEl = this.template.querySelector('.funnel-card__labels');
         const dpr = window.devicePixelRatio || 1;
         const cssW = wrap.clientWidth || 300;
         const cssH = wrap.clientHeight || 280;
@@ -86,12 +87,14 @@ export default class FunnelCard extends LightningElement {
         if (n === 0) return;
 
         const maxVal = Math.max(...stages.map((s) => s.value));
-        const padTop = 6;
-        const padBot = 6;
-        const totalH = cssH - padTop - padBot;
-        const rowH = totalH / n;
-        const barH = rowH * 0.58;
-        const gapH = rowH - barH;
+        const barH = 32;
+        const connectorH = 12;
+        const stackH = n * barH + (n - 1) * connectorH;
+        const padTop = Math.max(6, (cssH - stackH) / 2);
+        const padBot = padTop;
+        const rowH = barH + connectorH;
+
+        if (labelsEl) labelsEl.style.paddingTop = `${padTop}px`;
 
         const maxBarW = cssW;
 
@@ -100,7 +103,7 @@ export default class FunnelCard extends LightningElement {
             const ratio = stage.value / maxVal;
             const barW = maxBarW * ratio;
             const x = (cssW - barW) / 2;
-            const y = padTop + i * rowH + gapH / 2;
+            const y = padTop + i * rowH;
 
             // Draw trapezoid connector to next bar
             if (i < n - 1) {
@@ -108,7 +111,7 @@ export default class FunnelCard extends LightningElement {
                 const nextBarW = maxBarW * nextRatio;
                 const nextX = (cssW - nextBarW) / 2;
                 const connY = y + barH;
-                const connH = gapH;
+                const connH = connectorH;
 
                 ctx.beginPath();
                 ctx.moveTo(x, connY);

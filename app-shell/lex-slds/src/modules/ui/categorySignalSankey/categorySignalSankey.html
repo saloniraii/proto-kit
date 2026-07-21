@@ -1,0 +1,89 @@
+<template>
+    <article class="slds-card cso-card">
+        <header class="cso-card__header">
+            <div class="cso-card__header-text">
+                <h3 class="slds-text-heading_small cso-card__title">Signals across all categories</h3>
+                <p class="slds-text-body_small cso-card__subtitle">where every flagged conversation ends up</p>
+            </div>
+            <a
+                class="cso-card__view-all"
+                href="javascript:void(0)"
+                title="View all Signals"
+                onclick={handleViewAllSignals}>
+                <span>View all Signals</span>
+                <lightning-icon
+                    icon-name="utility:chevronright"
+                    size="xx-small"
+                    alternative-text=""
+                    class="cso-card__view-all-icon">
+                </lightning-icon>
+            </a>
+        </header>
+
+        <div class="cso-body">
+            <!-- Left — Fin-style stack of category cards. One expanded
+                 (colored, full stats) for the active category; the other
+                 three are collapsed clickable strips with a "+" affordance
+                 (a real lightning-button-icon, not a fake div). -->
+            <div class="cso-categories">
+                <template for:each={categoryCards} for:item="cat">
+                    <template lwc:if={cat.isActive}>
+                        <article key={cat.id} class={cat.cardClass}>
+                            <div class="cso-category-card__heading">
+                                <h4 class="cso-category-card__title">{cat.label}</h4>
+                                <p class="cso-category-card__description">{cat.description}</p>
+                            </div>
+                            <div class="cso-category-card__stats">
+                                <div class="cso-category-card__stat">
+                                    <span class="cso-category-card__stat-value">{cat.totalLabel}</span>
+                                    <span class="cso-category-card__stat-label">Conversations flagged</span>
+                                </div>
+                                <div class="cso-category-card__stat">
+                                    <span class="cso-category-card__stat-value">{cat.signalCount}</span>
+                                    <span class="cso-category-card__stat-label">{cat.signalLabelCap} in this category</span>
+                                </div>
+                            </div>
+                        </article>
+                    </template>
+                    <template lwc:else>
+                        <button
+                            key={cat.id}
+                            type="button"
+                            class={cat.cardClass}
+                            data-id={cat.id}
+                            onclick={handleCategorySelect}>
+                            <span class="cso-category-card__body">
+                                <span class="cso-category-card__title">{cat.label}</span>
+                                <span class="cso-category-card__meta">
+                                    {cat.totalLabel} flagged · {cat.signalCount} {cat.signalLabel}
+                                </span>
+                            </span>
+                            <lightning-button-icon
+                                icon-name="utility:add"
+                                variant="border"
+                                size="small"
+                                alternative-text={cat.label}
+                                title={cat.label}
+                                class="cso-category-card__plus">
+                            </lightning-button-icon>
+                        </button>
+                    </template>
+                </template>
+            </div>
+
+            <!-- Right: 4-category to 4-outcome Sankey rendered by d3-sankey.
+                 The SVG is intentionally empty; categorySignalSankey.js
+                 populates it imperatively in `_renderSankey` on every
+                 rendered callback. `lwc:dom="manual"` tells LWC to keep
+                 its diff out of d3's territory. -->
+            <div class="cso-sankey-wrap">
+                <svg
+                    class="cso-sankey"
+                    role="img"
+                    aria-label="Sankey diagram of category to outcome flows"
+                    lwc:dom="manual">
+                </svg>
+            </div>
+        </div>
+    </article>
+</template>
