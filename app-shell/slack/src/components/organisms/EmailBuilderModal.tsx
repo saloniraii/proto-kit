@@ -239,29 +239,42 @@ function EditableField({
       ...style,
     };
 
+    const selectionStyle = `
+      ::selection {
+        background-color: #c2e6fd;
+        color: var(--content-primary);
+      }
+    `;
+
     if (multiline) {
       return (
-        <textarea
-          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onSave}
-          onKeyDown={handleKeyDown}
-          style={{ ...baseStyle, resize: 'none' as const, minHeight: '60px' }}
-        />
+        <>
+          <style>{`textarea${selectionStyle}`}</style>
+          <textarea
+            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onSave}
+            onKeyDown={handleKeyDown}
+            style={{ ...baseStyle, resize: 'none' as const, minHeight: '60px' }}
+          />
+        </>
       );
     }
 
     return (
-      <input
-        ref={inputRef as React.RefObject<HTMLInputElement>}
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onSave}
-        onKeyDown={handleKeyDown}
-        style={baseStyle}
-      />
+      <>
+        <style>{`input${selectionStyle}`}</style>
+        <input
+          ref={inputRef as React.RefObject<HTMLInputElement>}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onSave}
+          onKeyDown={handleKeyDown}
+          style={baseStyle}
+        />
+      </>
     );
   }
 
