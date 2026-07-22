@@ -102,37 +102,6 @@
                                 </template>
                               </ul>
                             </div>
-                            <div class="v8-brief-sources">
-                              <div
-                                class="v8-brief-sources__header"
-                                onclick={handleBriefSourcesToggle}
-                              >
-                                <lightning-icon
-                                  icon-name={briefSourcesToggleIcon}
-                                  size="xx-small"
-                                  class="v8-brief-sources__arrow"
-                                ></lightning-icon>
-                                <span class="v8-brief-sources__label"
-                                  >Sources ({v8BriefSourceCount})</span
-                                >
-                              </div>
-                              <template lwc:if={briefSourcesExpanded}>
-                                <div class="v8-brief-sources__body">
-                                  <template
-                                    for:each={v8BriefSources}
-                                    for:item="src"
-                                  >
-                                    <span
-                                      key={src.id}
-                                      class="v8-brief-source-badge"
-                                      title={src.title}
-                                      style={src.style}
-                                      >{src.label}</span
-                                    >
-                                  </template>
-                                </div>
-                              </template>
-                            </div>
                           </div>
                         </div>
                       </template>
@@ -868,37 +837,39 @@
                                   </template>
                                 </ul>
                               </div>
-                              <div class="v8-brief-sources">
-                                <div
-                                  class="v8-brief-sources__header"
-                                  onclick={handleBriefSourcesToggle}
-                                >
-                                  <lightning-icon
-                                    icon-name={briefSourcesToggleIcon}
-                                    size="xx-small"
-                                    class="v8-brief-sources__arrow"
-                                  ></lightning-icon>
-                                  <span class="v8-brief-sources__label"
-                                    >Sources ({v8BriefSourceCount})</span
+                              <template lwc:if={showBriefSourcesInSharedBubble}>
+                                <div class="v8-brief-sources">
+                                  <div
+                                    class="v8-brief-sources__header"
+                                    onclick={handleBriefSourcesToggle}
                                   >
-                                </div>
-                                <template lwc:if={briefSourcesExpanded}>
-                                  <div class="v8-brief-sources__body">
-                                    <template
-                                      for:each={v8BriefSources}
-                                      for:item="src"
+                                    <lightning-icon
+                                      icon-name={briefSourcesToggleIcon}
+                                      size="xx-small"
+                                      class="v8-brief-sources__arrow"
+                                    ></lightning-icon>
+                                    <span class="v8-brief-sources__label"
+                                      >Sources ({v8BriefSourceCount})</span
                                     >
-                                      <span
-                                        key={src.id}
-                                        class="v8-brief-source-badge"
-                                        title={src.title}
-                                        style={src.style}
-                                        >{src.label}</span
-                                      >
-                                    </template>
                                   </div>
-                                </template>
-                              </div>
+                                  <template lwc:if={briefSourcesExpanded}>
+                                    <div class="v8-brief-sources__body">
+                                      <template
+                                        for:each={v8BriefSources}
+                                        for:item="src"
+                                      >
+                                        <span
+                                          key={src.id}
+                                          class="v8-brief-source-badge"
+                                          title={src.title}
+                                          style={src.style}
+                                          >{src.label}</span
+                                        >
+                                      </template>
+                                    </div>
+                                  </template>
+                                </div>
+                              </template>
                             </div>
                           </div>
                         </div>
@@ -907,89 +878,108 @@
                         <!-- Composer Fixed at Bottom (Inside feed layout, sticky) —
                              V10: its own standalone card (see v8ComposerFixedClass). -->
                         <div class={v8ComposerFixedClass}>
-                          <div class="v8-composer-card">
-                            <!-- Composer Header -->
-                            <div class="v8-composer-header">
-                              <span class="v8-composer-channel">
-                                {outboundChannelLabel}
-                              </span>
-                              <template lwc:if={outboundShowAgentBadge}>
-                                <span
-                                  class="v8-ai-badge"
-                                  data-tooltip="Generative AI can produce inaccurate responses. Review responses carefully."
-                                >
-                                  <lightning-icon
-                                    icon-name="utility:sparkles"
-                                    size="xx-small"
-                                  ></lightning-icon>
-                                  AI-Generated
+                          <div class={v10ComposerCardClass}>
+                            <!-- Composer Header. Hidden for V10 LinkedIn — the Sales Navigator
+                                 top bar (rendered inside the LinkedIn iframe body) becomes the
+                                 whole container's header instead. -->
+                            <template lwc:if={showComposerHeader}>
+                              <div class="v8-composer-header">
+                                <span class="v8-composer-channel">
+                                  {outboundChannelLabel}
                                 </span>
-                              </template>
-                            </div>
+                                <template lwc:if={outboundShowAgentBadge}>
+                                  <span
+                                    class="v8-ai-badge"
+                                    data-tooltip="Generative AI can produce inaccurate responses. Review responses carefully."
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                    AI-Generated
+                                  </span>
+                                </template>
+                              </div>
+                            </template>
 
                             <!-- EMAIL Composer -->
                             <template lwc:if={isObEmail}>
                               <div class={emailComposeAreaClass}>
-                                <!-- V10: Email's composer is entirely native (Aura-based) —
-                                     WM can't customize it, only embed it. Label makes that
-                                     boundary visible instead of pretending it's WM's own UI. -->
                                 <template lwc:if={isV10Email}>
-                                  <div class="v10-native-embed-label">
-                                    <span class="v10-native-embed-label-icon">
-                                      <svg
-                                        viewBox="0 0 24 24"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="12"
-                                        height="12"
+                                  <div class="v10-email-fields">
+                                    <div class="v10-email-field-row">
+                                      <span
+                                        class="v10-email-field-label v10-email-field-label-required"
+                                        ><span class="v10-email-field-required"
+                                          >*</span
+                                        >From</span
                                       >
-                                        <path
-                                          fill="#EA4335"
-                                          d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
-                                        />
-                                        <path
-                                          fill="#FBBC04"
-                                          d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
-                                        />
-                                        <path
-                                          fill="#34A853"
-                                          d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
-                                        />
-                                        <path
-                                          fill="#C5221F"
-                                          d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
-                                        />
-                                        <path
-                                          fill="#4285F4"
-                                          d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
-                                        />
-                                      </svg>
-                                    </span>
-                                    <span class="v10-native-embed-label-text"
-                                      >Native Email composer</span
-                                    >
+                                      <div class="v10-email-from-select">
+                                        <span class="v10-email-from-select-value"
+                                          >ttsai@salesforce.com</span
+                                        >
+                                        <lightning-icon
+                                          icon-name="utility:chevrondown"
+                                          size="xx-small"
+                                          class="v10-email-from-select-chevron"
+                                        ></lightning-icon>
+                                      </div>
+                                    </div>
+                                    <div class="v10-email-field-row">
+                                      <span class="v10-email-field-label"
+                                        >To</span
+                                      >
+                                      <div class="v10-email-to-content"></div>
+                                      <div class="v10-email-cc-bcc">
+                                        <button
+                                          type="button"
+                                          class="v10-email-cc-bcc-link"
+                                        >
+                                          Cc
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v10-email-cc-bcc-link"
+                                        >
+                                          Bcc
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div class="v10-email-field-row">
+                                      <span class="v10-email-field-label"
+                                        >Subject</span
+                                      >
+                                      <input
+                                        type="text"
+                                        class="v10-email-subject-input"
+                                        placeholder="Enter Subject..."
+                                      />
+                                    </div>
                                   </div>
                                 </template>
-                                <div class="v8-field-row-compact">
-                                  <div class="v8-field-group v8-field-group-to">
-                                    <span class="v8-field-label">To</span>
-                                    <span class="v8-recipient">
-                                      <span class="v8-recipient-avatar"
-                                        >{outboundRecipientInitials}</span
-                                      >
-                                      {outboundRecipientEmail}
-                                    </span>
+                                <template lwc:else>
+                                  <div class="v8-field-row-compact">
+                                    <div class="v8-field-group v8-field-group-to">
+                                      <span class="v8-field-label">To</span>
+                                      <span class="v8-recipient">
+                                        <span class="v8-recipient-avatar"
+                                          >{outboundRecipientInitials}</span
+                                        >
+                                        {outboundRecipientEmail}
+                                      </span>
+                                    </div>
+                                    <div class="v8-field-group">
+                                      <span class="v8-field-label">Subject</span>
+                                      <input
+                                        type="text"
+                                        class="v8-subject-input"
+                                        placeholder="Add a subject…"
+                                        value={outboundSubject}
+                                        oninput={handleOutboundSubjectInput}
+                                      />
+                                    </div>
                                   </div>
-                                  <div class="v8-field-group">
-                                    <span class="v8-field-label">Subject</span>
-                                    <input
-                                      type="text"
-                                      class="v8-subject-input"
-                                      placeholder="Add a subject…"
-                                      value={outboundSubject}
-                                      oninput={handleOutboundSubjectInput}
-                                    />
-                                  </div>
-                                </div>
+                                </template>
 
                                 <!-- V10: Aura-locked toolbar — eng cannot restyle the native Aura rich-text
                                      toolbar buttons, so V10 clones that exact look (bordered dropdowns,
@@ -1121,28 +1111,28 @@
                                           ></lightning-icon>
                                         </button>
                                       </div>
-                                    </div>
-                                    <div
-                                      class="v10-rte-toolbar-row v10-rte-toolbar-row-secondary"
-                                    >
-                                      <button
-                                        type="button"
-                                        class="v10-rte-btn-circle"
-                                      >
-                                        <lightning-icon
-                                          icon-name="utility:link"
-                                          size="xx-small"
-                                        ></lightning-icon>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="v10-rte-btn-circle"
-                                      >
-                                        <lightning-icon
-                                          icon-name="utility:comments"
-                                          size="xx-small"
-                                        ></lightning-icon>
-                                      </button>
+                                      <div class="v10-rte-group">
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:link"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                      </div>
+                                      <div class="v10-rte-group v10-rte-group-wrap">
+                                        <button
+                                          type="button"
+                                          class="v10-rte-btn"
+                                        >
+                                          <lightning-icon
+                                            icon-name="utility:comments"
+                                            size="xx-small"
+                                          ></lightning-icon>
+                                        </button>
+                                      </div>
                                     </div>
                                   </div>
                                 </template>
@@ -1334,80 +1324,192 @@
                             <!-- LINKEDIN Composer -->
                             <template lwc:elseif={isObLinkedIn}>
                               <div class={linkedinComposeAreaClass}>
-                                <!-- V10: LinkedIn's composer (fields, buttons, everything) is
-                                     entirely LinkedIn's own native UI — WM can't customize it,
-                                     only embed it. Label makes that boundary visible. -->
                                 <template lwc:if={isV10LinkedIn}>
-                                  <div class="v10-native-embed-label">
-                                    <span class="v10-native-embed-label-icon">
-                                      <svg
-                                        viewBox="0 0 24 24"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="12"
-                                        height="12"
-                                      >
-                                        <path
-                                          fill="#0A66C2"
-                                          d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
-                                        />
-                                      </svg>
-                                    </span>
-                                    <span class="v10-native-embed-label-text"
-                                      >Native LinkedIn composer</span
-                                    >
-                                  </div>
-                                </template>
-                                <div class="v8-field-group v8-field-group-to">
-                                  <span class="v8-field-label">To</span>
-                                  <span class="v8-recipient">
-                                    <span class="v8-recipient-avatar"
-                                      >{outboundRecipientInitials}</span
-                                    >
-                                    {outboundLead.name}
-                                  </span>
-                                </div>
-
-                                <!-- Tone Selection — hidden in V10: can't inject WM's Tone
-                                     control into LinkedIn's own native composer -->
-                                <template lwc:if={showLinkedInTone}>
-                                  <div class="v8-tone-section">
-                                    <span class="v8-tone-label">Tone</span>
-                                    <div class="v8-tone-pills">
-                                      <button
-                                        type="button"
-                                        class="v8-tone-pill v8-tone-pill-active"
-                                      >
-                                        Professional
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="v8-tone-pill"
-                                      >
-                                        Casual
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="v8-tone-pill"
-                                      >
-                                        Friendly
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="v8-tone-pill"
-                                      >
-                                        Direct
-                                      </button>
+                                  <div class="v10-linkedin-native">
+                                    <div class="v10-linkedin-navbar">
+                                      <span class="v10-linkedin-navbar-brand">
+                                        <span class="v10-linkedin-navbar-logo">
+                                          <svg
+                                            viewBox="0 0 24 24"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            width="20"
+                                            height="20"
+                                          >
+                                            <rect
+                                              width="24"
+                                              height="24"
+                                              rx="3"
+                                              fill="#0A66C2"
+                                            />
+                                            <path
+                                              fill="#ffffff"
+                                              d="M6.9 9.6h2.7v8.4H6.9V9.6zm1.35-4.2a1.56 1.56 0 1 1 0 3.12 1.56 1.56 0 0 1 0-3.12zm3 4.2h2.6v1.14h.03c.36-.68 1.24-1.4 2.55-1.4 2.72 0 3.22 1.8 3.22 4.13V18h-2.7v-3.7c0-.88-.02-2.02-1.23-2.02-1.24 0-1.43.96-1.43 1.95V18h-2.7V9.6h-.34z"
+                                            />
+                                          </svg>
+                                        </span>
+                                        <span class="v10-linkedin-navbar-title"
+                                          >SALES NAVIGATOR</span
+                                        >
+                                      </span>
+                                      <lightning-icon
+                                        icon-name="utility:notification"
+                                        size="x-small"
+                                        class="v10-linkedin-navbar-bell"
+                                      ></lightning-icon>
+                                    </div>
+                                    <div class="v10-linkedin-body">
+                                      <div class="v10-linkedin-title-row">
+                                        <h4 class="v10-linkedin-title">
+                                          Send {outboundLeadFirstName} a message
+                                        </h4>
+                                        <lightning-icon
+                                          icon-name="utility:user"
+                                          size="small"
+                                          class="v10-linkedin-user-icon"
+                                        ></lightning-icon>
+                                      </div>
+                                      <input
+                                        type="text"
+                                        class="v10-linkedin-subject"
+                                        placeholder="Let's connect"
+                                      />
+                                      <div class="v10-linkedin-message-box">
+                                        <textarea
+                                          class="v10-linkedin-textarea"
+                                          placeholder={outboundComposerPlaceholder}
+                                          oninput={handleOutboundBodyInput}
+                                        >
+{outboundBody}</textarea>
+                                        <div class="v10-linkedin-signature">
+                                          <span class="v10-linkedin-signature-initials"
+                                            >{outboundRecipientInitials}</span
+                                          >
+                                          <lightning-icon
+                                            icon-name="utility:edit"
+                                            size="xx-small"
+                                            class="v10-linkedin-signature-edit"
+                                          ></lightning-icon>
+                                        </div>
+                                      </div>
+                                      <div class="v10-linkedin-counter-row">
+                                        <div class="v10-linkedin-footer-icons">
+                                          <lightning-icon
+                                            icon-name="utility:idea"
+                                            size="small"
+                                            class="v10-linkedin-footer-icon"
+                                          ></lightning-icon>
+                                          <lightning-icon
+                                            icon-name="utility:attach"
+                                            size="small"
+                                            class="v10-linkedin-footer-icon"
+                                          ></lightning-icon>
+                                        </div>
+                                        <div class="v10-linkedin-counter-cluster">
+                                          <span class="v10-linkedin-counter"
+                                            >{outboundLinkedInBodyLength}</span
+                                          >
+                                          <button
+                                            type="button"
+                                            class="v10-linkedin-send"
+                                          >
+                                            Send
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div class="v10-linkedin-legal">
+                                      <div class="v10-linkedin-legal-links">
+                                        <a
+                                          href="#"
+                                          class="v10-linkedin-legal-link"
+                                          >Help</a
+                                        >
+                                        <a
+                                          href="#"
+                                          class="v10-linkedin-legal-link v10-linkedin-legal-link_underline"
+                                          >Privacy &amp; Terms</a
+                                        >
+                                        <lightning-icon
+                                          icon-name="utility:up"
+                                          size="xx-small"
+                                          class="v10-linkedin-legal-caret"
+                                        ></lightning-icon>
+                                      </div>
+                                      <span class="v10-linkedin-legal-brand">
+                                        <span>Linked</span>
+                                        <svg
+                                          viewBox="0 0 24 24"
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          width="14"
+                                          height="14"
+                                        >
+                                          <rect
+                                            width="24"
+                                            height="24"
+                                            rx="3"
+                                            fill="#0A66C2"
+                                          />
+                                          <path
+                                            fill="#ffffff"
+                                            d="M6.9 9.6h2.7v8.4H6.9V9.6zm1.35-4.2a1.56 1.56 0 1 1 0 3.12 1.56 1.56 0 0 1 0-3.12zm3 4.2h2.6v1.14h.03c.36-.68 1.24-1.4 2.55-1.4 2.72 0 3.22 1.8 3.22 4.13V18h-2.7v-3.7c0-.88-.02-2.02-1.23-2.02-1.24 0-1.43.96-1.43 1.95V18h-2.7V9.6h-.34z"
+                                          />
+                                        </svg>
+                                      </span>
                                     </div>
                                   </div>
                                 </template>
 
-                                <textarea
-                                  class="v8-body-textarea"
-                                  placeholder={outboundComposerPlaceholder}
-                                  oninput={handleOutboundBodyInput}
-                                >
+                                <template lwc:else>
+                                  <div class="v8-field-group v8-field-group-to">
+                                    <span class="v8-field-label">To</span>
+                                    <span class="v8-recipient">
+                                      <span class="v8-recipient-avatar"
+                                        >{outboundRecipientInitials}</span
+                                      >
+                                      {outboundLead.name}
+                                    </span>
+                                  </div>
+
+                                  <template lwc:if={showLinkedInTone}>
+                                    <div class="v8-tone-section">
+                                      <span class="v8-tone-label">Tone</span>
+                                      <div class="v8-tone-pills">
+                                        <button
+                                          type="button"
+                                          class="v8-tone-pill v8-tone-pill-active"
+                                        >
+                                          Professional
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v8-tone-pill"
+                                        >
+                                          Casual
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v8-tone-pill"
+                                        >
+                                          Friendly
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="v8-tone-pill"
+                                        >
+                                          Direct
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </template>
+
+                                  <textarea
+                                    class="v8-body-textarea"
+                                    placeholder={outboundComposerPlaceholder}
+                                    oninput={handleOutboundBodyInput}
+                                  >
 {outboundBody}</textarea
-                                >
+                                  >
+                                </template>
                               </div>
                             </template>
 
@@ -1615,51 +1717,57 @@
                                      LinkedIn footer WM has no spec for. -->
                                 <template lwc:if={isV10Email}>
                                   <div class="v10-footer-icon-row">
-                                    <button
-                                      type="button"
-                                      class="v10-rte-btn-circle-outline"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:attach"
-                                        size="xx-small"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="v10-rte-btn-circle-outline"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:merge_field"
-                                        size="xx-small"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="v10-rte-btn-circle-outline"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:insert_template"
-                                        size="xx-small"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="v10-rte-btn-circle-outline"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:event"
-                                        size="xx-small"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="v10-rte-btn-circle-outline"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:preview"
-                                        size="xx-small"
-                                      ></lightning-icon>
-                                    </button>
+                                    <div class="v10-footer-icon-group">
+                                      <button
+                                        type="button"
+                                        class="v10-footer-icon-btn"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:attach"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                    </div>
+                                    <div class="v10-footer-icon-group">
+                                      <button
+                                        type="button"
+                                        class="v10-footer-icon-btn"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:merge_field"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v10-footer-icon-btn"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:insert_template"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                    </div>
+                                    <div class="v10-footer-icon-group">
+                                      <button
+                                        type="button"
+                                        class="v10-footer-icon-btn"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:event"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="v10-footer-icon-btn"
+                                      >
+                                        <lightning-icon
+                                          icon-name="utility:preview"
+                                          size="xx-small"
+                                        ></lightning-icon>
+                                      </button>
+                                    </div>
                                   </div>
                                 </template>
                                 <template lwc:elseif={showRefineButton}>
@@ -2223,6 +2331,11 @@
                                       target="_blank"
                                       >{seq.name}</a
                                     >
+                                    <template lwc:if={seq.isCurrentCadence}>
+                                      <em class="vd-ctx-seq-item__current-label"
+                                        > Current</em
+                                      >
+                                    </template>
                                   </h4>
                                   <div class="vd-ctx-seq-steps-wrapper">
                                     <div class="vd-ctx-seq-item__steps">

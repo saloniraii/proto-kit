@@ -260,7 +260,7 @@ const VERSIONS = [
 
 export default class FigmaWorkModeV2 extends LightningElement {
   _selection = null;
-  version = 1;
+  version = 10;
   versionMenuOpen = false;
   priorityListCollapsed = false;
   _hasScrolled = false;
@@ -720,6 +720,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get outboundSendLabel() {
+    if (this.isV10LinkedIn) return "Completed";
     return this.isObFlow ? "Next" : "Send";
   }
 
@@ -1241,6 +1242,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.isVersion8 || this.isVersion9 || this.isVersion10;
   }
 
+  get showBriefSourcesInSharedBubble() {
+    return this.isVersion8 || this.isVersion9;
+  }
+
   // V10: home state (no lead selected yet) — the live priority list expands
   // to fill the full width, with the welcome card sitting above it, instead
   // of showing the priority list alongside the "Today's Queue" dashboard.
@@ -1748,6 +1753,24 @@ export default class FigmaWorkModeV2 extends LightningElement {
     };
   }
 
+  get outboundLeadFirstName() {
+    return this.selection?.name?.split(" ")[0] || "";
+  }
+
+  get outboundLinkedInBodyLength() {
+    return (this.outboundBody || "").length;
+  }
+
+  get showComposerHeader() {
+    return !this.isV10LinkedIn;
+  }
+
+  get v10ComposerCardClass() {
+    return this.isV10LinkedIn
+      ? "v8-composer-card v10-composer-card_linkedin"
+      : "v8-composer-card";
+  }
+
   get outboundLastMessageSummary() {
     // Return collapsed summary of last engagement
     return {
@@ -2158,7 +2181,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
       );
     }
 
-    return sequences;
+    const showCurrentBadge = this.isVersion10 && sequences.length > 1;
+    return sequences.map((seq, idx) => ({
+      ...seq,
+      isCurrentCadence: showCurrentBadge && idx === 0
+    }));
   }
 
   handleBriefSourcesToggle() {
@@ -2671,8 +2698,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get priorityListSelector() {
     return this.isVersion6
-      ? "c-figma-priority-list-v6"
-      : "c-figma-priority-list-v2";
+      ? "workmode-figma-priority-list-v6"
+      : "workmode-figma-priority-list-v2";
   }
 
   get showQueueStrip() {
