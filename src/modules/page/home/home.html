@@ -1,0 +1,578 @@
+<template>
+    <template lwc:if={isSalesApp}>
+        <div class="sw-home">
+            <header class="sw-hero">
+                <div class="sw-hero__greeting">
+                    <h1 class="sw-hero__title">{salesGreetingLine}</h1>
+                    <p class="sw-hero__sub">{salesAttentionLine}</p>
+                </div>
+                <div class="sw-agent-pill">
+                    <span class="sw-agent-pill__dot" aria-hidden="true"></span>
+                    <span class="sw-agent-pill__label">Agent Completed:</span>
+                    <span class="sw-agent-pill__value">{salesAgentCompletedCount}</span>
+                </div>
+            </header>
+
+            <section class="sw-split">
+                <div class="sw-split__left">
+                    <div class="sw-kpi-rail">
+                        <template for:each={salesKpis} for:item="k">
+                            <button
+                                key={k.id}
+                                type="button"
+                                class={k.tileClass}
+                                data-id={k.id}
+                                onclick={handleKpiSelect}>
+                                <span class="sw-kpi-tile__label">{k.label}</span>
+                                <span class="sw-kpi-tile__value">{k.value}</span>
+                            </button>
+                        </template>
+                        <a class="sw-kpi-rail__edit" href="#">Edit KPIs</a>
+                    </div>
+
+                    <div class="sw-kpi-detail">
+                        <header class="sw-kpi-detail__header">
+                            <h2 class="sw-kpi-detail__title">{salesSelectedKpi.title}</h2>
+                            <lightning-button-icon
+                                icon-name="utility:down"
+                                variant="bare"
+                                size="medium"
+                                alternative-text="More options">
+                            </lightning-button-icon>
+                        </header>
+                        <div class="sw-kpi-detail__lede">
+                            <span class="sw-kpi-detail__value">{salesSelectedKpi.value}</span>
+                            <span class={salesSelectedKpi.statusVariant} data-variant={salesSelectedKpi.statusVariant}>
+                                <span class="sw-status-pill" data-variant={salesSelectedKpi.statusVariant}>{salesSelectedKpi.statusLabel}</span>
+                            </span>
+                        </div>
+                        <p class="sw-kpi-detail__progress">
+                            <span class="sw-kpi-detail__progress-label">{salesSelectedKpi.progressLabel}</span>
+                            <span class="sw-kpi-detail__progress-meta">{salesSelectedKpi.progressMeta}</span>
+                        </p>
+                        <div class="sw-kpi-chart" aria-hidden="true">
+                            <span class="sw-kpi-chart__y-top">$50k</span>
+                            <span class="sw-kpi-chart__y-bot">$20k</span>
+                            <span class="sw-kpi-chart__goal">Goal</span>
+                            <svg viewBox="0 0 600 160" preserveAspectRatio="none" class="sw-kpi-chart__svg">
+                                <line x1="30" y1="40" x2="580" y2="40" class="sw-kpi-chart__goal-line"></line>
+                                <path d={salesChartActualPath} class="sw-kpi-chart__line-actual"></path>
+                                <path d={salesChartProjectionPath} class="sw-kpi-chart__line-projection"></path>
+                            </svg>
+                            <div class="sw-kpi-chart__x-axis">
+                                <span>April</span>
+                                <span>June</span>
+                            </div>
+                        </div>
+                        <p class="sw-kpi-detail__summary">{salesSelectedKpi.summary}</p>
+                    </div>
+                </div>
+
+                <aside class="sw-split__right">
+                    <div class="sw-agent-stack">
+                        <article class="sw-agent-card">
+                            <header class="sw-agent-card__header">
+                                <svg class="sw-agent-card__sparkle" viewBox="0 0 16 16" aria-hidden="true">
+                                    <path d="M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z" fill="currentColor"></path>
+                                </svg>
+                                <h3 class="sw-agent-card__title">{salesAgentSlide.title}</h3>
+                                <span class="sw-agent-card__index">{salesAgentSlide.indexLabel}</span>
+                            </header>
+                            <p class="sw-agent-card__body">{salesAgentSlide.body}</p>
+                            <footer class="sw-agent-card__footer">
+                                <lightning-button label={salesAgentSlide.ctaLabel} variant="brand"></lightning-button>
+                                <lightning-button-icon
+                                    class="sw-agent-card__dismiss"
+                                    icon-name="utility:delete"
+                                    variant="border-filled"
+                                    size="small"
+                                    alternative-text="Dismiss suggestion">
+                                </lightning-button-icon>
+                            </footer>
+                        </article>
+                        <div class="sw-agent-stack__shadow sw-agent-stack__shadow_2" aria-hidden="true"></div>
+                        <div class="sw-agent-stack__shadow sw-agent-stack__shadow_3" aria-hidden="true"></div>
+                    </div>
+                    <div class="sw-agent-pager">
+                        <lightning-button-icon
+                            icon-name="utility:up"
+                            variant="border-filled"
+                            size="medium"
+                            alternative-text="Previous suggestion"
+                            onclick={handleAgentPrev}>
+                        </lightning-button-icon>
+                        <lightning-button-icon
+                            icon-name="utility:down"
+                            variant="border-filled"
+                            size="medium"
+                            alternative-text="Next suggestion"
+                            onclick={handleAgentNext}>
+                        </lightning-button-icon>
+                    </div>
+                </aside>
+            </section>
+
+            <section class="sw-signals">
+                <header class="sw-signals__header">
+                    <div>
+                        <h2 class="sw-signals__title">Signals for You</h2>
+                        <p class="sw-signals__sub">Discover All Signals Here</p>
+                    </div>
+                    <div class="sw-signals__filters">
+                        <template for:each={salesSignalFilters} for:item="f">
+                            <button
+                                key={f.id}
+                                type="button"
+                                class={f.buttonClass}
+                                data-id={f.id}
+                                onclick={handleSignalFilter}>
+                                {f.label}
+                            </button>
+                        </template>
+                        <lightning-button-icon
+                            icon-name="utility:refresh"
+                            variant="bare"
+                            size="medium"
+                            alternative-text="Refresh"
+                            onclick={handleSignalsRefresh}>
+                        </lightning-button-icon>
+                    </div>
+                </header>
+
+                <div class="sw-signals__col-headers">
+                    <span></span>
+                    <span class="sw-signals__col-header">Suggested Action</span>
+                </div>
+
+                <ul class="sw-signal-list" role="list">
+                    <template for:each={salesSignals} for:item="s">
+                        <li key={s.id} class="sw-signal">
+                            <span class="sw-signal__avatar" style={s.iconBgStyle}>
+                                <lightning-icon
+                                    icon-name={s.iconName}
+                                    size="small"
+                                    variant="inverse"
+                                    alternative-text="">
+                                </lightning-icon>
+                            </span>
+                            <div class="sw-signal__body">
+                                <p class="sw-signal__subject">{s.subject}</p>
+                                <p class="sw-signal__meta">
+                                    <span>{s.verb}</span>
+                                    <span class="sw-signal__sep">·</span>
+                                    <span>{s.time}</span>
+                                    <span class="sw-signal__sep">·</span>
+                                    <a class="sw-signal__entity" href={s.entityHref}>{s.entityLabel}</a>
+                                </p>
+                            </div>
+                            <span class="sw-signal__count">{s.countLabel}</span>
+                            <lightning-button
+                                class="sw-signal__action"
+                                label={s.actionLabel}
+                                icon-name={s.actionIcon}
+                                icon-position="left"
+                                variant="neutral">
+                            </lightning-button>
+                        </li>
+                    </template>
+                </ul>
+            </section>
+        </div>
+    </template>
+
+    <template lwc:if={isSuiteEdition}>
+        <div class="home-suite">
+            <ui-sub-tab-strip
+                page-title="Home"
+                tabs={tabs}
+                active-tab={activeTab}
+                show-edit-action
+                ontabchange={handleTabChange}>
+            </ui-sub-tab-strip>
+
+            <!-- ============= HOME TAB ============= -->
+            <template lwc:if={showHomeTab}>
+                <div class="home-suite__body">
+                    <template lwc:if={isFreemium}>
+                        <ui-welcome-mat persistence-key="freemium"></ui-welcome-mat>
+                    </template>
+
+                    <ui-spotlight-card
+                        user-name={userFirstName}
+                        subtitle={spotlightSubtitle}
+                        tiles={spotlightTiles}>
+                    </ui-spotlight-card>
+
+                    <section class="home-grid">
+                        <ui-home-report-card
+                            icon-name="standard:lead"
+                            list-view-options={leadsListViewOptions}
+                            list-view-value="my-leads"
+                            illustration-url="images/illustrations/LeadEmptyState.svg"
+                            empty-text="Track progress as you qualify leads."
+                            view-report-href={leadsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}
+                            onmenuselect={handleReportCardMenu}>
+                        </ui-home-report-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:opportunity"
+                            list-view-options={oppsListViewOptions}
+                            list-view-value="my-opps"
+                            illustration-url="images/illustrations/OpportunityEmptyState.svg"
+                            empty-text="View your deals to keep them moving."
+                            view-report-href={oppsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:contact"
+                            list-view-options={contactsListViewOptions}
+                            list-view-value="my-contacts"
+                            table-rows={contactsTableRows}
+                            table-columns={contactsTableColumns}
+                            view-report-href={contactsReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-home-recent-records-card
+                            items={recentRecords}>
+                        </ui-home-recent-records-card>
+
+                        <ui-home-report-card
+                            icon-name="standard:case"
+                            list-view-options={casesListViewOptions}
+                            list-view-value="new-by-priority"
+                            illustration-url="images/illustrations/CaseEmptyState.svg"
+                            empty-text="Tackle service issues when cases come in."
+                            view-report-href={casesReportHref}
+                            as-of-label={asOfLabel}
+                            onnew={handleReportCardNew}
+                            onrefresh={handleReportCardRefresh}>
+                        </ui-home-report-card>
+
+                        <ui-make-it-your-home></ui-make-it-your-home>
+                    </section>
+                </div>
+            </template>
+
+            <!-- ============= GETTING STARTED TAB ============= -->
+            <template lwc:if={showGettingStartedTab}>
+                <div class="home-suite__body">
+                    <header class="gs-hero">
+                        <h1 class="gs-hero__title">
+                            {gsHeadingPrefix}<span class="gs-hero__name">{gsHeadingName}</span>
+                        </h1>
+                        <p class="gs-hero__subtitle">{gsSubheading}</p>
+                    </header>
+
+                    <div class="gs-grid">
+                        <!-- Video Overview card -->
+                        <article class="gs-card">
+                            <header class="gs-card__header">
+                                <h2 class="gs-card__title">Video Overview</h2>
+                            </header>
+                            <div class="gs-card__body">
+                                <div class="gs-video">
+                                    <div class="gs-video__player">
+                                        <div class="gs-video__caption">"Welcome to Salesforce" Tour</div>
+                                        <button type="button" class="gs-video__play" aria-label="Play video" data-key="welcome-tour" onclick={handleVideoClick}>
+                                            <span class="gs-video__play-icon" aria-hidden="true">▶</span>
+                                        </button>
+                                        <div class="gs-video__progress" aria-hidden="true">
+                                            <span class="gs-video__time">00:00 / 00:09</span>
+                                            <span class="gs-video__rate">1x</span>
+                                        </div>
+                                    </div>
+                                    <ul class="gs-video__list" role="list">
+                                        <template for:each={videos} for:item="v">
+                                            <li key={v.key} class="gs-video__item">
+                                                <lightning-icon icon-name="utility:video" size="x-small" alternative-text=""></lightning-icon>
+                                                <div class="gs-video__item-body">
+                                                    <p class="gs-video__item-title">{v.title}</p>
+                                                    <p class="gs-video__item-desc">{v.description}</p>
+                                                </div>
+                                                <template lwc:if={v.hasWatchNowButton}>
+                                                    <lightning-button label="Watch now" variant="neutral" size="small" data-key={v.key} onclick={handleVideoClick}></lightning-button>
+                                                </template>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Product Guided Tours card -->
+                        <article class="gs-card">
+                            <header class="gs-card__header">
+                                <h2 class="gs-card__title">Product Guided Tours</h2>
+                            </header>
+                            <div class="gs-card__body">
+                                <div class="gs-tours-hero">
+                                    <div class="gs-tours-hero__mock"></div>
+                                    <button type="button" class="gs-tours-hero__cta" onclick={handleShowAround}>
+                                        <span aria-hidden="true" class="gs-tours-hero__wave">👋</span>
+                                        Let me show you around!
+                                    </button>
+                                </div>
+                                <ul class="gs-tours" role="list">
+                                    <template for:each={guidedTours} for:item="t">
+                                        <li key={t.key} class="gs-tour-item">
+                                            <span class={t.iconStyle} aria-hidden="true">
+                                                <lightning-icon icon-name={t.iconName} size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+                                            </span>
+                                            <div class="gs-tour-item__body">
+                                                <p class="gs-tour-item__title">{t.title}</p>
+                                                <p class="gs-tour-item__description">{t.description}</p>
+                                            </div>
+                                            <lightning-button-icon
+                                                icon-name="utility:forward"
+                                                alternative-text="Start tour"
+                                                size="small"
+                                                variant="border-filled"
+                                                data-key={t.key}
+                                                onclick={handleTourClick}>
+                                            </lightning-button-icon>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+
+    <template lwc:if={isGalleryEdition}>
+    <lightning-layout
+        multiple-rows="true"
+        class="slds-container_x-large slds-container_center slds-m-top_large slds-p-horizontal_large">
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+            <ui-home-intro></ui-home-intro>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Input Components -->
+        <force-base-card title="Input Components">
+            <lightning-layout multiple-rows="true" pull-to-boundary="small">
+                    <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small">
+                    <lightning-input
+                        label="Text Input"
+                        placeholder="Enter some text..."
+                        value={inputValue}
+                        onchange={handleInputChange}>
+                    </lightning-input>
+                </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small home-input-item-second">
+                    <lightning-input
+                        type="email"
+                        label="Email Input"
+                        placeholder="user@example.com">
+                    </lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small">
+                    <lightning-input
+                        type="tel"
+                        label="Phone Number"
+                        placeholder="(555) 555-5555">
+                    </lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small">
+                    <lightning-input
+                        type="date"
+                        label="Date Picker"
+                        value={dateValue}
+                        onchange={handleDateChange}>
+                    </lightning-input>
+                </lightning-layout-item>
+            </lightning-layout>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Selection Components -->
+        <force-base-card title="Selection Components">
+            <lightning-layout multiple-rows="true" pull-to-boundary="small">
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small">
+                    <lightning-checkbox-group
+                        label="Checkbox Group"
+                        options={checkboxOptions}
+                        value={checkboxGroupValues}
+                        onchange={handleCheckboxChange}>
+                    </lightning-checkbox-group>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small home-input-item-second">
+                    <lightning-radio-group
+                        label="Radio Group"
+                        options={radioOptions}
+                        value={selectedRadioValue}
+                        onchange={handleRadioChange}>
+                    </lightning-radio-group>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small">
+                    <lightning-combobox
+                        label="Combobox"
+                        placeholder="Select an option"
+                        options={comboboxOptions}
+                        value={selectedComboboxValue}
+                        onchange={handleComboboxChange}>
+                    </lightning-combobox>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="6" padding="horizontal-small" class="slds-m-top_small">
+                    <div class="slds-form-element">
+                        <label class="slds-form-element__label">Toggle Switch</label>
+                        <lightning-input
+                            type="toggle"
+                            label="Enable Feature"
+                            checked={toggleValue}
+                            onchange={handleToggleChange}>
+                        </lightning-input>
+                    </div>
+                </lightning-layout-item>
+            </lightning-layout>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Other Input Types -->
+        <force-base-card title="Other Input Types">
+            <div class="slds-m-bottom_medium">
+                <lightning-slider
+                    label="Slider Control"
+                    value={sliderValue}
+                    min="0"
+                    max="100"
+                    step="5"
+                    onchange={handleSliderChange}>
+                </lightning-slider>
+                <div class="slds-text-body_small slds-m-top_x-small">
+                    Current Value: {sliderValue}
+                </div>
+            </div>
+            <lightning-textarea
+                label="Text Area"
+                placeholder="Enter multiple lines of text..."
+                value={textAreaValue}
+                onchange={handleTextAreaChange}>
+            </lightning-textarea>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Button Variants -->
+        <force-base-card title="Button Variants">
+            <div class="slds-button-group">
+                <lightning-button
+                    class="slds-m-right_x-small"
+                    label="Base Button"
+                    onclick={handleButtonClick}>
+                </lightning-button>
+                <lightning-button
+                    class="slds-m-right_x-small"
+                    variant="brand"
+                    label="Brand Button"
+                    onclick={handleBrandButton}>
+                </lightning-button>
+                <lightning-button
+                    class="slds-m-right_x-small"
+                    variant="success"
+                    label="Success Button"
+                    onclick={handleSuccessButton}>
+                </lightning-button>
+                <lightning-button
+                    class="slds-m-right_x-small"
+                    variant="neutral"
+                    label="Neutral Button"
+                    onclick={handleNeutralButton}>
+                </lightning-button>
+                <lightning-button
+                    variant="destructive"
+                    label="Destructive Button"
+                    onclick={handleDestructiveButton}>
+                </lightning-button>
+            </div>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Icon Buttons -->
+        <force-base-card title="Icon Buttons">
+            <div class="slds-button-group">
+                <lightning-button-icon
+                    class="slds-m-right_x-small"
+                    icon-name="utility:download"
+                    alternative-text="Download"
+                    title="Download">
+                </lightning-button-icon>
+                <lightning-button-icon
+                    class="slds-m-right_x-small"
+                    icon-name="utility:edit"
+                    alternative-text="Edit"
+                    title="Edit">
+                </lightning-button-icon>
+                <lightning-button-icon
+                    class="slds-m-right_x-small"
+                    icon-name="utility:delete"
+                    alternative-text="Delete"
+                    title="Delete">
+                </lightning-button-icon>
+                <lightning-button-icon
+                    icon-name="utility:refresh"
+                    alternative-text="Refresh"
+                    title="Refresh">
+                </lightning-button-icon>
+            </div>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Badges -->
+        <force-base-card title="Badges">
+            <div class="badge-row">
+                <lightning-badge label="Default Badge"></lightning-badge>
+                <lightning-badge label="Success Badge" class="badge_success"></lightning-badge>
+                <lightning-badge label="Warning Badge" class="badge_warning"></lightning-badge>
+                <lightning-badge label="Error Badge" class="badge_error"></lightning-badge>
+            </div>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Modal Demo -->
+        <force-base-card title="Modal Demo">
+            <p class="slds-m-bottom_small slds-text-body_regular">
+                Click the button below to open a modal built with <code>lightning-modal-header</code>, <code>lightning-modal-body</code>, and <code>lightning-modal-footer</code>.
+            </p>
+            <lightning-button
+                label="Open modal"
+                variant="brand"
+                onclick={handleOpenModal}
+                title="Open demo modal">
+            </lightning-button>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12" class="slds-m-bottom_large">
+        <!-- Loading Spinner -->
+        <force-base-card title="Loading Spinner">
+            <div class="slds-align_absolute-center slds-is-relative spinner-demo">
+                <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+            </div>
+        </force-base-card>
+        </lightning-layout-item>
+
+        <lightning-layout-item size="12">
+            <div class="slds-text-align_center slds-m-top_large slds-m-bottom_large slds-text-color_weak">
+                Built with Vite + LWC + Lightning Base Components + SLDS
+            </div>
+        </lightning-layout-item>
+    </lightning-layout>
+    </template>
+</template>
