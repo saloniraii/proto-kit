@@ -1141,10 +1141,16 @@ export default class Feature extends LightningElement {
 
     /** Calendar Sync for Partner renders the "Email-to-Case" info
      *  card immediately under the Turn On section — a Partner cloud
-     *  chip + title + Assigned/Active user progress bars. */
+     *  chip + title + Assigned/Active user progress bars. Gated on
+     *  the last Required step ("Update Appointment Flows") being
+     *  checked off so the card only appears once the user finishes
+     *  the scheduler setup chain. */
     get showEmailToCaseCard() {
         if (this.feature?.id !== 'calendar-sync-partner') return false;
-        return this.isTurnOnActivated;
+        if (!this.isTurnOnActivated) return false;
+        return this._userCompletedStepIds.has(
+            'csp-req-scheduler-operating-hours',
+        );
     }
 
     /** Partner Connect-only: render the "Manage Partner Connections"

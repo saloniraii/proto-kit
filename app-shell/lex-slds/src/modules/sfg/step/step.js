@@ -225,6 +225,15 @@ export default class Step extends LightningElement {
      *  EAC reference where the three parent groups start collapsed. */
     @api expandedInitially = false;
 
+    /** Adds the `sfg-step__rail` class to the step root. */
+    @api rail = false;
+
+    /** Renders a 1px vertical connector line beneath the indicator so a
+     *  stack of steps reads as a chained timeline (like sfg-automation-
+     *  step). Set on every step except the last in the chain so the
+     *  timeline caps cleanly. */
+    @api connector = false;
+
     _expanded;
 
     /** Parent-provided state (@api backing). Read/written through the
@@ -494,6 +503,9 @@ export default class Step extends LightningElement {
         if (this.isExpandable) {
             parts.push('sfg-step_expandable');
         }
+        if (this.rail !== false && this.rail != null && this.rail !== 'false') {
+            parts.push('sfg-step__rail');
+        }
         return parts.join(' ');
     }
 
@@ -744,6 +756,14 @@ export default class Step extends LightningElement {
 
     get chevronIcon() {
         return this.isExpanded ? 'utility:chevrondown' : 'utility:chevronright';
+    }
+
+    get showConnector() {
+        return (
+            this.connector !== false &&
+            this.connector != null &&
+            this.connector !== 'false'
+        );
     }
 
     /** When the step is expandable and collapsed, force-hide the body
