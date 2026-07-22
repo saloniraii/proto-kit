@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>proto-kit preview</title>
+  <!--
+    Per-rev landing page. Copied verbatim by publish-preview.md to
+    <project>/<rev>/index.html (depth 2 under the gh-pages site root), where it
+    fetches its sibling manifest.json and renders one card per app-shell.
+    Depth-2 relative asset paths: ../../_assets/. Dependency-free.
+  -->
+  <link rel="icon" href="../../_assets/proto-kit-mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../_assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.22"/><rect x="5" y="6" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.5"/><rect x="8" y="3" width="14" height="11" rx="2.5" fill="#0b5cab"/></svg>
+      proto-kit
+    </a>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">all</a><span class="sep">/</span>
+      <a href="../" id="crumb-project">…</a><span class="sep">/</span>
+      <span class="here" id="crumb-rev">…</span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div id="tip" class="tip hidden">
+      <span>Tip — to share one specific screen, click into a shell, then copy the URL from your browser's address bar. The inner prototype preserves deep links.</span>
+      <button id="tip-x" aria-label="Dismiss tip">Got it</button>
+    </div>
+
+    <section class="head">
+      <h1 id="proj">Loading…</h1>
+      <p class="sub" id="rev"></p>
+      <div class="headmeta" id="meta"></div>
+    </section>
+
+    <div id="shells" class="shells" hidden></div>
+    <div id="fallback" class="fallback hidden"></div>
+
+    <div id="comments-help" class="tip hidden">
+      <div class="tip-content">
+        <strong>Keyboard shortcuts:</strong>
+        <ul style="margin: 4px 0 0; padding-left: 20px;">
+          <li><kbd>C</kbd> — Add or view comments</li>
+          <li><kbd>Cmd</kbd> <kbd>.</kbd> — Open proto-kit navigation</li>
+        </ul>
+      </div>
+      <button id="comments-help-x" class="tip-dismiss" aria-label="Dismiss help">Got it</button>
+    </div>
+
+    <footer class="foot" id="foot"></footer>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+    var ASSETS = "../../_assets/";
+    var SHELL_BLURBS = {
+      "lex-slds": "Lightning Experience shell — LWC + Salesforce Lightning Design System.",
+      "slack":    "Slack-style desktop shell — React + Tailwind."
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function initials(name) {
+      var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "?";
+      if (parts.length === 1) return parts[0].slice(0, 2);
+      return (parts[0][0] + parts[parts.length - 1][0]);
+    }
+    function relTime(iso) {
+      var t = Date.parse(iso);
+      if (isNaN(t)) return "";
+      var s = Math.round((Date.now() - t) / 1000);
+      if (s < 60) return "just now";
+      var m = Math.round(s / 60); if (m < 60) return m + (m === 1 ? " minute ago" : " minutes ago");
+      var h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+      var d = Math.round(h / 24); if (d < 30) return d + (d === 1 ? " day ago" : " days ago");
+      var mo = Math.round(d / 30); if (mo < 12) return mo + (mo === 1 ? " month ago" : " months ago");
+      return Math.round(mo / 12) + " years ago";
+    }
+    function copy(text, btn) {
+      var done = function () { if (btn) { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1400); } };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, done);
+      } else { done(); }
+    }
+
+    function render(m) {
+      document.title = m.project + " / " + m.rev + " — proto-kit";
+      $("crumb-project").textContent = m.project;
+      $("crumb-rev").textContent = m.rev;
+      $("proj").textContent = m.project;
+
+      var isBase = (m.rev === "base") || !m.author;
+      $("rev").innerHTML = isBase
+        ? '<span class="status in_progress">project base</span> &nbsp;the canonical state of <code>' + esc(m.branch || ("p/" + m.project)) + '</code>'
+        : "rev " + esc(m.rev) + " · branch <code>" + esc(m.branch || "") + "</code>";
+
+      var meta = [];
+      if (m.author && m.author.name) {
+        meta.push('<span class="who"><span class="avatar">' + esc(initials(m.author.name)) +
+          '</span>' + esc(m.author.name) + (m.author.handle ? ' <span style="color:var(--ink-faint)">@' + esc(m.author.handle) + "</span>" : "") + "</span>");
+      }
+      if (m.built_at) meta.push("built " + esc(relTime(m.built_at)));
+      if (m.git_sha) meta.push('<span class="copyable">build <code>' + esc(m.git_sha) +
+        '</code> <button class="btn ghost sm" data-copy="' + esc(m.git_sha) + '">copy</button></span>');
+      $("meta").innerHTML = meta.join("");
+
+      var shells = (m.shells || []);
+      var ok = shells.filter(function (s) { return s.ok; });
+      var box = $("shells");
+      box.className = "shells" + (ok.length === 1 ? " one" : "");
+      box.hidden = false;
+      box.innerHTML = shells.map(function (s) {
+        var blurb = SHELL_BLURBS[s.id] || s.label || s.id;
+        if (!s.ok) {
+          return '<div class="shell disabled"><div class="label">' + esc(s.label || s.id) + "</div>" +
+            '<div class="blurb">' + esc(blurb) + "</div>" +
+            '<div class="blurb" style="color:var(--ink-faint)">Preview not available' +
+            (s.reason ? " — " + esc(s.reason) : "") + ".</div>" +
+            '<div class="actions"><button class="btn" disabled>Open</button></div></div>';
+        }
+        var href = s.path || (s.id + "/");
+        var copyIcon = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="margin-right:4px"><rect x="4" y="4" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M8 4V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1" stroke="currentColor" stroke-width="1.2"/></svg>';
+        return '<div class="shell"><div class="label">' + esc(s.label || s.id) + "</div>" +
+          '<div class="blurb">' + esc(blurb) + "</div>" +
+          '<div class="actions"><a class="btn" href="' + esc(href) + '">Open ' + esc(s.id) + " →</a>" +
+          '<a href="#" class="copy-link" data-copy-shell="' + esc(href) + '">' + copyIcon + 'Copy direct link</a></div></div>';
+      }).join("");
+
+      $("foot").innerHTML = "Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>." +
+        (m.git_sha ? " Generated by proto-kit publish-preview from <code>" + esc(m.git_sha) + "</code>" : "") +
+        (m.built_at ? " at " + esc(m.built_at) + "." : ".");
+    }
+
+    function showFallback(err) {
+      var fb = $("fallback");
+      $("proj").textContent = "Preview unavailable";
+      $("rev").textContent = "";
+      // Disambiguate: can we reach the gh-pages root at all?
+      fetch(ASSETS + "styles.css", { method: "GET", cache: "no-cache" }).then(function (r) {
+        if (r.ok) {
+          fb.innerHTML = "<h2>This preview's details didn't load</h2><p>The site is reachable, but <code>manifest.json</code> for this preview didn't load — the publish may have been partial. Try refreshing in a minute, or ask the author to republish.</p>";
+        } else { throw new Error("assets " + r.status); }
+      }).catch(function () {
+        fb.innerHTML = "<h2>Couldn't reach git.soma</h2><p>Make sure you're on the Salesforce corp network — ZScaler should be connected (tray icon solid, not red). Then reload this page.</p>";
+      }).finally(function () {
+        fb.classList.remove("hidden");
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest("[data-copy]");
+      if (c) { copy(c.getAttribute("data-copy"), c); return; }
+      var s = e.target.closest("[data-copy-shell]");
+      if (s) {
+        e.preventDefault();
+        copy(new URL(s.getAttribute("data-copy-shell"), location.href).href, s);
+        return;
+      }
+    });
+
+    // dismissible keyboard shortcuts help
+    (function() {
+      var HELP_KEY = 'proto-kit:dismissed-keyboard-help';
+      var helpEl = $("comments-help");
+      var helpX = $("comments-help-x");
+
+      if (!helpEl || !helpX) return;
+
+      function checkVisibility() {
+        try {
+          if (!localStorage.getItem(HELP_KEY)) {
+            helpEl.classList.remove("hidden");
+          }
+        } catch (e) {}
+      }
+
+      checkVisibility();
+
+      // Re-check on pageshow (handles back/forward cache restoration)
+      window.addEventListener("pageshow", checkVisibility);
+
+      helpX.addEventListener("click", function() {
+        helpEl.classList.add("hidden");
+        try {
+          localStorage.setItem(HELP_KEY, "1");
+        } catch (e) {}
+      });
+    })();
+
+    // dismissible deep-link tip (namespaced key — localStorage is shared with shells same-origin)
+    try {
+      if (!localStorage.getItem("proto-kit:dismissed-deeplink-tip")) $("tip").classList.remove("hidden");
+    } catch (e) {}
+    $("tip-x").addEventListener("click", function () {
+      $("tip").classList.add("hidden");
+      try { localStorage.setItem("proto-kit:dismissed-deeplink-tip", "1"); } catch (e) {}
+    });
+
+    fetch("./manifest.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })
+      .then(render)
+      .catch(showFallback);
+  })();
+  </script>
+</body>
+</html>
