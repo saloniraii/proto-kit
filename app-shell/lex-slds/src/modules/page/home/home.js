@@ -213,8 +213,8 @@ export default class Home extends LightningElement {
         return 'To replace a card, click its action menu and select Change Home Card. Use the filters on cards to personalize your view even more.';
     }
 
-    get gsHeadingPrefix() { return "Let's get started, "; }
-    get gsHeadingName() { return this.userFirstName; }
+    get gsHeadingPrefix() { return "Welcome to "; }
+    get gsHeadingName() { return "Project Aurora"; }
     get gsSubheading() {
         return "There's so much to discover! Learn and explore Salesforce in action";
     }
@@ -304,6 +304,9 @@ export default class Home extends LightningElement {
             { id: 'quota', label: 'Quota Attainment', value: '$32k' },
             { id: 'pipeline', label: 'Pipeline Growth', value: '8%' },
             { id: 'health', label: 'Account Health', value: '15%' },
+            { id: 'conversion', label: 'Lead Conversion', value: '23%' },
+            { id: 'deals', label: 'Active Deals', value: '47' },
+            { id: 'revenue', label: 'Monthly Revenue', value: '$156k' },
         ].map((k) => ({
             ...k,
             tileClass: this._selectedKpiId === k.id ? 'sw-kpi-tile sw-kpi-tile_selected' : 'sw-kpi-tile',
@@ -329,6 +332,27 @@ export default class Home extends LightningElement {
                     statusLabel: 'At Risk', statusVariant: 'risk',
                     progressLabel: '15% of accounts flagged', progressMeta: 'rolling 30 days',
                     summary: 'Three top accounts have escalated cases in the last week.',
+                };
+            case 'conversion':
+                return {
+                    title: 'Lead Conversion', value: '23%',
+                    statusLabel: 'On Track', statusVariant: 'on',
+                    progressLabel: '5% above average', progressMeta: 'Last 30 days',
+                    summary: 'Your lead conversion rate is performing well with 12 new opportunities created this month.',
+                };
+            case 'deals':
+                return {
+                    title: 'Active Deals', value: '47',
+                    statusLabel: 'On Track', statusVariant: 'on',
+                    progressLabel: '47 active opportunities', progressMeta: 'Across all stages',
+                    summary: 'You have 47 active deals in your pipeline. 12 are in negotiation and expected to close this quarter.',
+                };
+            case 'revenue':
+                return {
+                    title: 'Monthly Revenue', value: '$156k',
+                    statusLabel: 'On Track', statusVariant: 'on',
+                    progressLabel: '12% above target', progressMeta: 'Current month',
+                    summary: 'Monthly revenue is exceeding targets with strong performance across all product lines.',
                 };
             case 'quota':
             default:

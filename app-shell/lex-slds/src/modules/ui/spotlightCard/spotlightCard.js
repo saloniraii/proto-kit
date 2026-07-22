@@ -21,7 +21,7 @@ export default class SpotlightCard extends LightningElement {
     isExpanded = true;
 
     get welcomeTitle() {
-        return `Welcome, ${this.userName}`;
+        return `Welcome to Project Aurora`;
     }
 
     get resolvedSubtitle() {
