@@ -63,6 +63,7 @@ function buildIntroBlock(opportunity: OpportunityRef): MessageBlock {
 
 function buildStageBlocks(data: StageUpdateData): MessageBlock[] {
   return [
+    { type: 'divider' },
     { type: 'header', text: 'Update Stage', level: 2 },
     {
       type: 'rich_text',
@@ -94,6 +95,7 @@ function buildStageBlocks(data: StageUpdateData): MessageBlock[] {
 
 function buildNextStepBlocks(data: NextStepUpdateData): MessageBlock[] {
   return [
+    { type: 'divider' },
     { type: 'header', text: 'Update Next Step', level: 2 },
     {
       type: 'rich_text',
@@ -123,6 +125,7 @@ function buildNextStepBlocks(data: NextStepUpdateData): MessageBlock[] {
 
 function buildDecisionCriteriaBlocks(data: DecisionCriteriaUpdateData): MessageBlock[] {
   return [
+    { type: 'divider' },
     { type: 'header', text: 'Update Decision Criteria', level: 2 },
     {
       type: 'rich_text',
