@@ -376,6 +376,42 @@ const TEMPLATE_CATALOG = {
                 'Schedule follow-up appointments and send timely reminders so patients stay on top of their care.',
         },
     ],
+    'agentforce-manufacturing': [
+        {
+            // Production Alert Triage opts into PEC "Approach 7" —
+            // a like-for-like copy of v6's borderless flush-in-body
+            // surface (kept mounted, shrink-to-title tile, click-to-
+            // re-expand, neutral-grey completed check icon, no ready
+            // badge) with one deliberate visual delta: the pending-
+            // state amber `utility:info` icon is suppressed, so the
+            // "Complete Prerequisite Steps to Enable Production
+            // Alert Triage" title lands flush against the left edge
+            // of the header row instead of sitting behind a 20px
+            // icon slot + 12px gap.
+            //
+            // Manufacturing's first Agentforce card is the pilot for
+            // this quieter pending-state treatment; every other
+            // v6-family behavior (lifecycle, layout, collapsed-state
+            // check icon, PEC step generation for slot 0) is
+            // inherited unchanged.  See sfg/templateSection
+            // (`isV7`, `hasPecIcon`, `showPecWarningIcon`) for the
+            // opt-in wiring.
+            name: 'Production Alert Triage',
+            description:
+                'Auto-classify inbound production alerts and route them to the right operator with a first-response draft.',
+            pecApproach: 'v7',
+        },
+        {
+            name: 'Work Order Drafts',
+            description:
+                'Draft prioritized work orders that pick up recent maintenance history and open issues.',
+        },
+        {
+            name: 'Supplier Follow-Ups',
+            description:
+                'Coordinate supplier check-ins and send timely reminders so parts arrive on schedule.',
+        },
+    ],
 };
 
 /** Stable id per template slot. Derived from featureId + slot index
@@ -413,19 +449,21 @@ function buildTemplatesForFeature(featureId) {
         //     reference — "first template on the page has PEC" is
         //     the product default).
         //   • Any other slot that opts into an alternate PEC
-        //     surfacing approach (`v2` or `v6` today) also gets
-        //     PEC — those approaches are defined ONLY as
+        //     surfacing approach (`v2`, `v6`, or `v7` today) also
+        //     gets PEC — those approaches are defined ONLY as
         //     surfacing patterns for a PEC block, so they only
         //     make sense on a template that has one. Today
-        //     Patient Triage (Healthcare, v6) sits at slot 0 and
-        //     inherits PEC via the index rule anyway, but this
+        //     Patient Triage (Healthcare, v6) and Production
+        //     Alert Triage (Manufacturing, v7) both sit at slot 0
+        //     and inherit PEC via the index rule anyway, but this
         //     keeps future non-slot-0 opt-ins honest.
         //   • All other slots are treated as "ready to turn on
         //     immediately" — no PEC card at all.
         if (
             index === 0 ||
             entry.pecApproach === 'v2' ||
-            entry.pecApproach === 'v6'
+            entry.pecApproach === 'v6' ||
+            entry.pecApproach === 'v7'
         ) {
             record.pecSteps = samplePecSteps(id);
         }

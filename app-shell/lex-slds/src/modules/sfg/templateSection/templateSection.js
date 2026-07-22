@@ -493,7 +493,8 @@ export default class TemplateSection extends LightningElement {
         if (
             this.pecApproach === 'v2' ||
             this.pecApproach === 'v3' ||
-            this.pecApproach === 'v6'
+            this.pecApproach === 'v6' ||
+            this.pecApproach === 'v7'
         ) {
             if (next) this._runV2CollapseSequence();
             return;
@@ -615,7 +616,8 @@ export default class TemplateSection extends LightningElement {
         if (
             (this.pecApproach === 'v2' ||
                 this.pecApproach === 'v3' ||
-                this.pecApproach === 'v6') &&
+                this.pecApproach === 'v6' ||
+                this.pecApproach === 'v7') &&
             this._bool(this.hasPec) &&
             this._bool(this.pecCompleted)
         ) {
@@ -1250,6 +1252,27 @@ export default class TemplateSection extends LightningElement {
         return this.pecApproach === 'v6';
     }
 
+    /** True when this template uses the v7 (borderless, flush-in-
+     *  body, NO info-icon on the pending title) PEC surfacing.
+     *  v7 is a like-for-like copy of v6 with one visual delta:
+     *  the amber `utility:info` glyph on the pending title is
+     *  suppressed entirely, so the "Complete Prerequisite Steps
+     *  to Enable {template}" copy stands alone in the header
+     *  row.  The completed-state neutral-grey check icon still
+     *  appears (v6's showPecCheckIcon branch also fires for v7),
+     *  so the header still has an icon column once the tile
+     *  collapses.
+     *
+     *  Everything else — lifecycle (kept mounted, shrink-to-
+     *  title tile, click-to-re-expand), borderless flush-in-body
+     *  wrap, no-ready-badge, and PEC step generation for slot 0
+     *  — is inherited unchanged from v6.  Manufacturing's
+     *  "Production Alert Triage" template is the first opt-in.
+     */
+    get isV7() {
+        return this.pecApproach === 'v7';
+    }
+
     /** True once the shrink-to-title-tile sequence has fully
      *  landed: shrink + 400ms hold complete, header copy has
      *  swapped to "Prerequisites Completed" and the icon to a
@@ -1260,9 +1283,12 @@ export default class TemplateSection extends LightningElement {
      *  tile) and v3 (inline-in-body tile) share this state.
      *  Kept named `isV2Collapsed` to avoid churning every
      *  downstream getter reference; extended to also fire for
-     *  v3 via the shared `_v2Collapsed` flag. */
+     *  v3, v6, and v7 via the shared `_v2Collapsed` flag. */
     get isV2Collapsed() {
-        return (this.isV2 || this.isV3 || this.isV6) && this._v2Collapsed;
+        return (
+            (this.isV2 || this.isV3 || this.isV6 || this.isV7) &&
+            this._v2Collapsed
+        );
     }
 
     /** True when the collapsed tile has been clicked open to
@@ -1340,6 +1366,12 @@ export default class TemplateSection extends LightningElement {
         // (see .sfg-tsec__pec-wrap_v6). Same shrink-to-title
         // tile, same click-to-expand on the collapsed header.
         if (this.isV6) return true;
+        // v7 is a like-for-like copy of v6 (borderless wrap, kept
+        // mounted forever, shrink-to-title tile) with the one
+        // visual delta being the suppressed info icon on the
+        // pending title — handled downstream via hasPecIcon /
+        // showPecWarningIcon.
+        if (this.isV7) return true;
         if (!this.isPecCompleted) return true;
         return this._pecInPreDelay || this._pecCollapsing;
     }
@@ -1388,23 +1420,60 @@ export default class TemplateSection extends LightningElement {
         // field comment on _v6RenderRev).
         void this._v6RenderRev;
         const classes = ['sfg-tsec__pec-wrap'];
-        if (this.isV6) classes.push('sfg-tsec__pec-wrap_v6');
-        if (this.isV6 && this.isV2Collapsed && !this.isV2Expanded) {
+        // v7 shares v6's borderless flush-in-body wrap styling
+        // exactly, so it also mounts the `_v6` modifier class
+        // rather than declaring its own duplicate CSS block. The
+        // one v7-specific delta (suppressed info icon on the
+        // pending title) lives in hasPecIcon / showPecWarningIcon
+        // and does not need its own wrap variant.
+        if (this.isV6 || this.isV7) classes.push('sfg-tsec__pec-wrap_v6');
+        if (
+            (this.isV6 || this.isV7) &&
+            this.isV2Collapsed &&
+            !this.isV2Expanded
+        ) {
             classes.push('sfg-tsec__pec-wrap_tile');
         }
         return classes.join(' ');
     }
 
-    /** CSS class list for the OUTER PEC header icon slot. v2 and
-     *  v6 layer the `_v2` modifier so the slot grows to 20px tall
-     *  and the SVG inside occupies the full 20×20 (per Figma
+    /** CSS class list for the OUTER PEC header icon slot. v2, v6,
+     *  and v7 layer the `_v2` modifier so the slot grows to 20px
+     *  tall and the SVG inside occupies the full 20×20 (per Figma
      *  22608:102561 for v2, 22610:1060584 for v6 — both use the
      *  SLDS utility:info glyph at 20px). v1 keeps the base
-     *  24w×18h slot + 18×18 warning SVG. */
+     *  24w×18h slot + 18×18 warning SVG.
+     *
+     *  v7 shares the 20px slot with v6 for the collapsed-state
+     *  check icon path (still rendered — v7's info-icon
+     *  suppression only applies to the pending state). Keeping
+     *  the slot on the same rhythm as v6 means the two variants
+     *  read as siblings once both cards are on the same page. */
     get pecIconWrapClass() {
         const classes = ['sfg-tsec__pec-icon'];
-        if (this.isV2 || this.isV6) classes.push('sfg-tsec__pec-icon_v2');
+        if (this.isV2 || this.isV6 || this.isV7) {
+            classes.push('sfg-tsec__pec-icon_v2');
+        }
         return classes.join(' ');
+    }
+
+    /** True when the outer PEC header should render an icon slot
+     *  at all. v1–v6 always render one (warning glyph in the
+     *  pending state, success check in the collapsed state); v7
+     *  suppresses the pending-state info icon entirely, so the
+     *  slot only mounts once the tile collapses and the success
+     *  check needs a home.
+     *
+     *  Wiring the entire icon `<span>` in an lwc:if on this
+     *  getter (rather than just returning false from
+     *  showPecWarningIcon) means the pending-state title lands
+     *  flush-left without the empty icon column's 12px gap
+     *  pushing it inward. Once the tile collapses the icon slot
+     *  re-mounts, gap re-applies, and the check + title read as
+     *  the standard v6-family row. */
+    get hasPecIcon() {
+        if (this.isV7) return this.showPecCheckIcon;
+        return this.showPecWarningIcon || this.showPecCheckIcon;
     }
 
     /** CSS class list for the outer PEC container. `_v2` swaps the
@@ -1430,8 +1499,11 @@ export default class TemplateSection extends LightningElement {
         // The class name is deliberately separate rather than
         // extending `_v2` so the two variants can drift on
         // future padding / typography tweaks without stepping
-        // on each other.
-        if (this.isV6) classes.push('sfg-tsec__pec_v6');
+        // on each other. v7 reuses the same modifier: its only
+        // delta from v6 is the suppressed pending-state info
+        // icon (handled at the icon-slot level), so it shares
+        // the flush-in-body container styling verbatim.
+        if (this.isV6 || this.isV7) classes.push('sfg-tsec__pec_v6');
         return classes.join(' ');
     }
 
@@ -1442,10 +1514,13 @@ export default class TemplateSection extends LightningElement {
      *  rendered from `pecTitleLead` + `pecTitleEmphasis` so we can
      *  bold only the trailing clause (Figma 22374:865300). */
     get resolvedPecTitle() {
-        return (
-            this.pecTitle ||
-            `Complete Prerequisite Steps to Enable ${this.sectionTitle}`
-        );
+        if (this.pecTitle) return this.pecTitle;
+        // Keep the a11y label in sync with the visible title so
+        // screen readers hear the same copy sighted users see —
+        // v7's quieter "Complete the Prerequisite" (no template-
+        // name tail) is the label for v7 templates as well.
+        if (this.isV7) return 'Complete the Prerequisite';
+        return `Complete Prerequisite Steps to Enable ${this.sectionTitle}`;
     }
 
     /** Lead (regular-weight) portion of the PEC title. If a custom
@@ -1458,6 +1533,15 @@ export default class TemplateSection extends LightningElement {
         // "Prerequisites Completed" phrase, rendered in the lead
         // span only (emphasis stays empty).
         if (this.isV2Collapsed) return 'Prerequisites Completed';
+        // v7 uses a quieter, template-agnostic pending title —
+        // "Complete the Prerequisite" — with no "Enable
+        // {templateName}" tail. Rendered whole in the lead span
+        // so the emphasis span stays empty for v7 (see
+        // pecTitleEmphasis below). Fits the v7 restraint theme:
+        // no info icon on the pending row, no template-name
+        // repetition either — the surrounding template header
+        // already names the template.
+        if (this.isV7) return 'Complete the Prerequisite';
         // Trailing space is intentional: the emphasis span sits
         // inline immediately after, and browsers collapse runs of
         // whitespace so this reads as one sentence.
@@ -1467,17 +1551,48 @@ export default class TemplateSection extends LightningElement {
     /** Bold portion of the PEC title — "Enable {templateName}". Empty
      *  when a custom `pec-title` was provided or when the v2
      *  card has landed in its collapsed state (whole title lives
-     *  in the lead span). */
+     *  in the lead span). Also empty for v7, whose pending title
+     *  is a single-phrase "Complete the Prerequisite" with no
+     *  bold-emphasis tail (see pecTitleLead). */
     get pecTitleEmphasis() {
         if (this.pecTitle) return '';
         if (this.isV2Collapsed) return '';
+        if (this.isV7) return '';
         return `Enable ${this.sectionTitle}`;
+    }
+
+    /** CSS class list for the PEC title `<p>` element. Base class is
+     *  always emitted; the `_v7` modifier layers on top for every
+     *  v7 title state (both pending "Complete the Prerequisite" AND
+     *  collapsed "Prerequisites Completed") so the whole v7 PEC row
+     *  shares the outer template header's 18/32 SemiBold #181818
+     *  treatment.
+     *
+     *  Applied in the collapsed state too — treating the pending
+     *  and completed rows as one visual system, so the tile still
+     *  reads as a peer heading of the template's own "Turn on
+     *  {template}" title after prereqs are done. The click-to-
+     *  re-expand affordance (underline, cursor: pointer) rides on
+     *  `.sfg-tsec__pec-header_clickable`, which still fires in the
+     *  collapsed state — combined with the SemiBold weight the
+     *  title reads as a clearly interactive summary row. */
+    get pecTitleClass() {
+        const classes = ['sfg-tsec__pec-title'];
+        if (this.isV7) classes.push('sfg-tsec__pec-title_v7');
+        return classes.join(' ');
     }
 
     /** True while the header should render the amber warning glyph
      *  (the default). Swaps to the green success check the instant
-     *  v2 lands its collapsed state. */
+     *  v2 lands its collapsed state.
+     *
+     *  v7 suppresses the pending-state info icon entirely (the one
+     *  behavioral delta vs. v6), so this getter returns false for
+     *  v7 in every state. The collapsed-state check icon still
+     *  renders through showPecCheckIcon — v7 only opts out of the
+     *  amber warning, not the whole icon column. */
     get showPecWarningIcon() {
+        if (this.isV7) return false;
         return !this.isV2Collapsed;
     }
 
@@ -1486,6 +1601,16 @@ export default class TemplateSection extends LightningElement {
      *  and reinforce the swapped copy. */
     get showPecCheckIcon() {
         return this.isV2Collapsed;
+    }
+
+    /** True when the check-icon slot should render the green
+     *  success-check fallback (v2 / v3). Independent lwc:if
+     *  branches in the template use this getter INSTEAD of an
+     *  lwc:else so a compile-time quirk in the current LWC version
+     *  can't accidentally render the fallback for v6 or v7.
+     *  Mutually exclusive with isV6 and isV7. */
+    get showCheckFallback() {
+        return !this.isV6 && !this.isV7;
     }
 
     /** "You can now turn on the template" callout badge, shown
@@ -1505,8 +1630,9 @@ export default class TemplateSection extends LightningElement {
         // collapsed state — the neutral-grey check icon + the
         // now-enabled template toggle are what signal "ready to
         // turn on". Suppress here so v6 doesn't inherit the
-        // v2/v3 badge by accident.
-        if (this.isV6) return false;
+        // v2/v3 badge by accident. v7 shares v6's visual system
+        // so it inherits the same suppression.
+        if (this.isV6 || this.isV7) return false;
         return this.isV2Collapsed && !this.isTurnOnActivated;
     }
 
@@ -1546,6 +1672,10 @@ export default class TemplateSection extends LightningElement {
         // v2/v3) and the collapsed tile IS the read-only
         // history affordance — a mini here would just repeat.
         if (this.isV6) return false;
+        // v7 shares v6's lifecycle exactly (kept mounted,
+        // click-the-tile to review), so the same suppression
+        // applies — no mini history affordance.
+        if (this.isV7) return false;
         return this.isExpanded && this.isHasPec && this.isPecCompleted;
     }
 
@@ -2033,7 +2163,39 @@ export default class TemplateSection extends LightningElement {
     // ─────────────────────────────────────────────────────────────
 
     get isHasDependency() {
-        return this._bool(this.hasDependency);
+        // Parent-supplied dependency (today: templates blocked by the
+        // Main feature Turn On being off) always wins — it's the
+        // outer gate on the whole templates block, so if it's true
+        // we surface it regardless of any inner state.
+        if (this._bool(this.hasDependency)) return true;
+        // v7 self-declares a dependency whenever its PEC steps are
+        // incomplete: an amber warning icon appears next to the
+        // outer template title ("Turn on Production Alert Triage"),
+        // matching the "gate on your action" affordance every other
+        // section on the feature page uses. Scoped to v7 alone so
+        // v1–v6 keep their existing icon-only-when-the-parent-says-
+        // so behaviour and no established page regresses.  See the
+        // resolvedDependencyTooltip getter for the paired copy.
+        if (this.isV7 && this.isHasPec && !this.isPecCompleted) return true;
+        return false;
+    }
+
+    /** Copy shown inside the dependency tooltip. Falls back to
+     *  whatever the parent supplied via the `dependency-tooltip`
+     *  attribute (that's the outer "complete the Main Turn On"
+     *  message) whenever the parent's own dependency is firing.
+     *
+     *  For the v7-self-declared case (PEC incomplete, parent
+     *  dependency false) we override with a template-focused
+     *  message so the tooltip explains the ACTUAL missing step,
+     *  not the generic "prerequisite" copy that would ship if we
+     *  reused the parent's tooltip verbatim. */
+    get resolvedDependencyTooltip() {
+        if (this._bool(this.hasDependency)) return this.dependencyTooltip;
+        if (this.isV7 && this.isHasPec && !this.isPecCompleted) {
+            return 'Complete the prerequisite steps first';
+        }
+        return this.dependencyTooltip;
     }
 
     get showDependencyTip() {

@@ -42,7 +42,21 @@
                          pecTitleLead in templateSection.js). -->
                     <header class={pecHeaderClass}
                             onclick={handlePecV2HeaderClick}>
-                        <span class={pecIconWrapClass} aria-hidden="true">
+                        <!-- Icon slot only mounts when there's actually
+                             an icon to render (see hasPecIcon in
+                             templateSection.js).  v7 opts out of the
+                             pending-state amber warning icon entirely,
+                             so wrapping the whole `<span>` (not just
+                             the SVG templates) is what lets the
+                             pending-title copy sit flush against the
+                             left edge instead of behind the empty
+                             icon slot's 12px gap.  Once the tile
+                             collapses, showPecCheckIcon flips true
+                             and the slot re-mounts to house the
+                             completed-state check glyph — gap
+                             re-applies, and v7's collapsed row reads
+                             as the standard v6-family layout. -->
+                        <span lwc:if={hasPecIcon} class={pecIconWrapClass} aria-hidden="true">
                             <template lwc:if={showPecWarningIcon}>
                                 <!-- Two amber "attention" glyphs share
                                      this slot, gated by `isV2`:
@@ -92,26 +106,33 @@
                                 </template>
                             </template>
                             <template lwc:if={showPecCheckIcon}>
-                                <!-- Collapsed-state check icon. Two
-                                     glyphs share this slot, gated by
-                                     `isV6`:
+                                <!-- Collapsed-state check icon. Three
+                                     glyphs share this slot, each
+                                     rendered by its own independent
+                                     lwc:if branch (rather than an
+                                     lwc:if / elseif chain) so a
+                                     stray compile-time quirk with
+                                     elseif in the current LWC version
+                                     can't accidentally fall through
+                                     to the green fallback for v7.
+                                     Getters isV6 / isV7 / showCheckFallback
+                                     are structured as mutually
+                                     exclusive so exactly one branch
+                                     renders per state.
                                        • v6 (per Figma 22610:1062246):
-                                         a neutral-grey filled circle
-                                         with a white check inside —
-                                         SLDS on-surface-2 tone
-                                         (#444). Sits alongside the
-                                         underlined "Prerequisites
-                                         Completed" title in the
-                                         borderless flush layout.
-                                       • v2 / v3 (fallback): the
+                                         neutral-grey filled circle
+                                         (SLDS on-surface-2, #444).
+                                       • v7: SLDS brand-blue #0176d3
+                                         circle + white stroked
+                                         check, copied 1:1 from
+                                         sfg-step's system-validated
+                                         `isComplete` icon so the tile
+                                         renders pixel-identical to
+                                         the checkmarks on completed
+                                         PEC step rows below.
+                                       • fallback (v2 / v3): the
                                          classic success-green
-                                         (#2e844a) filled circle
-                                         mirroring the sfg-pageHeader
-                                         "Completed" pill vocabulary.
-                                     Same size (18×18) in both
-                                     branches so the icon column
-                                     stays on the same vertical
-                                     rhythm regardless of variant. -->
+                                         (#2e844a) filled circle. -->
                                 <template lwc:if={isV6}>
                                     <svg
                                         xmlns="http://www.w3.org/2000/svg"
@@ -126,7 +147,27 @@
                                         ></path>
                                     </svg>
                                 </template>
-                                <template lwc:else>
+                                <template lwc:if={isV7}>
+                                    <svg
+                                        class="sfg-tsec__pec-check_v7"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        viewBox="0 0 16 16"
+                                        width="16"
+                                        height="16"
+                                        focusable="false"
+                                    >
+                                        <circle cx="8" cy="8" r="8" fill="#0176d3"></circle>
+                                        <path
+                                            fill="none"
+                                            stroke="#ffffff"
+                                            stroke-width="1.8"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            d="M4.5 8.2 L7 10.7 L11.7 5.6"
+                                        ></path>
+                                    </svg>
+                                </template>
+                                <template lwc:if={showCheckFallback}>
                                     <svg
                                         xmlns="http://www.w3.org/2000/svg"
                                         viewBox="0 0 52 52"
@@ -142,7 +183,7 @@
                                 </template>
                             </template>
                         </span>
-                        <p class="sfg-tsec__pec-title">
+                        <p class={pecTitleClass}>
                             <span class="sfg-tsec__pec-title-lead">{pecTitleLead}</span>
                             <span class="sfg-tsec__pec-title-emph">{pecTitleEmphasis}</span>
                         </p>
@@ -228,7 +269,7 @@
                                         <template lwc:if={showDependencyTip}>
                                             <sfg-tooltip
                                                 position="top-middle"
-                                                label={dependencyTooltip}>
+                                                label={resolvedDependencyTooltip}>
                                             </sfg-tooltip>
                                         </template>
                                     </span>
@@ -408,7 +449,7 @@
                                         </svg>
                                     </template>
                                 </span>
-                                <p class="sfg-tsec__pec-title">
+                                <p class={pecTitleClass}>
                                     <span class="sfg-tsec__pec-title-lead">{pecTitleLead}</span>
                                     <span class="sfg-tsec__pec-title-emph">{pecTitleEmphasis}</span>
                                 </p>

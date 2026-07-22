@@ -257,6 +257,24 @@
     height: 20px;
 }
 
+/* v7 completed-state check — 16×16 to match the blue disc + white
+   check on the completed PEC step rows below (sfg-step system-
+   validated variant, .sfg-step__status-svg).  Overrides the 20×20
+   size the `_v2` icon-slot rule above would otherwise force on
+   this SVG (v7 inherits the `_v2` slot modifier from v6 since v7
+   shares v6's borderless flush layout, but v7's completed-state
+   check is smaller by design so the row stays visually anchored
+   to the step column).
+   `!important` on width/height is a belt-and-suspenders guard
+   against the base 20×20 rule winning in edge cases (LWC-scoped
+   CSS specificity + inline width/height attributes both compete
+   with the class rule, and the tiny cost of !important here beats
+   another round of dev-server restart to hunt a lost pixel). */
+.sfg-tsec__pec-icon.sfg-tsec__pec-icon_v2 svg.sfg-tsec__pec-check_v7 {
+    width: 16px !important;
+    height: 16px !important;
+}
+
 /* v6 (borderless, flush-in-body) wrap. Same collapse-to-title-
    tile behaviour as v2/v3 (uses `.sfg-tsec__pec-wrap`'s max-
    height + margin-bottom transition — see the base rule
@@ -405,6 +423,31 @@
     font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
         sans-serif);
     font-weight: 700;
+}
+
+/* v7 title — matches the outer template header
+   ("Turn on {template}") verbatim so the PEC block reads as a
+   peer heading rather than a subordinate helper line.  Mirrors
+   .sfg-tsec__title (line ~604): 18/32 SemiBold on-surface-1.
+   Applied to every v7 title state (both pending "Complete the
+   Prerequisite" and collapsed "Prerequisites Completed") so the
+   whole PEC row reads as one visual system — the click-to-
+   re-expand affordance (underline via .sfg-tsec__pec-header_
+   clickable) still fires in the collapsed state, so combined
+   with the SemiBold weight the completed tile still reads as
+   clearly interactive.  The lead-span override is required
+   because .sfg-tsec__pec-title-lead hardcodes font-weight: 400
+   and would otherwise flatten the SemiBold we just set on the
+   parent. */
+.sfg-tsec__pec-title_v7 {
+    font-weight: 600;
+    font-size: 1.125rem;
+    line-height: 2rem;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-tsec__pec-title_v7 .sfg-tsec__pec-title-lead {
+    font-weight: 600;
 }
 
 /* "You can now turn on the template" — subtle inline chip that

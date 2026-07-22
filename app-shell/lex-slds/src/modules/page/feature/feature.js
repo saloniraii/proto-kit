@@ -371,7 +371,56 @@ export default class Feature extends LightningElement {
         if (this._templateExpandedIds.size > 0) return;
         const templates = getTemplatesForFeature(this.feature?.id);
         if (!templates || templates.length === 0) return;
+        // v7 opts out of the "first template auto-expands when main
+        // Turn On flips ON" default. Rationale: v7's PEC card is a
+        // low-fi, template-agnostic "Complete the Prerequisite" row
+        // by design (no info icon, no template-name repetition), so
+        // popping the whole template open post-activation would
+        // reintroduce exactly the visual weight v7 works to strip
+        // out. Keeping the first template collapsed lets the user
+        // opt into the prereqs on their own tempo. Every other
+        // PEC approach (v1–v6) still auto-expands as before, so the
+        // opt-out is scoped strictly to v7 to avoid regressing the
+        // established Agentforce-page landing behaviour.
+        if (templates[0].pecApproach === 'v7') return;
         this._templateExpandedIds = new Set([templates[0].id]);
+        this._persistTemplateState();
+    }
+
+    /**
+     * Companion to _autoExpandFirstTemplate — runs on the exact
+     * transition where the Main feature Turn On finishes activating
+     * and the templates block lifts. Removes every v7 template id
+     * from the persisted expanded set so the user always lands on
+     * "v7 template collapsed", even if they had manually opened it
+     * in a prior session (which would otherwise be re-honoured by
+     * the auto-populated expanded set).
+     *
+     * Scope is deliberately narrow:
+     *   • Only touches v7 template ids — v1–v6 templates keep their
+     *     persisted expanded state as usual.
+     *   • Called ONLY from the Main Turn On completion callback (see
+     *     the animation site above). A subsequent manual expand of
+     *     the v7 template through its own chevron will re-add the id
+     *     and persist, and stays sticky from that point forward.
+     *   • Only writes back when the set actually changed, so the
+     *     no-op case (already collapsed / no v7 template) doesn't
+     *     churn sessionStorage.
+     */
+    _collapseV7TemplatesAfterMainTurnOn() {
+        if (!this.isAgentforce) return;
+        const templates = getTemplatesForFeature(this.feature?.id);
+        if (!templates || templates.length === 0) return;
+        const next = new Set(this._templateExpandedIds);
+        let changed = false;
+        for (const t of templates) {
+            if (t.pecApproach === 'v7' && next.has(t.id)) {
+                next.delete(t.id);
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        this._templateExpandedIds = next;
         this._persistTemplateState();
     }
 
@@ -1906,6 +1955,24 @@ export default class Feature extends LightningElement {
                             // instead of waiting for a subsequent step
                             // event that will never fire.
                             this._checkAllStepsComplete();
+                            // v7 opt-out (Manufacturing / Production
+                            // Alert Triage today): actively strip every
+                            // v7 template id from the persisted expanded
+                            // set at the exact moment the Main Turn On
+                            // finishes activating. Skipping the auto-
+                            // ADD (see _autoExpandFirstTemplate) isn't
+                            // enough on its own — if the user had opened
+                            // the v7 template in a prior session, its id
+                            // is already persisted, and the templates-
+                            // block-lift would re-reveal it in the
+                            // expanded state. This one-shot strip
+                            // guarantees "post-Main-Turn-On landing =
+                            // v7 template collapsed" regardless of any
+                            // prior expand history, and only fires on
+                            // this specific transition (not on every
+                            // render), so a subsequent manual expand of
+                            // the v7 template still sticks.
+                            this._collapseV7TemplatesAfterMainTurnOn();
                             // Mid-session activation: the block on
                             // templates just lifted, so apply the same
                             // "first template auto-expands" default
