@@ -130,10 +130,11 @@
             '<div class="actions"><button class="btn" disabled>Open</button></div></div>';
         }
         var href = s.path || (s.id + "/");
+        var linkIcon = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="margin-right:4px"><path d="M6.5 2.5h3a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2h-3m-1 0h-3a2 2 0 0 1-2-2v0a2 2 0 0 1 2-2h3m-2 2h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
         return '<div class="shell"><div class="label">' + esc(s.label || s.id) + "</div>" +
           '<div class="blurb">' + esc(blurb) + "</div>" +
           '<div class="actions"><a class="btn" href="' + esc(href) + '">Open ' + esc(s.id) + " →</a>" +
-          '<button class="btn ghost sm" data-copy-shell="' + esc(href) + '">Copy direct link</button></div></div>';
+          '<a href="#" class="copy-link" data-copy-shell="' + esc(href) + '">' + linkIcon + 'Copy direct link</a></div></div>';
       }).join("");
 
       $("foot").innerHTML = "Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>." +
@@ -161,7 +162,11 @@
       var c = e.target.closest("[data-copy]");
       if (c) { copy(c.getAttribute("data-copy"), c); return; }
       var s = e.target.closest("[data-copy-shell]");
-      if (s) { copy(new URL(s.getAttribute("data-copy-shell"), location.href).href, s); return; }
+      if (s) {
+        e.preventDefault();
+        copy(new URL(s.getAttribute("data-copy-shell"), location.href).href, s);
+        return;
+      }
     });
 
     // dismissible keyboard shortcuts help
