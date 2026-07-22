@@ -344,7 +344,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   @track outboundBody = "";
   outboundCadenceMeta = "Step 2 of 4 - Competitor-Aware Sequence";
   get outboundShowAgentBadge() {
-    return !this.isObFlow;
+    return !this.isObFlow && !this.isV10Sms;
   }
   @track aiBadgePopoverOpen = false;
   @track aiBadgePopoverStyle = "";
@@ -675,6 +675,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // V10: true whenever the active composer is one of the "native embed"
   // channels (Email or LinkedIn) that WM doesn't control internally, vs.
   // SMS/Flow which are still fully WM-owned composers.
+  get isV10Sms() {
+    return this.isVersion10 && this.isObSms;
+  }
+
+  get showSmsTone() {
+    return !this.isV10Sms;
+  }
+
   get isV10NativeEmbed() {
     return this.isV10Email || this.isV10LinkedIn;
   }
@@ -2079,7 +2087,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.allSequences.length;
   }
 
-  buildSequence(name, currentStep, totalSteps, actionChannel) {
+  buildSequence(name, currentStep, totalSteps, actionChannel, windowed = false) {
     const CHANNEL_ICON = {
       Email: "utility:email",
       Call: "utility:call",
@@ -2106,16 +2114,27 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
     const currentIcon = CHANNEL_ICON[actionChannel] || "utility:email";
 
-    const steps = Array.from({ length: totalSteps }, (_, i) => {
-      const stepNum = i + 1;
-      const isCurrent = stepNum === currentStep;
-      const isComplete = stepNum < currentStep;
+    const WINDOW_BEFORE = 1;
+    const WINDOW_AFTER = 2;
+    const needsWindow =
+      windowed && totalSteps > WINDOW_BEFORE + WINDOW_AFTER + 1;
+    const windowStart = needsWindow
+      ? Math.max(1, currentStep - WINDOW_BEFORE)
+      : 1;
+    const windowEnd = needsWindow
+      ? Math.min(totalSteps, currentStep + WINDOW_AFTER)
+      : totalSteps;
+
+    const steps = [];
+    for (let i = windowStart; i <= windowEnd; i++) {
+      const isCurrent = i === currentStep;
+      const isComplete = i < currentStep;
       const icon = isCurrent
         ? currentIcon
-        : STEP_PATTERN[i % STEP_PATTERN.length];
-      return {
-        id: `${name}-step${stepNum}`,
-        stepNum,
+        : STEP_PATTERN[(i - 1) % STEP_PATTERN.length];
+      steps.push({
+        id: `${name}-step${i}`,
+        stepNum: i,
         icon,
         isCurrent,
         isComplete,
@@ -2124,8 +2143,18 @@ export default class FigmaWorkModeV2 extends LightningElement {
           : isCurrent
             ? "vd-ctx-seq-step vd-ctx-seq-step_current"
             : "vd-ctx-seq-step"
-      };
-    });
+      });
+    }
+
+    const remaining = totalSteps - windowEnd;
+    if (needsWindow && remaining > 0) {
+      steps.push({
+        id: `${name}-overflow`,
+        stepNum: "overflow",
+        isOverflow: true,
+        overflowLabel: `+${remaining}`
+      });
+    }
 
     const currentAction = ICON_ACTION[currentIcon] || actionChannel;
     return {
@@ -2161,11 +2190,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
       }
     };
 
+    const windowed = this.isVersion10;
     const primary = this.buildSequence(
       this.selection.cadence.name,
       this.selection.cadence.step,
       this.selection.cadence.totalSteps,
-      this.selection.actionChannel || "Email"
+      this.selection.actionChannel || "Email",
+      windowed
     );
 
     const secondaryData = SECONDARY[this.selection.name];
@@ -2176,7 +2207,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
           secondaryData.name,
           secondaryData.step,
           secondaryData.totalSteps,
-          secondaryData.actionChannel
+          secondaryData.actionChannel,
+          windowed
         )
       );
     }
