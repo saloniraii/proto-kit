@@ -1113,7 +1113,6 @@ export default class Feature extends LightningElement {
 
     get showAdvancedSection() {
         if (this.feature?.id === 'partner-connect') return false;
-        if (this.feature?.id === 'calendar-sync-partner') return false;
         return this.isTurnOnActivated;
     }
 
@@ -1149,7 +1148,7 @@ export default class Feature extends LightningElement {
         if (this.feature?.id !== 'calendar-sync-partner') return false;
         if (!this.isTurnOnActivated) return false;
         return this._userCompletedStepIds.has(
-            'csp-req-scheduler-operating-hours',
+            'csp-req-scheduler-flows-followup',
         );
     }
 
@@ -1696,6 +1695,17 @@ export default class Feature extends LightningElement {
             const featureId = this.feature?.id;
             if (featureId) {
                 navigate(`/salesforce-go/feature/${featureId}/eac-setup`);
+            }
+            return;
+        }
+
+        if (id === 'csp-req-scheduler-flows-followup') {
+            if (!this._userCompletedStepIds.has(id)) {
+                this._userCompletedStepIds = new Set(
+                    this._userCompletedStepIds,
+                ).add(id);
+                this._persistCompletedStepIds();
+                this._checkAllStepsComplete();
             }
             return;
         }
