@@ -1585,7 +1585,12 @@ export default class Feature extends LightningElement {
             else next.delete(id);
             this._completedPecStepIds = next;
             this._persistCompletedPecStepIds();
-        } else if (section === 'required' || section === 'advanced') {
+        } else if (
+            section === 'required'
+            || section === 'required-sub'
+            || section === 'required-leaf'
+            || section === 'advanced'
+        ) {
             const next = new Set(this._userCompletedStepIds);
             if (event.detail?.completed) next.add(id);
             else next.delete(id);
