@@ -84,6 +84,8 @@ const UPCOMING_CALLS = [
         title: 'Stark Industries Recap',
         relatedTo: null,
         missMapped: true,
+        // No CRM record mapped — Related To shows the "Record Needs Mapping" badge.
+        needsMapping: true,
         participants: [
             { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Account Owner', isExternal: false },
             { initials: 'XL', color: '#9061F9', name: 'Xavier Lee', role: 'Champion', isExternal: true },
@@ -203,8 +205,11 @@ const UPCOMING_CALLS = [
         date: '5 Jun 2026',
         time: '3:30 PM - 4:00 PM',
         title: 'Cyberdyne Procurement Call',
-        relatedTo: null,
-        missMapped: true,
+        relatedTo: { label: 'Ramp RB Duetto/3-2027', url: '#' },
+        missMapped: false,
+        // A record IS mapped, but the system flags it as low-confidence / possibly
+        // incorrect — Related To shows the link plus a trailing warning icon.
+        mappingUncertain: true,
         participants: [
             { initials: 'AG', color: '#E4A201', name: 'Alice Green', role: 'Sales Manager', isExternal: false },
             { initials: 'JH', color: '#9061F9', name: 'Jordan Hayes', role: 'Procurement', isExternal: true }

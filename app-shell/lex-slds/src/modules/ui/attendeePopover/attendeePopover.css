@@ -1,9 +1,26 @@
+/* Block host + wrapper with min-width:0 so the trigger's max-width resolves
+   against the table cell's (fixed-layout) width and can truncate. Without this
+   the inline host shrinks to its content and never constrains the trigger. */
+:host {
+    display: block;
+    min-width: 0;
+}
+
 .c-attendee-popover {
     position: relative;
-    display: inline-block;
+    display: block;
+    min-width: 0;
 }
 
 .c-attendee-trigger {
+    display: block;
+    max-width: 100%;
+    /* Truncate the "Name + N others" summary with an ellipsis when the
+       Invitees/Participants column is dragged narrower than the text. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
     border: none;
     background: none;
     color: var(--slds-g-color-accent-2, #0250d9);
@@ -25,9 +42,10 @@
 /* Popover card. Custom class carries positioning + surface styling so we don't
    override the .slds-popover blueprint class directly. */
 .c-attendee-card {
-    position: absolute;
-    top: calc(100% + var(--slds-g-spacing-2, 0.5rem));
-    left: 0;
+    /* Fixed (not absolute) so the card escapes the table container's overflow
+       clipping and doesn't contribute to its scroll width. Coordinates are
+       computed from the trigger's bounding rect in attendeePopover.js. */
+    position: fixed;
     z-index: 100;
     /* Design spec is 320px; --slds-g-sizing-15 is 20rem (same value). */
     width: var(--slds-g-sizing-15, 20rem);
@@ -43,21 +61,32 @@
         0 -1px 3px rgba(0, 0, 0, 0.07);
 }
 
-/* Top-left nubbin pointing up at the trigger (popover opens below it).
-   CSS caret matching the card surface; overflow:hidden on the card would clip
-   it, so it lives just above the card's top edge. Figma nubbin is 20px wide x
-   10px tall, offset 16px (spacing-4) from the left; the border-triangle sizes
-   are geometric and have no styling hook. */
+/* Nubbin caret matching the card surface. Common geometry lives here; the
+   pointing direction is set by the _below / _above modifier the JS toggles so
+   the nubbin always points back at the trigger. overflow:hidden on the card
+   would clip it, so it sits just outside the card edge. Figma nubbin is 20px
+   wide x 10px tall, offset 16px (spacing-4) from the left; the border-triangle
+   sizes are geometric and have no styling hook. */
 .c-attendee-card::before {
     content: '';
     position: absolute;
-    top: -10px;
     left: var(--slds-g-spacing-4, 1rem);
     width: 0;
     height: 0;
     border-left: 10px solid transparent;
     border-right: 10px solid transparent;
+}
+
+/* Card sits below the trigger → nubbin on the top edge pointing up. */
+.c-attendee-card_below::before {
+    top: -10px;
     border-bottom: 10px solid var(--slds-g-color-surface-2, #f3f3f3);
+}
+
+/* Card flipped above the trigger → nubbin on the bottom edge pointing down. */
+.c-attendee-card_above::before {
+    bottom: -10px;
+    border-top: 10px solid var(--slds-g-color-surface-2, #f3f3f3);
 }
 
 .c-popover-close {
@@ -104,10 +133,20 @@
     color: var(--slds-g-color-on-surface-2, #2e2e2e);
 }
 
+/* Attendee name — a link (mirrors the table's .c-cell-link treatment):
+   accent color, no underline at rest, underline on hover. align-self keeps the
+   anchor from stretching the full row width so only the text is the hit area. */
 .c-attendee-name {
+    align-self: flex-start;
     font-size: var(--slds-g-font-size-base, 0.8125rem);
     font-weight: var(--slds-g-font-weight-4, 400);
     /* Figma name leading is 18px; no line-height styling hook exists. */
     line-height: 18px;
     color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.c-attendee-name:hover {
+    text-decoration: underline;
 }

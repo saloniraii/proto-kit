@@ -1,7 +1,7 @@
 <template>
     <div class="commonListContainer">
         <table
-            class="slds-table slds-table_bordered slds-table_fixed-layout c-call-table"
+            class="slds-table slds-table_bordered slds-table_fixed-layout slds-no-row-hover c-call-table"
             role="grid"
             aria-label={tableAriaLabel}
         >
@@ -206,16 +206,33 @@
                             </template>
                         </td>
                         <td role="gridcell">
-                            <div title={row.date}>
-                                <div>{row.date}</div>
-                                <div class="slds-text-color_weak">{row.time}</div>
+                            <div class="c-datetime" title={row.date}>
+                                <div class="c-datetime__line">{row.date}</div>
+                                <div class="c-datetime__line slds-text-color_weak">{row.time}</div>
                             </div>
                         </td>
                         <td role="gridcell">
                             <a href="javascript:void(0);" class="slds-truncate c-cell-link" title={row.title}>{row.title}</a>
                         </td>
                         <td role="gridcell">
-                            <a href="javascript:void(0);" class="slds-truncate c-cell-link" title={row.relatedToLabel}>{row.relatedToLabel}</a>
+                            <template lwc:if={row.needsMapping}>
+                                <ui-mapping-popover
+                                    kind="needs-mapping"
+                                    call-id={row.id}
+                                ></ui-mapping-popover>
+                            </template>
+                            <template lwc:elseif={row.mappingUncertain}>
+                                <span class="c-related-uncertain">
+                                    <a href="javascript:void(0);" class="slds-truncate c-cell-link" title={row.relatedToLabel}>{row.relatedToLabel}</a>
+                                    <ui-mapping-popover
+                                        kind="uncertain"
+                                        call-id={row.id}
+                                    ></ui-mapping-popover>
+                                </span>
+                            </template>
+                            <template lwc:else>
+                                <a href="javascript:void(0);" class="slds-truncate c-cell-link" title={row.relatedToLabel}>{row.relatedToLabel}</a>
+                            </template>
                         </td>
                         <td role="gridcell">
                             <ui-attendee-popover
@@ -243,7 +260,7 @@
 
                         <template lwc:if={showsDurationCol}>
                             <td role="gridcell" class="duration-cell">
-                                <span title={row.duration}>{row.duration}</span>
+                                <span class="c-duration-value" title={row.duration}>{row.duration}</span>
                             </td>
                         </template>
 

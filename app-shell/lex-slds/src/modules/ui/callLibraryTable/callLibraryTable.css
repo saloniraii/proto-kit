@@ -41,6 +41,26 @@
     color: var(--slds-g-color-on-surface-2, #444444);
 }
 
+/* Duration value truncates with an ellipsis when the column is narrowed past
+   the text. Inline-block so text-overflow engages while text-align:right on the
+   cell still right-aligns it; max-width bounds it to the cell. */
+.c-duration-value {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+/* Date/time cell: two stacked lines that each truncate independently when the
+   column is dragged narrower than the date or time string. */
+.c-datetime__line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .row-actions-cell {
     text-align: center;
 }
@@ -154,12 +174,17 @@
     background: var(--slds-g-color-neutral-base-80, #c9c9c9);
 }
 
-/* Body cells — match the production datatable padding. */
+/* Body cells — match the production datatable padding. overflow:hidden clips
+   any cell content to the (fixed-layout) column width so a resized-narrow
+   column never spills; the truncating content inside each cell adds the
+   ellipsis (see .c-cell-link, .c-datetime, .duration-cell span, and the
+   attendee popover trigger). */
 .c-call-table tbody td {
     padding: var(--slds-g-spacing-3, 0.75rem);
     vertical-align: middle;
     font-size: var(--slds-g-font-size-base, 0.8125rem);
     line-height: 18px; /* no SLDS hook for an 18px line-height; matches Figma leading-[18px] */
+    overflow: hidden;
 }
 
 /* First body row sits flush against header — no top divider needed */
@@ -178,18 +203,41 @@
     overflow: hidden;
 }
 
-/* Default row hover — nearest hook is neutral-base-95 (#f3f3f3). */
+/* Row hover — every cell in the hovered row fills neutral-95, while the single
+   cell under the pointer overrides back to a white fill so it reads as the
+   active cell. td:hover is more specific than tr:hover td, so it wins the
+   background override. */
 .c-call-table tbody tr:hover td {
     background: var(--slds-g-color-neutral-base-95, #f3f3f3);
     background-clip: border-box;
+}
+
+.c-call-table tbody tr:hover td:hover {
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/* Hovered row's bottom divider → neutral-40. The divider is the NEXT row's
+   top border (SLDS draws cell borders as border-top), so recolor that existing
+   border rather than adding a second line — no stacking, no 1px shift. */
+.c-call-table tbody tr:hover + tr td {
+    border-top-color: var(--slds-g-color-neutral-base-40, #5c5c5c);
 }
 
 .c-row-number {
     color: var(--slds-g-color-neutral-base-70, #aeaeae);
 }
 
-/* Cell links — styled as clickable links for Meeting Name and Related To */
+/* Cell links — styled as clickable links for Meeting Name and Related To.
+   display:block + max-width lets text-overflow:ellipsis engage: an inline
+   anchor (even with slds-truncate) won't truncate, so the link is a block box
+   bounded to the cell width and clips with an ellipsis when the column is
+   dragged narrower than the text. */
 .c-cell-link {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--slds-g-color-accent-2, #0250d9);
     text-decoration: none;
     cursor: pointer;
@@ -197,4 +245,29 @@
 
 .c-cell-link:hover {
     text-decoration: underline;
+}
+
+/* Low-confidence mapping — the linked record plus a trailing warning-icon
+   popover (ui-mapping-popover, kind="uncertain"). Flex row: link truncates,
+   the popover trigger stays a fixed non-shrinking size at the end. The badge
+   and warning-icon-box treatments now live in ui/mappingPopover. */
+.c-related-uncertain {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    max-width: 100%;
+}
+
+/* Link sizes to its content (no grow) and only shrinks when the column is too
+   narrow — so the warning icon sits directly after the text, not after a
+   cell-wide gap. */
+.c-related-uncertain .c-cell-link {
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+/* The uncertain-mapping popover trigger must not shrink so the icon keeps its
+   32x32 footprint at the end of the (truncating) link. */
+.c-related-uncertain ui-mapping-popover {
+    flex: 0 0 auto;
 }

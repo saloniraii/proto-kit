@@ -1,4 +1,6 @@
 import { LightningElement, api, track } from 'lwc';
+import { getContactByName } from 'data/contacts';
+import { linkHref } from '../../../router';
 
 /**
  * Per-mode default column widths (px), keyed by column key. These are the
@@ -181,6 +183,24 @@ export default class CallLibraryTable extends LightningElement {
         ];
     }
 
+    /**
+     * Resolve an attendee to its Contact record so the popover can link to the
+     * contact detail page. External attendees match a real Contact (added in
+     * data/contacts.js) and get a logical `contactPath` + prefixed `contactHref`.
+     * Internal attendees (sales-team Users) have no Contact record, so they get
+     * a null path — the popover renders them link-styled but non-navigating.
+     */
+    _withContactLink(attendee) {
+        const contact = getContactByName(attendee.name);
+        const contactPath = contact ? `/contacts/${contact.id}` : null;
+        return {
+            ...attendee,
+            contactId: contact ? contact.id : null,
+            contactPath,
+            contactHref: contactPath ? linkHref(contactPath) : null
+        };
+    }
+
     get rowsWithComputed() {
         return this.rows.map((row, i) => {
             const state = this._rowState[row.id] || {};
@@ -194,8 +214,12 @@ export default class CallLibraryTable extends LightningElement {
                 : !!row.visibleToTeam;
 
             const participantsArr = row.participants || [];
-            const externalAttendees = participantsArr.filter((p) => p.isExternal === true);
-            const internalAttendees = participantsArr.filter((p) => p.isExternal !== true);
+            const externalAttendees = participantsArr
+                .filter((p) => p.isExternal === true)
+                .map((p) => this._withContactLink(p));
+            const internalAttendees = participantsArr
+                .filter((p) => p.isExternal !== true)
+                .map((p) => this._withContactLink(p));
             const firstExternalName = externalAttendees.length > 0
                 ? externalAttendees[0].name
                 : participantsArr.length > 0 ? participantsArr[0].name : '';
@@ -213,6 +237,10 @@ export default class CallLibraryTable extends LightningElement {
                 isVideo: row.type === 'video',
                 isPhone: row.type === 'phone',
                 relatedToLabel: row.relatedTo ? row.relatedTo.label : '',
+                // Related To flags: needsMapping → no CRM record mapped (badge);
+                // mappingUncertain → a record is mapped but low-confidence (warning icon).
+                needsMapping: row.needsMapping === true,
+                mappingUncertain: row.mappingUncertain === true,
                 participantsArr,
                 overflowCount: row.overflow || 0,
                 externalAttendees,

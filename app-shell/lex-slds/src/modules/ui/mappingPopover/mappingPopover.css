@@ -1,0 +1,166 @@
+/* Block host + wrapper with min-width:0 so a trigger's max-width resolves
+   against the table cell's (fixed-layout) width and can truncate. */
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.c-mapping-popover {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+/* ---- Triggers -------------------------------------------------------------
+   Reset the native <button> chrome; each variant class supplies its own look.
+   (Both triggers migrated here from callLibraryTable.css.) */
+.c-mapping-trigger {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.c-mapping-trigger:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* "Record Needs Mapping" badge — bordered warning treatment per Figma:
+   warning-base-40 border, on-warning-1 text/icon, white fill, 4px radius.
+   inline-flex + max-width so it clips with the cell when the column is
+   dragged narrower than the badge. */
+.c-mapping-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    max-width: 100%;
+    padding: var(--slds-g-spacing-1, 0.25rem) var(--slds-g-spacing-2, 0.5rem);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-warning-base-40, #8c4b02);
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-warning-1, #8c4b02);
+}
+
+.c-mapping-badge__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    /* Figma badge leading is 17px; no line-height styling hook exists. */
+    line-height: 17px;
+}
+
+/* Tint the badge icon to the warning text color rather than the default
+   warning fill, matching the Figma badge (icon + label share on-warning-1). */
+.c-mapping-badge__icon {
+    --slds-c-icon-color-foreground: var(--slds-g-color-on-warning-1, #8c4b02);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-on-warning-1, #8c4b02);
+}
+
+/* Fixed 32x32 container the low-confidence warning icon sits in. The record
+   link stays in the table cell; this component owns only the icon trigger. */
+.c-mapping-warning-box {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--slds-g-sizing-9, 2rem);
+    height: var(--slds-g-sizing-9, 2rem);
+}
+
+/* ---- Card -----------------------------------------------------------------
+   Custom class carries positioning + surface styling so we don't override the
+   .slds-popover blueprint class directly. */
+.c-mapping-card {
+    /* Fixed (not absolute) so the card escapes the table container's overflow
+       clipping. Coordinates are computed from the trigger's rect in JS. */
+    position: fixed;
+    z-index: 100;
+    /* Design spec is 320px; --slds-g-sizing-15 is 20rem (same value). */
+    width: var(--slds-g-sizing-15, 20rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    /* Figma: 16px content padding all around. */
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-container-1, #ffffff);
+    color: var(--slds-g-color-on-surface-2, #444444);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    /* Warning accent stripe along the nubbin edge (top when below the trigger,
+       bottom when flipped above). */
+    border-top: var(--slds-g-sizing-border-3, 3px) solid var(--slds-g-color-warning-base-40, #8c4b02);
+    /* SLDS elevation-4 (3-layer drop shadow); no shadow styling hook exists. */
+    box-shadow:
+        0 0 10px rgba(0, 0, 0, 0.12),
+        0 7px 7px rgba(0, 0, 0, 0.12),
+        0 -1px 3px rgba(0, 0, 0, 0.07);
+}
+
+/* Nubbin caret in the warning accent color, horizontally positioned by the
+   --c-nubbin-left custom property JS sets so it points back at the trigger.
+   Figma nubbin is 20px wide x 10px tall; the border-triangle sizes are
+   geometric and have no styling hook. */
+.c-mapping-card::before {
+    content: '';
+    position: absolute;
+    left: var(--c-nubbin-left, 16px);
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+}
+
+/* Card sits below the trigger → nubbin on the top edge pointing up. */
+.c-mapping-card_below::before {
+    top: -10px;
+    border-bottom: 10px solid var(--slds-g-color-warning-base-40, #8c4b02);
+}
+
+/* Card flipped above the trigger → accent + nubbin move to the bottom edge. */
+.c-mapping-card_above {
+    border-top: none;
+    border-bottom: var(--slds-g-sizing-border-3, 3px) solid var(--slds-g-color-warning-base-40, #8c4b02);
+}
+
+.c-mapping-card_above::before {
+    bottom: -10px;
+    border-top: 10px solid var(--slds-g-color-warning-base-40, #8c4b02);
+}
+
+.c-mapping-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.c-mapping-card__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-3, 1.25rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    /* Figma title leading is 28px; no line-height styling hook exists. */
+    line-height: 28px;
+    color: var(--slds-g-color-on-surface-3, #03234d);
+}
+
+.c-mapping-card__close {
+    flex: 0 0 auto;
+}
+
+.c-mapping-card__body {
+    margin: 0;
+    font-size: var(--slds-g-font-size-base, 0.8125rem);
+    /* Figma body leading is 18px; no line-height styling hook exists. */
+    line-height: 18px;
+    color: var(--slds-g-color-on-surface-2, #444444);
+}
+
+.c-mapping-card__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin-top: var(--slds-g-spacing-2, 0.5rem);
+}

@@ -1,0 +1,95 @@
+<template>
+    <div
+        class="c-mapping-popover"
+        onmouseleave={handleHostMouseLeave}
+        onfocusout={handleHostFocusOut}
+        onkeydown={handleKeydown}
+    >
+        <!-- Trigger: badge for needs-mapping, 32x32 warning icon for uncertain. -->
+        <template lwc:if={isNeedsMapping}>
+            <button
+                class="c-mapping-trigger c-mapping-badge"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                title="This call has no Salesforce record mapped"
+                onmouseenter={handleTriggerMouseEnter}
+                onfocusin={handleTriggerFocusIn}
+            >
+                <lightning-icon
+                    icon-name="utility:warning"
+                    size="xx-small"
+                    variant="warning"
+                    alternative-text="Warning"
+                    class="c-mapping-badge__icon"
+                ></lightning-icon>
+                <span class="c-mapping-badge__label">Record Needs Mapping</span>
+            </button>
+        </template>
+
+        <template lwc:else>
+            <button
+                class="c-mapping-trigger c-mapping-warning-box"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                title="This record mapping may be incorrect"
+                onmouseenter={handleTriggerMouseEnter}
+                onfocusin={handleTriggerFocusIn}
+            >
+                <lightning-icon
+                    icon-name="utility:warning"
+                    size="xx-small"
+                    variant="warning"
+                    alternative-text="This record mapping may be incorrect"
+                ></lightning-icon>
+            </button>
+        </template>
+
+        <template lwc:if={isOpen}>
+            <section
+                class="c-mapping-card c-mapping-card_below"
+                role="dialog"
+                aria-label={cardAriaLabel}
+            >
+                <div class="c-mapping-card__header">
+                    <h2 class="c-mapping-card__title">{heading}</h2>
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        variant="bare"
+                        size="small"
+                        alternative-text="Close"
+                        title="Close"
+                        class="c-mapping-card__close"
+                        onclick={handleClose}
+                    ></lightning-button-icon>
+                </div>
+
+                <p class="c-mapping-card__body">{message}</p>
+
+                <div class="c-mapping-card__footer">
+                    <template lwc:if={isUncertain}>
+                        <lightning-button
+                            variant="brand-outline"
+                            label="Change It"
+                            title="Change It"
+                            onclick={handleChange}
+                        ></lightning-button>
+                        <lightning-button
+                            variant="brand"
+                            label="Looks Right"
+                            title="Looks Right"
+                            onclick={handleLooksRight}
+                        ></lightning-button>
+                    </template>
+                    <template lwc:else>
+                        <lightning-button
+                            variant="brand"
+                            label="Map It"
+                            title="Map It"
+                            onclick={handleMap}
+                        ></lightning-button>
+                    </template>
+                </div>
+            </section>
+        </template>
+    </div>
+</template>
