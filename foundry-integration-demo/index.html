@@ -31,6 +31,8 @@
       <div class="headmeta" id="meta"></div>
     </section>
 
+    <div id="foundry-details" class="foundry-details hidden"></div>
+
     <div class="filters hidden" id="filters">
       <div class="search"><input type="search" id="q" placeholder="Filter revs by name or author…" autocomplete="off" /></div>
     </div>
@@ -149,6 +151,57 @@
           'Publish to Foundry</button>');
       }
       $("meta").innerHTML = meta.join("");
+
+      // Render Foundry details if present
+      if (m.foundry && m.foundry.url) {
+        var fd = m.foundry;
+        var details = '<div class="foundry-header">' +
+          '<h3>Experience Foundry Details</h3>' +
+          '<a href="' + esc(fd.url) + '" target="_blank" rel="noopener" class="btn ghost sm">View in Foundry →</a></div>' +
+          '<div class="foundry-grid">';
+
+        if (fd.clouds && fd.clouds.length) {
+          details += '<div class="foundry-field"><label>Clouds</label><div class="foundry-tags">' +
+            fd.clouds.map(function(c) { return '<span class="tag">' + esc(c) + '</span>'; }).join('') + '</div></div>';
+        }
+        if (fd.topics && fd.topics.length) {
+          details += '<div class="foundry-field"><label>Topics</label><div class="foundry-tags">' +
+            fd.topics.map(function(t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div></div>';
+        }
+        if (fd.surface) {
+          details += '<div class="foundry-field"><label>Surface</label><div>' + esc(fd.surface) + '</div></div>';
+        }
+        if (fd.designStatus) {
+          details += '<div class="foundry-field"><label>Design Status</label><div>' + esc(fd.designStatus) + '</div></div>';
+        }
+        if (fd.category) {
+          var catText = esc(fd.category);
+          if (fd.release) catText += ' · ' + esc(fd.release);
+          details += '<div class="foundry-field"><label>Category</label><div>' + catText + '</div></div>';
+        }
+        if (fd.visibility) {
+          details += '<div class="foundry-field"><label>Visibility</label><div>' + esc(fd.visibility) + '</div></div>';
+        }
+        if (fd.contributors) {
+          var contribHTML = '';
+          ['design', 'pm', 'engineering', 'cx', 'research', 'content'].forEach(function(role) {
+            if (fd.contributors[role] && fd.contributors[role].length) {
+              contribHTML += '<div class="contrib-role"><strong>' + esc(role) + ':</strong> ' +
+                fd.contributors[role].map(esc).join(', ') + '</div>';
+            }
+          });
+          if (contribHTML) {
+            details += '<div class="foundry-field full-width"><label>Contributors</label><div>' + contribHTML + '</div></div>';
+          }
+        }
+        if (fd.last_synced) {
+          details += '<div class="foundry-field"><label>Last Synced</label><div>' + esc(fd.last_synced) + '</div></div>';
+        }
+
+        details += '</div>';
+        $("foundry-details").innerHTML = details;
+        $("foundry-details").classList.remove("hidden");
+      }
 
       ALL = revs;
       $("filters").classList.toggle("hidden", ALL.length <= 8);
