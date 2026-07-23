@@ -31,7 +31,10 @@
       <div class="headmeta" id="meta"></div>
     </section>
 
-    <div id="cover-image" class="cover-image hidden"></div>
+    <div id="gallery" class="gallery hidden">
+      <div class="gallery-hero" id="gallery-hero"></div>
+      <div class="gallery-thumbnails" id="gallery-thumbnails"></div>
+    </div>
 
     <div id="foundry-details" class="foundry-details hidden"></div>
 
@@ -154,11 +157,37 @@
       }
       $("meta").innerHTML = meta.join("");
 
-      // Render cover image if present
-      if (m.foundry && m.foundry.cover_image) {
-        var coverHTML = '<img src="' + esc(m.foundry.cover_image) + '" alt="' + esc(m.project) + ' cover" class="cover-img" />';
-        $("cover-image").innerHTML = coverHTML;
-        $("cover-image").classList.remove("hidden");
+      // Render gallery if present
+      if (m.gallery && m.gallery.screenshots && m.gallery.screenshots.length > 0) {
+        var currentIndex = 0;
+        var shots = m.gallery.screenshots;
+
+        function renderGallery(index) {
+          var shot = shots[index];
+          var heroHTML = '<img src="' + esc(shot.src) + '" alt="' + esc(shot.caption || '') + '" class="gallery-hero-img" />';
+          if (shot.caption) {
+            heroHTML += '<div class="gallery-caption">' + esc(shot.caption) + '</div>';
+          }
+          $("gallery-hero").innerHTML = heroHTML;
+
+          var thumbsHTML = shots.map(function(s, i) {
+            var active = i === index ? ' active' : '';
+            return '<button class="gallery-thumb' + active + '" data-index="' + i + '">' +
+              '<img src="' + esc(s.src) + '" alt="' + esc(s.caption || '') + '" /></button>';
+          }).join('');
+          $("gallery-thumbnails").innerHTML = thumbsHTML;
+
+          // Wire up thumbnail clicks
+          Array.prototype.forEach.call($("gallery-thumbnails").querySelectorAll('.gallery-thumb'), function(btn) {
+            btn.addEventListener('click', function() {
+              currentIndex = parseInt(btn.getAttribute('data-index'), 10);
+              renderGallery(currentIndex);
+            });
+          });
+        }
+
+        renderGallery(0);
+        $("gallery").classList.remove("hidden");
       }
 
       // Render Foundry details if present
