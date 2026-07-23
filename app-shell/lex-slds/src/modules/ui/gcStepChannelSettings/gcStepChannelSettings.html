@@ -1,0 +1,105 @@
+<template>
+    <div class="gc-step">
+        <!-- ── Channel tabs ─────────────────────────────────────────── -->
+        <div class="gc-tabs" role="tablist" aria-label="Channels">
+            <template for:each={channels} for:item="c">
+                <button
+                    key={c.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={c.isActive}
+                    class={c.tabClass}
+                    data-id={c.id}
+                    onclick={handleTab}>
+                    <span class={c.iconClass} aria-hidden="true">
+                        <lightning-icon icon-name={c.icon} size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+                    </span>
+                    <span class="gc-tabs__label">{c.label}</span>
+                </button>
+            </template>
+        </div>
+
+        <!-- ── Shared: Tone + Language ─────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="ch-messages">
+            <h3 id="ch-messages" class="gc-step__section-title">Messages</h3>
+            <div class="gc-step__grid">
+                <lightning-combobox
+                    data-field="tone"
+                    label="Tone"
+                    value={tone}
+                    options={toneOptions}
+                    onchange={handleField}>
+                </lightning-combobox>
+                <lightning-combobox
+                    data-field="language"
+                    label="Language"
+                    value={language}
+                    options={languageOptions}
+                    onchange={handleField}>
+                </lightning-combobox>
+            </div>
+
+            <!-- ── Web ──────────────────────────────────────────── -->
+            <template lwc:if={isWeb}>
+                <lightning-textarea
+                    data-field="greeting"
+                    label="Greeting Message"
+                    value={greeting}
+                    onchange={handleField}>
+                </lightning-textarea>
+            </template>
+
+            <!-- ── Email ────────────────────────────────────────── -->
+            <template lwc:if={isEmail}>
+                <div class="gc-step__grid">
+                    <lightning-input
+                        data-field="fromName"
+                        label="From Name"
+                        value={fromName}
+                        onchange={handleField}>
+                    </lightning-input>
+                    <lightning-input
+                        type="email"
+                        data-field="fromEmail"
+                        label="From Address"
+                        value={fromEmail}
+                        onchange={handleField}>
+                    </lightning-input>
+                </div>
+                <lightning-textarea
+                    data-field="greeting"
+                    label="First-Touch Body"
+                    value={greeting}
+                    onchange={handleField}>
+                </lightning-textarea>
+            </template>
+
+            <!-- ── Voice ────────────────────────────────────────── -->
+            <template lwc:if={isVoice}>
+                <lightning-textarea
+                    data-field="greeting"
+                    label="Inbound Greeting"
+                    value={greeting}
+                    onchange={handleField}>
+                </lightning-textarea>
+                <lightning-textarea
+                    data-field="voicemail"
+                    label="Voicemail Script"
+                    value={voicemail}
+                    onchange={handleField}>
+                </lightning-textarea>
+            </template>
+
+            <!-- ── SMS ──────────────────────────────────────────── -->
+            <template lwc:if={isSms}>
+                <lightning-textarea
+                    data-field="greeting"
+                    label="First-Touch Message"
+                    max-length="160"
+                    value={greeting}
+                    onchange={handleField}>
+                </lightning-textarea>
+            </template>
+        </section>
+    </div>
+</template>

@@ -190,6 +190,15 @@ export const routes = [
     navDescription: 'Guided config for Agentforce: agents, permissions, knowledge, channels.',
   },
   {
+    path: '/agent-config',
+    component: 'page-agent-config',
+    title: 'Agent Configuration',
+    navPage: 'agentConfig',
+    navLabel: 'Agent Configuration',
+    navIcon: 'utility:setup',
+    navDescription: 'Step-through configuration wizard for the Buyer Engagement Agent.',
+  },
+  {
     path: '/commerce',
     component: 'page-commerce',
     title: 'Commerce',

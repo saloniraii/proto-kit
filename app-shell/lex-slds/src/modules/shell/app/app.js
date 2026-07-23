@@ -33,6 +33,7 @@ import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
 import SalesCommandCenter from 'page/salesCommandCenter';
 import GuidedConfig from 'page/guidedConfig';
+import AgentConfig from 'page/agentConfig';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -59,6 +60,7 @@ const ROUTE_COMPONENTS = {
     'page-commerce': Commerce,
     'page-sales-command-center': SalesCommandCenter,
     'page-guided-config': GuidedConfig,
+    'page-agent-config': AgentConfig,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
@@ -125,6 +127,13 @@ export default class App extends LightningElement {
 
     get isHorizontalShell() {
         return !this.isVerticalShell;
+    }
+
+    /** Some pages own their own bottom chrome (e.g. Agent Configuration has
+     * its own sticky action footer) and should suppress the shell's floating
+     * todo-list strip so the two don't overlap. */
+    get showTodoStrip() {
+        return this.route?.component !== 'page-agent-config';
     }
 
     /** Pages exposed in the current app's primary nav (Standard tabs / Suite rail). */

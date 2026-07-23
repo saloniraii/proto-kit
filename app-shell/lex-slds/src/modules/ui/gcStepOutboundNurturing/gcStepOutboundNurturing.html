@@ -1,0 +1,123 @@
+<template>
+    <div class="gc-step">
+        <!-- ── Warning banner ───────────────────────────────────────── -->
+        <div class="slds-notify slds-notify_alert gc-warning" role="alert">
+            <span class="gc-warning__icon" aria-hidden="true">
+                <lightning-icon icon-name="utility:warning" size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+            </span>
+            <p class="gc-warning__text">
+                Changes made to these settings will update all versions of this agent.
+            </p>
+        </div>
+
+        <!-- ── Channel priorities ──────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="oln-priorities">
+            <div class="gc-section-title-block">
+                <h3 id="oln-priorities" class="gc-step__section-title">Outbound Channel Priorities</h3>
+                <p class="gc-step__section-desc">
+                    Reorder to decide the order in which channels are used for outbound reach.
+                    Use the arrows on the right to move a channel up or down.
+                </p>
+            </div>
+
+            <ol class="gc-channels" aria-label="Channel priority order">
+                <template for:each={displayChannels} for:item="c">
+                    <li key={c.id} class="gc-channel">
+                        <div class="gc-channel__num" aria-hidden="true">{c.position}</div>
+
+                        <div class="gc-channel__card">
+                            <header class="gc-channel__header">
+                                <span class={c.colorClass} aria-hidden="true">
+                                    <lightning-icon icon-name={c.icon} size="small" variant="inverse" alternative-text=""></lightning-icon>
+                                </span>
+                                <span class="gc-channel__name">{c.name}</span>
+                                <span class="gc-channel__reorder">
+                                    <lightning-button-icon
+                                        icon-name="utility:up"
+                                        variant="border-filled"
+                                        size="small"
+                                        alternative-text="Move up"
+                                        data-id={c.id}
+                                        disabled={c.isFirst}
+                                        onclick={handleMoveUp}>
+                                    </lightning-button-icon>
+                                    <lightning-button-icon
+                                        icon-name="utility:down"
+                                        variant="border-filled"
+                                        size="small"
+                                        alternative-text="Move down"
+                                        data-id={c.id}
+                                        disabled={c.isLast}
+                                        onclick={handleMoveDown}>
+                                    </lightning-button-icon>
+                                </span>
+                            </header>
+
+                            <div class="gc-channel__body">
+                                <div class="gc-counter">
+                                    <span class="gc-counter__label">Maximum Attempts</span>
+                                    <div class="gc-counter__control" role="group">
+                                        <lightning-button-icon
+                                            icon-name="utility:dash"
+                                            variant="border-filled"
+                                            size="small"
+                                            alternative-text="Decrease attempts"
+                                            data-id={c.id}
+                                            disabled={c.decAttemptsDisabled}
+                                            onclick={handleDecAttempts}>
+                                        </lightning-button-icon>
+                                        <span class="gc-counter__value" aria-live="polite">{c.maxAttempts}</span>
+                                        <lightning-button-icon
+                                            icon-name="utility:add"
+                                            variant="border-filled"
+                                            size="small"
+                                            alternative-text="Increase attempts"
+                                            data-id={c.id}
+                                            disabled={c.incAttemptsDisabled}
+                                            onclick={handleIncAttempts}>
+                                        </lightning-button-icon>
+                                    </div>
+                                </div>
+
+                                <div class="gc-counter gc-counter_wide">
+                                    <span class="gc-counter__label">Time between Attempts</span>
+                                    <div class="gc-counter__row">
+                                        <div class="gc-counter__control" role="group">
+                                            <lightning-button-icon
+                                                icon-name="utility:dash"
+                                                variant="border-filled"
+                                                size="small"
+                                                alternative-text="Decrease time"
+                                                data-id={c.id}
+                                                disabled={c.decTimeDisabled}
+                                                onclick={handleDecTime}>
+                                            </lightning-button-icon>
+                                            <span class="gc-counter__value" aria-live="polite">{c.timeBetween}</span>
+                                            <lightning-button-icon
+                                                icon-name="utility:add"
+                                                variant="border-filled"
+                                                size="small"
+                                                alternative-text="Increase time"
+                                                data-id={c.id}
+                                                disabled={c.incTimeDisabled}
+                                                onclick={handleIncTime}>
+                                            </lightning-button-icon>
+                                        </div>
+                                        <lightning-combobox
+                                            data-id={c.id}
+                                            variant="label-hidden"
+                                            label="Unit"
+                                            value={c.unit}
+                                            options={unitOptions}
+                                            onchange={handleUnitChange}>
+                                        </lightning-combobox>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                </template>
+            </ol>
+        </section>
+    </div>
+</template>

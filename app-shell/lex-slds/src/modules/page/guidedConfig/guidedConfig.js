@@ -22,7 +22,7 @@ const SECTION_STORAGE_KEY = 'gcProtoSection';
 
 const SECTIONS = [
     { id: 'home',        label: 'Home',                 icon: 'utility:home' },
-    { id: 'agents',      label: 'Agents',               icon: 'utility:einstein' },
+    { id: 'agents',      label: 'Agents',               icon: 'utility:agent_astro' },
     { id: 'permissions', label: 'Permissions',          icon: 'utility:lock' },
     { id: 'kb-mvp',      label: 'Knowledge Center MVP', icon: 'utility:knowledge_base' },
     { id: 'kb',          label: 'Knowledge Center',     icon: 'utility:knowledge_base' },

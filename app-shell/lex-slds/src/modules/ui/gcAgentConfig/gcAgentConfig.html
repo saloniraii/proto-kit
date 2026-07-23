@@ -1,0 +1,89 @@
+<template>
+    <div class={rootClass}>
+        <!-- ── Left: transparent rail (stepper + Home/Collapse) ───── -->
+        <aside class="gc-ac__nav">
+            <ui-gc-agent-stepper
+                steps={steps}
+                active-step={activeStep}
+                collapsed={navCollapsed}
+                onstepchange={handleStepChange}
+                onhome={handleHome}
+                oncollapse={handleCollapseNav}>
+            </ui-gc-agent-stepper>
+        </aside>
+
+        <!-- ── Right: shared white container for form + preview + footer ── -->
+        <div class="gc-ac__main">
+            <div class="gc-ac__cols">
+                <section class="gc-ac__content">
+                    <header class="gc-ac__hero">
+                        <h1 class="gc-ac__title">{activeLabel}</h1>
+                        <p class="gc-ac__lede">{activeDescription}</p>
+                    </header>
+
+                    <div class="gc-ac__form">
+                        <template lwc:if={isMessaging}>
+                            <ui-gc-step-messaging-positioning></ui-gc-step-messaging-positioning>
+                        </template>
+                        <template lwc:if={isKnowledge}>
+                            <ui-gc-step-knowledge-data></ui-gc-step-knowledge-data>
+                        </template>
+                        <template lwc:if={isChannels}>
+                            <ui-gc-step-channel-settings></ui-gc-step-channel-settings>
+                        </template>
+                        <template lwc:if={isInbound}>
+                            <ui-gc-step-inbound-lead></ui-gc-step-inbound-lead>
+                        </template>
+                        <template lwc:if={isQualification}>
+                            <ui-gc-step-qualification></ui-gc-step-qualification>
+                        </template>
+                        <template lwc:if={isHandoff}>
+                            <ui-gc-step-sales-handoff></ui-gc-step-sales-handoff>
+                        </template>
+                        <template lwc:if={isOutbound}>
+                            <ui-gc-step-outbound-nurturing></ui-gc-step-outbound-nurturing>
+                        </template>
+                        <template lwc:if={isReview}>
+                            <ui-gc-step-review-activate onactivate={handleActivate}></ui-gc-step-review-activate>
+                        </template>
+                    </div>
+                </section>
+
+                <aside class="gc-ac__preview">
+                    <ui-gc-agent-preview
+                        channel={previewChannel}
+                        scenario={previewScenario}
+                        onpreview={handlePreview}>
+                    </ui-gc-agent-preview>
+                </aside>
+            </div>
+
+            <!-- ── Footer pinned to the bottom of the main container ── -->
+            <footer class="gc-ac__footer">
+                <lightning-button
+                    label="Back"
+                    variant="neutral"
+                    disabled={isFirst}
+                    onclick={handleBack}>
+                </lightning-button>
+                <span class="gc-ac__progress">{progressLabel}</span>
+                <template lwc:if={isLast}>
+                    <lightning-button
+                        label="Activate agent"
+                        variant="brand"
+                        icon-name="utility:play"
+                        icon-position="left"
+                        onclick={handleActivate}>
+                    </lightning-button>
+                </template>
+                <template lwc:else>
+                    <lightning-button
+                        label="Save and Continue"
+                        variant="brand"
+                        onclick={handleNext}>
+                    </lightning-button>
+                </template>
+            </footer>
+        </div>
+    </div>
+</template>

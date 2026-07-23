@@ -1,0 +1,126 @@
+<template>
+    <div class="gc-step">
+        <!-- ── Record Object ────────────────────────────────────────── -->
+        <section class="gc-step__section gc-record-row" aria-labelledby="lc-object">
+            <div class="gc-record-row__body">
+                <lightning-radio-group
+                    label="Record Object"
+                    options={recordOptions}
+                    value={recordObject}
+                    type="radio"
+                    onchange={handleRecordObjectChange}>
+                </lightning-radio-group>
+            </div>
+            <span class="gc-record-row__icon" aria-hidden="true">
+                <lightning-icon icon-name="action:new_lead" size="small" alternative-text=""></lightning-icon>
+            </span>
+        </section>
+
+        <hr class="gc-divider" />
+
+        <!-- ── Lead Creation table ──────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="lc-fields">
+            <h3 id="lc-fields" class="gc-step__section-title">Lead Creation</h3>
+            <p class="gc-step__section-desc">
+                Your agent automatically creates records using the details collected during conversations.
+                The fields below are required by your selected object. To modify these fields, go to Object Manager.
+                To see how records are assigned to owners, review your
+                <a href="javascript:void(0)" class="gc-link">assignment rules</a>.
+            </p>
+
+            <div class="slds-scrollable_x">
+                <table class="slds-table slds-table_cell-buffer slds-table_bordered gc-fields">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col" class="gc-fields__col-field"><span class="slds-truncate">Field</span></th>
+                            <th scope="col" class="gc-fields__col-ask"><span class="slds-truncate">Ask Agent to Collect</span></th>
+                            <th scope="col"><span class="slds-required" title="required">*</span>&nbsp;<span class="slds-truncate">Default Value</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={rows} for:item="r">
+                            <tr key={r.id}>
+                                <td>{r.label}</td>
+                                <td>
+                                    <lightning-combobox
+                                        variant="label-hidden"
+                                        label="Ask Agent"
+                                        value={r.ask}
+                                        options={askOptions}
+                                        disabled={r.askDisabled}>
+                                    </lightning-combobox>
+                                </td>
+                                <td>
+                                    <template lwc:if={r.isCombo}>
+                                        <lightning-combobox
+                                            variant="label-hidden"
+                                            label="Default value"
+                                            value={r.defaultValue}
+                                            options={r.defaultOptions}>
+                                        </lightning-combobox>
+                                    </template>
+                                    <template lwc:if={r.isText}>
+                                        <lightning-input
+                                            variant="label-hidden"
+                                            label="Default value"
+                                            placeholder="Company Name…"
+                                            value={r.defaultValue}>
+                                        </lightning-input>
+                                    </template>
+                                    <template lwc:if={r.isNone}>
+                                        <span class="gc-empty">—</span>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <lightning-radio-group
+                label="How the Agent Asks These Questions"
+                options={askModeOptions}
+                value={askMode}
+                type="radio"
+                onchange={handleAskModeChange}>
+            </lightning-radio-group>
+        </section>
+
+        <hr class="gc-divider" />
+
+        <!-- ── OTP Authentication ─────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="lc-otp">
+            <div class="gc-inline-toggle">
+                <div class="gc-inline-toggle__text">
+                    <h3 id="lc-otp" class="gc-step__section-title">One-Time Password (OTP) Authentication</h3>
+                    <p class="gc-step__section-desc">
+                        Use a one-time password to verify a visitor's identity via email before creating a record.
+                    </p>
+                </div>
+                <lightning-input
+                    type="toggle"
+                    label="OTP Authentication"
+                    variant="label-hidden"
+                    checked={otpActive}
+                    message-toggle-active="Active"
+                    message-toggle-inactive="Inactive"
+                    onchange={handleOtpChange}>
+                </lightning-input>
+            </div>
+
+            <!-- SLDS notification blueprint — warning tone -->
+            <div class="slds-notify slds-notify_alert slds-theme_alert-texture gc-warning" role="alert">
+                <span class="gc-warning__icon" aria-hidden="true">
+                    <lightning-icon icon-name="utility:light_bulb" size="x-small" variant="inverse" alternative-text=""></lightning-icon>
+                </span>
+                <div class="gc-warning__body">
+                    <p class="gc-warning__title">Minimum Authentication Required</p>
+                    <p class="gc-warning__text">
+                        Because Qualification is on, your agent is still required to authenticate returning
+                        visitors. New visitors will remain unauthenticated.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+</template>

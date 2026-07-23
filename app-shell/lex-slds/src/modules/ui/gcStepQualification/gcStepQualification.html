@@ -1,0 +1,158 @@
+<template>
+    <div class="gc-step">
+        <!-- ── Qualification Status ────────────────────────────────── -->
+        <section class="gc-step__section gc-card" aria-labelledby="qs-status">
+            <div class="gc-inline-toggle">
+                <h3 id="qs-status" class="gc-step__section-title">Qualification Status</h3>
+                <lightning-input
+                    type="toggle"
+                    label="Qualification Status"
+                    variant="label-hidden"
+                    checked={active}
+                    onchange={handleActiveChange}
+                    message-toggle-active="Active"
+                    message-toggle-inactive="Inactive">
+                </lightning-input>
+            </div>
+        </section>
+
+        <!-- ── Ideal Customer Profile ──────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="qs-icp">
+            <div class="gc-section-title-block">
+                <h3 id="qs-icp" class="gc-step__section-title">Describe Your Ideal Customer Profile</h3>
+                <p class="gc-step__section-desc">
+                    Define the traits of your target companies. Your agent uses these signals to prioritize
+                    accounts that are the best fit for your business.
+                </p>
+            </div>
+            <lightning-textarea
+                data-field="icp"
+                label="Customer Profile"
+                required
+                value={icp}
+                onchange={handleField}>
+            </lightning-textarea>
+            <a href="javascript:void(0)" class="gc-link">Show Example</a>
+        </section>
+
+        <!-- ── Qualifying Questions ────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="qs-questions">
+            <div class="gc-section-title-block">
+                <h3 id="qs-questions" class="gc-step__section-title">Establish Qualifying Questions</h3>
+                <p class="gc-step__section-desc">
+                    Enter the key questions your top reps use to confirm interest, need, and urgency.
+                    Your agent uses these as conversational guidance.
+                </p>
+            </div>
+            <lightning-textarea
+                data-field="questions"
+                label="Questions"
+                required
+                value={questions}
+                onchange={handleField}>
+            </lightning-textarea>
+            <a href="javascript:void(0)" class="gc-link">Show Example</a>
+        </section>
+
+        <!-- ── Additional Data to Capture ─────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="qs-additional">
+            <div class="gc-section-title-block">
+                <h3 id="qs-additional" class="gc-step__section-title">Identify Additional Data to Capture</h3>
+                <p class="gc-step__section-desc">
+                    Which fields on the target record should the agent try to complete during the conversation?
+                    Data completeness is factored into candidate scoring.
+                </p>
+            </div>
+
+            <div class="gc-otabs" role="tablist" aria-label="Object type">
+                <template for:each={objectTabs} for:item="t">
+                    <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={t.isActive}
+                        class={t.tabClass}
+                        data-id={t.id}
+                        onclick={handleObjectTab}>
+                        <span class={t.colorClass} aria-hidden="true">
+                            <lightning-icon icon-name={t.icon} size="x-small" alternative-text=""></lightning-icon>
+                        </span>
+                        <span class="gc-otab__label">{t.label}</span>
+                    </button>
+                </template>
+            </div>
+
+            <lightning-input
+                type="search"
+                label="Fields for Data Capture"
+                required
+                placeholder="Search Fields…"
+                value={fieldQuery}
+                onchange={handleFieldQueryChange}>
+            </lightning-input>
+
+            <template lwc:if={isLeads}>
+                <div class="gc-pills" role="group" aria-label="Selected fields for Leads">
+                    <template for:each={leadPills} for:item="p">
+                        <span key={p.id} class="gc-pill">
+                            <span class="gc-pill__label">{p.label}</span>
+                            <button
+                                type="button"
+                                class="gc-pill__remove"
+                                data-label={p.label}
+                                aria-label={p.label}
+                                onclick={handleRemovePill}>
+                                <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Remove"></lightning-icon>
+                            </button>
+                        </span>
+                    </template>
+                </div>
+            </template>
+            <template lwc:if={isContacts}>
+                <div class="gc-pills" role="group" aria-label="Selected fields for Contacts">
+                    <template for:each={contactPills} for:item="p">
+                        <span key={p.id} class="gc-pill">
+                            <span class="gc-pill__label">{p.label}</span>
+                            <button
+                                type="button"
+                                class="gc-pill__remove"
+                                data-label={p.label}
+                                aria-label={p.label}
+                                onclick={handleRemovePill}>
+                                <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Remove"></lightning-icon>
+                            </button>
+                        </span>
+                    </template>
+                </div>
+            </template>
+        </section>
+
+        <!-- ── Return Visitor Personalization ─────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="qs-rvp">
+            <div class="gc-inline-toggle">
+                <div class="gc-inline-toggle__text">
+                    <h3 id="qs-rvp" class="gc-step__section-title">Return Visitor Personalization</h3>
+                    <p class="gc-step__section-desc">
+                        Personalize conversations with returning visitors based on their past interactions and interests.
+                    </p>
+                </div>
+                <lightning-input
+                    type="toggle"
+                    label="Return Visitor Personalization"
+                    variant="label-hidden"
+                    checked={rvpActive}
+                    onchange={handleRvpChange}
+                    message-toggle-active="Active"
+                    message-toggle-inactive="Inactive">
+                </lightning-input>
+            </div>
+            <p class="gc-support">
+                <lightning-icon icon-name="utility:info_alt" size="xx-small" alternative-text=""></lightning-icon>
+                <span>
+                    Requires a Data Graph selection in
+                    <a href="javascript:void(0)" class="gc-link">Agent Knowledge and Data</a>.
+                </span>
+            </p>
+        </section>
+    </div>
+</template>

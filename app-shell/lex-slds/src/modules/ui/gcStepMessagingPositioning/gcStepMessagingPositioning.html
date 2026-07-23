@@ -1,0 +1,142 @@
+<template>
+    <div class="gc-step">
+        <!-- ── Agent Knowledge ─────────────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="mp-knowledge">
+            <h3 id="mp-knowledge" class="gc-step__section-title">Agent Knowledge</h3>
+
+            <lightning-input
+                data-field="companyName"
+                label="Company Name"
+                required
+                value={companyName}
+                onchange={handleField}>
+            </lightning-input>
+
+            <div class="gc-field-with-counter">
+                <lightning-textarea
+                    data-field="companyDescription"
+                    label="Company Description"
+                    required
+                    max-length="500"
+                    value={companyDescription}
+                    onchange={handleField}>
+                </lightning-textarea>
+                <span class="gc-counter" aria-live="polite">{companyDescCounter}</span>
+            </div>
+            <a href="javascript:void(0)" class="gc-link">Show Example</a>
+
+            <lightning-textarea
+                data-field="valueProposition"
+                label="Value Proposition"
+                required
+                field-level-help="The elevator pitch your agent leads with."
+                value={valueProposition}
+                onchange={handleField}>
+            </lightning-textarea>
+            <a href="javascript:void(0)" class="gc-link">Show Example</a>
+
+            <lightning-textarea
+                data-field="keyAchievements"
+                label="Key Achievements"
+                required
+                field-level-help="Wins, awards, and metrics the agent can cite as proof."
+                value={keyAchievements}
+                onchange={handleField}>
+            </lightning-textarea>
+            <a href="javascript:void(0)" class="gc-link">Show Example</a>
+        </section>
+
+        <hr class="gc-divider" />
+
+        <!-- ── Custom Engagement Rules ────────────────────────────────── -->
+        <section class="gc-step__section" aria-labelledby="mp-rules">
+            <div class="gc-step__section-header">
+                <h3 id="mp-rules" class="gc-step__section-title">Custom Engagement Rules</h3>
+            </div>
+            <p class="gc-step__section-desc">
+                Add up to 20 rules that override the agent's default behavior when specific conditions apply
+                (e.g., "on Web chat, when a visitor asks pricing, always say X").
+            </p>
+            <p class="gc-step__section-note">Before you start:</p>
+            <ul class="gc-bullets">
+                <li>Each rule fires only when its conditions match; otherwise the agent uses your general messaging above.</li>
+                <li>Rules run top-to-bottom; the first match wins.</li>
+                <li>Instructions are limited to 1,000 characters — keep them tight.</li>
+            </ul>
+
+            <div class="gc-rule-panels">
+                <template for:each={displayRules} for:item="r">
+                    <article key={r.id} class="gc-rule-panel">
+                        <header class="gc-rule-panel__header">
+                            <h4 class="gc-rule-panel__title">{r.headerLabel}</h4>
+                            <lightning-button-icon
+                                icon-name="utility:delete"
+                                variant="border-filled"
+                                size="small"
+                                alternative-text="Remove rule"
+                                data-rule-id={r.id}
+                                onclick={handleRemoveRule}>
+                            </lightning-button-icon>
+                        </header>
+
+                        <div class="gc-step__grid">
+                            <lightning-radio-group
+                                data-rule-id={r.id}
+                                data-field="recordObject"
+                                label="Record Object"
+                                options={recordObjectOptions}
+                                value={r.recordObject}
+                                type="radio"
+                                onchange={handleRuleField}>
+                            </lightning-radio-group>
+                            <lightning-input
+                                data-rule-id={r.id}
+                                data-field="channel"
+                                label="Channel Type"
+                                value={r.channel}
+                                field-level-help="Only fires on this channel."
+                                onchange={handleRuleField}>
+                            </lightning-input>
+                        </div>
+
+                        <lightning-combobox
+                            data-rule-id={r.id}
+                            data-field="condition"
+                            label="Take action when…"
+                            placeholder="Select a condition"
+                            options={takeActionWhenOptions}
+                            onchange={handleRuleField}>
+                        </lightning-combobox>
+
+                        <lightning-textarea
+                            data-rule-id={r.id}
+                            data-field="instructions"
+                            label="Messaging Instructions"
+                            required
+                            max-length="1000"
+                            value={r.instructions}
+                            placeholder="Tell the agent exactly what to say when this rule fires…"
+                            onchange={handleRuleField}>
+                        </lightning-textarea>
+                        <a href="javascript:void(0)" class="gc-link">Show Example</a>
+                    </article>
+                </template>
+            </div>
+
+            <div class="gc-step__toolbar">
+                <lightning-button
+                    variant="brand-outline"
+                    label="Add Rule"
+                    icon-name="utility:add"
+                    icon-position="left"
+                    disabled={canAddRuleDisabled}
+                    onclick={handleAddRule}>
+                </lightning-button>
+                <span class="gc-badge">
+                    <lightning-icon icon-name="utility:info" size="xx-small" alternative-text=""></lightning-icon>
+                    <span>{rulesUsedBadge}</span>
+                </span>
+            </div>
+        </section>
+    </div>
+</template>
