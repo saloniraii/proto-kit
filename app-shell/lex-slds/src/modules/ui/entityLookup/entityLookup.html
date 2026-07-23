@@ -1,0 +1,179 @@
+<template>
+    <div class="slds-form-element">
+        <label class="slds-form-element__label">{label}</label>
+        <div class="slds-form-element__control">
+            <!-- SELECTED: collapse to a single input showing entity icon + name + clear -->
+            <template lwc:if={hasSelection}>
+                <div class="slds-combobox_container slds-has-selection">
+                    <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click">
+                        <div
+                            class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_left-right"
+                            role="none"
+                        >
+                            <span class="slds-icon_container slds-combobox__input-entity-icon">
+                                <lightning-icon
+                                    icon-name={selectedIconName}
+                                    size="x-small"
+                                    alternative-text=""
+                                ></lightning-icon>
+                            </span>
+                            <input
+                                type="text"
+                                class="slds-input slds-combobox__input slds-combobox__input-value"
+                                aria-label={label}
+                                value={selectedName}
+                                readonly
+                            />
+                            <button
+                                type="button"
+                                class="slds-button slds-button_icon slds-input__icon slds-input__icon_right"
+                                title="Remove selected option"
+                                onclick={handleClear}
+                            >
+                                <lightning-icon
+                                    icon-name="utility:close"
+                                    size="xx-small"
+                                    alternative-text="Remove selected option"
+                                ></lightning-icon>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- EMPTY: grouped combobox — object-type switcher + search input -->
+            <template lwc:else>
+                <div class="slds-combobox-group c-lookup-group">
+                    <!-- Object-type switcher (scopes the search) -->
+                    <div class="slds-combobox_object-switcher slds-combobox-addon_start c-lookup-switcher">
+                        <label class="slds-assistive-text">Filter search by:</label>
+                        <div class={switcherClass}>
+                            <div
+                                class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right"
+                                role="none"
+                            >
+                                <button
+                                    type="button"
+                                    class="slds-input_faux slds-combobox__input slds-combobox__input-value slds-combobox_object-switcher__button c-lookup-switcher__button"
+                                    aria-haspopup="listbox"
+                                    aria-expanded={switcherOpen}
+                                    title={switcherAltText}
+                                    onclick={toggleSwitcher}
+                                >
+                                    <span class="slds-icon_container slds-combobox__input-entity-icon">
+                                        <lightning-icon
+                                            icon-name={switcherIcon}
+                                            size="x-small"
+                                            alternative-text={switcherAltText}
+                                        ></lightning-icon>
+                                    </span>
+                                    <span class="slds-truncate c-lookup-faux__label">{activeTypeLabel}</span>
+                                    <span class="slds-icon_container slds-input__icon slds-input__icon_right">
+                                        <lightning-icon
+                                            icon-name="utility:down"
+                                            size="xx-small"
+                                            alternative-text=""
+                                        ></lightning-icon>
+                                    </span>
+                                </button>
+                            </div>
+                            <div class="slds-dropdown slds-dropdown_length-5 slds-dropdown_x-small slds-dropdown_left c-lookup-switcher-dropdown" role="listbox">
+                                <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+                                    <template for:each={switcherOptions} for:item="opt">
+                                        <li
+                                            key={opt.value}
+                                            role="presentation"
+                                            class="slds-listbox__item"
+                                        >
+                                            <div
+                                                class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small"
+                                                role="option"
+                                                aria-selected={opt.isSelected}
+                                                data-value={opt.value}
+                                            >
+                                                <span class="slds-media__figure slds-listbox__option-icon">
+                                                    <lightning-icon
+                                                        icon-name={opt.iconName}
+                                                        size="x-small"
+                                                        alternative-text=""
+                                                    ></lightning-icon>
+                                                </span>
+                                                <span class="slds-media__body">
+                                                    <span class="slds-truncate" title={opt.label}>{opt.label}</span>
+                                                </span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search input + results listbox -->
+                    <div class="slds-combobox_container slds-combobox-addon_end c-lookup-search">
+                        <div class={comboboxClass} role="combobox" aria-expanded={isOpen} aria-haspopup="listbox">
+                            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+                                <input
+                                    type="text"
+                                    class="slds-input slds-combobox__input"
+                                    role="textbox"
+                                    autocomplete="off"
+                                    aria-label={label}
+                                    placeholder={placeholder}
+                                    value={searchTerm}
+                                    oninput={handleInput}
+                                    onfocus={handleFocus}
+                                />
+                                <span class="slds-icon_container slds-icon-utility-search slds-input__icon slds-input__icon_right">
+                                    <lightning-icon
+                                        icon-name="utility:search"
+                                        size="xx-small"
+                                        alternative-text=""
+                                    ></lightning-icon>
+                                </span>
+                            </div>
+                            <div class="slds-dropdown slds-dropdown_length-with-icon-7 slds-dropdown_fluid c-lookup-dropdown" role="listbox">
+                                <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+                                    <template for:each={filteredRecords} for:item="rec">
+                                        <li
+                                            key={rec.id}
+                                            role="presentation"
+                                            class="slds-listbox__item"
+                                        >
+                                            <div
+                                                class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta"
+                                                role="option"
+                                                data-id={rec.id}
+                                            >
+                                                <span class="slds-media__figure slds-listbox__option-icon">
+                                                    <span class="slds-icon_container">
+                                                        <lightning-icon
+                                                            icon-name={rec.iconName}
+                                                            size="small"
+                                                            alternative-text=""
+                                                        ></lightning-icon>
+                                                    </span>
+                                                </span>
+                                                <span class="slds-media__body">
+                                                    <span class="slds-listbox__option-text slds-listbox__option-text_entity">{rec.name}</span>
+                                                    <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">{rec.meta}</span>
+                                                </span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                    <template lwc:if={noResults}>
+                                        <li role="presentation" class="slds-listbox__item">
+                                            <div class="slds-media slds-listbox__option slds-listbox__option_plain" role="option">
+                                                <span class="slds-media__body slds-text-color_weak">No matches found</span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</template>

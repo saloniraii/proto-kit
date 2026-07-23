@@ -1,6 +1,7 @@
 import { LightningElement, track } from 'lwc';
 import { getUpcomingCalls, getRecordedCalls, getCollections } from 'data/calls';
 import CollectionModal from 'ui/collectionModal';
+import MappingModal from 'ui/mappingModal';
 
 const COMPANY_VIEW_CAP = 25;
 
@@ -232,6 +233,65 @@ export default class CallLibrary extends LightningElement {
 
     handleTabClick(event) {
         this.activeTab = event.currentTarget.dataset.tab;
+    }
+
+    // ---------- Record mapping ----------
+    // The mapping-status popover in the Related To column bubbles a
+    // `mappingaction` event with { action, callId }:
+    //   'map'         → no record mapped yet → open the picker empty
+    //   'change'      → low-confidence match → open the picker prefilled
+    //   'looks-right' → user confirms the match → just clear the warning
+    async handleMappingAction(event) {
+        const { action, callId } = event.detail;
+
+        if (action === 'looks-right') {
+            this.updateCallMapping(callId, {});
+            return;
+        }
+
+        const call = this.findCallById(callId);
+        const result = await MappingModal.open({
+            size: 'small',
+            label: 'Call Related To',
+            mode: action === 'change' ? 'change' : 'map',
+            currentRelatedTo: call && call.relatedTo ? call.relatedTo.label : ''
+        });
+        if (result) {
+            this.updateCallMapping(callId, { relatedTo: result.relatedTo });
+        }
+    }
+
+    findCallById(callId) {
+        return (
+            this.upcomingCalls.find((c) => c.id === callId) ||
+            this.recordedCalls.find((c) => c.id === callId) ||
+            this.collectionCallById(callId)
+        );
+    }
+
+    collectionCallById(callId) {
+        for (const col of this.collections) {
+            const found = (col.calls || []).find((c) => c.id === callId);
+            if (found) return found;
+        }
+        return undefined;
+    }
+
+    // Apply a mapping change immutably across whichever list holds the call,
+    // clearing both mapping flags so the badge/warning resolves. Passing an
+    // empty patch (Looks Right) just clears the flags.
+    updateCallMapping(callId, patch) {
+        const apply = (call) =>
+            call.id === callId
+                ? { ...call, ...patch, needsMapping: false, mappingUncertain: false }
+                : call;
+
+        this.upcomingCalls = this.upcomingCalls.map(apply);
+        this.recordedCalls = this.recordedCalls.map(apply);
+        this.collections = this.collections.map((col) => ({
+            ...col,
+            calls: (col.calls || []).map(apply)
+        }));
     }
 
     // ---------- Header actions (no-op stubs) ----------
