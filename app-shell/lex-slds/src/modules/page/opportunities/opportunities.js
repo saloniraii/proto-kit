@@ -226,6 +226,7 @@ export default class Opportunities extends LightningElement {
     selectedDateValue = '';
     selectedDatetimeValue = '';
     isPicklistOpen = false;
+    isMultiSelectDropdownOpen = false;
     activePicklistType = '';
     expandedRationales = [];
     panelActivityView = 'forReview';
@@ -296,12 +297,40 @@ export default class Opportunities extends LightningElement {
 
     get availablePicklistOptions() {
         const opts = this._allOptions[this.activePicklistType] || [];
-        return opts.filter((o) => !this.selectedPicklistValues.includes(o.value));
+        return opts.map((o) => ({
+            ...o,
+            checked: this.selectedPicklistValues.includes(o.value),
+            notChecked: !this.selectedPicklistValues.includes(o.value),
+        }));
+    }
+
+    get multiSelectLabel() {
+        const count = this.selectedPicklistValues.length;
+        if (count === 0) return 'Select...';
+        return `${count} Option${count > 1 ? 's' : ''} Selected`;
+    }
+
+    handleMultiSelectToggle() {
+        this.isMultiSelectDropdownOpen = !this.isMultiSelectDropdownOpen;
+        if (this.isMultiSelectDropdownOpen) {
+            this._outsideClickHandler = (e) => {
+                const dropdown = this.template.querySelector('.opp-intel__multi-select');
+                if (dropdown && !dropdown.contains(e.target)) {
+                    this.isMultiSelectDropdownOpen = false;
+                    document.removeEventListener('click', this._outsideClickHandler);
+                }
+            };
+            setTimeout(() => document.addEventListener('click', this._outsideClickHandler), 0);
+        }
     }
 
     handlePicklistAdd(event) {
-        const value = event.detail.value;
-        if (value && !this.selectedPicklistValues.includes(value)) {
+        event.stopPropagation();
+        const value = event.currentTarget.dataset.value;
+        if (!value) return;
+        if (this.selectedPicklistValues.includes(value)) {
+            this.selectedPicklistValues = this.selectedPicklistValues.filter((v) => v !== value);
+        } else {
             this.selectedPicklistValues = [...this.selectedPicklistValues, value];
         }
     }
