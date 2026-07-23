@@ -69,44 +69,46 @@
     /* hover trigger strip pinned to the very top edge */
     '.trigger{position:fixed;top:0;left:0;right:0;height:10px;}' +
     /* discoverability handle — a subtle tab peeking at top-center */
-    '.handle{position:fixed;top:0;left:50%;transform:translateX(-50%);height:5px;width:64px;' +
-    'background:#5b6bd6;border-radius:0 0 6px 6px;opacity:.55;transition:opacity .15s,height .15s;cursor:pointer;}' +
-    '.handle:hover{opacity:.9;height:7px;}' +
+    '.handle{position:fixed;top:0;left:50%;transform:translateX(-50%);height:4px;width:72px;' +
+    'background:rgba(107,140,255,0.8);border-radius:0 0 8px 8px;opacity:.6;transition:opacity .2s,height .2s;cursor:pointer;}' +
+    '.handle:hover{opacity:1;height:6px;}' +
     /* the bar itself, translated out of view until revealed */
-    '.bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;' +
-    'padding:8px 14px;min-height:44px;background:#1b1f2b;color:#eef0f6;' +
-    'box-shadow:0 2px 10px rgba(0,0,0,.28);' +
+    '.bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;' +
+    'padding:12px 24px;min-height:52px;background:rgba(26,31,58,0.95);color:#fff;' +
+    'backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);' +
+    'border-bottom:1px solid rgba(255,255,255,0.15);' +
+    'box-shadow:0 4px 12px rgba(0,0,0,.35);' +
     'transform:translateY(-100%);transition:transform ' + (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") + ';}' +
     ':host(.open) .bar,.bar:focus-within{transform:translateY(0);}' +
     ':host(.open) .handle{opacity:0;pointer-events:none;}' +
-    '.brand{display:flex;align-items:center;gap:7px;font-weight:600;color:#fff;white-space:nowrap;}' +
-    '.brand svg{width:16px;height:16px;display:block;}' +
-    '.crumb{display:flex;align-items:center;gap:6px;color:#aeb6c9;min-width:0;}' +
-    '.crumb a{color:#cfd5e6;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;}' +
-    '.crumb a:hover{color:#fff;text-decoration:underline;}' +
-    '.crumb .sep{color:#5b6478;}' +
+    '.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#fff;white-space:nowrap;text-transform:uppercase;letter-spacing:0.02em;}' +
+    '.brand svg{width:18px;height:18px;display:block;}' +
+    '.crumb{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,0.7);min-width:0;font-size:13px;}' +
+    '.crumb a{color:rgba(255,255,255,0.85);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;transition:color .2s;}' +
+    '.crumb a:hover{color:#fff;text-decoration:none;}' +
+    '.crumb .sep{color:rgba(255,255,255,0.4);}' +
     '.crumb .here{color:#fff;font-weight:600;white-space:nowrap;}' +
     '.spacer{flex:1 1 auto;}' +
     /* surface switcher — segmented tabs with a sliding "thumb" behind them */
-    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:#232838;border:1px solid #333b4d;}' +
+    '.surfaces{position:relative;display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);}' +
     '.surfaces[hidden]{display:none;}' +
     // the moving white pill; positioned/sized in JS. Transition is OFF until
     // the switcher has placed it once (class .animate) so the initial paint
     // doesn't slide in from the left.
-    '.surfaces .thumb{position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:6px;background:#fff;' +
+    '.surfaces .thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:rgba(107,140,255,0.3);border:1px solid rgba(107,140,255,0.5);' +
     'transform:translateX(0);z-index:0;pointer-events:none;}' +
     '.surfaces.animate .thumb{transition:transform ' + (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") + ',width ' + (reduce ? "0s" : ".22s cubic-bezier(.4,0,.2,1)") + ';}' +
-    '.surfaces a{position:relative;z-index:1;padding:4px 11px;border-radius:6px;color:#aeb6c9;text-decoration:none;font-weight:600;white-space:nowrap;line-height:1.6;transition:color .18s;}' +
+    '.surfaces a{position:relative;z-index:1;padding:6px 14px;border-radius:7px;color:rgba(255,255,255,0.7);text-decoration:none;font-weight:600;white-space:nowrap;line-height:1.4;transition:color .2s;}' +
     '.surfaces a:hover{color:#fff;}' +
-    '.surfaces a.current{color:#1b1f2b;cursor:default;}' +
-    '.surfaces a.current:hover{color:#1b1f2b;}' +
+    '.surfaces a.current{color:#fff;cursor:default;}' +
+    '.surfaces a.current:hover{color:#fff;}' +
     /* dropdowns */
     '.menu{position:relative;}' +
     '.menu[hidden]{display:none;}' +
-    '.menu>button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;' +
-    'border:1px solid #333b4d;background:#232838;color:#eef0f6;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}' +
-    '.menu>button:hover{background:#2c3243;}' +
-    '.menu>button .chev{font-size:10px;color:#9aa3bd;}' +
+    '.menu>button{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;' +
+    'border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;backdrop-filter:blur(8px);}' +
+    '.menu>button:hover{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.3);}' +
+    '.menu>button .chev{font-size:10px;color:rgba(255,255,255,0.6);}' +
     '.pop{position:absolute;top:calc(100% + 6px);right:0;min-width:230px;max-height:70vh;overflow:auto;' +
     'background:#fff;color:#16191d;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:6px;display:none;}' +
     '.menu.open .pop{display:block;}' +
