@@ -1,462 +1,379 @@
 # Flow — Post to Foundry
 
-Assembles an Experience Foundry gallery post from proto-kit's own data, lets the user review and
-complete it, and hands off a ready-to-paste package they apply in their already-SSO'd browser. It
-covers **creating** a new gallery entry, **updating** the linked one, and **linking** a project to a
-pre-existing entry. This is the read/assemble/hand-off companion to
-[publish-preview.md](publish-preview.md) — Foundry is where a published prototype gets *showcased*.
+Validates proto-kit's `loom.json` metadata against Foundry's schema, walks the user through filling any missing required fields conversationally, and hands off a ready-to-paste JSON package they apply in their already-SSO'd browser. Covers **creating** a new gallery entry and **updating** an existing one.
 
-**User says:** "post to foundry," "post this to Foundry," "add this to the gallery,"
-"share to foundry," "update my foundry entry," "push updates to foundry," "refresh my foundry post,"
-"link this to foundry `<url>`," "link this project to Foundry."
+**User says:** "post to foundry," "post this to Foundry," "add this to the gallery," "share to foundry," "update my foundry entry," "push updates to foundry," "refresh my foundry post."
 
-> **Claude does not submit anything to Foundry.** Foundry is behind Salesforce SSO and there is no
-> browser-automation tool here, so this flow *assembles and hands off* — it never claims a post went
-> live. The user pastes the block into Foundry themselves. Never say "I posted it" / "I updated it";
-> say "here's the block — paste it into the page I opened."
+> **Claude does not submit anything to Foundry.** Foundry is behind Salesforce SSO and there is no browser-automation tool here, so this flow *validates, completes, and hands off* — it never claims a post went live. The user pastes the block into Foundry themselves.
+
+## Conversational metadata model
+
+Unlike the old approach (ask-everything-upfront), this flow is **ambient and incremental:**
+
+1. **Project creation** ([create-new-project.md](create-new-project.md)) seeds a minimal `loom.json` with title + description, everything else empty.
+2. **As you work together**, when clouds/surface/topics/status come up naturally, offer: *"Should I note this in your project details?"* → write to `loom.json` immediately (like memory writes).
+3. **When the user says "post to foundry"**, validate `loom.json` against Foundry's required-field schema, report what's complete vs missing, and **walk through the gaps conversationally** — one field at a time, user can pause/skip/resume.
+4. **User pastes images into chat** → you save them to `docs/foundry-assets/<project>/images/` and add entries to `loom.json` `gallery.screenshots[]`.
+
+The result: by the time they ask to publish, most fields are already filled — you're just confirming and completing, not interrogating from scratch.
 
 ## What this flow touches — and what it never touches
 
-- It **reads** `project.yaml`, `.claude/execute-state.yaml`, and `git config user.*`, and probes
-  `gh-pages` read-only to find the project-branch preview URL.
-- It **writes** two things, both only with the user's go-ahead and **never committed** by this flow
-  (committing is a separate [commit-and-push.md](commit-and-push.md) step — hard rule #9):
-  (a) the root `project.yaml` `foundry:` block (link capture / sync date), and (b) a cover screenshot
-  at `docs/foundry-assets/<project>/cover.png` (step 8, tracked path).
-- It may **start the local dev server** (`npm --prefix app-shell/<shell> run dev`) to capture that
-  screenshot, and stops it after. This is a build/run action, **not** a git operation on `app-shell/`
-  and **not** an edit of app-shell files — so it doesn't touch hard rule #8 (same as publish-preview).
-  It never commits, edits, or pushes anything under `app-shell/`.
-- It never opens a PR, never pushes, never writes an SSO secret anywhere, and never marks the project
-  `ready_for_review` (that's its own concern).
-- Against Foundry it is **read-only** — at most an unauthenticated `curl` reachability probe. No
-  credentials, no session cookie, in V1.
+- It **reads** `loom.json` at `docs/foundry-assets/<project>/loom.json`, `project.yaml`, and `.claude/execute-state.yaml`.
+- It **writes** `loom.json` during the conversational walk-through (always offered, user can pause). **Committing is a separate step** (hard rule #9 — [commit-and-push.md](commit-and-push.md)).
+- When user pastes images, it **writes** to `docs/foundry-assets/<project>/images/<N>-<slug>.png` and updates `loom.json` `gallery.screenshots[]`.
+- It never opens a PR, never pushes, never writes an SSO secret, never marks the project `ready_for_review`.
+- Against Foundry it is **read-only** — at most an unauthenticated `curl` reachability probe.
 
 ## Environment
 
 - `GH_HOST=git.soma.salesforce.com` (export if unset).
 - Foundry base URL: `https://experience-foundry-5d759c060763.herokuapp.com`.
-  - Create form: `/new`. Read-only entry detail: `/project/<id>`.
+  - Create form: `/new` with **Quick Fill with AI** affordance.
 - Pages URL root (for the Prototype link): `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/`.
-- macOS is the primary contributor platform; clipboard via `pbcopy` (Linux/WSL: `wl-copy` or `xclip`).
-- **Cover screenshots** (step 8): captured with headless Google Chrome
-  (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless … --screenshot`) from the
-  local dev server, saved to `docs/foundry-assets/<project>/cover.png` (tracked). Dev-server ports:
-  lex-slds `5173` (`strictPort`); confirm others from each shell's `vite.config.js`.
+- macOS primary; clipboard via `pbcopy` (Linux/WSL: `wl-copy` or `xclip`).
 
-## Why hand-off, not direct submission (the constraints that shape this flow)
+## The `loom.json` manifest
 
-These are *why* the flow works the way it does — read them before "fixing" it to post directly.
+Lives at `docs/foundry-assets/<project>/loom.json`. Seeded by [create-new-project.md](create-new-project.md), filled incrementally as you work with the user, validated by this flow.
 
-> **The live form is the source of truth, not the repo.** The deployed `/new` form (verified via
-> screenshots, 2026-07-21) is materially richer than `kmanupati/experience-foundry`'s `main` branch
-> — the deploy is ahead of the repo. Both `/` and `/new` redirect to SSO (HTTP 307), so the live
-> internals can't be read programmatically — but the Quick Fill section publishes its own schema and
-> enums (confirmed 2026-07-21), so the contract *is* known. Design against the screenshots + that
-> schema, not the repo.
+**Structure:**
 
-1. **Auth is Salesforce SSO.** Claude can't complete SSO and no browser-automation tool is available
-   here, so it cannot submit on the user's behalf. The flow assembles; the user pastes.
-2. **Foundry has a native "Quick Fill with AI" affordance** ("Generate form data using Claude or
-   Cursor," directly under Title) — purpose-built for this flow. It accepts a **JSON object matching a
-   published schema** (Step 2: "paste the generated JSON here… the form will auto-fill"). Generating
-   that JSON is the **primary** hand-off — see [Quick Fill hand-off](#quick-fill-hand-off) for the
-   confirmed schema, enums, and rules.
-3. **Images & Video are REQUIRED** ("first image is the cover"), and Foundry's uploader is
-   drag-and-drop/browse only (no image-by-URL). Claude can't inject an image into the form, so the
-   flow **captures a cover PNG from the local dev server** (step 8) for the user to drag in — the
-   *upload* is always manual, but the screenshot itself is automated. `imageUrls` stays `[]`.
-4. **"Links" is a repeater** ("+ Add Link"), so an entry *can* hold multiple links — but we
-   deliberately feature **only the primary project branch (`p/<project>`) `base` preview** as the
-   Prototype link and let proto-kit's own project index page remain the rev browser. We don't fan
-   revs out into multiple links in V1.
-5. **Update = full replace (PUT /api/projects/<id>), not PATCH**, and requires the Foundry id. In the
-   hand-off model an update means "open the entry and re-apply the changed fields" — see
-   [Future: direct submission](#future-direct-submission) for the designed-in upgrade path.
-
-## The `foundry:` link (in `project.yaml`)
-
-The core model is **one proto-kit project ↔ at most one Foundry gallery entry**. The link is
-recorded in the project's root `project.yaml`, git-tracked so it travels with the project across
-clones and contributors:
-
-```yaml
-foundry:
-  id: "<foundry project id>"          # the id from the /project/<id> URL
-  url: "https://experience-foundry-5d759c060763.herokuapp.com/project/<id>"
-  last_synced: "2026-07-21"           # YYYY-MM-DD of the last create/update hand-off
+```json
+{
+  "version": "1.0",
+  "title": "Mobile Work Order Scheduler",
+  "description": "Redesigned mobile scheduling interface...",
+  "clouds": ["service"],
+  "jobPerformers": ["Field Service Technician", "Dispatcher"],
+  "jobsToBeDone": ["Schedule & Dispatch Work", "Complete Work in the Field"],
+  "category": "Release",
+  "release": "262",
+  "visibility": "public",
+  "topics": ["mobile", "scheduling", "offline"],
+  "surface": "Mobile",
+  "designStatus": "Fully Defined",
+  "contributors": {
+    "design": ["Jane Smith"],
+    "pm": [],
+    "engineering": ["Jordan Taylor"],
+    "cx": [],
+    "research": [],
+    "content": []
+  },
+  "openItems": "",
+  "validationStatus": "",
+  "impact": "",
+  "links": {
+    "prototype": "",
+    "feedback": "",
+    "v2om": "",
+    "prd": "",
+    "deck": "",
+    "video": "",
+    "figma": "",
+    "github": ""
+  },
+  "gallery": {
+    "screenshots": [
+      {"src": "images/01-hero.png", "featured": true},
+      {"src": "images/02-detail.png"}
+    ]
+  }
+}
 ```
 
-- **Present (`foundry.id` set)** → the project is already linked → **update mode**.
-- **Absent** → **create mode** (or **link mode** if the user is pasting an existing entry's URL).
-- "Selecting which Foundry entry to update" is achieved by *being on that project branch* — there is
-  no SSO listing and no free-form id-picking for routine updates.
+The `gallery.screenshots[]` array is populated when users paste images into chat and you save them.
 
-Writing this block is always **offered, never forced**, and never committed by this flow.
+## Required fields (Foundry schema)
 
-## Use cases
+User **must** provide before publishing:
 
-| UC | When | What the flow does |
-|---|---|---|
-| **Create** | "post this to Foundry" and the project has **no** `foundry:` link | Assemble → review → hand off the `/new` URL + a **Quick Fill JSON object** to paste. Afterward, offer to capture the link (paste the resulting `/project/<id>` URL). |
-| **Update** | "update my Foundry entry" / "push updates" and the project **has** a `foundry:` link | Re-assemble from current data → review, **flagging what changed since `last_synced`** → hand off the `/project/<id>` URL + the **full** Quick Fill JSON (update is a full replace). Then bump `last_synced`. |
-| **Link** | "link this project to Foundry `<url>`" | Parse `/project/<id>` from the pasted URL, validate the shape, offer to write the `foundry:` block. Then it behaves as Update. This is the **only** place a URL is pasted to establish the link. |
+1. **title** — Project name
+2. **clouds** — Array, ≥1 from enum: "sales", "service", "marketing", "commerce", "field-service", "industries", "slack", "tableau", "platform", "data", "agentforce", "revenue-cloud", "mulesoft"
+3. **category** — "Release" or "Vision"
+4. **release** — Required ONLY if category is "Release"
+5. **visibility** — "public" or "private"
+6. **description** — 1-2 sentence summary (supports rich text HTML)
+7. **surface** — "Lightning" | "Mobile" | "Headless" | "Slack" | "Setup"
+8. **designStatus** — "Gathering Info" | "First Draft" | "Fully Defined" | "Refined" | "Final"
+9. **gallery.screenshots[]** — At least one image (first becomes cover)
 
-Out of scope for V1: listing/browsing arbitrary Foundry projects (SSO-gated), delete, image-upload
-automation, and fanning revs out into multiple Links — the repeater *allows* it (constraint #4) but
-we feature the project branch only and let proto-kit's project index page remain the rev browser.
+All other fields are **optional** and can be empty arrays/strings.
+
+## Critical validation rules (enforced by Foundry)
+
+- **jobPerformers** — MUST pick from [valid Job Performer list](#valid-job-performers) (max 5). Anything not on list is silently dropped on import.
+- **jobsToBeDone** — MUST pick from [valid Jobs to be Done list](#valid-jobs-to-be-done). Anything not on list is silently dropped.
+- **clouds** — MUST use only the 12 enum values above.
+- **contributors** — ONLY real individual names or empty arrays. NEVER placeholders like "TBD", team names, or group descriptions.
 
 ## Step sequence
 
 ### 1. Branch-shape gate
 
-`current=$(git symbolic-ref --short HEAD)`. Resolve identity exactly as
-[publish-preview.md](publish-preview.md) does:
+`current=$(git symbolic-ref --short HEAD)`. Resolve identity:
 
 - `p/<project>` → `project` is the segment after `p/`.
 - `rev/<project>/<user>/<rev>` → `project` is the 2nd segment.
-- `main`, `u/*`, `bootstrap/*`, anything else → **refuse plainly**: *"Foundry posts come from a
-  project you're working on, not from `main`/a tooling branch. Say 'work on `<project>`' first, then
-  'post to Foundry'."*
-
-The Prototype link always features the **project branch**, so the project identity is what matters
-here even when the user happens to be on a rev branch.
+- `main`, `u/*`, `bootstrap/*`, anything else → **refuse plainly**: *"Foundry posts come from a project you're working on, not from `main`/a tooling branch. Say 'work on `<project>`' first, then 'post to Foundry'."*
 
 ### 2. Read sources
 
-- Root `project.yaml` — including any existing `foundry:` block.
-- `.claude/execute-state.yaml` — `current_project`, `projects.<project>.*`, `recent_flows`.
-- `git config user.name` / `git config user.email`.
+- `docs/foundry-assets/<project>/loom.json`
+- `project.yaml` — including any existing `foundry:` block
+- `.claude/execute-state.yaml`
 
-### 3. Determine mode
+### 3. Validate required fields
 
-- `project.yaml` has `foundry.id` → **update mode**.
-- No `foundry:` link **and** the user's message contains a Foundry `/project/<id>` URL → **link
-  mode**: extract the id, validate it matches `…/project/<id>` against the Foundry base URL, then
-  **offer** to write the `foundry:` block. Once written, continue as update mode.
-- No `foundry:` link otherwise → **create mode**.
+Check `loom.json` against [required fields](#required-fields-foundry-schema):
 
-### 4. Preview gate (warn-but-allow)
+```bash
+# Pseudo-check (implement in your validation logic)
+MISSING=[]
+if [ -z "$title" ]; then MISSING+=("title"); fi
+if [ ${#clouds[@]} -eq 0 ]; then MISSING+=("clouds (at least 1)"); fi
+if [ -z "$category" ]; then MISSING+=("category"); fi
+if [ "$category" = "Release" ] && [ -z "$release" ]; then MISSING+=("release"); fi
+if [ -z "$visibility" ]; then MISSING+=("visibility"); fi
+if [ -z "$description" ]; then MISSING+=("description"); fi
+if [ -z "$surface" ]; then MISSING+=("surface"); fi
+if [ -z "$designStatus" ]; then MISSING+=("designStatus"); fi
+if [ ${#gallery.screenshots[@]} -eq 0 ]; then MISSING+=("gallery images (at least 1)"); fi
+```
 
-The Prototype link features the **primary project-branch (`base`) preview**. Compute it
-deterministically:
+### 4. Report validation status
+
+**If complete:**
+
+```
+✅ Your project metadata looks complete! Here's what will be posted to Foundry:
+
+Title: Mobile Work Order Scheduler
+Clouds: service
+Category: Release · 262
+Surface: Mobile
+Design Status: Fully Defined
+Gallery: 2 images (first will be cover)
+Contributors: Jane Smith (design), Jordan Taylor (engineering)
+Description: Redesigned mobile scheduling interface...
+
+[List all populated fields in human-readable format]
+
+Ready to generate the Quick Fill JSON?
+```
+
+**If missing required fields:**
+
+```
+⚠️ Missing required fields to post to Foundry:
+- clouds (need at least 1)
+- surface
+- gallery images (need at least 1)
+
+Let's fill these in. We can do this now or you can say "pause" anytime and pick up later.
+
+Starting with clouds — which Salesforce clouds does this project target?
+Pick from: sales, service, marketing, commerce, field-service, industries, slack, tableau, platform, data, agentforce, revenue-cloud, mulesoft
+```
+
+### 5. Conversational walk-through for gaps
+
+For **each missing required field**, ask conversationally, **one at a time**. User can respond:
+- With the answer → write to `loom.json` immediately, move to next field
+- "pause" / "skip" / "later" → stop the walk-through, save progress, tell them to say "post to foundry" again when ready
+- "I don't know" → offer sensible default or mark as blank with a note
+
+**Example dialogue:**
+
+```
+You: Which Salesforce clouds does this target? (sales, service, marketing, etc.)
+User: service and field-service
+You: [writes to loom.json] Got it — service, field-service. Next: what surface is this for? Lightning, Mobile, Slack, Headless, or Setup?
+User: Mobile
+You: [writes to loom.json] Mobile it is. Design status? (Gathering Info, First Draft, Fully Defined, Refined, Final)
+User: pause — I need to check with my team
+You: No problem! I've saved what we have. Say "post to foundry" when you're ready to continue.
+```
+
+**For images:**
+
+```
+You: I need at least one image for the gallery (first becomes the cover). Paste an image into chat and I'll save it for you.
+User: [pastes image]
+You: [saves to docs/foundry-assets/<project>/images/01-hero.png, adds to loom.json] Got it — saved as the cover image. Want to add more, or is this enough?
+User: that's good
+```
+
+### 6. Validate strict enums
+
+Before generating the JSON, validate **jobPerformers** and **jobsToBeDone** against their strict lists:
+
+```
+# If user provided jobPerformers
+for role in "${jobPerformers[@]}"; do
+  if ! grep -Fxq "$role" valid-job-performers.txt; then
+    echo "⚠️ '$role' is not in Foundry's Job Performer list and will be dropped on import."
+    echo "Valid options: [show a few relevant matches]"
+    echo "Want to pick from the valid list, or leave jobPerformers empty?"
+  fi
+done
+```
+
+Same for **jobsToBeDone**. If any invalid values, offer to correct or empty the array.
+
+### 7. Compute prototype link
+
+The Prototype link features the **project-branch `base` preview**:
 `https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/<project>/base/`
 
-Confirm a `base` publish actually exists — don't trust `execute-state.yaml`'s `last_published_urls`
-alone (it records whatever was published *last*, which may be a rev, not `base`):
+Confirm it exists:
 
-```
+```bash
 git fetch origin gh-pages
-git ls-tree --name-only "origin/gh-pages:<project>"        # look for a base/ entry
+git ls-tree --name-only "origin/gh-pages:<project>" | grep -q '^base/$'
 ```
 
-- `base/` present → use the computed URL as the Prototype link.
-- `base/` absent (only rev previews, or nothing published) → **warn, but allow**: *"We point the
-  Foundry Prototype link at the project's main preview — but `<project>` hasn't published its project
-  branch yet. Want me to walk you through 'publish preview' from the project branch first? (A rev-only
-  publish won't fill this in.) Or I can leave the Prototype link blank for now and you add it later."*
-  Proceed with a blank/placeholder link if the user insists.
+- **Present** → use the URL
+- **Absent** → warn: *"The Prototype link should point to your project branch preview, but you haven't published it yet. Want to run 'publish preview' first? Or I can leave the link blank for now."*
 
-### 5. Pre-fill
+Write the URL to `loom.json` `links.prototype`.
 
-Build the [field map](#field-map) — auto-fill everything derivable from the sources in step 2 plus
-the Prototype URL from step 4. In **update mode**, treat the values captured at `last_synced` as the
-baseline so step 7 can flag what changed.
+### 8. Generate Quick Fill JSON
 
-### 6. Ask only for gaps
-
-Use `AskUserQuestion`. Ask **only** for what can't be inferred — everything derivable is *shown in
-the review*, not re-asked. The gaps:
-
-- **Title** — *always confirmed*, even though it's pre-filled from `name`. `name` can be terse or
-  slug-like, and the gallery title is public-facing. Offer: keep `<name>` as the title, or type a
-  more human-readable one.
-- **Clouds** — from the fixed enum: sales, service, marketing, commerce, field-service, industries,
-  slack, tableau, platform, data, revenue-cloud, mulesoft. Suggest from `tags`/`description`; confirm.
-- **Category** — Release or Vision. **Default Release.**
-  - **Conditional follow-up:** if **Release**, ask for a **Release Number or Month** (e.g. "262" or
-    "August" — some teams ship monthly). If **Vision**, skip the release question entirely.
-- **Surface** (Lightning · Mobile · Headless · Slack · Setup) and **Design Status** (Gathering Info ·
-  First Draft · Fully Defined · Refined · Final) — suggest a best guess (Surface from enabled
-  `app_shells`; Design Status from `project.yaml` `status`) and confirm.
-- **Job Performers** (personas): **do not send in the JSON by default.** Confirmed live (twice) that
-  Foundry silently drops any value not in its taxonomy (finding G4), so a guess just vanishes with no
-  feedback. Instead, mention it in the review as "pick these from Foundry's dropdown in the browser,
-  where the valid options are visible." Only include `jobPerformers` in the JSON if the user supplies
-  values they know are valid. **Jobs to be Done** isn't in the schema at all → always browser-only.
-- Any **required field** still missing (e.g. Contributors, if git identity + `team[]` yielded
-  nothing).
-
-Title is the one deliberate exception to "don't re-ask derivable fields," because it's public-facing.
-
-### 7. Review (the final check before hand-off)
-
-Present the complete post **field-by-field, in the live form's visual order**, tagging each value:
-
-- `[auto]` — pulled from proto-kit data.
-- `[you provided]` — from step 6.
-- `[blank]` — intentionally empty (e.g. a link with no matching artifact).
-- `[add in browser]` — **always** shown for **Images & Video** (required, can't auto-carry). Never
-  present a post as complete-once-pasted; the cover image is a manual step every time.
-- **update mode only:** `[changed]` — differs from the last synced value; show old → new so the
-  user sees the diff.
-
-This is the "final ask for review before publishing." Wait for approval.
-
-### 8. Cover image (required — capture from the local dev server)
-
-Foundry requires at least one image (first = cover) and its uploader is **drag-and-drop / browse
-only** — there is no image-by-URL field, and a git.soma-hosted preview is SSO-gated so it can't be
-referenced by URL anyway (`imageUrls` therefore stays `[]`). So the flow **produces a PNG file** the
-user drags into Foundry's uploader. The screenshot comes from the **local dev server**, which — unlike
-the published preview — has **no SSO wall**, so headless capture works and shows the *real* prototype.
-
-> **Why local, not the published preview:** a headless browser has no SSO session. Pointed at the
-> git.soma Pages preview it captures the **GitHub Enterprise login page**, not the prototype (verified
-> 2026-07-21). `localhost` is unauthenticated, so it renders the actual UI.
-
-Offer this in **create mode** (and update mode if the user wants a fresh cover); skip if the user says
-they'll supply their own image.
-
-1. **Pick a shell + screen.** From `project.yaml` `app_shells` with `enabled: true`, pick the shell
-   whose `surface`/primary was chosen in step 6 (e.g. `lex-slds` → Lightning). Ask the user for the
-   **route/screen** to capture (the dev server can't see "their current tab" — headless is its own
-   process). Default to the shell's entry route (`/`) if they don't care.
-2. **Ensure the dev server is running.** Check the shell's port
-   (`lsof -nP -iTCP:<port> -sTCP:LISTEN`; lex-slds pins `5173` via `strictPort` in its `vite.config.js`).
-   - Already listening → use it.
-   - Not running → start it: `npm --prefix app-shell/<shell> run dev` (run in the background; wait for
-     the port to come up). Tell the user you're starting it so they're not surprised.
-3. **Capture headless** to the tracked assets dir:
-   ```
-   mkdir -p docs/foundry-assets/<project>
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-     --headless --disable-gpu --no-sandbox --hide-scrollbars \
-     --force-device-scale-factor=2 --window-size=1440,900 \
-     --virtual-time-budget=8000 \
-     --screenshot="docs/foundry-assets/<project>/cover.png" \
-     "http://localhost:<port><route>"
-   ```
-   `--virtual-time-budget` lets the SPA finish rendering before the shot (verified: it captures the
-   post-JS state, not a "loading…" frame). `--force-device-scale-factor=2` yields a crisp 2× cover.
-4. **Show the user the captured PNG** and confirm it's the screen they wanted. If not, re-ask the route
-   (step 1) and re-capture. If they'd rather use their own, let them drop a file into
-   `docs/foundry-assets/<project>/` instead.
-5. **If we started the dev server, stop it** when done (don't leave a stray process).
-6. The file is **tracked in the repo** (`docs/foundry-assets/<project>/`), so it travels with the
-   project — but committing it is still a separate `commit-and-push` step (hard rule #9). It is **not**
-   auto-referenced in the JSON (`imageUrls` stays `[]`); it's the file the user uploads by hand.
-
-### 9. Hand-off
-
-On approval, produce the package. **The primary path is a Quick Fill JSON object** — build it against
-the confirmed schema in [Quick Fill hand-off](#quick-fill-hand-off):
-
-- **Create:** generate the full JSON, copy it to the clipboard, and tell the user: open `/new` →
-  expand **Quick Fill with AI** → paste into **Step 2** → the form auto-fills → **drag in the cover
-  PNG** from `docs/foundry-assets/<project>/` (step 8) → fill Jobs to be Done / Impact in the browser →
-  **Publish to Gallery**.
-- **Update:** regenerate the **full** JSON from current data (Foundry's update is a full replace) and
-  point the user at `/project/<id>`; if the detail page offers no Quick Fill paste, they re-apply the
-  changed fields by hand. Note in the review which fields changed since `last_synced`.
-
-Copy the JSON with `pbcopy` (fall back to `wl-copy`/`xclip`; a missing clipboard tool is non-fatal —
-also print it). **Always** state what the JSON can't carry — the **cover image** (upload the step-8
-PNG), plus **Jobs to be Done** and **Impact** (not in the schema) — and that **Claude did not submit**:
-the user pastes, uploads the image, fills the extras, and clicks Publish.
-
-**Fallback:** if Quick Fill isn't available, emit the human-readable per-field block (live-form order)
-instead.
-
-### 10. Capture / refresh the link
-
-- **Create mode:** after hand-off, offer — *"Once you've saved it in Foundry, paste the gallery URL
-  (the `…/project/<id>` one) and I'll remember it for next time."* On paste, parse the id and
-  **offer** to write `project.yaml` `foundry: {id, url, last_synced: <today>}`.
-- **Update mode:** offer to bump `foundry.last_synced` to today.
-- Writing `project.yaml` is *offered*, not automatic; **committing is a separate
-  [commit-and-push.md](commit-and-push.md) step** (hard rule #9). Tell the user the edit is staged in
-  their working tree and they can "commit and push" when ready.
-
-### 11. Update state + report
-
-Append a `recent_flows` entry to `.claude/execute-state.yaml`:
-
-```yaml
-- flow: post-to-foundry
-  mode: create            # create | update | link
-  project: "<project>"
-  rev: "<current branch>"
-  foundry_id: "<id or null>"
-  preview_url: "<the base preview URL or null>"
-  cover: "<docs/foundry-assets/<project>/cover.png or null>"
-  at: "<YYYY-MM-DD>"
-```
-
-Do **not** mark the project `ready_for_review` — that's a separate concern.
-
-## Field map
-
-Maps each **Quick Fill JSON key** (the [schema](#quick-fill-hand-off)) to its proto-kit source.
-Pre-fill everything derivable; ask for the rest (step 6); leave non-schema fields for the browser.
-
-| JSON key | Auto-fill from | Notes |
-|---|---|---|
-| `title` | `project.yaml` → `name` | **Always confirm** (step 6) — `name` can be slug-like; offer a more human-readable title. |
-| `visibility` | default `"public"` | UI toggle "Shared" = `"public"`; confirm. |
-| `description` | `project.yaml` → `description` | rich-text HTML ok. |
-| `links.prototype` | project-branch `base` preview `.../<project>/base/` | the core bridge. Single string ⇒ **primary branch only** (constraint #4). Verify `base/` exists (step 4). |
-| `links.{feedback,v2mom,prd,deck,video,figma,github}` | `project.yaml` `artifacts[]` best-effort | `video`→`video`, `doc`→`prd`/`deck` by label, figma→`figma`; else `""`. |
-| `clouds` | ask (suggest from `tags`/`description`) | enum: sales · service · marketing · commerce · field-service · industries · slack · tableau · platform · data · revenue-cloud · mulesoft. Never invent values. |
-| `jobPerformers` | **omit by default** (send `[]`) | Foundry silently drops non-taxonomy values (G4, confirmed live). Only include if the user supplies known-valid roles; otherwise flag it as a browser-dropdown step. **max 5**. |
-| `category` | ask — **default Release** | Release → set `release`; Vision → omit it. |
-| `release` | ask **only if Release** | e.g. "262" / "August". |
-| `topics` | `project.yaml` → `tags` | **max 8**. |
-| `surface` | derive from enabled `app_shells` + confirm | enum: Lightning · Mobile · Headless · Slack · Setup (lex-slds→Lightning, slack→Slack). |
-| `designStatus` | map `project.yaml` `status` + confirm | enum: Gathering Info · First Draft · Fully Defined · Refined · Final (draft→First Draft, in_progress→Fully Defined, ready_for_review→Refined). |
-| `contributors` | `git config user.name` + `project.yaml` `team[]` | object of role→names for design/pm/engineering/cx/research/content. **Real names only, else `[]`**; git user → best-guess role (default `design`), confirm. |
-| `openItems` | `""` / ask | rich-text HTML; don't fabricate. |
-| `validationStatus` | `""` / ask | rich-text HTML; ≈ the form's "Design Feedback Loop". |
-| `imageUrls` | **`[]`** | always `[]` — Foundry has no fetchable URL for our SSO-gated previews. The cover comes from step 8's captured PNG, uploaded by the user. |
-
-**Not in the schema → manual (flag every time):** **Jobs to be Done** and **Impact** (on the form, no
-Quick Fill key → type in-browser); **Images & Video** (required → the flow captures a cover PNG in
-step 8, the user drags it into Foundry's uploader).
-
-## Quick Fill hand-off
-
-The live `/new` form has a **"Quick Fill with AI — Generate form data using Claude or Cursor"**
-section under Title. It's a two-step affordance whose own instructions say *"Paste this into Claude
-Code, Claude.ai, or Cursor along with your project details"* — i.e. it is built for exactly this
-flow. So the hand-off is: **the flow generates one JSON object matching the schema below; the user
-pastes it into Quick Fill Step 2 and the whole form auto-fills.** No per-field copy-paste.
-
-**How the user applies it (state this in the hand-off):**
-1. Open `/new`, expand **Quick Fill with AI**.
-2. Paste the JSON the flow produced into **Step 2: "Paste the generated JSON here."** The form
-   auto-fills once the JSON is valid.
-3. **Drag in the cover PNG** from `docs/foundry-assets/<project>/` (step 8) under Images & Video
-   (required — never in the JSON).
-4. Fill **Jobs to be Done** and **Impact** in the browser (not in the schema — see below).
-5. Review and click **Publish to Gallery**. (Claude does not submit.)
-
-**The schema the flow generates** (confirmed from the in-app prompt, 2026-07-21 — keys and enums are
-exact; don't drift from them):
+Once all required fields are filled and validated, generate the Foundry Quick Fill JSON from `loom.json`:
 
 ```json
 {
-  "title": "string",
-  "clouds": ["sales|service|marketing|commerce|field-service|industries|slack|tableau|platform|data|revenue-cloud|mulesoft"],
-  "jobPerformers": [],                    // omit by default — see rules (Foundry drops non-taxonomy values)
-  "category": "Release|Vision",
-  "release": "262",                       // only if category = Release
-  "visibility": "public|private",         // UI toggle 'Shared' = public
-  "description": "string (rich-text HTML ok)",
-  "topics": ["keyword — max 8"],
-  "surface": "Lightning|Mobile|Headless|Slack|Setup",
-  "designStatus": "Gathering Info|First Draft|Fully Defined|Refined|Final",
-  "contributors": {
-    "design": [], "pm": [], "engineering": [], "cx": [], "research": [], "content": []
-  },
-  "openItems": "",                        // rich-text HTML; "" if none
-  "validationStatus": "",                 // rich-text HTML; "" if none (≈ 'Design Feedback Loop')
-  "links": {
-    "prototype": "", "feedback": "", "v2mom": "", "prd": "",
-    "deck": "", "video": "", "figma": "", "github": ""
-  },
-  "imageUrls": []                         // real URLs only; we have none → always []
+  "title": "...",
+  "clouds": ["..."],
+  "jobPerformers": ["..."],
+  "jobsToBeDone": ["..."],
+  "category": "...",
+  "release": "...",
+  "visibility": "...",
+  "description": "...",
+  "topics": ["..."],
+  "surface": "...",
+  "designStatus": "...",
+  "contributors": {...},
+  "openItems": "...",
+  "validationStatus": "...",
+  "impact": "...",
+  "links": {...},
+  "imageUrls": []
 }
 ```
 
-**Rules the flow must honor when generating** (from Foundry's own critical-rules block):
+**Always set `imageUrls: []`** — Foundry can't fetch from SSO-gated URLs. Images come from the user uploading the saved gallery screenshots.
 
-- `contributors`: **real individual names only**, else `[]`. Never "TBD", team names, or group
-  descriptions. Since proto-kit can't classify roles reliably, put `git config user.name` (and any
-  `team[]` names) under a best-guess role — default `design` — and confirm; leave the rest `[]`.
-- `jobPerformers`: **default to `[]`** — Foundry **silently drops** any value not in its taxonomy
-  (G4, confirmed live twice), so a guess vanishes with no feedback. Only populate it if the user gives
-  known-valid roles; otherwise leave `[]` and tell them to pick from Foundry's dropdown in the browser.
-  Max 5.
-- `clouds`: only the 12 enum values above; never invent one.
-- `topics`: max 8. `openItems` / `validationStatus`: `""` if unknown — don't fabricate.
-- `links.prototype`: the project-branch `base` preview (step 4). `imageUrls`: always `[]` (we have no
-  URLs). Other `links.*`: best-effort from `project.yaml` `artifacts[]`, else `""`.
+### 9. Hand-off
 
-**Fields NOT in the schema → manual in-browser (call these out every time):** **Jobs to be Done** and
-**Impact** are on the form but have no Quick Fill key; **Images & Video** are required and only take
-URLs we don't have. These never ride along in the JSON.
+Copy the JSON to clipboard (`pbcopy` / `wl-copy` / `xclip`) and print it. Tell the user:
 
-**Fallback (Quick Fill unavailable):** emit a human-readable per-field block instead, in the live-form
-order, for the user to paste field-by-field.
+```
+✅ Quick Fill JSON ready! Here's how to publish to Foundry:
+
+1. Open https://experience-foundry-5d759c060763.herokuapp.com/new
+2. Expand "Quick Fill with AI"
+3. Paste the JSON below into Step 2 → the form will auto-fill
+4. Drag these images from your project:
+   - docs/foundry-assets/<project>/images/01-hero.png (becomes cover)
+   - docs/foundry-assets/<project>/images/02-detail.png
+5. Review and click "Publish to Gallery"
+
+[JSON printed here]
+
+⚠️ I did NOT submit this — you paste, upload images, and publish.
+
+Once it's live, paste the Foundry URL (https://experience-foundry.../project/<id>) and I'll remember it for future updates.
+```
+
+### 10. Capture the Foundry link
+
+After user publishes and pastes the URL:
+
+1. Parse `/project/<id>` from the URL
+2. **Offer** to write to `loom.json`:
+   ```json
+   "foundry": {
+     "id": "<id>",
+     "url": "<full-url>",
+     "last_synced": "2026-07-23"
+   }
+   ```
+3. Writing is **offered, not automatic**. Committing is a separate [commit-and-push.md](commit-and-push.md) step (hard rule #9).
+
+### 11. Update mode (if foundry.id already exists)
+
+When `loom.json` has `foundry.id`, re-validate and regenerate the full JSON (Foundry update is a full replace). Show what changed since `last_synced`:
+
+```
+Your Foundry entry will be updated. Changes since last sync (2026-07-20):
+- designStatus: "First Draft" → "Fully Defined" [changed]
+- Added 1 new image [changed]
+- All other fields unchanged
+
+Ready to generate the updated JSON?
+```
+
+Then follow steps 8-10. Offer to bump `foundry.last_synced` to today after user confirms update.
+
+## Ambient metadata collection (outside this flow)
+
+**While you're working with the user** on their prototype, when these topics come up naturally, offer to note them in `loom.json`:
+
+- User mentions "this is for service cloud" → *"Should I add 'service' to your project's clouds?"*
+- User says "we're targeting the Summer '26 release" → *"Want me to note this as Release 262?"*
+- User describes the prototype → *"That's a great description — should I save that to your project details?"*
+
+Write immediately on confirmation. No big form, no interruption — just ambient capture. By publish time, most fields are already filled.
+
+## Image paste handling (outside this flow)
+
+When user pastes an image during **any** conversation:
+
+1. Ask: *"Is this for your gallery? What should I call it?"* (e.g., "hero", "detail view", "mobile layout")
+2. Save to `docs/foundry-assets/<project>/images/<N>-<slug>.png` (N = next sequence number)
+3. Add entry to `loom.json` `gallery.screenshots[]`:
+   ```json
+   {"src": "images/<N>-<slug>.png", "featured": false}
+   ```
+4. If this is the **first** image, set `"featured": true` (becomes cover)
+5. Commit is separate (hard rule #9)
+
+## Valid Job Performers
+
+(Exact names, case-sensitive, max 5):
+
+Account Executive, Admin, Agent Builder, Analyst, Architect, Brand Ambassador, Business User, Campaign Manager, Care Coordinator, Customer, Customer Service Rep, Data Analyst, Data Engineer, Data Scientist, Demand Planner, Design Leader, Developer, Dispatcher, eCommerce Manager, Engineer, Established Rep, Field Service Admin, Field Service Manager, Field Service Technician, Field Technician, Finance, Financial Advisor, Implementation Partner, Integration Developer, IT Admin, IT Leader, Loyalty Manager, Marketer, Merchandiser, New Rep, Ops Manager, Plant Manager, Platform Engineer, Product Manager, Revenue Leader, Revenue Operations, RevOps Manager, Sales Manager, Sales Operations Analyst, Sales Ops, Sales Rep, SDR, Service Admin, Service Agent, Service Manager, Shift Supervisor, Shift Worker (deskless), Shopper, Store Associate, Supervisor, Team Member, Underwriter, UX Designer
+
+## Valid Jobs to be Done
+
+(Exact names, case-sensitive):
+
+Administrative Support, Advanced Technology, Advancement, Agreements Buying & Selling, Analyze & Report, Analyze & Synthesize, Application Review & Inspection, Application Submission, Apply, Apply & Select, Approval & Issuance, Approve & Onboard, Assess and Verify, Asset Recovery, Assign & Review, Audit & Improve, Award & Contracting (Agency), Billing & Payments, Brand Management, Build (Build & Manage), Build & Develop Sales Teams, Business Development, Business Management, Capture & Record Data, Care Management & Utilization Review, Case Management, Case Management & Treatment Interventions, Claims Assessment, Claims Processing, Claims Processing & Adjudication, Client Relationship Management, Clinical Care Delivery, Clinical Development, Clinical Workflow Management, Close Out (Agency), Collaboration and Communication, Commercial — Marketing, Commercial — Sales, Complete Work in the Field, Compliance and Quality Assurance, Configure & Set Up, Connect Consumers with Suppliers (Brokers), Connected Vehicle Services, Content Management, Contract Processing, Core CRM Jobs, Cost Accounting, Cost Management & Payment Integrity, Credit Risk Management, CRM++ Jobs (Expanded beyond CRM), Customer Acquisition, Customer Experience, Customer Relations, Customer Service, Customer Service & Support, Customer Support, Decision Support, Define & Identify, Define Service Terms & Schedule, Determine and Notify, Digital Customer Experience, Disbursement (Agency), Discover or Outreach, Discovery & Pretrial, Dissemination, Distribution Management, Documentation and Reporting, Early Collections, Enable End Customers to Self-Serve, Engage & Convert, Environmental, Environmental Compliance, Equipment Maintenance, Evaluate Performance, Evaluation & Improvement of Surveillance Systems, Field Service, Finance Facilitation, Financial Reconciliation, Fleet & Commercial Sales, Foster Care & Out-of-Home Services, Fraud Prevention, Fulfill & Support, Get AI Assistance, Get Started & Onboard, Grant Opportunity Discovery & Qualification (Applicant), Health & Wellness Program Management, Hiring and Training, Improve Workflows and Processes, In-Home Services, Initiation / Intake, Intake, Intake Review & Assign, Intake & Screening, Interview & Select, Intraday Management, Inventory Management, Investigation, Investigation & Initial Response, Joint Business Planning, Judgement & Post-trial, Large Scale Projects, Learn (Measure & Optimize), Lease Termination, Local Marketing, Maintain a High Performing Operations Function, Manage Benefits, Manage Workforce Capacity, Mediating bottom-up top-down planning, Medical Affairs, Member Enrollment & Eligibility Management, Member Support & Customer Service, Monitor, Monitoring (Agency), Monitor & Manage, Monitor Operations, Negotiate & Contract, Network Management & Contracting, Nurture & Close, Offer & Clearance, Onboard, Operate (cross-cutting), Operations, Optimize Service Tools, Order & Asset Management, Outreach, Outreach & Apply, Parts & Logistics, Parts Operations, Patient Education and Engagement, Patient Management, Patient Services, Perform Service, Permanency & Case Closure, Permanency Planning, Plan, Plan (Analyze & Understand / Strategize & Plan), Plan & Implement, Plan & Manage Incentive Compensation, Portfolio Analysis, Post-Issuance Compliance & Renewal, Preclinical Development, Prepare (Applicant), Proactively Monitor & Maintain Asset, Process Management, Product Innovation, Production Management, Product & Pricing Management, Product Research & Development, Professional Development, Program Planning & Announcement (Agency), Prospect, Quality Assurance, Quality Control, Quality & Regulatory, Recall Management, Recruiting & Admissions, Regulatory Compliance & Reporting, Renewals / Recertifications / Change of Circumstance, Reporting & Documentation, Requirements & Preparation, Research & Drug Discovery, Resource Allocation to Action, Resource Mobilization & Logistics, Retail Execution, Retain, Retain & Grow Customers, Review (Agency), Review & Close, Review & Renew, Risk & Fraud Management, Run (Stage & Deploy), Safety Investigation, Sales Operations, Sales Planning bottom-up, Sales Process, Schedule & Dispatch Work, Screen & Assess, Selling Energy, Service Management, Service Operations, Serving the Customer, Set Up Asset, Smart Manufacturing, Social & Governance, Strategic Oversight and Operational Leadership, Strategic Sourcing, Strategize & Align, Strategize & Manage Operations, Student Experience, Submit (Applicant), Subscriber Lifecycle — Awareness, Subscriber Lifecycle — Conversion and Sign-ups, Subscriber Lifecycle — Onboarding and First Use, Supplier Management, Talent Management, Technical Analysis, Technical Service, Technical Support, Title Processing, Track & Pay, Training & Development, Triage Assign & Dispatch Jobs, Trial, Vehicle Remarketing, Warranty Administration, Warranty Operations
 
 ## Hard NOTs
 
-- **Never** claim the post/update was submitted — Claude only assembles and hands off.
-- **Never** store or transmit an SSO secret or session cookie in V1. (The cover screenshot comes from
-  the *unauthenticated* localhost dev server — never from an SSO-gated URL, which would capture a login
-  page, not the prototype.)
-- **Never** run git operations on `app-shell/` or edit app-shell files (hard rule #8). Starting the
-  dev server (`npm run dev`) to capture a screenshot is a build/run action and is allowed; stop it when
-  done. **Never** open a PR; **never** push.
-- **Only ever *offer*** to write `project.yaml` (the `foundry:` block) or the cover PNG — never commit
-  either silently.
-- Against Foundry, stay **read-only** — an unauthenticated reachability `curl` at most.
-- **Never** mark the project `ready_for_review` from this flow.
+- **Never** claim the post/update was submitted — Claude only validates, completes, and hands off.
+- **Never** store or transmit an SSO secret.
+- **Never** commit without user approval (hard rule #9).
+- **Never** open a PR or push.
+- **Never** mark the project `ready_for_review`.
 
 ## Success criteria
 
-- The user gets a complete, reviewed Foundry post (create) or a changed-fields block + entry URL
-  (update), on their clipboard and printed.
-- The Prototype link is the project-branch (`base`) preview URL, or an explicitly-accepted blank.
-- Only-derivable fields were shown, not re-asked; title, clouds, category (+ conditional release),
-  surface, and design status were confirmed.
-- A cover PNG was captured to `docs/foundry-assets/<project>/` (or the user opted to supply their own),
-  and the hand-off told the user to upload it — **the post is never presented as complete without it**.
-- If a link was captured, `project.yaml` has a well-formed `foundry:` block **staged, not committed**.
-- `git status` shows at most the offered `project.yaml` edit and the cover PNG; no PR, no push, no
-  commits/edits under `app-shell/`, no dev server left running, no secret written anywhere.
+- User gets a validated, complete Foundry Quick Fill JSON on their clipboard and printed.
+- All required fields are filled and validated against strict enums.
+- Gallery images are saved to `docs/foundry-assets/<project>/images/` and referenced in `loom.json`.
+- If link captured, `foundry:` block is written to `loom.json` **staged, not committed**.
+- User knows they must paste JSON, upload images, and click Publish — **never** told "I posted it."
 
 ## Common failures
 
-- **On `main` / a steward branch** — refuse (step 1); ask which project they meant.
-- **No project-branch preview yet** — the warn-but-allow gate (step 4). Offer `publish-preview` from
-  the project branch; a rev-only publish won't populate `base/`.
-- **User pastes a non-`/project/<id>` URL in link mode** — don't write a malformed `foundry:` block.
-  Say the URL doesn't look like a Foundry entry detail page (`…/project/<id>`) and ask them to open
-  the entry and copy the address-bar URL.
-- **Update with unknown changes** — if there's no `last_synced` baseline (link was captured but never
-  synced), skip the `[changed]` diff and hand off the full JSON, noting the update is a full replace.
-- **User asks Claude to "just post it" directly** — explain plainly: Foundry is behind SSO and there's
-  no browser automation here, so you generate the Quick Fill JSON and they paste it into the form.
-  Point at [Future: direct submission](#future-direct-submission) for the eventual no-paste path.
-- **Quick Fill rejects the JSON / a field doesn't stick** — the form auto-fills only on **valid** JSON
-  matching the schema. Re-check enum spelling (`clouds`, `surface`, `designStatus`), that
-  `jobPerformers` matches the gallery taxonomy (unknowns are silently dropped), and that `contributors`
-  is the role→array object (not a flat list). Regenerate; don't hand-edit the pasted JSON in the form.
-- **User expects images to appear from the JSON** — they never do: `imageUrls` is always `[]`. The
-  cover is the step-8 PNG, uploaded by hand every time.
-- **Screenshot capture failed / is blank or a login page** — you pointed headless Chrome at an
-  SSO-gated URL (the published preview) instead of `localhost`. Only capture from the running dev
-  server. If the shot is a "loading…"/blank frame, raise `--virtual-time-budget` (the SPA hadn't
-  finished rendering). If the dev server didn't come up on its port, check the build (see
-  publish-preview.md's npm notes) or ask the user to supply their own screenshot.
-- **Dev server port already in use by something else** — don't kill it blindly. If the port is taken
-  by a non-proto-kit process, ask the user; otherwise reuse an already-running proto-kit dev server.
-
-## Future: direct submission
-
-Designed-in, **not built in V1** (pending contract confirmation and a security review of secret
-handling). The live API surface (probed via HTTP verb status codes, all SSO-gated):
-
-- **Create:** `POST /api/projects`
-- **Update:** `PUT /api/projects/<id>` (full replace — no PATCH), requires the Foundry id.
-
-An opt-in, **gitignored** `.claude/foundry-session.json` holding a captured session cookie, plus a
-confirmed request contract, would let the flow submit/update directly instead of handing off. This
-stays unimplemented until (a) the request body contract is confirmed and (b) the SSO-secret handling
-is reviewed — the V1 hard NOT against storing a secret holds until then. Cross-reference the "Not yet
-specified" pattern in `CLAUDE.md`; treat this the same way — don't half-build it.
-
-Note the nearer-term upgrade is [Quick Fill hand-off](#quick-fill-hand-off), which needs **no** stored
-secret (the user stays in their own browser session) — that is the preferred next step over direct
-API submission.
+- **On `main` / steward branch** — refuse (step 1).
+- **Missing required fields** — walk through conversationally; user can pause/resume.
+- **Invalid jobPerformers / jobsToBeDone** — warn they'll be dropped; offer to correct or empty.
+- **No project-branch preview** — warn; offer to publish it first or leave link blank.
+- **User expects Claude to post directly** — explain SSO wall, hand-off model.

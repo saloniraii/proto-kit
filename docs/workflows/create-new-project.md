@@ -125,14 +125,60 @@ Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `a
 2. `cp -r _template/mock-data ./mock-data`
 3. `cp -r _template/configs ./configs`
 4. Prompt the user for project metadata:
-   - description (one paragraph: what is this prototype exploring, and why?)
-   - owner email (default: `git config user.email`)
-   - team members (comma-separated or none)
+   - **name** — Project title (e.g., "Mobile Scheduler Redesign")
+   - **description** — 1-2 sentence summary: what is this prototype exploring, and why? (Supports rich text HTML)
+   - **owner** — Owner email (default: `git config user.email`)
+   - **team** — Team members (comma-separated or none)
 5. Fill into `project.yaml`: `name`, `owner`, `team`, `created` (today's date), `updated` (today's date), `status: draft`, `description`.
+6. Create initial `loom.json` in `docs/foundry-assets/<name>/` with minimal seed structure:
+   ```bash
+   mkdir -p "docs/foundry-assets/<name>/images"
+   cat > "docs/foundry-assets/<name>/loom.json" <<EOF
+   {
+     "version": "1.0",
+     "title": "<name from step 4>",
+     "description": "<description from step 4>",
+     "clouds": [],
+     "jobPerformers": [],
+     "jobsToBeDone": [],
+     "category": "",
+     "release": "",
+     "visibility": "public",
+     "topics": [],
+     "surface": "",
+     "designStatus": "Gathering Info",
+     "contributors": {
+       "design": [],
+       "pm": [],
+       "engineering": [],
+       "cx": [],
+       "research": [],
+       "content": []
+     },
+     "openItems": "",
+     "validationStatus": "",
+     "impact": "",
+     "links": {
+       "prototype": "",
+       "feedback": "",
+       "v2om": "",
+       "prd": "",
+       "deck": "",
+       "video": "",
+       "figma": "",
+       "github": ""
+     },
+     "gallery": {
+       "screenshots": []
+     }
+   }
+   EOF
+   ```
+   This seeds `loom.json` with empty/default values. As you work with the user, fill in details conversationally — no big upfront form.
 
 ### 7. Commit and push
 
-1. Stage (by path, not `-A`): `git add project.yaml mock-data configs`
+1. Stage (by path, not `-A`): `git add project.yaml mock-data configs docs/foundry-assets`
 2. Commit: `"p/<name>: seed project scaffolding"`
 3. `git push -u origin p/<name>`
 
