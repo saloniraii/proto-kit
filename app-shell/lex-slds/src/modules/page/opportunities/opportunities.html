@@ -162,54 +162,39 @@
                         <div class="opp-intel__activity-list">
                             <template for:each={visibleActivities} for:item="activity">
                                 <div key={activity.id} class="opp-intel__activity-card">
-                                    <div class="opp-intel__activity-header">
-                                        <span class="opp-intel__activity-source">Agentforce</span>
-                                        <span class="opp-intel__activity-date">{activity.date}</span>
-                                        <lightning-icon icon-name="utility:sparkle" size="xx-small" alternative-text="AI generated"></lightning-icon>
-                                    </div>
-                                    <div class="opp-intel__activity-title-row" data-id={activity.id} onclick={handleRationaleToggle}>
-                                        <lightning-icon icon-name={activity.chevronIcon} size="xx-small" alternative-text="Expand"></lightning-icon>
+                                    <!-- Edit state: minimal UI -->
+                                    <template lwc:if={isPicklistOpen}>
+                                        <div class="opp-intel__activity-header">
+                                            <span class="opp-intel__activity-source">Agentforce</span>
+                                            <span class="opp-intel__activity-date">{activity.date}</span>
+                                            <lightning-icon icon-name="utility:sparkle" size="xx-small" alternative-text="AI generated"></lightning-icon>
+                                        </div>
                                         <h3 class="opp-intel__activity-title">{activity.displayTitle}</h3>
-                                    </div>
 
-                                    <!-- Update to text -->
-                                    <template lwc:if={activity.hasOldNewValues}>
-                                        <p class="opp-intel__activity-desc">
-                                            {activity.updateOldValue} <span class="opp-intel__arrow">to </span><span class="opp-intel__new-value">{activity.updateNewValue}</span>
-                                        </p>
-                                    </template>
-                                    <template lwc:if={activity.showUpdateText}>
-                                        <p class="opp-intel__activity-desc">{activity.updateText}</p>
-                                    </template>
-
-                                    <!-- Rationale (shown on chevron toggle) -->
-                                    <template lwc:if={activity.showRationale}>
-                                        <template lwc:if={activity.hasRationale}>
-                                            <p class="opp-intel__activity-rationale"><strong>Rationale:</strong> {activity.rationale}</p>
-                                        </template>
-                                    </template>
-
-                                    <!-- Completed badge (action taken) -->
-                                    <template lwc:if={activity.completed}>
-                                        <span class="opp-intel__activity-completed">
-                                            <lightning-icon icon-name="utility:success" size="xx-small" alternative-text="Completed"></lightning-icon>
-                                            Completed by {panelRecord.ownerFullName}
-                                        </span>
-                                    </template>
-
-                                    <!-- Picklist UI: appears on Edit (only for pending) -->
-                                    <template lwc:if={activity.pending}>
-                                        <template lwc:if={activity.type}>
-                                            <template lwc:if={isPicklistOpen}>
+                                        <template lwc:if={activity.pending}>
+                                            <template lwc:if={activity.type}>
                                                 <template lwc:if={activity.isMultiPicklist}>
-                                                    <lightning-combobox
-                                                        class="opp-intel__activity-picklist"
-                                                        label="Add value"
-                                                        placeholder="Select..."
-                                                        options={availablePicklistOptions}
-                                                        variant="label-hidden"
-                                                        onchange={handlePicklistAdd}>
-                                                    </lightning-combobox>
+                                                    <div class="opp-intel__multi-select">
+                                                        <button type="button" class="opp-intel__multi-select-trigger" onclick={handleMultiSelectToggle}>
+                                                            <span>{multiSelectLabel}</span>
+                                                            <lightning-icon icon-name="utility:down" size="xx-small" alternative-text="Open"></lightning-icon>
+                                                        </button>
+                                                        <template lwc:if={isMultiSelectDropdownOpen}>
+                                                            <div class="opp-intel__multi-select-dropdown">
+                                                                <template for:each={availablePicklistOptions} for:item="opt">
+                                                                    <div key={opt.value} class="opp-intel__multi-select-option" data-value={opt.value} onclick={handlePicklistAdd}>
+                                                                        <template lwc:if={opt.checked}>
+                                                                            <lightning-icon icon-name="utility:check" size="x-small" alternative-text="Selected" class="opp-intel__check-icon"></lightning-icon>
+                                                                        </template>
+                                                                        <template lwc:if={opt.notChecked}>
+                                                                            <span class="opp-intel__check-placeholder"></span>
+                                                                        </template>
+                                                                        <span>{opt.label}</span>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </div>
                                                     <div class="opp-intel__activity-pills">
                                                         <template for:each={selectedPicklistValues} for:item="val">
                                                             <lightning-pill key={val} label={val} onremove={handlePillRemove}></lightning-pill>
@@ -239,13 +224,14 @@
                                                     </lightning-input>
                                                 </template>
                                                 <template lwc:if={activity.isBoolean}>
-                                                    <lightning-input
-                                                        class="opp-intel__activity-picklist"
-                                                        type="checkbox"
-                                                        label="Budget Confirmed"
-                                                        checked={selectedBooleanValue}
-                                                        onchange={handleBooleanChange}>
-                                                    </lightning-input>
+                                                    <div class="opp-intel__boolean-input">
+                                                        <lightning-input
+                                                            type="checkbox"
+                                                            label="Budget Confirmed"
+                                                            checked={selectedBooleanValue}
+                                                            onchange={handleBooleanChange}>
+                                                        </lightning-input>
+                                                    </div>
                                                 </template>
                                                 <template lwc:if={activity.isDate}>
                                                     <lightning-input
@@ -268,36 +254,70 @@
                                                     </lightning-input>
                                                 </template>
                                             </template>
-                                        </template>
-                                    </template>
-
-                                    <!-- Actions (only for pending items) -->
-                                    <template lwc:if={activity.pending}>
-                                        <template lwc:if={isPicklistOpen}>
                                             <div class="opp-intel__activity-actions">
                                                 <lightning-button label="Update" variant="brand" icon-name="utility:sparkle" data-id={activity.id} onclick={handleActivityUpdate}></lightning-button>
                                                 <lightning-button label="Cancel" variant="neutral" data-title={activity.title} onclick={handleActivityEdit}></lightning-button>
                                             </div>
                                         </template>
-                                        <template lwc:if={isPicklistClosed}>
+                                    </template>
+
+                                    <!-- Default state: full card -->
+                                    <template lwc:if={isPicklistClosed}>
+                                        <div class="opp-intel__activity-header">
+                                            <span class="opp-intel__activity-source">Agentforce</span>
+                                            <span class="opp-intel__activity-date">{activity.date}</span>
+                                            <lightning-icon icon-name="utility:sparkle" size="xx-small" alternative-text="AI generated"></lightning-icon>
+                                        </div>
+                                        <div class="opp-intel__activity-title-row" data-id={activity.id} onclick={handleRationaleToggle}>
+                                            <lightning-icon icon-name={activity.chevronIcon} size="xx-small" alternative-text="Expand"></lightning-icon>
+                                            <h3 class="opp-intel__activity-title">{activity.displayTitle}</h3>
+                                        </div>
+
+                                        <!-- Update to text -->
+                                        <template lwc:if={activity.hasOldNewValues}>
+                                            <p class="opp-intel__activity-desc">
+                                                {activity.updateOldValue} <span class="opp-intel__arrow">to </span><span class="opp-intel__new-value">{activity.updateNewValue}</span>
+                                            </p>
+                                        </template>
+                                        <template lwc:if={activity.showUpdateText}>
+                                            <p class="opp-intel__activity-desc">{activity.updateText}</p>
+                                        </template>
+
+                                        <!-- Rationale (shown on chevron toggle) -->
+                                        <template lwc:if={activity.showRationale}>
+                                            <template lwc:if={activity.hasRationale}>
+                                                <p class="opp-intel__activity-rationale"><strong>Rationale:</strong> {activity.rationale}</p>
+                                            </template>
+                                        </template>
+
+                                        <!-- Completed badge (action taken) -->
+                                        <template lwc:if={activity.completed}>
+                                            <span class="opp-intel__activity-completed">
+                                                <lightning-icon icon-name="utility:success" size="xx-small" alternative-text="Completed"></lightning-icon>
+                                                Completed by {panelRecord.ownerFullName}
+                                            </span>
+                                        </template>
+
+                                        <!-- Actions (only for pending items) -->
+                                        <template lwc:if={activity.pending}>
                                             <div class="opp-intel__activity-actions">
                                                 <lightning-button label="Update" variant="brand" icon-name="utility:sparkle" data-id={activity.id} onclick={handleActivityUpdate}></lightning-button>
                                                 <lightning-button label="Edit" variant="neutral" data-title={activity.title} onclick={handleActivityEdit}></lightning-button>
                                                 <lightning-button label="Decline" variant="neutral"></lightning-button>
                                             </div>
                                         </template>
-                                    </template>
 
-                                    <div class="opp-intel__activity-footer">
-                                        <span class="opp-intel__activity-sources">
-                                            <lightning-icon icon-name="utility:chevronright" size="xx-small" alternative-text="Expand"></lightning-icon>
-                                            Sources (1)
-                                        </span>
-                                        <span class="opp-intel__activity-feedback">
-                                            <lightning-button-icon icon-name="utility:like" variant="bare" size="small" alternative-text="Thumbs up"></lightning-button-icon>
-                                            <lightning-button-icon icon-name="utility:dislike" variant="bare" size="small" alternative-text="Thumbs down"></lightning-button-icon>
-                                        </span>
-                                    </div>
+                                        <div class="opp-intel__activity-footer">
+                                            <span class="opp-intel__activity-sources">
+                                                <lightning-icon icon-name="utility:chevronright" size="xx-small" alternative-text="Expand"></lightning-icon>
+                                                Sources (1)
+                                            </span>
+                                            <span class="opp-intel__activity-feedback">
+                                                <lightning-button-icon icon-name="utility:like" variant="bare" size="small" alternative-text="Thumbs up"></lightning-button-icon>
+                                                <lightning-button-icon icon-name="utility:dislike" variant="bare" size="small" alternative-text="Thumbs down"></lightning-button-icon>
+                                            </span>
+                                        </div>
+                                    </template>
                                 </div>
                             </template>
                         </div>
