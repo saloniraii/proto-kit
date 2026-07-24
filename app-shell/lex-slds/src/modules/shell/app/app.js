@@ -145,6 +145,14 @@ export default class App extends LightningElement {
         return !this.isVerticalShell;
     }
 
+    /**
+     * Show the horizontal header bar in vertical shell mode. Hidden in Demo 3
+     * (when appName is 'coworker') for a cleaner, full-screen Coworker experience.
+     */
+    get showGlobalHeader() {
+        return this._iaState?.appName !== 'coworker';
+    }
+
     /** Pages exposed in the current app's primary nav (Standard tabs / Suite rail). */
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
