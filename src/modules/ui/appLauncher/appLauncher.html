@@ -1,0 +1,108 @@
+<template>
+    <template lwc:if={isOpen}>
+        <div
+            class={rootClass}
+            role="dialog"
+            aria-modal="true"
+            aria-label="App Launcher"
+            onclick={handleBackdropClick}
+        >
+            <div class="launcher__panel" role="document">
+                <header class="launcher__header">
+                    <h1 class="launcher__title">App Launcher</h1>
+                    <div class="launcher__search">
+                        <lightning-input
+                            type="search"
+                            label="Search apps or items"
+                            variant="label-hidden"
+                            placeholder="Search apps or items..."
+                            value={_searchTerm}
+                            onchange={handleSearchInput}
+                        ></lightning-input>
+                    </div>
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        variant="bare"
+                        alternative-text="Close"
+                        size="medium"
+                        class="launcher__close"
+                        onclick={handleCloseClick}
+                    ></lightning-button-icon>
+                </header>
+
+                <section class="launcher__apps">
+                    <div class="launcher__section-header">
+                        <lightning-icon
+                            icon-name="utility:chevrondown"
+                            size="xx-small"
+                            alternative-text=""
+                        ></lightning-icon>
+                        <h2 class="launcher__section-title">Apps</h2>
+                    </div>
+
+                    <div class="launcher__tabs" role="tablist" aria-label="App filter">
+                        <button
+                            type="button"
+                            class={allTabClass}
+                            role="tab"
+                            aria-selected={allAriaSelected}
+                            data-tab="all"
+                            onclick={handleTabClick}
+                        >All Apps</button>
+                        <button
+                            type="button"
+                            class={starredTabClass}
+                            role="tab"
+                            aria-selected={starredAriaSelected}
+                            data-tab="starred"
+                            onclick={handleTabClick}
+                        >Starred Apps</button>
+                    </div>
+
+                    <p class="launcher__tabs-helper">
+                        Star apps as favorites and reorder them to appear in your navigation.
+                    </p>
+
+                    <ul class="launcher__grid" role="list">
+                        <template for:each={filteredApps} for:item="app">
+                            <li key={app.id} class="launcher__grid-item" role="listitem">
+                                <ui-app-launcher-card
+                                    app={app}
+                                    onappswitch={handleAppSwitch}
+                                    onstar={handleStar}
+                                ></ui-app-launcher-card>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section class="launcher__items">
+                    <div class="launcher__section-header">
+                        <lightning-icon
+                            icon-name="utility:chevrondown"
+                            size="xx-small"
+                            alternative-text=""
+                        ></lightning-icon>
+                        <h2 class="launcher__section-title">All Items</h2>
+                    </div>
+
+                    <div class="launcher__columns">
+                        <template for:each={allItemsColumns} for:item="col">
+                            <ul key={col.key} class="launcher__column" role="list">
+                                <template for:each={col.items} for:item="item">
+                                    <li key={item.page} class="launcher__column-item" role="listitem">
+                                        <a
+                                            class="launcher__item-link"
+                                            href={item.href}
+                                            onclick={handleAllItemClick}
+                                        >{item.label}</a>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </template>
+</template>
