@@ -1,0 +1,366 @@
+/**
+ * demoConfig — single source of truth for the three-demo presentation build.
+ *
+ * Everything a presenter might want to tune lives here:
+ *   • TIMING   — how long each simulated wait lasts (all skippable)
+ *   • STORAGE_KEYS / EVENTS — the localStorage keys + window events the
+ *                 coworker state machine already uses, re-exported so the demo
+ *                 shell (menu, signup, status pill) reads/writes the same
+ *                 channel instead of duplicating string literals.
+ *   • TERMS / COPY — visible product language in ONE place. Default to the PM
+ *                 terms ("coworker", "Ask", "turn on AI"); keep "Data Cloud"
+ *                 for provisioning copy. Aligns the old "AI"/"Agentforce"
+ *                 inconsistency between coworker.js and agentforceLanding.js.
+ *   • DEMOS    — metadata for the three title-screen cards.
+ *   • startSkippableWait / requestSkip — the compress-and-skip primitive every
+ *                 wait uses so a live demo never blocks on a real timer.
+ *
+ * NOTE ON MODULE PATH: LWC resolves `demo/demoConfig` to
+ * src/modules/demo/demoConfig/demoConfig.js (namespace/name/name.js), matching
+ * the existing `data/*` helper modules. Import as:  import { TIMING } from 'demo/demoConfig';
+ */
+
+// ─── Timing ─────────────────────────────────────────────────────────────────
+//
+// Real zero-touch provisioning takes ~3–5 minutes; a live demo cannot wait that
+// long, so every duration here is compressed AND skippable (see requestSkip).
+
+export const TIMING = {
+    /**
+     * Demo 1 — background provisioning after sign-up ("Setting up AI…").
+     * Stands in for the real 3–5 min Data Cloud + AI turn-on. Compressed to a
+     * short, demo-friendly wait so the on-by-default Ask reveal lands quickly.
+     */
+    provisioningWaitMs: 5000,
+
+    /**
+     * Demo 2 — manual turn-on "AI is on the way!" → "AI is ready!" transition.
+     * Replaces the hardcoded 5000ms that used to live in both coworker.js and
+     * agentforceLanding.js (_startWaitingSequence).
+     */
+    turnOnWaitMs: 5000,
+
+    /** Small stagger before the "on by default" Ask button animates in. */
+    revealDelayMs: 500,
+
+    /** Demo 1 — how long the Ask coachmark/pulse lingers after reveal. */
+    revealCoachmarkMs: 6000,
+};
+
+/** Keyboard key that skips any active demo wait (guarded against form focus). */
+export const SKIP_KEY = 's';
+
+// ─── Shared state channel ────────────────────────────────────────────────────
+//
+// These MIRROR the constants already defined inside coworker.js /
+// agentforceLanding.js / iaOptionsPanel.js (same string values). The NEW
+// demo-shell components (page-demoMenu, page-signup, ui-setupStatusPill) import
+// from here so they read/write the exact same localStorage keys + window events
+// as the existing state machine, without duplicating literals. The existing
+// components keep their own local constants unchanged — the values are kept in
+// lockstep here by hand.
+
+export const STORAGE_KEYS = {
+    /** 'true' once AI is enabled for the org (drives coworker home vs. turn-on). */
+    aiEnabled: 'proto-kit-ai-enabled',
+    /** Panel state machine: 'turnon' | 'ontheway' | 'ready' | 'chat'. */
+    panelState: 'proto-kit-panel-agentforce-state',
+    /** Simulated monthly message usage (0–50). */
+    usage: 'proto-kit-agentforce-usage',
+    /** Persona for the turn-on screen: 'admin' | 'enduser'. */
+    access: 'proto-kit-coworker-access',
+    /** Mock signed-in user profile: { firstName, lastName, fullName, ... }. */
+    userProfile: 'proto-kit-user-profile',
+    /** Getting-Started nudge treatment (iaOptionsPanel). */
+    gsNudge: 'proto-kit-gs-nudge',
+
+    // ── New for the demo shell ──
+    /** Demo 1 provisioning phase: 'setting-up' | 'ready' (absent = idle). */
+    provisioning: 'proto-kit-provisioning',
+    /** Which demo is running: '1' | '2' | '3' (absent = none / free roam). */
+    activeDemo: 'proto-kit-active-demo',
+    /**
+     * IA layout mode — shared with iaOptionsPanel + home.js + app.js. Demo 3
+     * seeds this (see COWORKER_IA_MODE) so the coworker renders full-screen with
+     * the left-nav item relabeled "Coworker". Listing it here means
+     * resetAllDemoState() clears it, so Demos 1 & 2 never inherit Demo 3's rail.
+     */
+    iaMode: 'proto-kit-ia-mode',
+};
+
+export const EVENTS = {
+    /** detail: { state, source } — coworker/panel state machine sync. */
+    stateChange: 'agentforce-state-change',
+    /** detail: { messagesUsed, hitLimitInConversation, source }. */
+    usageChange: 'agentforce-usage-change',
+    /** detail: { mode: 'admin'|'enduser' }. */
+    accessChange: 'coworker-access-change',
+    /** detail: { style }. */
+    gsNudgeChange: 'gs-nudge-change',
+
+    // ── New for the demo shell ──
+    /** detail: { phase: 'setting-up'|'ready' } — provisioning progress. */
+    provisioningChange: 'proto-kit-provisioning-change',
+    /** No detail — any active skippable wait finishes immediately. */
+    demoSkip: 'demo-skip-wait',
+    /**
+     * detail: { defaultTab, showHome, appName } | null — IA layout mode.
+     * MIRRORS iaOptionsPanel's IA_MODE_EVENT so seeding Demo 3 relabels the
+     * left-nav rail and renders coworker full-screen without opening the panel.
+     */
+    iaModeChange: 'ia-mode-change',
+};
+
+// ─── Product language (single source of truth) ───────────────────────────────
+
+export const TERMS = {
+    coworker: 'Coworker',
+    ask: 'Ask',
+    ai: 'AI',
+    agentforce: 'Agentforce',
+    dataCloud: 'Data Cloud',
+};
+
+export const COPY = {
+    // Title screen
+    menuKicker: 'Live demo',
+    menuTitle: 'Coworker for SMB',
+    menuSubtitle:
+        'Pick a story. Each one resets cleanly, so you can run them in any order.',
+
+    // Turn-on (aligned to the PM term "turn on AI")
+    turnOnHeading: `Turn on ${TERMS.ai}`,
+
+    // Demo 1 — provisioning / on-by-default reveal
+    provisioningPillLabel: `Setting up ${TERMS.ai}…`,
+    provisioningPillHint: 'This usually takes a few minutes',
+    provisioningReadyCoachmark: `${TERMS.coworker} is ready - try it out!`,
+
+    // Data Cloud stays as-is in provisioning copy
+    provisioningDetail: `Provisioning ${TERMS.dataCloud} and turning on ${TERMS.ai} in the background.`,
+};
+
+// ─── Title-screen demos ──────────────────────────────────────────────────────
+//
+// `startPath` is a LOGICAL path; navigate() prepends the active app prefix, so
+// '/' lands on the starter suite home and '/signup' on the chromeless sign-up.
+// Demos 2 and 3 both open the product at home; what differs is the seeded state:
+//   • Demo 2 lands with AI off → the presenter clicks the header "Ask" button to
+//     drive turn-on (the panel opens in its 'turnon' state).
+//   • Demo 3 seeds IA-mode so home renders the coworker full-screen with the
+//     left-nav item relabeled "Coworker" (see seedDemo / COWORKER_IA_MODE).
+
+export const DEMOS = [
+    {
+        id: 'zero-touch',
+        badge: '1',
+        title: 'New Customers',
+        description:
+            'Sign up for a new org. Data Cloud provisions and AI turns on in the background — no setup, no consent clicks.',
+        cta: 'Show me',
+        startPath: '/signup',
+    },
+    {
+        id: 'manual-enablement',
+        badge: '2',
+        title: 'Existing Customers',
+        description:
+            'Drive turn-on from the Ask button, and see the admin vs. end-user experience side by side.',
+        cta: 'Show me',
+        startPath: '/',
+    },
+    {
+        id: 'daily',
+        badge: '3',
+        title: 'Future',
+        description:
+            'Coworker earns a permanent home in the left nav — a persistent place you return to every day, not a tab that comes and goes.',
+        cta: 'Show me',
+        startPath: '/',
+    },
+];
+
+/** Sample signed-in identity used when a demo needs a name before sign-up. */
+export const DEMO_USER = {
+    firstName: 'Alex',
+    lastName: 'Rivera',
+    fullName: 'Alex Rivera',
+};
+
+/**
+ * IA-mode payload for Demo 3 ("living in it"). Matches the shape iaOptionsPanel
+ * writes: coworker is the default (and only non-Home) tab, the Home tab is
+ * hidden, and the app/rail is branded "Coworker". home.js + app.js already react
+ * to this via the `ia-mode-change` event, rendering <page-coworker> full-screen
+ * and relabeling the rail's Home item to "Coworker" (utility:einstein).
+ */
+export const COWORKER_IA_MODE = {
+    defaultTab: 'coworker',
+    showHome: false,
+    appName: 'coworker',
+};
+
+// ─── State seeding / reset ───────────────────────────────────────────────────
+
+/** Clear every demo-owned key. Mirrors coworker.handleRestart(), but complete. */
+export function resetAllDemoState() {
+    Object.values(STORAGE_KEYS).forEach((key) => {
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {
+            /* storage unavailable; non-fatal in a prototype */
+        }
+    });
+}
+
+/**
+ * Put localStorage into the clean starting state for a demo, then the caller
+ * navigates to the demo's startPath.
+ *
+ *   zero-touch        → nothing enabled; signup will provision.
+ *   manual-enablement → nothing enabled; coworker shows "Turn on AI" (admin).
+ *   daily             → AI already on + a named profile + IA-mode so the
+ *                       coworker is the full-screen left-nav app.
+ *
+ * resetAllDemoState() clears every key first (including iaMode), so seeding one
+ * demo never leaks state into another — e.g. Demo 3's "Coworker" rail is gone
+ * the moment you start Demo 1 or 2.
+ */
+export function seedDemo(demoId) {
+    resetAllDemoState();
+
+    if (demoId === 'zero-touch') {
+        setKey(STORAGE_KEYS.activeDemo, '1');
+    } else if (demoId === 'manual-enablement') {
+        setKey(STORAGE_KEYS.activeDemo, '2');
+        setKey(STORAGE_KEYS.access, 'admin');
+    } else if (demoId === 'daily') {
+        setKey(STORAGE_KEYS.activeDemo, '3');
+        setKey(STORAGE_KEYS.aiEnabled, 'true');
+        setKey(STORAGE_KEYS.userProfile, JSON.stringify(DEMO_USER));
+        setKey(STORAGE_KEYS.iaMode, JSON.stringify(COWORKER_IA_MODE));
+    }
+
+    // The shell (app.js) persists across in-app navigation, so it won't re-read
+    // localStorage on its own. Fire ia-mode-change to push the new rail/app
+    // branding live: Demo 3 → "Coworker" rail; every other demo → null (reset).
+    const iaDetail = demoId === 'daily' ? COWORKER_IA_MODE : null;
+    dispatch(EVENTS.iaModeChange, iaDetail);
+}
+
+/** Which demo is active ('1'|'2'|'3'), or null when free-roaming. */
+export function getActiveDemo() {
+    try {
+        return localStorage.getItem(STORAGE_KEYS.activeDemo);
+    } catch (e) {
+        return null;
+    }
+}
+
+/**
+ * Persist the signed-in identity the way coworker.js reads it: it does
+ * `JSON.parse(localStorage['proto-kit-user-profile']).firstName`. Writing at
+ * least { firstName } here is what makes the coworker greeting say "Hi, <name>"
+ * at the end of Demo 1 — the deliberate name-continuity payoff.
+ */
+export function saveUserProfile(profile) {
+    setKey(STORAGE_KEYS.userProfile, JSON.stringify(profile || {}));
+}
+
+/**
+ * Begin Demo 1 background provisioning: mark the phase 'setting-up' and announce
+ * it. ui-setupStatusPill (Increment 3) listens for provisioningChange, shows
+ * "Setting up AI…", runs the compressible wait, then flips to 'ready' and
+ * reveals the on-by-default Ask button.
+ */
+export function startProvisioning() {
+    setKey(STORAGE_KEYS.provisioning, 'setting-up');
+    dispatch(EVENTS.provisioningChange, { phase: 'setting-up' });
+}
+
+/**
+ * Finish Demo 1 provisioning: AI is now genuinely ON for the org, "on by
+ * default". This is the state the revealed Ask button opens into — an already-
+ * enabled coworker, with no turn-on/consent/Refresh step:
+ *   • aiEnabled='true'  → coworker.js renders the enabled Ask home on mount;
+ *   • panelState='chat' → the docked agentforce panel is past setup too;
+ *   • provisioning='ready' → the pill hides; the header reveals the Ask button.
+ *
+ * ui-setupStatusPill calls this when its compressible wait elapses (or is
+ * skipped). The 'ready' provisioningChange event it also dispatches is what the
+ * global header listens for to run the reveal choreography.
+ */
+export function completeProvisioning() {
+    setKey(STORAGE_KEYS.provisioning, 'ready');
+    setKey(STORAGE_KEYS.aiEnabled, 'true');
+    setKey(STORAGE_KEYS.panelState, 'chat');
+    dispatch(EVENTS.provisioningChange, { phase: 'ready' });
+    // Keep the coworker twins in lockstep: both react to agentforce-state-change
+    // with source:'demo' (neither treats 'demo' as its own echo, so both apply).
+    dispatch(EVENTS.stateChange, { state: 'chat', source: 'demo' });
+}
+
+function setKey(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (e) {
+        /* non-fatal */
+    }
+}
+
+/** Fire a window CustomEvent; `detail` optional. Guarded for non-DOM contexts. */
+function dispatch(eventName, detail) {
+    try {
+        window.dispatchEvent(new CustomEvent(eventName, { detail }));
+    } catch (e) {
+        /* non-fatal */
+    }
+}
+
+// ─── Compress-and-skip primitive ─────────────────────────────────────────────
+
+/**
+ * Run a wait that a presenter can cut short. Returns a handle:
+ *   .skip()   — finish now (fires onComplete)
+ *   .cancel() — abandon without firing onComplete (use in disconnectedCallback)
+ *
+ * Any active wait also finishes when `requestSkip()` fires the demo-skip event,
+ * so a single visible "Skip" button or keyboard shortcut resolves it.
+ */
+export function startSkippableWait(durationMs, onComplete) {
+    let done = false;
+    let timerId = null;
+
+    const finish = () => {
+        if (done) return;
+        done = true;
+        if (timerId) {
+            clearTimeout(timerId);
+            timerId = null;
+        }
+        window.removeEventListener(EVENTS.demoSkip, finish);
+        onComplete();
+    };
+
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    timerId = setTimeout(finish, durationMs);
+    window.addEventListener(EVENTS.demoSkip, finish);
+
+    return {
+        skip: finish,
+        cancel() {
+            if (done) return;
+            done = true;
+            if (timerId) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+            window.removeEventListener(EVENTS.demoSkip, finish);
+        },
+    };
+}
+
+/** Ask every active skippable wait to finish immediately. */
+export function requestSkip() {
+    dispatch(EVENTS.demoSkip);
+}

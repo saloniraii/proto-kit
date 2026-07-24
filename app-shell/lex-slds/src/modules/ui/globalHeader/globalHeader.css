@@ -30,6 +30,11 @@
     padding: 0 var(--slds-g-spacing-4, 1rem);
     height: 3.125rem; /* 50px — production heightHeader */
     background: var(--slds-g-color-surface-1, #ffffff);
+    /* Hairline bottom border grounds the horizontal nav band (matches
+     * production LEX). Without it the top chrome has no hard edge, so the
+     * docked panel — a fixed element with its own elevation shadow — reads as
+     * a floating card rather than a drawer anchored below the navigation. */
+    border-bottom: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.07);
     box-sizing: border-box;
 }
@@ -201,4 +206,98 @@
 
 .coreapp-globalHeader__askLabel {
     color: #0176d3;
+}
+
+/* ─── Demo 1 "on by default" reveal ─────────────────────────────────
+ * The Ask button is the reveal target. When provisioning completes it
+ * animates into the header and a coachmark pulses to draw the eye. These
+ * only apply during the live reveal (classes added transiently in JS), so
+ * normal loads render a static Ask button. */
+
+/* Anchor for the absolutely-positioned coachmark. */
+.coreapp-globalHeader__askWrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Entrance: the button scales/fades in. */
+.coreapp-globalHeader__askBtn_reveal {
+    animation: askBtn-reveal 0.45s ease both;
+}
+
+/* Coachmark pulse: a soft accent ring breathes a few times to say
+ * "this is new, try it". */
+.coreapp-globalHeader__askBtn_coachmark {
+    animation: askBtn-reveal 0.45s ease both, askBtn-pulse 1.8s ease-in-out 0.45s 3;
+}
+
+/* Coachmark bubble anchored under the Ask button. */
+.coreapp-globalHeader__coachmark {
+    position: absolute;
+    top: calc(100% + var(--slds-g-spacing-2, 0.5rem));
+    right: 0;
+    z-index: 20;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background: var(--slds-g-color-accent-container-1, #0176d3);
+    color: var(--slds-g-color-on-accent-1, #ffffff);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    white-space: nowrap;
+    box-shadow: var(--slds-g-shadow-3, 0 8px 16px rgba(0, 0, 0, 0.16));
+    animation: coachmark-in 0.3s ease both;
+}
+
+/* Little pointer up toward the button. */
+.coreapp-globalHeader__coachmark::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    right: var(--slds-g-spacing-4, 1rem);
+    border: var(--slds-g-spacing-2, 0.5rem) solid transparent;
+    border-bottom-color: var(--slds-g-color-accent-container-1, #0176d3);
+}
+
+@keyframes askBtn-reveal {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes askBtn-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(1, 118, 211, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 0 0.375rem rgba(1, 118, 211, 0);
+    }
+}
+
+@keyframes coachmark-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.25rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Reduced motion: no entrance/pulse/slide. The Ask button and coachmark still
+ * appear (state fully conveyed) — they just don't animate. */
+@media (prefers-reduced-motion: reduce) {
+    .coreapp-globalHeader__askBtn_reveal,
+    .coreapp-globalHeader__askBtn_coachmark {
+        animation: none;
+    }
+    .coreapp-globalHeader__coachmark {
+        animation: none;
+    }
 }

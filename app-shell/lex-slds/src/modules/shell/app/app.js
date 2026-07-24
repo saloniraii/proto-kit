@@ -10,6 +10,7 @@ import {
 } from '../../../apps.config';
 import { toggleSLDS, activeSLDSVersion, STORAGE_KEY_SLDS_VERSION } from '../../../build/slds-loader';
 import { setEditionFromApp } from '../../../build/editionContext';
+import { SKIP_KEY, requestSkip } from 'demo/demoConfig';
 import Home from 'page/home';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
@@ -31,6 +32,8 @@ import FreeQuote from 'page/freeQuote';
 import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
 import Coworker from 'page/coworker';
+import DemoMenu from 'page/demoMenu';
+import Signup from 'page/signup';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -56,6 +59,8 @@ const ROUTE_COMPONENTS = {
     'page-marketing': Marketing,
     'page-commerce': Commerce,
     'page-coworker': Coworker,
+    'page-demo-menu': DemoMenu,
+    'page-signup': Signup,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */
@@ -101,6 +106,15 @@ export default class App extends LightningElement {
         if (!this.route) return NotFound;
         const name = this.route.component;
         return ROUTE_COMPONENTS[name] ?? NotFound;
+    }
+
+    /**
+     * Full-screen routes (demo title screen, sign-up) opt out of CRM chrome via
+     * `chromeless: true` in routes.config. The shell then renders the component
+     * alone — no rail, header, panel, or utility bar.
+     */
+    get isChromeless() {
+        return !!this.route?.chromeless;
     }
 
     get currentNavPage() {
@@ -206,6 +220,12 @@ export default class App extends LightningElement {
         }
         this._handleIaModeBound = this._handleIaModeChange.bind(this);
         window.addEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+
+        // Global "skip the wait" shortcut: pressing 's' anywhere cuts any
+        // active demo wait short (provisioning pill, turn-on). Guarded so it
+        // never fires while typing in a form field (signup, chat textareas).
+        this._handleSkipKeyBound = this._handleSkipKey.bind(this);
+        window.addEventListener('keydown', this._handleSkipKeyBound);
     }
 
     _restorePreferences() {
@@ -224,10 +244,35 @@ export default class App extends LightningElement {
     disconnectedCallback() {
         this.unsubscribe?.();
         window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+        window.removeEventListener('keydown', this._handleSkipKeyBound);
     }
 
     _handleIaModeChange(event) {
         this._iaState = event.detail || null;
+        // seedDemo() fires this on every demo launch, so it's the clean place
+        // to reset the persistent shell's panel state. Otherwise a panel left
+        // open in a prior demo (e.g. Demo 2's Coworker panel) would still be
+        // open when landing in a freshly-seeded demo — Demo 3 in particular
+        // should land with the panel closed.
+        this.isPanelOpen = false;
+        this.isPanelPinned = false;
+    }
+
+    /**
+     * 's' → skip any active demo wait. Ignored when a form control has focus
+     * (so typing an 's' into signup / a chat box never skips), or when a
+     * modifier is held (leaves Cmd/Ctrl+S etc. alone). Uses composedPath so it
+     * sees the focused element through synthetic shadow boundaries.
+     */
+    _handleSkipKey(event) {
+        if (!event.key || event.key.toLowerCase() !== SKIP_KEY) return;
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const path = event.composedPath ? event.composedPath() : [];
+        const target = path[0] || event.target;
+        const tag = target?.tagName ? target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (target?.isContentEditable) return;
+        requestSkip();
     }
 
     async handleToggleSLDS() {

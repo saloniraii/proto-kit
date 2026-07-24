@@ -1,6 +1,14 @@
 <template>
     <template lwc:if={isSuiteEdition}>
         <div class="home-suite">
+            <!-- Subtle back-to-menu (mirrors the other demos). -->
+            <template lwc:if={showBackToMenu}>
+                <button type="button" class="home-menu-link" onclick={handleBackToMenu} title="Back to demo menu">
+                    <lightning-icon icon-name="utility:chevronleft" size="xx-small" alternative-text=""></lightning-icon>
+                    <span>Menu</span>
+                </button>
+            </template>
+
             <ui-sub-tab-strip
                 page-title={pageTitle}
                 tabs={tabs}
@@ -89,8 +97,14 @@
             </template>
 
             <!-- ============= ASK (COWORKER) TAB ============= -->
+            <!-- Wrap in the same positioned container the IA Coworker tab uses.
+                 page-coworker's :host is position:absolute; inset:0, so without a
+                 positioned parent below the sub-tab strip it overlays the whole
+                 area and hides the strip's "Home" title. -->
             <template lwc:if={showAskTab}>
-                <page-coworker></page-coworker>
+                <div class="home-suite__coworker-wrap">
+                    <page-coworker></page-coworker>
+                </div>
             </template>
 
             <!-- ============= GETTING STARTED TAB ============= -->
@@ -186,8 +200,11 @@
                 </div>
             </template>
 
-            <!-- IA Options panel — always rendered so it survives tab switches -->
-            <ui-ia-options-panel is-open={isIaOptionsOpen} onclose={handleIaOptionsClose}></ui-ia-options-panel>
+            <!-- IA Options panel — rendered whenever the proto-menu is available
+                 so it survives tab switches (suppressed in Demos 1 & 3). -->
+            <template lwc:if={showIaProtoMenu}>
+                <ui-ia-options-panel is-open={isIaOptionsOpen} onclose={handleIaOptionsClose}></ui-ia-options-panel>
+            </template>
         </div>
     </template>
 

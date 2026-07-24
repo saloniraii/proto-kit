@@ -1,4 +1,6 @@
 import { LightningElement } from 'lwc';
+import { TIMING, startSkippableWait, getActiveDemo } from 'demo/demoConfig';
+import { navigate } from '../../../router';
 
 /**
  * Agentforce Coworker landing page — the "Ask" experience.
@@ -32,6 +34,8 @@ const PLACEHOLDERS = [
 const AI_ENABLED_KEY = 'proto-kit-ai-enabled';
 const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
+const ACCESS_KEY = 'proto-kit-coworker-access';
+const ACCESS_CHANGE_EVENT = 'coworker-access-change';
 const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
 const USAGE_KEY = 'proto-kit-agentforce-usage';
 const TOTAL_MESSAGES = 50;
@@ -70,11 +74,21 @@ export default class Coworker extends LightningElement {
         // Listen for state changes from the panel component
         this._handleStateChange = this._onExternalStateChange.bind(this);
         window.addEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
+
+        // Persona (admin vs. end-user) drives the governance story in Demo 2:
+        // an admin can turn AI on; an end-user sees a gated screen until an
+        // admin enables it. Absent key ⇒ 'admin' (free roam + Demo 2 seed).
+        this._access = localStorage.getItem(ACCESS_KEY) || 'admin';
+        this._handleAccessChange = this._onAccessChange.bind(this);
+        window.addEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
     }
 
     disconnectedCallback() {
         document.removeEventListener('click', this._handleDocClickBound);
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
+        window.removeEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
+        // Don't let a pending turn-on wait fire onComplete after teardown.
+        this._waitHandle?.cancel();
     }
 
     /** Handle state changes triggered by the panel */
@@ -94,6 +108,14 @@ export default class Coworker extends LightningElement {
         }
     }
 
+    /** React to persona changes from the demo persona toggle. */
+    _onAccessChange(event) {
+        const mode = event.detail?.mode;
+        if (mode === 'admin' || mode === 'enduser') {
+            this._access = mode;
+        }
+    }
+
     /** Broadcast state change to other components */
     _broadcastState(state) {
         localStorage.setItem(PANEL_STATE_KEY, state);
@@ -105,21 +127,41 @@ export default class Coworker extends LightningElement {
     /** State machine: 'turnon' → 'ontheway' → 'ready' → 'coworker' */
     _setupState = 'turnon';
 
+    /** Persona for the governance story: 'admin' | 'enduser'. */
+    _access = 'admin';
+
+    /** Handle for the active (skippable) turn-on wait, so we can cancel it. */
+    _waitHandle = null;
+
     /** Whether AI/Agentforce is enabled for this org. */
     get isAiEnabled() {
         return this._aiEnabled;
     }
 
+    /** True for the end-user persona (can't self-enable AI). */
+    get isEndUser() {
+        return this._access === 'enduser';
+    }
+
     get showTurnOn() {
-        return !this._aiEnabled && this._setupState === 'turnon';
+        return !this._aiEnabled && this._setupState === 'turnon' && !this.isEndUser;
     }
 
     get showOnTheWay() {
-        return !this._aiEnabled && this._setupState === 'ontheway';
+        return !this._aiEnabled && this._setupState === 'ontheway' && !this.isEndUser;
     }
 
     get showReady() {
-        return !this._aiEnabled && this._setupState === 'ready';
+        return !this._aiEnabled && this._setupState === 'ready' && !this.isEndUser;
+    }
+
+    /**
+     * End-user gate: AI is off and this persona can't turn it on. Shown instead
+     * of the turn-on/on-the-way/ready screens. Clears automatically the moment
+     * an admin enables AI (aiEnabled flips true via the shared state channel).
+     */
+    get showEndUserGate() {
+        return !this._aiEnabled && this.isEndUser;
     }
 
     /** User clicks "Agree and Enable" — show the "on the way" screen. */
@@ -129,13 +171,21 @@ export default class Coworker extends LightningElement {
         this._startWaitingSequence();
     }
 
-    /** Shared waiting sequence — after 5s transition to ready */
+    /**
+     * Shared waiting sequence — after the (compressed, demo-tuned) turn-on
+     * wait, transition to "ready". Duration comes from demo/demoConfig so the
+     * panel twin and this page stay in lockstep and a presenter can retune once.
+     */
     _startWaitingSequence() {
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
-        setTimeout(() => {
+        // Cancel any prior wait so re-entry (external event + restore) can't
+        // stack timers. startSkippableWait still resolves early on the global
+        // demo-skip event (the 's' shortcut) even though there's no visible Skip
+        // button on the wait screen.
+        this._waitHandle?.cancel();
+        this._waitHandle = startSkippableWait(TIMING.turnOnWaitMs, () => {
             this._setupState = 'ready';
             this._broadcastState('ready');
-        }, 5000);
+        });
     }
 
     /** User clicks "Refresh" — enable AI and show coworker. */
@@ -633,8 +683,40 @@ export default class Coworker extends LightningElement {
 
     _isProtoMenuOpen = false;
 
-    get showPrototypeControls() {
-        return this._aiEnabled;
+    /** Which demo is running ('1'|'2'|'3'), or null when free-roaming. */
+    get _activeDemo() {
+        return getActiveDemo();
+    }
+
+    /**
+     * Restart is a Demo 2 (and free-roam) affordance. Hidden in Demo 1
+     * (AI is on by default — resetting breaks the story) and Demo 3
+     * ("all focus on Coworker": no restart shown).
+     */
+    get showRestart() {
+        const d = this._activeDemo;
+        return d !== '1' && d !== '3';
+    }
+
+    /** Persona toggle is the Demo 2 governance control; hidden in Demos 1 & 3. */
+    get showPersona() {
+        const d = this._activeDemo;
+        return d !== '1' && d !== '3';
+    }
+
+    /** Limit-state controls need AI on AND a demo where they're in-story (Demo 2 / free-roam). */
+    get showLimitStates() {
+        const d = this._activeDemo;
+        return this._aiEnabled && d !== '1' && d !== '3';
+    }
+
+    /**
+     * IA-mode sandbox affordance. Dropped inside every seeded demo (1, 2 and 3):
+     * a running demo shows only the quiet back-to-menu affordance, never the IA
+     * authoring tool. Kept only in free-roam (matches home.js showIaProtoMenu).
+     */
+    get showIaOptions() {
+        return !this._activeDemo;
     }
 
     get isProtoMenuOpen() {
@@ -751,6 +833,32 @@ export default class Coworker extends LightningElement {
         this._chatMessages = [];
         window.dispatchEvent(new CustomEvent(STATE_CHANGE_EVENT, {
             detail: { state: 'turnon', source: 'coworker' }
+        }));
+    }
+
+    // ─── Demo controls: back-to-menu, persona, skip ──────────────────
+
+    /** Return to the demo title screen. */
+    handleBackToMenu() {
+        navigate('/demos');
+    }
+
+    /** Label for the persona toggle pill. */
+    get personaLabel() {
+        return this.isEndUser ? 'persona: end user' : 'persona: admin';
+    }
+
+    /**
+     * Flip admin ⇄ end-user and broadcast so the panel twin mirrors it. This is
+     * the visible governance control for Demo 2 (admin can enable; end-user is
+     * gated until they do).
+     */
+    handlePersonaToggle() {
+        const next = this.isEndUser ? 'admin' : 'enduser';
+        this._access = next;
+        localStorage.setItem(ACCESS_KEY, next);
+        window.dispatchEvent(new CustomEvent(ACCESS_CHANGE_EVENT, {
+            detail: { mode: next },
         }));
     }
 

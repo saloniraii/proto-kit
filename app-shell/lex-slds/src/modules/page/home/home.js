@@ -7,6 +7,7 @@ import { linkHref, navigate } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
+import { getActiveDemo } from 'demo/demoConfig';
 
 /**
  * Home page — edition-aware. For Suite editions (Starter / Pro Suite /
@@ -161,16 +162,20 @@ export default class Home extends LightningElement {
     get _iaModeTabConfig() {
         const s = this._iaState;
         const defaultTab = s.defaultTab || 'getting-started';
-        const otherTab = defaultTab === 'coworker' ? 'getting-started' : 'coworker';
         const defaultLabel = defaultTab === 'coworker' ? 'Coworker' : 'Getting Started';
-        const otherLabel = otherTab === 'coworker' ? 'Coworker' : 'Getting Started';
 
-        const items = [
-            { name: defaultTab, label: defaultLabel },
-            { name: otherTab, label: otherLabel },
-        ];
-        if (s.showHome) {
-            items.push({ name: 'home', label: 'Home' });
+        const items = [{ name: defaultTab, label: defaultLabel }];
+
+        // Demo 3 is "all focus on Coworker": show only the Coworker tab — no
+        // Getting Started sibling, no Home. Every other IA mode keeps the
+        // paired sibling tab.
+        if (getActiveDemo() !== '3') {
+            const otherTab = defaultTab === 'coworker' ? 'getting-started' : 'coworker';
+            const otherLabel = otherTab === 'coworker' ? 'Coworker' : 'Getting Started';
+            items.push({ name: otherTab, label: otherLabel });
+            if (s.showHome) {
+                items.push({ name: 'home', label: 'Home' });
+            }
         }
         return items;
     }
@@ -189,8 +194,15 @@ export default class Home extends LightningElement {
     get showGettingStartedTab() { return !this._isAskOpen && this.activeTab === 'getting-started'; }
     get showCoworkerTab() { return this.activeTab === 'coworker'; }
 
-    /** Show the standalone IA proto-menu only when no page-coworker is rendered (it has its own) */
+    /**
+     * Show the standalone IA proto-menu only when no page-coworker is rendered
+     * (it has its own). Suppressed inside ALL seeded demos (1, 2 and 3): a
+     * running demo shows only the quiet back-to-menu affordance, never the IA
+     * authoring sandbox. The IA-options tool stays available only in free-roam
+     * (no active demo).
+     */
     get showIaProtoMenu() {
+        if (getActiveDemo()) return false;
         return this.activeTab !== 'coworker' && !this.showAskTab;
     }
 
@@ -216,6 +228,19 @@ export default class Home extends LightningElement {
         if (name !== '__ask__') {
             this._isAskOpen = false;
         }
+    }
+
+    /**
+     * Subtle back-to-menu affordance on the product view, so every demo can
+     * return to the title screen. Only shown inside a seeded demo, and not
+     * while page-coworker is on screen (it carries its own "← Menu").
+     */
+    get showBackToMenu() {
+        return !!getActiveDemo() && this.activeTab !== 'coworker' && !this.showAskTab;
+    }
+
+    handleBackToMenu() {
+        navigate('/demos');
     }
 
     get userFirstName() { return 'Admin'; }

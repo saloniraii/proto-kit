@@ -1,0 +1,159 @@
+/*
+ * ui-setupStatusPill — Demo 1 "Setting up AI…" header indicator.
+ *
+ * Sits in the global-header search cluster where the "Ask" button later
+ * reveals, so the pill reads as morphing into Ask. Styling echoes the
+ * agentric Ask button (rounded, sparkles, accent-blue) for continuity.
+ */
+
+.setup-pill {
+    position: relative;
+    /* Lift the pill (and its downward-opening tooltip) above the page content.
+     * Every ancestor between the pill and .app-body is position:static /
+     * z-index:auto, so the pill participates directly in .app-body's stacking
+     * context. Without a positive z-index the pill sits at the auto level and
+     * the content region — later in the DOM — paints over the tooltip. A high
+     * z-index keeps the header pill (and its tooltip) on top. */
+    z-index: 9000;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    height: var(--slds-g-sizing-9, 2rem);
+    padding: 0 var(--slds-g-spacing-3, 0.75rem);
+    margin-left: var(--slds-g-spacing-2, 0.5rem);
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-pill, 999px);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    white-space: nowrap;
+    max-width: 100%;
+    box-sizing: border-box;
+    /* Gentle entrance so the pill doesn't pop in abruptly. */
+    animation: setup-pill-in 0.3s ease both;
+}
+
+.setup-pill__label {
+    font-size: var(--slds-g-font-scale-1, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Animated sparkle — the accent-blue utility:sparkles glyph gently breathes
+ * (scale + opacity), with two small dots twinkling around it on their own
+ * offset cadence. Subtle, "agentric", and echoes the Ask button's icon. */
+.setup-pill__sparkle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--slds-g-sizing-6, 1rem);
+    height: var(--slds-g-sizing-6, 1rem);
+}
+
+.setup-pill__sparkle-icon {
+    --slds-c-icon-color-foreground: var(--slds-g-color-accent-1, #0176d3);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-accent-1, #0176d3);
+    color: var(--slds-g-color-accent-1, #0176d3);
+    display: inline-flex;
+    animation: setup-pill-sparkle 2.4s ease-in-out infinite;
+}
+
+/* Two twinkle dots orbiting the main glyph, offset in time so they shimmer
+ * out of sync. */
+.setup-pill__sparkle::before,
+.setup-pill__sparkle::after {
+    content: '';
+    position: absolute;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: var(--slds-g-color-accent-1, #0176d3);
+}
+
+.setup-pill__sparkle::before {
+    width: 3px;
+    height: 3px;
+    top: 0;
+    right: -1px;
+    animation: setup-pill-twinkle 2.4s ease-in-out infinite;
+}
+
+.setup-pill__sparkle::after {
+    width: 2px;
+    height: 2px;
+    bottom: 1px;
+    left: -1px;
+    animation: setup-pill-twinkle 2.4s ease-in-out 1.2s infinite;
+}
+
+/* ─── Salesforce tooltip (replaces the native title hover) ──────────────
+ * SLDS popover_tooltip look: dark surface, white text, nubbin pointing up.
+ * Hidden by default; revealed on hover/focus of the pill. */
+.setup-pill__tooltip {
+    position: absolute;
+    top: calc(100% + var(--slds-g-spacing-2, 0.5rem));
+    left: 50%;
+    transform: translateX(-50%) translateY(-0.25rem);
+    z-index: 20;
+    width: max-content;
+    max-width: 15rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+
+.setup-pill:hover .setup-pill__tooltip,
+.setup-pill:focus-within .setup-pill__tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+
+@keyframes setup-pill-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.25rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes setup-pill-sparkle {
+    0%,
+    100% {
+        opacity: 0.55;
+        transform: scale(0.9);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+}
+
+@keyframes setup-pill-twinkle {
+    0%,
+    100% {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+}
+
+/* Respect reduced-motion: no entrance, no sparkle/twinkle animation — the pill
+ * still shows its label + a static accent sparkle, so the state is fully
+ * conveyed. */
+@media (prefers-reduced-motion: reduce) {
+    .setup-pill,
+    .setup-pill__sparkle-icon,
+    .setup-pill__sparkle::before,
+    .setup-pill__sparkle::after {
+        animation: none;
+    }
+    .setup-pill__sparkle::before,
+    .setup-pill__sparkle::after {
+        opacity: 0.6;
+    }
+}

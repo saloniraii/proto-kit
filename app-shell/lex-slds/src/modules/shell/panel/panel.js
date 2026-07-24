@@ -30,7 +30,7 @@ export default class Panel extends LightningElement {
 
     get panelTitle() {
         const titles = {
-            'agentforce_panel': 'Agentforce',
+            'agentforce_panel': 'Coworker',
             'trailhead_panel': 'Guidance Center',
             'notification_panel': 'Notifications',
             'settings_panel': 'Setup'
@@ -60,12 +60,5 @@ export default class Panel extends LightningElement {
             bubbles: true,
             composed: true
         }));
-    }
-
-    handleResetAgentforce() {
-        localStorage.removeItem('proto-kit-panel-agentforce-state');
-        localStorage.removeItem('proto-kit-ai-enabled');
-        // Force page reload to reset the component state cleanly
-        window.location.reload();
     }
 }

@@ -1,8 +1,11 @@
 import { LightningElement, api } from 'lwc';
+import { TIMING, startSkippableWait } from 'demo/demoConfig';
 
 const PANEL_STATE_KEY = 'proto-kit-panel-agentforce-state';
 const STATE_CHANGE_EVENT = 'agentforce-state-change';
 const USAGE_CHANGE_EVENT = 'agentforce-usage-change';
+const ACCESS_KEY = 'proto-kit-coworker-access';
+const ACCESS_CHANGE_EVENT = 'coworker-access-change';
 
 // Credit limit simulation constants
 const USAGE_KEY = 'proto-kit-agentforce-usage';
@@ -56,17 +59,54 @@ export default class AgentforceLanding extends LightningElement {
         // Listen for usage/limit state changes from the shared proto menu
         this._handleUsageChange = this._onUsageChange.bind(this);
         window.addEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
+
+        // Persona mirrors the coworker twin so the two surfaces never disagree
+        // in Demo 2: an end-user sees the gate on both; an admin can turn on.
+        this._access = localStorage.getItem(ACCESS_KEY) || 'admin';
+        this._handleAccessChange = this._onAccessChange.bind(this);
+        window.addEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
     }
 
     disconnectedCallback() {
         window.removeEventListener(STATE_CHANGE_EVENT, this._handleStateChange);
         window.removeEventListener(USAGE_CHANGE_EVENT, this._handleUsageChange);
+        window.removeEventListener(ACCESS_CHANGE_EVENT, this._handleAccessChange);
+        // Don't let a pending turn-on wait fire onComplete after teardown.
+        this._waitHandle?.cancel();
+    }
+
+    /** Persona for the governance story: 'admin' | 'enduser'. */
+    _access = 'admin';
+
+    /** React to persona changes broadcast by the coworker twin / toggle. */
+    _onAccessChange(event) {
+        const mode = event.detail?.mode;
+        if (mode === 'admin' || mode === 'enduser') {
+            this._access = mode;
+        }
+    }
+
+    /** True for the end-user persona (can't self-enable AI). */
+    get isEndUser() {
+        return this._access === 'enduser';
     }
 
     /** Handle state changes triggered by the Coworker page */
     _onExternalStateChange(event) {
         const { state, source } = event.detail || {};
         if (source === 'panel') return; // Ignore our own events
+        // A 'turnon' broadcast from the full-page coworker means the presenter
+        // hit the bottom-right Restart. Reset the docked twin all the way back
+        // to pristine — phase, usage count, and any in-conversation limit
+        // state — so both experiences reset together. Handled unconditionally
+        // (even if already 'turnon') so a stale at-limit count can't survive.
+        if (state === 'turnon') {
+            this._panelState = 'turnon';
+            this._messagesUsed = 0;
+            this._hitLimitInConversation = false;
+            this._inConversation = false;
+            return;
+        }
         if (state && state !== this._panelState) {
             this._panelState = state;
             if (state === 'ontheway') {
@@ -104,15 +144,24 @@ export default class AgentforceLanding extends LightningElement {
     // ─── State visibility ─────────────────────────────────────────────
 
     get showTurnOn() {
-        return this._panelState === 'turnon';
+        return this._panelState === 'turnon' && !this.isEndUser;
     }
 
     get showOnTheWay() {
-        return this._panelState === 'ontheway';
+        return this._panelState === 'ontheway' && !this.isEndUser;
     }
 
     get showReady() {
-        return this._panelState === 'ready';
+        return this._panelState === 'ready' && !this.isEndUser;
+    }
+
+    /**
+     * End-user gate: this persona can't turn AI on, so instead of the
+     * turn-on/on-the-way/ready screens they see a "ask your admin" message
+     * until AI is enabled (panelState flips to 'chat').
+     */
+    get showEndUserGate() {
+        return this.isEndUser && this._panelState !== 'chat';
     }
 
     get showChat() {
@@ -129,13 +178,21 @@ export default class AgentforceLanding extends LightningElement {
 
     // ─── State 1: Waiting ─────────────────────────────────────────────
 
+    /** Handle for the active (skippable) turn-on wait, so we can cancel it. */
+    _waitHandle = null;
+
     _startWaitingSequence() {
-        // After 5 seconds, transition to "ready" state
-        // eslint-disable-next-line @lwc/lwc/no-async-operation
-        setTimeout(() => {
+        // Transition to "ready" after the demo-tuned turn-on wait. Duration is
+        // centralized in demo/demoConfig so this panel and the full-page
+        // coworker twin stay in lockstep (both simulate the same provisioning).
+        // startSkippableWait still resolves early on the global demo-skip event
+        // (the 's' shortcut) even though there's no visible Skip button here;
+        // cancel() guards re-entry.
+        this._waitHandle?.cancel();
+        this._waitHandle = startSkippableWait(TIMING.turnOnWaitMs, () => {
             this._panelState = 'ready';
             this._broadcastState('ready');
-        }, 5000);
+        });
     }
 
     // ─── State 2: Ready ───────────────────────────────────────────────

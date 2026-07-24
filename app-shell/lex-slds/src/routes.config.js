@@ -14,6 +14,9 @@
  *                  with navPage so it can render on the Suite rail.
  *   navHighlight - Optional; nav page id to highlight when this route is active (for child routes that don't create a tab)
  *   navDescription - Optional short phrase shown in the App Launcher "All Items" section.
+ *   chromeless   - Optional; when true the shell renders this route full-screen
+ *                  with NO rail/header/panel (used by the demo title screen and
+ *                  sign-up). See shell/app app.html.
  */
 
 export const routes = [
@@ -185,5 +188,21 @@ export const routes = [
     component: 'page-coworker',
     title: 'Ask',
     /* No navPage — this is a transient tab opened by the Ask button, not a permanent nav item. */
+  },
+  {
+    path: '/demos',
+    component: 'page-demo-menu',
+    title: 'Demos',
+    chromeless: true,
+    /* Presentation title screen. Full-screen, no rail/header. Deep-linkable
+       (e.g. /starter/demos); each card seeds state and routes into a demo. */
+  },
+  {
+    path: '/signup',
+    component: 'page-signup',
+    title: 'Start your free trial',
+    chromeless: true,
+    /* Demo 1 sign-up. Full-screen, no rail/header; on submit it provisions AI
+       in the background and routes into the product. Built in Increment 2. */
   },
 ];

@@ -15,10 +15,27 @@
                     placeholder="Search..."
                     class="coreapp-globalHeader__search">
                 </lightning-input>
-                <button class="coreapp-globalHeader__askBtn" onclick={handleAskClick}>
-                    <lightning-icon icon-name="utility:sparkles" size="xx-small" alternative-text="" class="coreapp-globalHeader__askIcon"></lightning-icon>
-                    <span class="coreapp-globalHeader__askLabel">Ask</span>
-                </button>
+
+                <!-- Demo 1: "Setting up AI…" pill occupies this slot while
+                     provisioning runs; it self-hides once ready. -->
+                <ui-setup-status-pill></ui-setup-status-pill>
+
+                <!-- The global Ask button — Demo 1's "on by default" reveal
+                     target. Hidden only while provisioning is mid-flight; it
+                     animates in (and pulses a coachmark) the moment AI turns on. -->
+                <template lwc:if={showAskButton}>
+                    <span class="coreapp-globalHeader__askWrap">
+                        <button class={askButtonClass} onclick={handleAskClick}>
+                            <lightning-icon icon-name="utility:sparkles" size="xx-small" alternative-text="" class="coreapp-globalHeader__askIcon"></lightning-icon>
+                            <span class="coreapp-globalHeader__askLabel">Ask</span>
+                        </button>
+                        <template lwc:if={showCoachmark}>
+                            <span class="coreapp-globalHeader__coachmark" role="status">
+                                {coachmarkText}
+                            </span>
+                        </template>
+                    </span>
+                </template>
             </div>
 
             <ul class="slds-global-actions slds-grid slds-grid_vertical-align-center" role="navigation" aria-label="Utility">

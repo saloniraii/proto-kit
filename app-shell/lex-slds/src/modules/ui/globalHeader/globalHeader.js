@@ -1,8 +1,108 @@
 import { LightningElement } from 'lwc';
+import { COPY, TIMING, STORAGE_KEYS, EVENTS } from 'demo/demoConfig';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
+
+    /**
+     * Demo 1 "on by default" reveal state.
+     *   _provisioning: null | 'setting-up' | 'ready'  — mirrors the shared key.
+     *   _askRevealed:  true once the Ask button should be visible. It's visible
+     *                  whenever provisioning isn't mid-flight — i.e. normally
+     *                  (Demos 2 & 3, free roam) AND after Demo 1 completes. Only
+     *                  the 'setting-up' window hides it (the pill stands in).
+     *   _askReveal / _askCoachmark: transient classes that play the entrance
+     *                  animation + coachmark pulse ONLY on the live transition,
+     *                  never on a normal page load.
+     */
+    _provisioning = null;
+    _askRevealAnimate = false;
+    _showCoachmark = false;
+    _revealTimers = [];
+
+    connectedCallback() {
+        // Source of truth is the stored phase: signup sets 'setting-up' before
+        // this header mounts, so read it rather than wait for the live event.
+        this._provisioning = this._readProvisioning();
+        this._onProvisioningChange = this._handleProvisioningChange.bind(this);
+        window.addEventListener(EVENTS.provisioningChange, this._onProvisioningChange);
+    }
+
+    disconnectedCallback() {
+        window.removeEventListener(EVENTS.provisioningChange, this._onProvisioningChange);
+        this._clearRevealTimers();
+    }
+
+    _readProvisioning() {
+        try {
+            return localStorage.getItem(STORAGE_KEYS.provisioning);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    _clearRevealTimers() {
+        this._revealTimers.forEach((id) => clearTimeout(id));
+        this._revealTimers = [];
+    }
+
+    _handleProvisioningChange(event) {
+        const phase = event.detail?.phase ?? null;
+        const wasSettingUp = this._provisioning === 'setting-up';
+        this._provisioning = phase;
+        // The reveal only plays on the genuine setting-up → ready transition,
+        // so a plain reload into a ready org shows the Ask button statically.
+        if (phase === 'ready' && wasSettingUp) {
+            this._playAskReveal();
+        }
+    }
+
+    /**
+     * Entrance animation + Ask coachmark, staggered off demo timing. The blue
+     * "Ask is on" coachmark overlay is the only reveal cue — no green toast
+     * (the overlay alone conveys readiness, per demo direction).
+     */
+    _playAskReveal() {
+        this._clearRevealTimers();
+        // Small stagger so the pill's exit reads before Ask animates in.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._revealTimers.push(setTimeout(() => {
+            this._askRevealAnimate = true;
+            this._showCoachmark = true;
+        }, TIMING.revealDelayMs));
+        // Coachmark lingers, then fades.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._revealTimers.push(setTimeout(() => {
+            this._showCoachmark = false;
+        }, TIMING.revealDelayMs + TIMING.revealCoachmarkMs));
+    }
+
+    // ─── Ask button visibility / reveal (Demo 1) ───────────────────────
+
+    /**
+     * The Ask button is hidden ONLY while provisioning is mid-flight
+     * ('setting-up'). It shows normally (no active demo, Demos 2 & 3) and after
+     * Demo 1 completes ('ready').
+     */
+    get showAskButton() {
+        return this._provisioning !== 'setting-up';
+    }
+
+    get askButtonClass() {
+        let cls = 'coreapp-globalHeader__askBtn';
+        if (this._askRevealAnimate) cls += ' coreapp-globalHeader__askBtn_reveal';
+        if (this._showCoachmark) cls += ' coreapp-globalHeader__askBtn_coachmark';
+        return cls;
+    }
+
+    get showCoachmark() {
+        return this._showCoachmark;
+    }
+
+    get coachmarkText() {
+        return COPY.provisioningReadyCoachmark;
+    }
 
     get isGlobalActionsOpen() {
         return this._globalActionsOpen;

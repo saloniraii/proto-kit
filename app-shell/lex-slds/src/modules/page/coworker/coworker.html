@@ -37,9 +37,35 @@
                 </div>
                 <h1 class="turnon__heading">AI is on the way!</h1>
                 <div class="turnon__body">
-                    <p class="turnon__description">
+                    <p class="turnon__description" aria-live="polite">
                         This process might take a while. AI is ready when the Refresh button appears below.
                     </p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= END-USER GATE (persona: end user, AI off) ============= -->
+    <template lwc:if={showEndUserGate}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src="images/agentforce-astro.png" alt="" class="turnon__img" />
+                </div>
+                <h1 class="turnon__heading">Get more done with powerful AI</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        AI helps you work more efficiently with AI tools that enhance the power of your Salesforce data.
+                    </p>
+                    <p class="turnon__subheading">With AI you can:</p>
+                    <ul class="turnon__list">
+                        <li>Talk with a conversational AI Agent to assist you with your tasks.</li>
+                        <li>Save time with Agent-generated content like personalized customer emails.</li>
+                        <li>Summarize your data and discover key insights.</li>
+                    </ul>
+                    <div class="turnon__callout" role="status" aria-live="polite">
+                        Ask your Salesforce admin to turn on AI for your org.
+                    </div>
                 </div>
             </div>
         </div>
@@ -282,8 +308,14 @@
 
     <!-- ============= PROTOTYPE CONTROLS ============= -->
     <div class="proto-menu">
-        <button class="proto-menu__btn" onclick={handleRestart} title="Reset prototype">↺ Restart</button>
-        <template lwc:if={showPrototypeControls}>
+        <button class="proto-menu__btn proto-menu__btn_menu" onclick={handleBackToMenu} title="Back to demo menu">← Menu</button>
+        <template lwc:if={showRestart}>
+            <button class="proto-menu__btn" onclick={handleRestart} title="Reset prototype">↺ Restart</button>
+        </template>
+        <template lwc:if={showPersona}>
+            <button class="proto-menu__btn proto-menu__btn_persona" onclick={handlePersonaToggle} title="Toggle admin / end-user persona" aria-pressed={isEndUser}>{personaLabel}</button>
+        </template>
+        <template lwc:if={showLimitStates}>
             <button class="proto-menu__btn proto-menu__btn_limit" onclick={handleProtoToggle} title="Prototype limit controls">limit states</button>
             <template lwc:if={isProtoMenuOpen}>
                 <div class="proto-controls__menu">
@@ -311,9 +343,13 @@
                 </div>
             </template>
         </template>
-        <button class="proto-menu__btn proto-menu__btn_ia" onclick={handleIaOptionsToggle} title="IA options">IA options</button>
+        <template lwc:if={showIaOptions}>
+            <button class="proto-menu__btn proto-menu__btn_ia" onclick={handleIaOptionsToggle} title="IA options">IA options</button>
+        </template>
     </div>
 
     <!-- IA Options Panel (floating overlay) -->
-    <ui-ia-options-panel is-open={isIaOptionsOpen} onclose={handleIaOptionsClose}></ui-ia-options-panel>
+    <template lwc:if={showIaOptions}>
+        <ui-ia-options-panel is-open={isIaOptionsOpen} onclose={handleIaOptionsClose}></ui-ia-options-panel>
+    </template>
 </template>
