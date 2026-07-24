@@ -97,6 +97,8 @@ export default class Coworker extends LightningElement {
         if (source === 'coworker') return; // Ignore our own events
         if (state === 'chat') {
             this._aiEnabled = true;
+            this._setupState = 'chat';
+            localStorage.setItem(AI_ENABLED_KEY, 'true');
         } else if (state === 'turnon') {
             this._aiEnabled = false;
             this._setupState = 'turnon';
