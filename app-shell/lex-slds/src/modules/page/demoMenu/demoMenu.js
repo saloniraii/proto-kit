@@ -13,6 +13,19 @@ import { navigate } from '../../../router';
  * This component owns no demo state of its own; everything is driven by
  * demoConfig so a presenter can retune copy/order/timing in one file.
  */
+
+/**
+ * Team credited on the title screen. Each entry renders an avatar + role + name.
+ * `photo` is optional: drop in an image path (e.g. 'images/team/aburnett.jpg')
+ * and it renders instead of the initials placeholder — swap-in ready. `accent`
+ * picks the initials-avatar gradient so the roster reads as a real team.
+ */
+const TEAM = [
+    { role: 'Product Manager', name: 'Allison Burnett', initials: 'AB', accent: 'blue', photo: null },
+    { role: 'UX Designer', name: 'Nicole McGovern', initials: 'NM', accent: 'indigo', photo: null },
+    { role: 'Engineering Manager', name: 'Uma Bisht', initials: 'UB', accent: 'teal', photo: null },
+];
+
 export default class DemoMenu extends LightningElement {
     get kicker() {
         return COPY.menuKicker;
@@ -22,12 +35,17 @@ export default class DemoMenu extends LightningElement {
         return COPY.menuTitle;
     }
 
-    get subtitle() {
-        return COPY.menuSubtitle;
-    }
-
     get demos() {
         return DEMOS;
+    }
+
+    /** Team credits — each augmented with derived flags/classes for the template. */
+    get team() {
+        return TEAM.map((person) => ({
+            ...person,
+            hasPhoto: !!person.photo,
+            avatarClass: `demo-menu__avatar demo-menu__avatar_${person.accent}`,
+        }));
     }
 
     handleSelect(event) {

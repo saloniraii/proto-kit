@@ -207,9 +207,27 @@ export default class Home extends LightningElement {
         return 'Home';
     }
 
+    /**
+     * The sub-tab strip is hidden in Demo 3: it's a single-tab "Coworker" app,
+     * so a horizontal nav with just one tab is noise. The coworker content still
+     * renders (showCoworkerTab); only the strip above it is suppressed. Every
+     * other demo/mode keeps the strip (they have ≥2 tabs).
+     */
+    get showSubTabStrip() { return getActiveDemo() !== '3'; }
+
     get showHomeTab() { return !this._isAskOpen && this.activeTab === 'home'; }
     get showGettingStartedTab() { return !this._isAskOpen && this.activeTab === 'getting-started'; }
     get showCoworkerTab() { return this.activeTab === 'coworker'; }
+
+    /**
+     * The coworker wrapper reclaims the sub-tab strip's height when the strip is
+     * hidden (Demo 3), so the full-screen coworker fills the space with no gap.
+     */
+    get coworkerWrapClass() {
+        return this.showSubTabStrip
+            ? 'home-suite__coworker-wrap'
+            : 'home-suite__coworker-wrap home-suite__coworker-wrap_full';
+    }
 
     /**
      * Show the standalone IA proto-menu only when no page-coworker is rendered

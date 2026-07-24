@@ -135,11 +135,10 @@ export const TERMS = {
 };
 
 export const COPY = {
-    // Title screen
+    // Title screen. No subtitle by design — the three story cards speak for
+    // themselves, so the menu stays a clean presentation cover.
     menuKicker: 'Live demo',
     menuTitle: 'Coworker for SMB',
-    menuSubtitle:
-        'Pick a story. Each one resets cleanly, so you can run them in any order.',
 
     // Turn-on (aligned to the PM term "turn on AI")
     turnOnHeading: `Turn on ${TERMS.ai}`,
