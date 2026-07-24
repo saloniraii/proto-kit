@@ -75,7 +75,7 @@ const TABLE_DATA = [
     { id: 'r4', name: 'Global Media - Marketing Cloud multi-BU deployment', agentActivity: 'Update ARR?', agentActivityCount: 3, accountName: 'Global Media', amount: 475000, closeDate: '2026-07-30', stage: 'Proposal', nextStep: '', recentActivity: '3 days ago', opportunityScore: 'Not Available', forecastCategory: 'Best Case', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 2, actionTaken: 1, activities: [{ title: 'Update Forecasted ARR', date: '07/21/2026', updateOldValue: '$475,000', updateNewValue: '$525,000', rationale: 'Customer requested additional 50 Marketing Cloud licenses in latest RFP response, increasing total contract value. Champion confirmed revised budget approval from finance.', type: 'number', field: 'forecastedArr', suggestedValue: 525000 }, { title: 'Update Notes', date: '07/21/2026', updateText: 'Update to: Procurement loop closed. Legal reviewing MSA redlines. Expected sign-off by EOW.', rationale: 'Extracted from email thread between AE and procurement contact dated 07/20.' }, { title: 'Update Close Date', date: '07/19/2026', updateText: 'Update to: 08/05/2026', rationale: 'Shifted due to legal review cycle. Procurement confirmed 2-week turnaround for MSA redlines.' }] },
     { id: 'r5', name: 'Pinnacle Financial - Einstein Analytics 200 users', agentActivity: 'Budget Confirmed?', agentActivityCount: 1, accountName: 'Pinnacle Financial', amount: 620000, closeDate: '2026-09-01', stage: 'Value Proposition', nextStep: '', recentActivity: '21 days ago', opportunityScore: 'Not Available', forecastCategory: 'Pipeline', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 1, actionTaken: 0, activities: [{ title: 'Update Budget Confirmed', date: '07/22/2026', updateOldValue: 'False', updateNewValue: 'True', rationale: 'During the discovery call on 07/21, VP of Finance explicitly stated "we have budget allocated for this in Q3." This was corroborated by the champion in a follow-up email confirming the finance team signed off on the spend.', type: 'boolean', field: 'budgetConfirmed', suggestedValue: true }] },
     { id: 'r6', name: 'Contoso Ltd - MuleSoft API tier upgrade', agentActivity: 'Update Dates?', agentActivityCount: 2, accountName: 'Contoso Ltd', amount: 340000, closeDate: '2026-07-18', stage: 'Negotiation', nextStep: '', recentActivity: '5 days ago', opportunityScore: 'Not Available', forecastCategory: 'Commit', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 2, actionTaken: 1, activities: [{ title: 'Update Target Go-Live Date', date: '07/22/2026', updateOldValue: '09/01/2026', updateNewValue: '08/15/2026', rationale: 'During implementation planning call, the CTO stated they need to be live before their annual conference on 08/20. Team agreed to an accelerated timeline with additional resources.', type: 'date', field: 'targetGoLiveDate', suggestedValue: '2026-08-15' }, { title: 'Update Next Scheduled Meeting', date: '07/22/2026', updateText: 'Update to: 07/25/2026 2:00 PM', rationale: 'Calendar invite confirmed by champion for a contract review session with legal and procurement. Extracted from the meeting confirmation email thread.', type: 'datetime', field: 'nextScheduledMeeting', suggestedValue: '2026-07-25T14:00' }] },
-    { id: 'r7', name: 'Northwind Traders - Commerce Cloud B2B storefront', agentActivity: 'Not Assigned', agentActivityCount: 0, accountName: 'Northwind Traders', amount: 195000, closeDate: '2026-08-22', stage: 'Qualification', nextStep: '', recentActivity: '30 days ago', opportunityScore: 'Not Available', forecastCategory: 'Pipeline', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 0, actionTaken: 0, activities: [] },
+    { id: 'r7', name: 'Northwind Traders - Commerce Cloud B2B storefront', agentActivity: 'Update Products?', agentActivityCount: 1, accountName: 'Northwind Traders', amount: 195000, closeDate: '2026-08-22', stage: 'Qualification', nextStep: '', recentActivity: '30 days ago', opportunityScore: 'Not Available', forecastCategory: 'Pipeline', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 1, actionTaken: 0, activities: [{ title: 'Update Products Discussed', date: '07/23/2026', updateText: 'Update to: Commerce Cloud B2B, Order Management, Inventory Management, Commerce Cloud B2C, Einstein Product Recommendations, Commerce Marketplace, Payment Processing Module', rationale: 'Across three discovery sessions the prospect discussed needs spanning their entire digital commerce stack. They want a unified B2B storefront with B2C capabilities for their direct-to-consumer pilot, plus back-end order and inventory orchestration. Einstein product recs came up in the personalization workshop and they asked specifically about marketplace and payment integrations for their partner channel.', type: 'products', suggestedValues: ['Commerce Cloud B2B', 'Order Management', 'Inventory Management', 'Commerce Cloud B2C', 'Einstein Product Recommendations', 'Commerce Marketplace', 'Payment Processing Module'] }] },
     { id: 'r8', name: 'Fabrikam Inc - Slack Enterprise Grid 2,000 seats', agentActivity: 'Not Assigned', agentActivityCount: 0, accountName: 'Fabrikam Inc', amount: 88000, closeDate: '2026-07-10', stage: 'Closed Won', nextStep: '', recentActivity: '45 days ago', opportunityScore: 'Not Available', forecastCategory: 'Closed', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 0, actionTaken: 3, activities: [] },
     { id: 'r9', name: 'Adventure Works - Tableau CRM embedded dashboards', agentActivity: 'Update Risk?', agentActivityCount: 2, accountName: 'Adventure Works', amount: 412000, closeDate: '2026-10-01', stage: 'Needs Analysis', nextStep: '', recentActivity: '14 days ago', opportunityScore: 'Not Available', forecastCategory: 'Pipeline', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 2, actionTaken: 0, activities: [{ title: 'Update Risk', date: '07/20/2026', description: 'Update to: Medium. Champion went on leave; new stakeholder introduced who may re-evaluate vendor shortlist.' }, { title: 'Update Notes', date: '07/18/2026', description: 'Update to: Discovery call rescheduled twice. Engagement cooling — recommend exec sponsor outreach.' }] },
     { id: 'r10', name: 'Proseware - Health Cloud patient 360 rollout', agentActivity: 'Not Assigned', agentActivityCount: 0, accountName: 'Proseware', amount: 780000, closeDate: '2026-09-15', stage: 'Value Proposition', nextStep: '', recentActivity: '7 days ago', opportunityScore: 'Not Available', forecastCategory: 'Best Case', alerts: 'None', ownerFullName: 'OrgFarm EP', forReview: 0, actionTaken: 0, activities: [] },
@@ -175,6 +175,7 @@ export default class Opportunities extends LightningElement {
         if (action.name === 'peek') {
             const source = TABLE_DATA.find((r) => r.id === row.id);
             this.expandedRationales = [];
+            this.expandedDescriptions = [];
             this.isPicklistOpen = false;
             this.activePicklistType = '';
             this.panelActivityView = 'forReview';
@@ -199,6 +200,9 @@ export default class Opportunities extends LightningElement {
                     isDatetime: a.type === 'datetime',
                     hasOldNewValues,
                     showUpdateText: !hasOldNewValues,
+                    isTruncatable: (a.type === 'products' || a.type === 'competitors') && (a.updateText || a.description || '').length > 60,
+                    descClass: (a.type === 'products' || a.type === 'competitors') ? 'opp-intel__activity-desc--truncate' : 'opp-intel__activity-desc',
+                    showMoreLabel: 'Show more',
                     showRationale: false,
                     chevronIcon: hasRationale ? 'utility:chevronright' : 'utility:chevronright',
                     editLabel: 'Edit',
@@ -227,6 +231,7 @@ export default class Opportunities extends LightningElement {
     selectedDatetimeValue = '';
     isPicklistOpen = false;
     isMultiSelectDropdownOpen = false;
+    expandedDescriptions = [];
     activePicklistType = '';
     expandedRationales = [];
     panelActivityView = 'forReview';
@@ -308,6 +313,27 @@ export default class Opportunities extends LightningElement {
         const count = this.selectedPicklistValues.length;
         if (count === 0) return 'Select...';
         return `${count} Option${count > 1 ? 's' : ''} Selected`;
+    }
+
+    handleShowMoreToggle(event) {
+        const id = event.currentTarget.dataset.id;
+        if (this.expandedDescriptions.includes(id)) {
+            this.expandedDescriptions = this.expandedDescriptions.filter((d) => d !== id);
+        } else {
+            this.expandedDescriptions = [...this.expandedDescriptions, id];
+        }
+        this.panelRecord = {
+            ...this.panelRecord,
+            activities: this.panelRecord.activities.map((a) => {
+                const isExpanded = this.expandedDescriptions.includes(a.id);
+                const isTrunc = (a.type === 'products' || a.type === 'competitors');
+                return {
+                    ...a,
+                    descClass: isTrunc ? (isExpanded ? 'opp-intel__activity-desc--expanded' : 'opp-intel__activity-desc--truncate') : 'opp-intel__activity-desc',
+                    showMoreLabel: isExpanded ? 'Show less' : 'Show more',
+                };
+            }),
+        };
     }
 
     handleMultiSelectToggle() {
