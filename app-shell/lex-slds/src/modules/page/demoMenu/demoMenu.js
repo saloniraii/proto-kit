@@ -21,9 +21,9 @@ import { navigate } from '../../../router';
  * picks the initials-avatar gradient so the roster reads as a real team.
  */
 const TEAM = [
-    { role: 'Product Manager', name: 'Allison Burnett', initials: 'AB', accent: 'blue', photo: null },
-    { role: 'UX Designer', name: 'Nicole McGovern', initials: 'NM', accent: 'indigo', photo: 'images/team/nicole-mcgovern.png' },
-    { role: 'Engineering Manager', name: 'Uma Bisht', initials: 'UB', accent: 'teal', photo: null },
+    { role: 'Product', name: 'Allison Burnett', initials: 'AB', accent: 'blue', photo: 'images/team/allison-burnett.png' },
+    { role: 'Design', name: 'Nicole McGovern', initials: 'NM', accent: 'indigo', photo: 'images/team/nicole-mcgovern.png' },
+    { role: 'Engineering', name: 'Uma Bisht', initials: 'UB', accent: 'teal', photo: 'images/team/uma-bisht.png' },
 ];
 
 export default class DemoMenu extends LightningElement {
