@@ -12,15 +12,8 @@ import { initializeInstrumentation, handleO11yPageChange } from "utilities/o11y_
 import { ErrorBoundary } from "shared/error_boundary/ErrorBoundary"
 import { ErrorState } from "shared/error_boundary/ErrorState"
 import { ScrollToTop } from "shared/scroll_to_top/ScrollToTop"
+import { App } from "shared/App"
 import "./i18n/i18n"
-
-// Placeholder App for proto-kit app-shell. Projects replace with their own routes.
-const App = () => (
-  <div className="app-shell-placeholder">
-    <h1>Spiff app-shell</h1>
-    <p>Replace this component with your project routes.</p>
-  </div>
-)
 
 const pageChanged = () => handleO11yPageChange(window.location)
 

@@ -1,36 +1,24 @@
 import React from "react"
-import classNames from "classnames"
-import { Field, ErrorMessage } from "formik"
+import { Field, FieldProps } from "formik"
+
+type Option = { value: string; label: string }
 
 type SelectFieldProps = {
-  className?: string
-  disabled?: boolean
-  label?: string
   name: string
-  options: {
-    label: string
-    value: string
-  }[]
-  selectedOption?: string
+  options: Option[]
+  className?: string
 }
 
-export const SelectField = ({
-  className,
-  disabled = false,
-  label,
-  name,
-  options,
-  selectedOption,
-}: SelectFieldProps) => (
-  <div className={classNames("decorated-input", className)} data-cy="decorated-input">
-    {label && <label className="form-label">{label}</label>}
-    <Field className="form-select" component="select" disabled={disabled} name={name}>
-      {options.map((option) => (
-        <option key={option.value} selected={option.value === selectedOption} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </Field>
-    <ErrorMessage className="form-error" component="div" name={name} />
-  </div>
+export const SelectField = ({ name, options, className }: SelectFieldProps) => (
+  <Field name={name}>
+    {({ field }: FieldProps) => (
+      <select {...field} className={className}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    )}
+  </Field>
 )

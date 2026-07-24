@@ -1,7 +1,0 @@
-export { AllTheThingsTableStory } from "./AllTheThingsTableStory"
-export { BasicTableStory } from "./BasicTableStory"
-export { ControlledEditingTableStory } from "./ControlledEditingTableStory"
-export { InfiniteLoaderTableStory } from "./InfiniteLoaderTableStory"
-export { StretchyTableStory } from "./StretchyTableStory"
-export { CopyPasteStory } from "./CopyPasteStory"
-export { ColumnVirtualizationStory } from "./ColumnVirtualizationStory"

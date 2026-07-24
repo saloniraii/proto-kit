@@ -1,2 +1,0 @@
-export const CONDENSED_ROW_HEIGHT = 32
-export const CONDENSED_ROW_PADDING = 12
