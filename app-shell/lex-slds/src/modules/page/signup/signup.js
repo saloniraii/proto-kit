@@ -1,6 +1,9 @@
 import { LightningElement, track } from 'lwc';
 import { saveUserProfile, startProvisioning } from 'demo/demoConfig';
 import { navigate } from '../../../router';
+// The "← Menu" affordance is rendered via the shared ui-back-to-menu component
+// (imported implicitly by template usage) so its treatment stays identical
+// across every demo.
 
 /**
  * page-signup — Demo 1 sign-up, an exact UI mirror of the live Salesforce
@@ -30,11 +33,6 @@ export default class Signup extends LightningElement {
         const { field } = event.target.dataset;
         if (!field) return;
         this.form = { ...this.form, [field]: event.detail.value };
-    }
-
-    /** Return to the prototype menu (mirrors the other demos' back-to-menu). */
-    handleBackToMenu() {
-        navigate('/demos');
     }
 
     handleNext() {

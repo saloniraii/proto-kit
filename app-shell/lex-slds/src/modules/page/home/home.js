@@ -3,7 +3,7 @@ import Toast from 'lightning/toast';
 import DemoModal from 'ui/demoModal';
 import { getCurrentEdition, subscribe } from '../../../build/editionContext';
 import { getRecipesForEdition } from 'data/spotlightRecipes';
-import { linkHref, navigate } from '../../../router';
+import { linkHref } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
@@ -254,10 +254,6 @@ export default class Home extends LightningElement {
      */
     get showBackToMenu() {
         return !!getActiveDemo() && this.activeTab !== 'coworker' && !this.showAskTab;
-    }
-
-    handleBackToMenu() {
-        navigate('/demos');
     }
 
     /**

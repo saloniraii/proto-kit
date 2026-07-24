@@ -1,6 +1,5 @@
 import { LightningElement } from 'lwc';
 import { TIMING, startSkippableWait, getActiveDemo } from 'demo/demoConfig';
-import { navigate } from '../../../router';
 
 /**
  * Agentforce Coworker landing page — the "Ask" experience.
@@ -838,12 +837,8 @@ export default class Coworker extends LightningElement {
         }));
     }
 
-    // ─── Demo controls: back-to-menu, persona, skip ──────────────────
-
-    /** Return to the demo title screen. */
-    handleBackToMenu() {
-        navigate('/demos');
-    }
+    // ─── Demo controls: persona, skip ──────────────────
+    // (Back-to-menu is the shared ui-back-to-menu component.)
 
     /** Label for the persona toggle pill. */
     get personaLabel() {
