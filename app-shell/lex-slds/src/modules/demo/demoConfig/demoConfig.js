@@ -136,8 +136,9 @@ export const TERMS = {
 
 export const COPY = {
     // Title screen. No subtitle by design — the three story cards speak for
-    // themselves, so the menu stays a clean presentation cover.
-    menuKicker: 'Live demo',
+    // themselves, so the menu stays a clean presentation cover. The kicker
+    // names the specific session this cover is presented at.
+    menuKicker: 'SCG Inspection - July 28',
     menuTitle: 'Coworker for SMB',
 
     // Turn-on (aligned to the PM term "turn on AI")
@@ -169,7 +170,6 @@ export const DEMOS = [
         title: 'New Customers',
         description:
             'Sign up for a new org. Data Cloud provisions and AI turns on in the background — no setup, no consent clicks.',
-        cta: 'Show me',
         startPath: '/signup',
     },
     {
@@ -178,7 +178,6 @@ export const DEMOS = [
         title: 'Existing Customers',
         description:
             'Drive turn-on from the Ask button, and see the admin vs. end-user experience side by side.',
-        cta: 'Show me',
         startPath: '/',
     },
     {
@@ -187,7 +186,6 @@ export const DEMOS = [
         title: 'Future',
         description:
             'Coworker earns a permanent home in the left nav — a persistent place you return to every day, not a tab that comes and goes.',
-        cta: 'Show me',
         startPath: '/',
     },
 ];

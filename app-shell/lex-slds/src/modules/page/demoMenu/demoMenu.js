@@ -22,7 +22,7 @@ import { navigate } from '../../../router';
  */
 const TEAM = [
     { role: 'Product Manager', name: 'Allison Burnett', initials: 'AB', accent: 'blue', photo: null },
-    { role: 'UX Designer', name: 'Nicole McGovern', initials: 'NM', accent: 'indigo', photo: null },
+    { role: 'UX Designer', name: 'Nicole McGovern', initials: 'NM', accent: 'indigo', photo: 'images/team/nicole-mcgovern.png' },
     { role: 'Engineering Manager', name: 'Uma Bisht', initials: 'UB', accent: 'teal', photo: null },
 ];
 
