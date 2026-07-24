@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { COPY, TIMING, STORAGE_KEYS, EVENTS } from 'demo/demoConfig';
+import { COPY, TIMING, STORAGE_KEYS, EVENTS, getDemo1Reveal } from 'demo/demoConfig';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
@@ -53,7 +53,9 @@ export default class GlobalHeader extends LightningElement {
         this._provisioning = phase;
         // The reveal only plays on the genuine setting-up → ready transition,
         // so a plain reload into a ready org shows the Ask button statically.
-        if (phase === 'ready' && wasSettingUp) {
+        // Option 1 ('plain') skips the animation + coachmark entirely: the Ask
+        // button just appears. Only Option 2 ('coachmark') plays the reveal.
+        if (phase === 'ready' && wasSettingUp && getDemo1Reveal() === 'coachmark') {
             this._playAskReveal();
         }
     }

@@ -77,6 +77,17 @@ export const STORAGE_KEYS = {
     // ── New for the demo shell ──
     /** Demo 1 provisioning phase: 'setting-up' | 'ready' (absent = idle). */
     provisioning: 'proto-kit-provisioning',
+    /**
+     * Demo 1 Ask-reveal style — which turn-on experience plays after the
+     * background wait. Two options a presenter can switch between live:
+     *   'plain'     → Option 1 (default): no "Setting up AI…" pill, no coachmark
+     *                 popover. The Ask button is simply absent, then appears
+     *                 after the wait. No-frills, per PM direction.
+     *   'coachmark' → Option 2: the original choreography — the "Setting up AI…"
+     *                 pill runs in the header, then the Ask button animates in
+     *                 with the "Coworker is ready" coachmark popover.
+     */
+    demo1Reveal: 'proto-kit-demo1-reveal',
     /** Which demo is running: '1' | '2' | '3' (absent = none / free roam). */
     activeDemo: 'proto-kit-active-demo',
     /**
@@ -101,6 +112,8 @@ export const EVENTS = {
     // ── New for the demo shell ──
     /** detail: { phase: 'setting-up'|'ready' } — provisioning progress. */
     provisioningChange: 'proto-kit-provisioning-change',
+    /** detail: { style: 'plain'|'coachmark' } — Demo 1 reveal style switched. */
+    demo1RevealChange: 'proto-kit-demo1-reveal-change',
     /** No detail — any active skippable wait finishes immediately. */
     demoSkip: 'demo-skip-wait',
     /**
@@ -200,6 +213,36 @@ export const COWORKER_IA_MODE = {
     appName: 'coworker',
 };
 
+// ─── Demo 1 reveal style ──────────────────────────────────────────────────────
+//
+// Two turn-on experiences for Demo 1, switchable live from the product view:
+//   • 'plain'     — Option 1 (DEFAULT). No-frills: no "Setting up AI…" pill and
+//                   no "Coworker is ready" coachmark popover. After the wait, the
+//                   Ask button just appears.
+//   • 'coachmark' — Option 2. The original choreography: header pill runs, then
+//                   the Ask button animates in with the coachmark popover.
+// Per PM direction the loading pill + popover are de-prioritized, so 'plain' is
+// the default and 'coachmark' is preserved behind an in-product toggle.
+
+export const DEMO1_REVEAL_DEFAULT = 'plain';
+
+/** Read the active Demo 1 reveal style, defaulting to 'plain'. */
+export function getDemo1Reveal() {
+    try {
+        return localStorage.getItem(STORAGE_KEYS.demo1Reveal) || DEMO1_REVEAL_DEFAULT;
+    } catch (e) {
+        return DEMO1_REVEAL_DEFAULT;
+    }
+}
+
+/** Persist the Demo 1 reveal style and announce the change. */
+export function setDemo1Reveal(style) {
+    const next = style === 'coachmark' ? 'coachmark' : 'plain';
+    setKey(STORAGE_KEYS.demo1Reveal, next);
+    dispatch(EVENTS.demo1RevealChange, { style: next });
+    return next;
+}
+
 // ─── State seeding / reset ───────────────────────────────────────────────────
 
 /** Clear every demo-owned key. Mirrors coworker.handleRestart(), but complete. */
@@ -231,6 +274,9 @@ export function seedDemo(demoId) {
 
     if (demoId === 'zero-touch') {
         setKey(STORAGE_KEYS.activeDemo, '1');
+        // Default to the no-frills 'plain' reveal (Option 1). The coachmark
+        // choreography (Option 2) stays available via the in-product toggle.
+        setKey(STORAGE_KEYS.demo1Reveal, DEMO1_REVEAL_DEFAULT);
     } else if (demoId === 'manual-enablement') {
         setKey(STORAGE_KEYS.activeDemo, '2');
         setKey(STORAGE_KEYS.access, 'admin');

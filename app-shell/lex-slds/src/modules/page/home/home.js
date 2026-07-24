@@ -7,7 +7,13 @@ import { linkHref, navigate } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
-import { getActiveDemo } from 'demo/demoConfig';
+import {
+    getActiveDemo,
+    getDemo1Reveal,
+    setDemo1Reveal,
+    startProvisioning,
+    EVENTS,
+} from 'demo/demoConfig';
 
 /**
  * Home page — edition-aware. For Suite editions (Starter / Pro Suite /
@@ -88,6 +94,8 @@ export default class Home extends LightningElement {
     _isAskOpen = false;
     /** IA mode decisions: { defaultTab, showHome, appName } or null */
     _iaState = null;
+    /** Demo 1 reveal style: 'plain' (Option 1) | 'coachmark' (Option 2). */
+    _demo1Reveal = getDemo1Reveal();
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
@@ -104,11 +112,20 @@ export default class Home extends LightningElement {
         }
         this._handleIaModeBound = this._handleIaModeChange.bind(this);
         window.addEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+
+        // Keep the Demo 1 reveal toggle label in sync if the style changes.
+        this._handleDemo1RevealBound = this._handleDemo1RevealChange.bind(this);
+        window.addEventListener(EVENTS.demo1RevealChange, this._handleDemo1RevealBound);
     }
     disconnectedCallback() {
         this._unsub?.();
         window.removeEventListener('coworker-ask-open', this._handleAskOpenBound);
         window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
+        window.removeEventListener(EVENTS.demo1RevealChange, this._handleDemo1RevealBound);
+    }
+
+    _handleDemo1RevealChange(event) {
+        this._demo1Reveal = event.detail?.style || getDemo1Reveal();
     }
 
     _handleIaModeChange(event) {
@@ -241,6 +258,40 @@ export default class Home extends LightningElement {
 
     handleBackToMenu() {
         navigate('/demos');
+    }
+
+    /**
+     * Demo 1 reveal toggle — shown next to the back-to-menu button, but ONLY in
+     * Demo 1 (the zero-touch signup story owns the two reveal options). Lets a
+     * presenter flip between Option 1 (plain, no-frills — the default) and
+     * Option 2 (the loading pill + "Coworker is ready" coachmark).
+     */
+    get showRevealToggle() {
+        return getActiveDemo() === '1' && this.activeTab !== 'coworker' && !this.showAskTab;
+    }
+
+    /** Button label reflects the option you'd switch TO. */
+    get revealToggleLabel() {
+        return this._demo1Reveal === 'coachmark' ? 'Option 1' : 'Option 2';
+    }
+
+    get revealToggleTitle() {
+        return this._demo1Reveal === 'coachmark'
+            ? 'Switch to Option 1 (no-frills reveal)'
+            : 'Switch to Option 2 (loading pill + coachmark)';
+    }
+
+    /**
+     * Flip the reveal style and replay the turn-on so the change is visible
+     * immediately: reset AI-on state and re-run provisioning. The header/pill
+     * react to the new style on the next setting-up → ready cycle.
+     */
+    handleRevealToggle() {
+        const next = this._demo1Reveal === 'coachmark' ? 'plain' : 'coachmark';
+        this._demo1Reveal = setDemo1Reveal(next);
+        // Re-run the reveal from scratch so the newly selected option plays now,
+        // rather than requiring a fresh signup.
+        startProvisioning();
     }
 
     get userFirstName() { return 'Admin'; }

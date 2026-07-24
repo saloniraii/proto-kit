@@ -6,6 +6,7 @@ import {
     EVENTS,
     startSkippableWait,
     completeProvisioning,
+    getDemo1Reveal,
 } from 'demo/demoConfig';
 
 /**
@@ -85,7 +86,10 @@ export default class SetupStatusPill extends LightningElement {
     // ─── Template state ──────────────────────────────────────────────────
 
     get isVisible() {
-        return this._phase === 'setting-up';
+        // The wait still runs while 'setting-up' (this component owns the timer),
+        // but Option 1 ('plain') hides the pill entirely — no-frills reveal. Only
+        // Option 2 ('coachmark') shows the "Setting up AI…" pill.
+        return this._phase === 'setting-up' && getDemo1Reveal() === 'coachmark';
     }
 
     get label() {
