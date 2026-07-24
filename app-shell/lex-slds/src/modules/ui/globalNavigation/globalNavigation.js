@@ -10,6 +10,7 @@ export default class GlobalNavigation extends LightningElement {
     @api variant = 'standard';
     @api isAskTabOpen = false;
     @api askTabLabel = 'Ask: Home';
+    @api hideSecondaryNav = false;
 
     isWaffleMenuOpen = false;
     isObjectSwitcherOpen = false;

@@ -8,6 +8,7 @@ export default class GlobalShell extends LightningElement {
     @api pagesInCurrentApp = [];
     @api isAskTabOpen = false;
     @api askTabLabel = 'Ask: Home';
+    @api hideSecondaryNav = false;
 
     handleNavigate(event) {
         // Prevent the original child event from continuing to bubble, then relay once.

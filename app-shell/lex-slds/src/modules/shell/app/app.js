@@ -145,6 +145,11 @@ export default class App extends LightningElement {
         return !this.isVerticalShell;
     }
 
+    /** Hide secondary navigation in Demo 3 Coworker mode for cleaner experience. */
+    get hideSecondaryNav() {
+        return this._iaState?.appName === 'coworker';
+    }
+
     /** Pages exposed in the current app's primary nav (Standard tabs / Suite rail). */
     get navItems() {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
