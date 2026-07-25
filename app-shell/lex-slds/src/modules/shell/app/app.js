@@ -407,13 +407,15 @@ export default class App extends LightningElement {
 
     /**
      * The theme switcher's floating palette icon is fixed to the same
-     * bottom-right corner as the footer's Phone button. Every other
-     * version's white Phone button sits far enough left of it to avoid
-     * overlap, but V9's black pill (plus its red badge) collides with it —
-     * so hide the theme switcher specifically while V9 is active.
+     * bottom-right corner as the footer's Phone button/tab, and kept
+     * colliding with it — V9's black pill (plus its red badge), the regular
+     * ui-dialer widget once open, and even at rest it was sitting right on
+     * top of the footer. Rather than keep chasing per-state overlap fixes,
+     * it's turned off entirely for this demo — always hidden regardless of
+     * which Work Mode version or widget is active.
      */
     get showThemeSwitcher() {
-        return !this.isWorkModeV9Active;
+        return false;
     }
 
     /**

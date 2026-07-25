@@ -14,13 +14,46 @@ const DISPOSITIONS = [
     { value: 'gatekeeper', label: 'Gatekeeper' },
 ];
 
-const MOCK_HISTORY = [
-    { id: 'h1', name: 'Sarah Chen', number: '+1 (415) 555-0192', time: '2h ago', dotClass: 'dialer__history-dot dialer__history-dot--outbound' },
-    { id: 'h2', name: 'Marcus Okafor', number: '+1 (312) 555-0847', time: '4h ago', dotClass: 'dialer__history-dot dialer__history-dot--missed' },
-    { id: 'h3', name: 'Keli Chance', number: '+1 (650) 555-0234', time: 'Yesterday', dotClass: 'dialer__history-dot dialer__history-dot--inbound' },
-    { id: 'h4', name: 'Loren Mark', number: '+1 (512) 555-0018', time: 'Yesterday', dotClass: 'dialer__history-dot dialer__history-dot--outbound' },
-    { id: 'h5', name: 'Darla Rio', number: '+1 (720) 555-0391', time: 'Mon', dotClass: 'dialer__history-dot dialer__history-dot--missed' },
+const STATUS_OPTIONS = [
+    { value: 'available', label: 'Available', dotClass: 'dialer__status-dot dialer__status-dot--available' },
+    { value: 'busy', label: 'Busy', dotClass: 'dialer__status-dot dialer__status-dot--busy' },
+    { value: 'away', label: 'Away', dotClass: 'dialer__status-dot dialer__status-dot--away' },
+    { value: 'offline', label: 'Offline', dotClass: 'dialer__status-dot dialer__status-dot--offline' },
 ];
+
+const TABS = [
+    { key: 'dialpad', label: 'Dialpad', icon: 'utility:apps' },
+    { key: 'contacts', label: 'Contacts', icon: 'utility:identity' },
+    { key: 'ongoing', label: 'Ongoing', icon: 'utility:call' },
+    { key: 'recent', label: 'Recent', icon: 'utility:clock' },
+    { key: 'voicemail', label: 'Voicemail', icon: 'utility:voicemail_drop' },
+];
+
+// "Best Widgets Inc." is a placeholder team/line name — the mock caller-ID
+// numbers below aren't tied to any real Work Mode data, just plausible
+// stand-ins for the "My Caller ID" picker shown in the reference design.
+const CALLER_IDS = [
+    { value: 'main', label: '+1 (415) 555-0100', sub: 'Best Widgets Inc.' },
+    { value: 'direct', label: '+1 (415) 555-0134', sub: 'Direct Line' },
+    { value: 'local', label: '+1 (512) 555-0177', sub: 'Local Presence' },
+];
+
+// "type" drives both the icon (incoming_call/outbound_call/missed_call) and
+// its color in callHistory below — outbound/inbound/missed, matching the
+// reference's blue-outgoing/green-incoming/red-missed call-direction icons.
+const MOCK_HISTORY = [
+    { id: 'h1', name: 'Sarah Chen', number: '+1 (415) 555-0192', time: '2h ago', type: 'outbound' },
+    { id: 'h2', name: 'Marcus Okafor', number: '+1 (312) 555-0847', time: '4h ago', type: 'missed' },
+    { id: 'h3', name: 'Keli Chance', number: '+1 (650) 555-0234', time: 'Yesterday', type: 'inbound' },
+    { id: 'h4', name: 'Loren Mark', number: '+1 (512) 555-0018', time: 'Yesterday', type: 'outbound' },
+    { id: 'h5', name: 'Darla Rio', number: '+1 (720) 555-0391', time: 'Mon', type: 'missed' },
+];
+
+const HISTORY_TYPE_ICON = {
+    outbound: 'utility:outbound_call',
+    inbound: 'utility:incoming_call',
+    missed: 'utility:missed_call',
+};
 
 export default class Dialer extends LightningElement {
     @api isOpen = false;
@@ -41,21 +74,56 @@ export default class Dialer extends LightningElement {
         if (value?.phone) {
             this.phoneNumber = value.phone;
             this._dialContactName = value.name || '';
-            this.activeTab = 'keypad';
+            this.activeTab = 'dialpad';
             this.showPostCallPanel = false;
         }
     }
 
     _dialRequest = null;
-    _dialContactName = '';
+    /** Dialpad pre-fills with a mock queued-up contact (Orion Chiu — the same
+     * mock contact used elsewhere in Work Mode) rather than starting empty,
+     * so the pre-call header + phone number field both show real-looking
+     * content by default, matching the reference screenshot's populated
+     * "ready to dial" state. */
+    _dialContactName = 'Orion Chiu';
 
-    activeTab = 'keypad';
-    phoneNumber = '';
+    activeTab = 'dialpad';
+    phoneNumber = '+1 (415) 555-0148';
     isCallActive = false;
     isSettingsOpen = false;
+
+    // ---- My Caller ID picker (shown above the dial pad) ----
+    activeCallerId = 'main';
+    isCallerIdMenuOpen = false;
+
+    // ---- Active status (header presence picker) ----
+    // "Alex Webster" is the same mock logged-in rep used elsewhere in Work
+    // Mode (e.g. outbound email/SMS "from" fields) — surfaced here by first
+    // name only, replacing the generic "Phone" header label.
+    sellerFirstName = 'Alex';
+    activeStatus = 'available';
+    isStatusMenuOpen = false;
+
     isVoicemailDropped = false;
     selectedVoicemailId = null;
+    isVmDropMenuOpen = false;
     newVoicemailName = '';
+
+    // ---- Active-call controls (Mute / Transfer / Record / Hold / Voicemail
+    // Drop / New Call / Notes / Merge / Keypad) ----
+    isMuted = false;
+    isOnHold = false;
+    /** Recording starts automatically once a call connects; the call-bar
+     * button lets the rep stop (and resume) it. */
+    isRecording = true;
+    /** Keypad grid is hidden by default once a call connects (matches the
+     * reference live-call layout) — the Keypad button toggles it back on
+     * for DTMF entry (IVR menus etc.) without cluttering the controls view. */
+    isCallKeypadVisible = false;
+    /** Notes panel (Disposition + Notes) is hidden by default, opened via the
+     * Notes button in the secondary control grid; mutually exclusive with
+     * the keypad grid since both share the same space below the call bar. */
+    isNotesOpen = false;
     showAddSuccess = false;
     callSeconds = 0;
     settingsSection = 'voicemail';
@@ -91,6 +159,30 @@ export default class Dialer extends LightningElement {
         }));
     }
 
+    // ---- Active status (header presence picker) ----
+    get activeStatusOption() {
+        return STATUS_OPTIONS.find((s) => s.value === this.activeStatus) || STATUS_OPTIONS[0];
+    }
+
+    get activeStatusLabel() {
+        return this.activeStatusOption.label;
+    }
+
+    get activeStatusDotClass() {
+        return this.activeStatusOption.dotClass;
+    }
+
+    get statusMenuOptions() {
+        return STATUS_OPTIONS.map((s) => ({
+            ...s,
+            itemClass: `dialer__status-menu-item${s.value === this.activeStatus ? ' dialer__status-menu-item--active' : ''}`,
+        }));
+    }
+
+    get statusToggleClass() {
+        return `dialer__status-toggle${this.isStatusMenuOpen ? ' dialer__status-toggle--open' : ''}`;
+    }
+
     get callStatusLabel() {
         return this.isCallActive ? 'On call' : 'Ready to dial';
     }
@@ -102,50 +194,177 @@ export default class Dialer extends LightningElement {
     }
 
     get callHistory() {
-        return MOCK_HISTORY;
+        return MOCK_HISTORY.map((call) => ({
+            ...call,
+            icon: HISTORY_TYPE_ICON[call.type],
+            iconClass: `dialer__history-icon dialer__history-icon--${call.type}`,
+        }));
     }
 
     get isKeypadActive() {
-        return this.activeTab === 'keypad';
+        return this.activeTab === 'dialpad';
     }
 
-    get hasDialContactName() {
-        return !!this._dialContactName;
+    // ---- Active-call controls ----
+    get muteLabel() {
+        return this.isMuted ? 'Unmute' : 'Mute';
     }
 
-    get dialContactName() {
-        return this._dialContactName;
+    get muteIcon() {
+        return this.isMuted ? 'utility:unmuted' : 'utility:muted';
     }
 
-    /** Combined call-header (name/number + live timer) shows whenever there's
-     * something to dial or a call in progress — i.e. any time the keypad
-     * input has content or a contact was pre-filled. */
-    get showCallHeader() {
-        return this.isCallActive || this.hasDialContactName || !!this.phoneNumber;
+    get muteBtnClass() {
+        return `dialer__callbar-icon-btn${this.isMuted ? ' dialer__callbar-icon-btn--active' : ''}`;
     }
 
+    get holdLabel() {
+        return this.isOnHold ? 'Resume' : 'Hold';
+    }
+
+    get holdIcon() {
+        return this.isOnHold ? 'utility:play' : 'utility:pause';
+    }
+
+    get holdBtnClass() {
+        return `dialer__callbar-icon-btn${this.isOnHold ? ' dialer__callbar-icon-btn--active' : ''}`;
+    }
+
+    get recordLabel() {
+        return this.isRecording ? 'Stop Recording' : 'Start Recording';
+    }
+
+    get recordIcon() {
+        return this.isRecording ? 'utility:stop' : 'utility:record';
+    }
+
+    get recordBtnClass() {
+        return `dialer__callbar-icon-btn${this.isRecording ? ' dialer__callbar-icon-btn--recording' : ''}`;
+    }
+
+    get vmDropIconBtnClass() {
+        return `dialer__callbar-icon-btn${this.isVoicemailDropped ? ' dialer__callbar-icon-btn--active' : ''}${this.isVmDropMenuOpen ? ' dialer__callbar-icon-btn--open' : ''}`;
+    }
+
+    get callKeypadBtnClass() {
+        return `dialer__ctrl-btn${this.isCallKeypadVisible ? ' dialer__ctrl-btn--active' : ''}`;
+    }
+
+    get callKeypadLabel() {
+        return this.isCallKeypadVisible ? 'Hide Keypad' : 'Keypad';
+    }
+
+    get notesBtnClass() {
+        return `dialer__ctrl-btn${this.isNotesOpen ? ' dialer__ctrl-btn--active' : ''}`;
+    }
+
+    get notesBtnLabel() {
+        return this.isNotesOpen ? 'Hide Notes' : 'Notes';
+    }
+
+    // ---- Voicemail Drop menu (active call only) ----
+    get vmDropLabel() {
+        return this.isVoicemailDropped ? 'VM Sent' : 'Voicemail Drop';
+    }
+
+    get vmDropIcon() {
+        return this.isVoicemailDropped ? 'utility:check' : 'utility:voicemail_drop_alt';
+    }
+
+    get vmDropMenuOptions() {
+        return this.voicemailOptions.map((vm) => ({
+            ...vm,
+            itemClass: `dialer__vmdrop-menu-item${vm.isSelected ? ' dialer__vmdrop-menu-item--active' : ''}`,
+        }));
+    }
+
+    // ---- Tab strip (Dialpad / Contacts / Ongoing / Recent / Voicemail) ----
+    get tabOptions() {
+        return TABS.map((t) => ({
+            ...t,
+            tabClass: `dialer__tab${this.activeTab === t.key ? ' dialer__tab--active' : ''}`,
+            isSelected: this.activeTab === t.key,
+        }));
+    }
+
+    get isContactsActive() {
+        return this.activeTab === 'contacts';
+    }
+
+    get isOngoingActive() {
+        return this.activeTab === 'ongoing';
+    }
+
+    get isVoicemailTabActive() {
+        return this.activeTab === 'voicemail';
+    }
+
+    /** The Ongoing tab is where a live call actually lives (timer, controls,
+     * end call, etc.) — this flag picks between that live view and the
+     * "No ongoing calls" empty state on the same tab. */
+    get showOngoingCall() {
+        return this.isOngoingActive && this.isCallActive;
+    }
+
+    get showOngoingEmpty() {
+        return this.isOngoingActive && !this.isCallActive;
+    }
+
+    // ---- My Caller ID picker ----
+    get callerIdOptions() {
+        return CALLER_IDS.map((c) => ({
+            ...c,
+            itemClass: `dialer__callerid-menu-item${c.value === this.activeCallerId ? ' dialer__callerid-menu-item--active' : ''}`,
+            checkClass: `dialer__callerid-check${c.value === this.activeCallerId ? '' : ' dialer__callerid-check--hidden'}`,
+        }));
+    }
+
+    get activeCallerIdOption() {
+        return CALLER_IDS.find((c) => c.value === this.activeCallerId) || CALLER_IDS[0];
+    }
+
+    get activeCallerIdLabel() {
+        return this.activeCallerIdOption.label;
+    }
+
+    get activeCallerIdSub() {
+        return this.activeCallerIdOption.sub;
+    }
+
+    get callerIdToggleClass() {
+        return `dialer__callerid-toggle${this.isCallerIdMenuOpen ? ' dialer__callerid-toggle--open' : ''}`;
+    }
+
+    /** Ongoing-tab call header — contact name, shown big/bold as the primary
+     * identity line. With no name on file (e.g. dialing a manually-typed
+     * number with no matching record), fall back to a mock contact name
+     * rather than a generic "Call in progress" label, so the live-call
+     * header always reads like a real in-progress call. */
     get callHeaderLabel() {
-        return this._dialContactName || this.phoneNumber || 'Ready to dial';
+        return this._dialContactName || 'Orion Chiu';
+    }
+
+    /** The raw dialed number, shown as a small muted line above the contact
+     * name — reinstated per design feedback: the rep wants to see exactly
+     * what number was dialed alongside who it belongs to, not just the name. */
+    get callHeaderNumber() {
+        return this.phoneNumber || '';
+    }
+
+    get hasCallHeaderNumber() {
+        return !!this.callHeaderNumber;
+    }
+
+    get recordingStatusLabel() {
+        return this.isRecording ? 'Recording' : 'Not recording';
+    }
+
+    get recordingStatusClass() {
+        return `dialer__call-status-recording${this.isRecording ? ' dialer__call-status-recording--active' : ''}`;
     }
 
     get isCallHistoryActive() {
-        return this.activeTab === 'callHistory';
-    }
-
-    get isMonitorActive() {
-        return this.activeTab === 'monitor';
-    }
-
-    get tabClassCallHistory() {
-        return `dialer__tab${this.activeTab === 'callHistory' ? ' dialer__tab--active' : ''}`;
-    }
-
-    get tabClassKeypad() {
-        return `dialer__tab${this.activeTab === 'keypad' ? ' dialer__tab--active' : ''}`;
-    }
-
-    get tabClassMonitor() {
-        return `dialer__tab${this.activeTab === 'monitor' ? ' dialer__tab--active' : ''}`;
+        return this.activeTab === 'recent';
     }
 
     get defaultVoicemail() {
@@ -222,6 +441,16 @@ export default class Dialer extends LightningElement {
         this.showPostCallPanel = false;
     }
 
+    get isPhoneNumberEmpty() {
+        return !this.phoneNumber;
+    }
+
+    handleBackspace() {
+        this.phoneNumber = (this.phoneNumber || '').slice(0, -1);
+        this._dialContactName = '';
+        this.showPostCallPanel = false;
+    }
+
     handleCallToggle() {
         if (this.isCallActive) {
             this._endCall();
@@ -232,7 +461,18 @@ export default class Dialer extends LightningElement {
 
     _startCall() {
         this.isCallActive = true;
+        // The live call lives on the Ongoing tab, not the Dialpad tab — jump
+        // there the moment a call connects so the timer/controls are what
+        // the rep sees next, matching where real softphones surface an
+        // in-progress call.
+        this.activeTab = 'ongoing';
         this.isVoicemailDropped = false;
+        this.isVmDropMenuOpen = false;
+        this.isMuted = false;
+        this.isOnHold = false;
+        this.isRecording = true;
+        this.isCallKeypadVisible = false;
+        this.isNotesOpen = false;
         this.callSeconds = 0;
         // Starting a fresh call clears any lingering summary from the last one.
         this.showPostCallPanel = false;
@@ -253,6 +493,7 @@ export default class Dialer extends LightningElement {
 
     _endCall() {
         this.isCallActive = false;
+        this.activeTab = 'dialpad';
         this.isVoicemailDropped = false;
         this.selectedVoicemailId = null;
         if (this._callInterval) {
@@ -293,17 +534,113 @@ export default class Dialer extends LightningElement {
         this.isAutoLogEnabled = event.target.checked;
     }
 
-    handleVoicemailSelect(event) {
-        this.selectedVoicemailId = event.target.value;
+    // ---- Active-call controls ----
+    handleToggleMute() {
+        this.isMuted = !this.isMuted;
     }
 
-    handleVoicemailDrop() {
+    handleToggleHold() {
+        this.isOnHold = !this.isOnHold;
+    }
+
+    handleToggleRecording() {
+        this.isRecording = !this.isRecording;
+    }
+
+    /** Prototype stub — a real second call leg isn't modeled here; this just
+     * clears the input and re-opens the keypad grid so the rep can dial a
+     * new number, mirroring what "New Call" does before conferencing/transfer
+     * logic would take over in a fully wired softphone. */
+    handleNewCall() {
+        this.phoneNumber = '';
+        this._dialContactName = '';
+        this.isCallKeypadVisible = true;
+    }
+
+    /** Prototype stub — no real transfer target picker is modeled here. */
+    // eslint-disable-next-line class-methods-use-this
+    handleTransfer() {
+        // Intentionally a no-op placeholder; matches the reference's button
+        // set without wiring up full transfer-target selection.
+    }
+
+    handleToggleCallKeypad() {
+        this.isCallKeypadVisible = !this.isCallKeypadVisible;
+        if (this.isCallKeypadVisible) {
+            this.isNotesOpen = false;
+        }
+    }
+
+    /** Opens the in-call Notes panel (Disposition + Notes) below the call
+     * bar — lets the rep start logging the outcome/notes mid-call instead of
+     * only after it ends. Mutually exclusive with the keypad grid. */
+    handleToggleNotes() {
+        this.isNotesOpen = !this.isNotesOpen;
+        if (this.isNotesOpen) {
+            this.isCallKeypadVisible = false;
+        }
+    }
+
+    handleToggleVmDropMenu(event) {
+        event.stopPropagation();
         if (this.isVoicemailDropped) return;
+        this.isVmDropMenuOpen = !this.isVmDropMenuOpen;
+    }
+
+    handleVmDropMenuBlur() {
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this.isVmDropMenuOpen = false;
+        }, 120);
+    }
+
+    handleDropVoicemail(event) {
+        const id = event.currentTarget.dataset.id;
+        this.selectedVoicemailId = id;
         this.isVoicemailDropped = true;
+        this.isVmDropMenuOpen = false;
     }
 
     handleOpenSettings() {
         this.isSettingsOpen = true;
+    }
+
+    handleToggleStatusMenu(event) {
+        event.stopPropagation();
+        this.isStatusMenuOpen = !this.isStatusMenuOpen;
+    }
+
+    handleSelectStatus(event) {
+        event.stopPropagation();
+        this.activeStatus = event.currentTarget.dataset.value;
+        this.isStatusMenuOpen = false;
+    }
+
+    handleStatusMenuBlur() {
+        // Slight delay so a click on a menu item registers before we close it.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this.isStatusMenuOpen = false;
+        }, 120);
+    }
+
+    handleToggleCallerIdMenu(event) {
+        event.stopPropagation();
+        this.isCallerIdMenuOpen = !this.isCallerIdMenuOpen;
+    }
+
+    handleSelectCallerId(event) {
+        event.stopPropagation();
+        this.activeCallerId = event.currentTarget.dataset.value;
+        this.isCallerIdMenuOpen = false;
+    }
+
+    handleCallerIdMenuBlur() {
+        // Slight delay so a click on a menu item registers before we close it.
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this.isCallerIdMenuOpen = false;
+        }, 120);
     }
 
     handleNavSelect(event) {

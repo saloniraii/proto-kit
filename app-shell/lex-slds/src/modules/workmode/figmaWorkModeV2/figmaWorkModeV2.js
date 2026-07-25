@@ -1266,19 +1266,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return v === 7 || v === 8 || v === 9 || v === 10;
   }
 
-  // V10's call-lead view auto-pops the docked dialer widget instead of
-  // running the notes/outcome-logger flow inline in the center panel — the
-  // dialer + call history own that job now. V7/8/9 keep the original
-  // Notes textarea + Call Result disposition/auto-submit UI untouched.
+  // Notes textarea + Call Result disposition/auto-submit UI for call leads.
+  // V10 previously hid this panel (the docked dialer auto-pops instead, see
+  // requestDial) and showed a bare "Next Lead" button in its place — but the
+  // dialer only pre-fills the number, it never logs an outcome, so V10 leads
+  // had no way to record a disposition. Restored for all call-lead versions
+  // (V7/8/9/10) to match V9.
   get showCallOutcomeUi() {
-    return !this.isVersion10;
-  }
-
-  // V10 only: simplified footer with just the Next Lead action, since the
-  // Notes/Call Result panel above (showCallOutcomeUi) is hidden for this
-  // version — the card still needs a way to advance to the next lead.
-  get showSimpleNextLeadFooter() {
-    return this.isVersion10 && this.isCallAction;
+    return true;
   }
 
   // "Live Transcription" badge in the Conversation card header. V10 ties
@@ -3043,18 +3038,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   handleNextLead() {
     console.log("Next lead");
 
-    // V10 call leads use the simplified footer (showSimpleNextLeadFooter) —
-    // the auto-submit countdown banner below belongs to the Notes/Call
-    // Result panel, which is hidden for V10 (the docked dialer owns
-    // disposition logging instead). Without that panel there's nothing to
-    // show a countdown in, so advance immediately: remove this lead from
-    // the priority list and move on to the next one.
-    if (this.isVersion10 && this.isCallAction) {
-      this._advanceToNextLead();
-      return;
-    }
-
-    // For CALL leads (V7-9): Start countdown when clicking Next (after logging disposition)
+    // For CALL leads (V7-10): Start countdown when clicking Next (after logging disposition)
     if (this.isCallAction && !this._showAutoSubmitBanner) {
       this._startAutoSubmitCountdown();
       return; // Let countdown complete or user cancel
