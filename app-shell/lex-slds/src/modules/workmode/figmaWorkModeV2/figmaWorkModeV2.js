@@ -265,6 +265,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
   priorityListCollapsed = false;
   _hasScrolled = false;
 
+  // ===== V10-ONLY: Review Prospects toggle state =====
+  // Two modes on V10: "work" (default — the priority list + outreach panel)
+  // and "review" (the new Review Prospects segment list). All other versions
+  // are unaffected — the toggle is only rendered for V10 and this state is
+  // ignored elsewhere.
+  v10Mode = "review";
+  _v10AutoSelected = false;
+
   get selection() {
     return this._selection;
   }
@@ -1114,6 +1122,36 @@ export default class FigmaWorkModeV2 extends LightningElement {
       "softphonecallconnected",
       this._softphoneConnectedHandler
     );
+
+    // V10 Review Prospects -> Live Priority List bridge.
+    this._reviewEnrollHandler = (e) => {
+      if (!this.isVersion10) return;
+      const prospects = e?.detail?.prospects || [];
+      if (!prospects.length) return;
+      // Defer so the priority list is guaranteed mounted (Review mode
+      // hides the .priority-col; we auto-flip to Outreach on the "Open"
+      // toast action which mounts the list).
+      Promise.resolve().then(() => {
+        const list = this.template.querySelector(
+          "workmode-figma-priority-list-v2"
+        );
+        if (list && typeof list.addLeads === "function") {
+          list.addLeads(prospects);
+        }
+      });
+    };
+    window.addEventListener("reviewprospects:enroll", this._reviewEnrollHandler);
+
+    this._reviewOpenOutreachHandler = () => {
+      if (!this.isVersion10) return;
+      this.v10Mode = "work";
+      // Defer so the priority-list child mounts before we try to select.
+      Promise.resolve().then(() => this._maybeAutoSelectFirstLead());
+    };
+    window.addEventListener(
+      "reviewprospects:openoutreach",
+      this._reviewOpenOutreachHandler
+    );
     // Tell the shell which version is active on first mount too — not just
     // on later dropdown changes — so the footer Phone button starts hidden
     // if V9 is somehow the initial version (e.g. deep link / persisted state).
@@ -1136,6 +1174,18 @@ export default class FigmaWorkModeV2 extends LightningElement {
         this._softphoneConnectedHandler
       );
     }
+    if (this._reviewEnrollHandler) {
+      window.removeEventListener(
+        "reviewprospects:enroll",
+        this._reviewEnrollHandler
+      );
+    }
+    if (this._reviewOpenOutreachHandler) {
+      window.removeEventListener(
+        "reviewprospects:openoutreach",
+        this._reviewOpenOutreachHandler
+      );
+    }
     this._clearCallReveal();
     // Clean up auto-submit timer
     this._stopAutoSubmitCountdown();
@@ -1149,6 +1199,20 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   renderedCallback() {
+    // V10-ONLY: auto-select the top lead on first render so the outreach
+    // panel is populated immediately (no neutral middle-column empty state).
+    // Runs at most once; user actions can still change or clear selection
+    // after that.
+    if (
+      this.isVersion10 &&
+      !this._v10AutoSelected &&
+      !this.hasSelection &&
+      this.v10Mode === "work"
+    ) {
+      this._v10AutoSelected = true;
+      this._maybeAutoSelectFirstLead();
+    }
+
     // Auto-scroll to Lead Brief in V8 conversation feed
     if (this.isVersion8Or9 && this.hasSelection) {
       const feedContainer = this.template.querySelector(
@@ -2894,7 +2958,59 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const classes = ["work-mode"];
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
+    if (this.isVersion10) classes.push("v10-with-toggle");
+    if (this.showReviewProspects) classes.push("v10-review-mode");
     return classes.join(" ");
+  }
+
+  // ===== V10-ONLY: Review Prospects toggle =====
+  get showReviewProspects() {
+    return this.isVersion10 && this.v10Mode === "review";
+  }
+
+  get showWorkModePanels() {
+    // V1-9 always show work-mode panels. V10 shows them only when the
+    // toggle is on "work".
+    return !this.isVersion10 || this.v10Mode === "work";
+  }
+
+  get v10ReviewPillClass() {
+    return this.showReviewProspects
+      ? "v10-mode-pill v10-mode-pill_active"
+      : "v10-mode-pill";
+  }
+
+  get v10WorkPillClass() {
+    return this.showReviewProspects
+      ? "v10-mode-pill"
+      : "v10-mode-pill v10-mode-pill_active";
+  }
+
+  handleV10SelectReview() {
+    this.v10Mode = "review";
+  }
+
+  handleV10SelectWork() {
+    this.v10Mode = "work";
+    this._maybeAutoSelectFirstLead();
+  }
+
+  _maybeAutoSelectFirstLead() {
+    if (!this.isVersion10) return;
+    if (this.hasSelection) return;
+    // Defer to next microtask so the priority list child is definitely
+    // mounted and its @api methods are available.
+    Promise.resolve().then(() => {
+      const list = this.template.querySelector(
+        "workmode-figma-priority-list-v2"
+      );
+      if (!list || typeof list.nextAfter !== "function") return;
+      // nextAfter(null) returns the first visible lead's payload.
+      const payload = list.nextAfter(null);
+      if (payload && typeof list.advanceTo === "function") {
+        list.advanceTo(payload);
+      }
+    });
   }
 
   // ===== V5 Center Console Handlers =====
