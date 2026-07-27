@@ -69,6 +69,7 @@ export default defineConfig({
         /(salesforce-lightning-design-system\.min\.css|slds2\.cosmos\.css)(\?.*)?$/,
         // Global styles loaded via new URL() pattern must also bypass LWC plugin
         /\/styles\/global\.css(\?.*)?$/,
+        /\/styles\/spm-theme\.css(\?.*)?$/,
         ...iconTemplateExcludeDirs,
       ],
     }),

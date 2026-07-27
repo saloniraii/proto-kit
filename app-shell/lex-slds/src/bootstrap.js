@@ -12,6 +12,14 @@ globalLink.rel = 'stylesheet';
 globalLink.href = globalCssUrl;
 document.head.appendChild(globalLink);
 
+// SPM theme — overrides SLDS 2 --slds-c-*/--slds-s-* styling hooks.
+// Must come after both SLDS and global.css so its :root block wins the cascade.
+const spmThemeUrl = new URL('./styles/spm-theme.css', import.meta.url).href;
+const spmThemeLink = document.createElement('link');
+spmThemeLink.rel = 'stylesheet';
+spmThemeLink.href = spmThemeUrl;
+document.head.appendChild(spmThemeLink);
+
 // Create and mount the app component
 try {
     const app = createElement('shell-app', {
