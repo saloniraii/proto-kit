@@ -1124,23 +1124,45 @@ export default class FigmaWorkModeV2 extends LightningElement {
     );
 
     // V10 Review Prospects -> Live Priority List bridge.
+    // If the priority list isn't mounted yet (e.g. user is on Review
+    // Prospects mode), buffer the payload and flush it in
+    // renderedCallback when the list becomes available. Without this
+    // buffer, enrolls fired while Review mode is showing are silently
+    // dropped because .priority-col is hidden.
+    this._pendingEnrolls = this._pendingEnrolls || [];
     this._reviewEnrollHandler = (e) => {
       if (!this.isVersion10) return;
       const prospects = e?.detail?.prospects || [];
       if (!prospects.length) return;
-      // Defer so the priority list is guaranteed mounted (Review mode
-      // hides the .priority-col; we auto-flip to Outreach on the "Open"
-      // toast action which mounts the list).
-      Promise.resolve().then(() => {
-        const list = this.template.querySelector(
-          "workmode-figma-priority-list-v2"
-        );
-        if (list && typeof list.addLeads === "function") {
-          list.addLeads(prospects);
-        }
+      const cadence = e?.detail?.cadence || null;
+      const startStep = e?.detail?.startStep || 1;
+      const assignTarget = e?.detail?.assignTarget || "me";
+      this._pendingEnrolls.push({
+        prospects,
+        cadence,
+        startStep,
+        assignTarget
       });
+      Promise.resolve().then(() => this._flushPendingEnrolls());
     };
     window.addEventListener("reviewprospects:enroll", this._reviewEnrollHandler);
+
+    this._flushPendingEnrolls = () => {
+      if (!this._pendingEnrolls || !this._pendingEnrolls.length) return;
+      const list = this.template.querySelector(
+        "workmode-figma-priority-list-v2"
+      );
+      if (!list || typeof list.addLeads !== "function") return;
+      const pending = this._pendingEnrolls.slice();
+      this._pendingEnrolls = [];
+      for (const p of pending) {
+        list.addLeads(p.prospects, {
+          cadence: p.cadence,
+          startStep: p.startStep,
+          assignTarget: p.assignTarget
+        });
+      }
+    };
 
     this._reviewOpenOutreachHandler = () => {
       if (!this.isVersion10) return;
@@ -1211,6 +1233,12 @@ export default class FigmaWorkModeV2 extends LightningElement {
     ) {
       this._v10AutoSelected = true;
       this._maybeAutoSelectFirstLead();
+    }
+
+    // Flush any Review Prospects enrolls that arrived while the priority
+    // list wasn't yet in the DOM (e.g. user enrolled from Review mode).
+    if (this._pendingEnrolls && this._pendingEnrolls.length) {
+      this._flushPendingEnrolls();
     }
 
     // Auto-scroll to Lead Brief in V8 conversation feed
@@ -1384,33 +1412,31 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (!this.selection) return { linkedText: "", timestamp: "", url: "#" };
     const leadName = this.selection.name || "Lead";
     const leadUrl = this.selection.recordUrl || "#";
+
+    // Prefer the actual last completed outbound touch on this lead —
+    // that's the "previous activity" the SDR needs to see before they
+    // re-engage. The conversation feed is source of truth for who did
+    // what and when.
+    const conversation = this.selection.conversation || [];
+    const outboundTouches = conversation.filter(
+      (c) => c && c.direction === "outbound"
+    );
+    const last = outboundTouches[outboundTouches.length - 1];
+    if (last) {
+      const rep = last.from || "A teammate";
+      const when = last.timestamp ? `· ${last.timestamp}` : "";
+      return {
+        linkedText: `${rep} reached out to ${leadName}`,
+        timestamp: when,
+        url: leadUrl
+      };
+    }
+
+    // No outbound history exists yet. Fall back to the curated map so
+    // demo leads without a conversation array still read as realistic,
+    // otherwise show the empty state.
     const entry = V9_ACTIVITY_BY_LEAD[leadName];
     if (entry) return { ...entry, url: leadUrl };
-    const channel = this.currentChannel;
-    if (channel === "email")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "linkedin")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "sms")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "call")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
     return {
       linkedText: "No outreach yet. Be the first to engage.",
       timestamp: "",

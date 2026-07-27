@@ -1,4 +1,5 @@
 import { LightningElement, track } from "lwc";
+import { CADENCES } from "data/cadences";
 
 const STATUS_PENDING = "pending";
 const STATUS_APPROVED = "approved";
@@ -10,15 +11,17 @@ const SEGMENTS = [
     title: "RevOps leaders at Series B and C SaaS scaling GTM",
     description:
       "Revenue and sales operations owners at funded SaaS companies consolidating their outreach stack.",
+    source: "aiq",
+    recommendedCadenceKey: "competitor-aware",
     refreshedLabel: "Refreshed 2h ago",
     newDelta: 3,
     isTopPick: true,
     prospects: [
       {
         id: "pn",
-        name: "Priya Nair",
+        name: "Nova Chen",
         title: "VP, Revenue Operations",
-        email: "priya.nair@northbeam.com",
+        email: "nova.chen@northbeam.com",
         phone: "(415) 555-0122",
         company: "Northbeam",
         employees: "320 Employees",
@@ -85,6 +88,42 @@ const SEGMENTS = [
         industry: "SaaS",
         country: "United States",
         why: "A new VP of Sales started 60 days ago, and new leaders reset their tooling in the first quarter. Helio Systems has no unified engagement layer today."
+      },
+      {
+        id: "tw",
+        name: "Tiffany Wong",
+        title: "VP, Revenue Operations",
+        email: "tiffany.wong@vividstack.com",
+        phone: "(415) 555-0207",
+        company: "Vivid Stack",
+        employees: "380 Employees",
+        industry: "Developer Tools",
+        country: "United States",
+        why: "Publicly leading a rev ops overhaul for Q4 with a mandate to unify the outbound stack. Vivid Stack raised a Series C six weeks ago."
+      },
+      {
+        id: "lc",
+        name: "Leo Chen",
+        title: "Director, Rev Ops",
+        email: "leo.chen@auroraflow.com",
+        phone: "(510) 555-0143",
+        company: "Aurora Flow",
+        employees: "260 Employees",
+        industry: "Workflow Automation",
+        country: "United States",
+        why: "Just consolidated two email vendors and is now evaluating outbound engagement platforms. Owns the tooling budget for the sales org."
+      },
+      {
+        id: "mz",
+        name: "Michelle Zhang",
+        title: "Head of Sales Ops",
+        email: "michelle.zhang@brightloopai.com",
+        phone: "(650) 555-0182",
+        company: "BrightLoop AI",
+        employees: "410 Employees",
+        industry: "AI Platform",
+        country: "United States",
+        why: "Rev Ops leader at a Series B AI company doubling headcount this year. Publicly frustrated with rep tool sprawl on LinkedIn."
       }
     ]
   },
@@ -93,6 +132,7 @@ const SEGMENTS = [
     title: "Heads of Sales hiring SDRs this quarter",
     description:
       "Sales leaders expanding outbound teams, where ramp speed and rep productivity are top of mind.",
+    source: "prospecting",
     refreshedLabel: "Refreshed 5h ago",
     newDelta: 4,
     prospects: [
@@ -167,6 +207,42 @@ const SEGMENTS = [
         industry: "E-commerce",
         country: "United States",
         why: "New in role as of 30 days ago, and new leaders reset the outbound stack early. Quilt Co is publicly hiring 5 SDRs in Q3."
+      },
+      {
+        id: "nc",
+        name: "Nova Carter",
+        title: "VP of Sales",
+        email: "nova.carter@drumbeatlabs.com",
+        phone: "(628) 555-0116",
+        company: "Drumbeat Labs",
+        employees: "540 Employees",
+        industry: "Sales Enablement",
+        country: "United States",
+        why: "Announced doubling the SDR team in the next two quarters. Actively posting about outbound coaching frameworks on LinkedIn."
+      },
+      {
+        id: "vl",
+        name: "Victoria Liu",
+        title: "Head of Sales",
+        email: "victoria.liu@parallelworks.com",
+        phone: "(212) 555-0169",
+        company: "Parallel Works",
+        employees: "670 Employees",
+        industry: "B2B SaaS",
+        country: "United States",
+        why: "Public 8-role SDR hiring push this quarter. Parallel Works cut headcount in support so pipeline pressure is on the top-line team."
+      },
+      {
+        id: "eh",
+        name: "Eric Huang",
+        title: "Director, SDR Team",
+        email: "eric.huang@rally-cx.com",
+        phone: "(415) 555-0175",
+        company: "Rally CX",
+        employees: "320 Employees",
+        industry: "Customer Experience",
+        country: "United States",
+        why: "Owns SDR ramp metrics. Rally CX's Q3 board deck (leaked to press) flagged outbound reply rates as the top blocker to pipeline goals."
       }
     ]
   },
@@ -175,6 +251,8 @@ const SEGMENTS = [
     title: "Demand gen leaders after a new funding round",
     description:
       "Marketing leaders with fresh budget who need to convert campaigns into qualified pipeline faster.",
+    source: "aiq",
+    recommendedCadenceKey: "new-funding",
     refreshedLabel: "Refreshed yesterday",
     newDelta: 2,
     prospects: [
@@ -237,6 +315,30 @@ const SEGMENTS = [
         industry: "Enterprise Software",
         country: "United States",
         why: "New in role 45 days ago, and new leaders reset the demand stack early. Ferngrove announced 3 new territories in Q3."
+      },
+      {
+        id: "jw",
+        name: "Jasmine Wu",
+        title: "VP, Demand Generation",
+        email: "jasmine.wu@bytecurrent.com",
+        phone: "(415) 555-0195",
+        company: "Byte Current",
+        employees: "480 Employees",
+        industry: "Cloud Infrastructure",
+        country: "United States",
+        why: "Closed Series C two weeks ago and immediately posted a demand gen platform RFP. Historically favors AI-driven outbound."
+      },
+      {
+        id: "dl",
+        name: "Daniel Lin",
+        title: "Head of Growth",
+        email: "daniel.lin@northmuse.com",
+        phone: "(650) 555-0134",
+        company: "NorthMuse",
+        employees: "220 Employees",
+        industry: "Marketing SaaS",
+        country: "United States",
+        why: "Raised a $35M Series B and hired three growth marketers this quarter. Owns the outbound + demand gen tooling budget together."
       }
     ]
   },
@@ -245,6 +347,7 @@ const SEGMENTS = [
     title: "Ops executives consolidating their sales tool stack",
     description:
       "Operations leaders reducing tool sprawl and cost across the go-to-market org.",
+    source: "prospecting",
     refreshedLabel: "Refreshed yesterday",
     newDelta: 0,
     prospects: [
@@ -307,6 +410,30 @@ const SEGMENTS = [
         industry: "HR Tech",
         country: "United States",
         why: "Consolidating enablement tools with a Q3 deadline, an active window. Bluepine's rep tool switching cost surfaced publicly."
+      },
+      {
+        id: "gc",
+        name: "Grace Chao",
+        title: "Head of GTM Ops",
+        email: "grace.chao@sequenceloop.com",
+        phone: "(646) 555-0128",
+        company: "Sequence Loop",
+        employees: "410 Employees",
+        industry: "Sales SaaS",
+        country: "United States",
+        why: "Publicly led a stack consolidation at her prior company (rolled 8 vendors into 3). Repeating the playbook at Sequence Loop this half."
+      },
+      {
+        id: "kt",
+        name: "Kevin Tan",
+        title: "VP, Business Operations",
+        email: "kevin.tan@northcrest.com",
+        phone: "(212) 555-0198",
+        company: "Northcrest",
+        employees: "620 Employees",
+        industry: "Insurance",
+        country: "United States",
+        why: "CFO put ops savings on the FY26 goal sheet. Kevin owns vendor consolidation and the sales stack renews in Q4."
       }
     ]
   }
@@ -325,6 +452,21 @@ export default class ReviewProspects extends LightningElement {
   @track drawerProspectId = null;
   @track drawerTab = "cadence"; // "cadence" | "insights"
   @track drawerCadenceExpandedId = "d1";
+  // Cadence selection now applies to both AIQ and Prospecting Agent runs.
+  // For AIQ, the initial value is the segment's recommended cadence.
+  @track drawerSelectedCadenceKey = "competitor-aware";
+  // "record-owner" | "me" | "another"
+  @track drawerAssignTarget = "me";
+  @track cadenceMenuOpen = false;
+  @track cadenceMetaExpanded = false;
+  @track assignMenuOpen = false;
+
+  // ===== Enroll modal (bulk enroll flow) =====
+  @track enrollModalOpen = false;
+  _enrollModalProspects = [];
+  @track enrollModalCadenceKey = "competitor-aware";
+  @track enrollModalAssignTarget = "me";
+  @track enrollModalCadenceMenuOpen = false;
 
   // ===== Toast =====
   @track toastVisible = false;
@@ -368,8 +510,7 @@ export default class ReviewProspects extends LightningElement {
         rowClass: [
           "rp-row",
           isSelected ? "rp-row_selected" : "",
-          isEnrolled ? "rp-row_enrolled" : "",
-          s.isTopPick && !isEnrolled ? "rp-row_toppick" : ""
+          isEnrolled ? "rp-row_enrolled" : ""
         ]
           .filter(Boolean)
           .join(" "),
@@ -388,12 +529,72 @@ export default class ReviewProspects extends LightningElement {
         showTopPickBadge: s.isTopPick && !isEnrolled,
         refreshedLabel: s.refreshedLabel || "",
         hasDelta,
-        deltaLabel: `+${s.newDelta} new`
+        deltaLabel: `+${s.newDelta} new`,
+        sourceBadgeClass:
+          s.source === "prospecting"
+            ? "rp-source-badge rp-source-badge_prospecting"
+            : "rp-source-badge rp-source-badge_aiq",
+        sourceLabel:
+          s.source === "prospecting" ? "Prospecting Agent" : "AIQ Agent",
+        sourceIcon: s.source === "prospecting" ? "utility:search" : "utility:einstein"
       };
     });
   }
 
-  // ===== Daily-summary hero =====
+  // ===== Metrics strip =====
+  get metrics() {
+    const totalRuns = SEGMENTS.length;
+    const totalIdentified = SEGMENTS.reduce(
+      (sum, s) => sum + s.prospects.length,
+      0
+    );
+    const remaining = SEGMENTS.reduce(
+      (sum, s) =>
+        sum +
+        s.prospects.filter((p) => !this.enrolledProspectIds.has(p.id)).length,
+      0
+    );
+    const enrolled = totalIdentified - remaining;
+    const newDelta = SEGMENTS.reduce(
+      (sum, s) => sum + (s.newDelta || 0),
+      0
+    );
+    return [
+      {
+        key: "runs",
+        label: "Active runs",
+        value: String(totalRuns)
+      },
+      {
+        key: "identified",
+        label: "Prospects identified",
+        value: String(totalIdentified),
+        trend: newDelta > 0 ? `+${newDelta} today` : null,
+        trendClass: "rp-metric-trend"
+      },
+      {
+        key: "researched",
+        label: "Researched",
+        value: String(totalIdentified)
+      },
+      {
+        key: "enrolled",
+        label: "Enrolled",
+        value: String(enrolled)
+      },
+      {
+        key: "awaiting",
+        label: "Awaiting review",
+        value: String(remaining)
+      }
+    ];
+  }
+
+  get listCountLabel() {
+    return `${SEGMENTS.length} runs`;
+  }
+
+  // ===== Daily-summary hero (legacy — no longer rendered) =====
   get totalNewToday() {
     return SEGMENTS.filter(
       (s) => !this._segmentIsFullyEnrolled(s)
@@ -465,12 +666,13 @@ export default class ReviewProspects extends LightningElement {
     if (!id) return;
     const segment = SEGMENTS.find((s) => s.id === id);
     if (!segment) return;
-    // If everyone's already enrolled, this button is a no-op.
-    const anyRemaining = segment.prospects.some(
+    const remaining = segment.prospects.filter(
       (p) => !this.enrolledProspectIds.has(p.id)
     );
-    if (!anyRemaining) return;
-    this._enrollProspects(segment.prospects);
+    if (!remaining.length) return;
+    // Open the cadence/assign modal with the recommended cadence
+    // preselected (if the run has one) and default assign target.
+    this._openEnrollModal(remaining, segment);
   }
 
   // ===== Segment detail view =====
@@ -639,7 +841,16 @@ export default class ReviewProspects extends LightningElement {
   _openDrawer(id) {
     this.drawerProspectId = id;
     this.drawerTab = "cadence";
-    this.drawerCadenceExpandedId = "d1";
+    // Preselect the AIQ-recommended cadence when the active segment has
+    // one; otherwise start with the first cadence in the catalog.
+    const recommended = this.activeSegment?.recommendedCadenceKey;
+    this.drawerSelectedCadenceKey = recommended || CADENCES[0].key;
+    const firstStep = this.selectedCadence?.steps?.[0];
+    this.drawerCadenceExpandedId = firstStep ? firstStep.id : "d1";
+    this.drawerAssignTarget = "me";
+    this.cadenceMetaExpanded = false;
+    this.cadenceMenuOpen = false;
+    this.assignMenuOpen = false;
     this.classList.add("rp-drawer-open");
   }
 
@@ -761,43 +972,192 @@ export default class ReviewProspects extends LightningElement {
     ];
   }
 
+  // Is the currently-open prospect from a Prospecting Agent run?
+  get isProspectingAgentRun() {
+    return this.activeSegment && this.activeSegment.source === "prospecting";
+  }
+
+  get isAiqAgentRun() {
+    return !this.isProspectingAgentRun;
+  }
+
+  get selectedCadence() {
+    return (
+      CADENCES.find((c) => c.key === this.drawerSelectedCadenceKey) ||
+      CADENCES[0]
+    );
+  }
+
+  get cadenceOptions() {
+    return CADENCES.map((c) => ({
+      key: c.key,
+      name: c.name,
+      selected: c.key === this.drawerSelectedCadenceKey
+    }));
+  }
+
+  // Custom picklist options — each option carries the name plus a
+  // "recommended" flag for AIQ runs so the menu can render a purple pill
+  // next to the recommended option.
+  get cadenceCustomOptions() {
+    const recommended = this.activeSegment?.recommendedCadenceKey;
+    return CADENCES.map((c) => {
+      const isRec = this.isAiqAgentRun && c.key === recommended;
+      const isSelected = c.key === this.drawerSelectedCadenceKey;
+      return {
+        key: c.key,
+        name: c.name,
+        isRecommended: isRec,
+        isSelected,
+        rowClass: isSelected
+          ? "rp-picklist-option rp-picklist-option_selected"
+          : "rp-picklist-option"
+      };
+    });
+  }
+
+  get selectedCadenceIsRecommended() {
+    return (
+      this.isAiqAgentRun &&
+      this.activeSegment?.recommendedCadenceKey ===
+        this.drawerSelectedCadenceKey
+    );
+  }
+
+  get cadenceMenuClass() {
+    return this.cadenceMenuOpen
+      ? "rp-picklist rp-picklist_open"
+      : "rp-picklist";
+  }
+
+  get cadenceTriggerAriaExpanded() {
+    return this.cadenceMenuOpen ? "true" : "false";
+  }
+
+  handleToggleCadenceMenu(event) {
+    event.stopPropagation();
+    this.cadenceMenuOpen = !this.cadenceMenuOpen;
+  }
+
+  handleSelectCadenceOption(event) {
+    const key = event.currentTarget.dataset.key;
+    if (!key) return;
+    this.drawerSelectedCadenceKey = key;
+    this.cadenceMenuOpen = false;
+    const first = this.selectedCadence.steps[0];
+    this.drawerCadenceExpandedId = first ? first.id : null;
+  }
+
+  handleDrawerBodyClick() {
+    // Body click closes any open drawer menus. Individual option clicks
+    // will already have run their own handlers and closed themselves.
+    if (this.cadenceMenuOpen) this.cadenceMenuOpen = false;
+    if (this.assignMenuOpen) this.assignMenuOpen = false;
+  }
+
+  handleToggleCadenceMeta(event) {
+    event.stopPropagation();
+    this.cadenceMetaExpanded = !this.cadenceMetaExpanded;
+  }
+
+  get cadenceMetaClass() {
+    return this.cadenceMetaExpanded
+      ? "rp-cadence-meta rp-cadence-meta_open"
+      : "rp-cadence-meta";
+  }
+
+  get cadenceMetaToggleIcon() {
+    return this.cadenceMetaExpanded ? "utility:chevronup" : "utility:chevrondown";
+  }
+
+  get cadenceMetaAria() {
+    return this.cadenceMetaExpanded ? "true" : "false";
+  }
+
+  // Assign target — compact dropdown
+  get assignTargetLabel() {
+    const opt = this.assignOptions.find((o) => o.checked);
+    return opt ? opt.label : "Me";
+  }
+
+  get assignMenuClass() {
+    return this.assignMenuOpen
+      ? "rp-picklist rp-picklist_open"
+      : "rp-picklist";
+  }
+
+  get assignTriggerAria() {
+    return this.assignMenuOpen ? "true" : "false";
+  }
+
+  handleToggleAssignMenu(event) {
+    event.stopPropagation();
+    this.assignMenuOpen = !this.assignMenuOpen;
+  }
+
+  handleSelectAssignOption(event) {
+    const key = event.currentTarget.dataset.key;
+    if (!key) return;
+    this.drawerAssignTarget = key;
+    this.assignMenuOpen = false;
+  }
+
+  get assignPicklistOptions() {
+    return this.assignOptions.map((o) => ({
+      ...o,
+      rowClass: o.checked
+        ? "rp-picklist-option rp-picklist-option_selected"
+        : "rp-picklist-option"
+    }));
+  }
+
+  get cadenceMeta() {
+    const c = this.selectedCadence;
+    if (!c) return null;
+    return {
+      name: c.name,
+      creator: c.creator,
+      lastModified: c.lastModified,
+      description: c.description
+    };
+  }
+
+  get assignOptions() {
+    return [
+      { key: "me", label: "Me" },
+      { key: "record-owner", label: "Record owner" },
+      { key: "another", label: "Another Sales Engagement user" }
+    ].map((o) => ({
+      ...o,
+      checked: o.key === this.drawerAssignTarget,
+      radioClass:
+        o.key === this.drawerAssignTarget
+          ? "rp-radio rp-radio_checked"
+          : "rp-radio"
+    }));
+  }
+
+  handleAssignTargetChange(event) {
+    const key = event.currentTarget.dataset.key;
+    if (!key) return;
+    this.drawerAssignTarget = key;
+  }
+
+  get selectedCadenceSummary() {
+    return this.selectedCadence?.summary || "";
+  }
+
+  get selectedCadenceName() {
+    return this.selectedCadence?.name || "";
+  }
+
   get cadenceSteps() {
     const p = this.drawerProspect;
     if (!p) return [];
-    const items = [
-      {
-        id: "d1",
-        day: "Day 1",
-        title: "Intro email",
-        channel: "Email",
-        icon: "utility:email",
-        iconClass: "rp-day-icon rp-day-icon_email"
-      },
-      {
-        id: "d3",
-        day: "Day 3",
-        title: "Connection request",
-        channel: "LinkedIn",
-        icon: "utility:socialshare",
-        iconClass: "rp-day-icon rp-day-icon_linkedin"
-      },
-      {
-        id: "d5",
-        day: "Day 5",
-        title: "Call and voicemail",
-        channel: "Call",
-        icon: "utility:call",
-        iconClass: "rp-day-icon rp-day-icon_call"
-      },
-      {
-        id: "d8",
-        day: "Day 8",
-        title: "Value bump",
-        channel: "Email",
-        icon: "utility:email",
-        iconClass: "rp-day-icon rp-day-icon_email"
-      }
-    ];
+    // Both AIQ and Prospecting Agent runs preview whichever cadence is
+    // currently selected — the only difference is which one was
+    // preselected when the drawer opened.
+    const items = this.selectedCadence?.steps || [];
     return items.map((it) => {
       const isExpanded = this.drawerCadenceExpandedId === it.id;
       return {
@@ -810,6 +1170,17 @@ export default class ReviewProspects extends LightningElement {
         isExpanded
       };
     });
+  }
+
+  handleCadenceChange(event) {
+    // lightning-combobox fires event.detail.value; native select uses
+    // event.target.value. Support both so this handler works either way.
+    const key = event?.detail?.value ?? event?.target?.value;
+    if (!key) return;
+    this.drawerSelectedCadenceKey = key;
+    // Reset expansion to first step of the newly selected cadence.
+    const first = this.selectedCadence.steps[0];
+    this.drawerCadenceExpandedId = first ? first.id : null;
   }
 
   get accountInsights() {
@@ -878,30 +1249,232 @@ export default class ReviewProspects extends LightningElement {
     return this.selectedProspectIds.size > 0;
   }
 
-  get enrollSelectedClass() {
-    const enabled = this.hasSelectedProspects && !this.segmentFullyEnrolled;
-    return enabled
-      ? "rp-btn rp-btn_secondary"
-      : "rp-btn rp-btn_secondary rp-btn_disabled";
+  // ===== Detail header actions =====
+  get _actionsEnabled() {
+    return this.hasSelectedProspects && !this.segmentFullyEnrolled;
   }
 
-  get enrollAllHeaderClass() {
-    return this.segmentFullyEnrolled
-      ? "rp-btn rp-btn_primary rp-btn_disabled"
-      : "rp-btn rp-btn_primary";
+  get enrollCadenceClass() {
+    return this._actionsEnabled
+      ? "rp-btn rp-btn_primary"
+      : "rp-btn rp-btn_primary rp-btn_disabled";
   }
 
-  get enrollAllHeaderLabel() {
-    return this.segmentFullyEnrolled ? "Enrolled" : "Enroll all";
+  get rejectSelectedClass() {
+    return this._actionsEnabled
+      ? "rp-btn rp-btn_secondary rp-btn_danger"
+      : "rp-btn rp-btn_secondary rp-btn_danger rp-btn_disabled";
   }
 
-  handleEnrollSelected() {
-    if (!this.hasSelectedProspects || !this.activeSegment) return;
-    const enrolled = this.activeSegment.prospects.filter((p) =>
+  // ===== Grouped button classes =====
+  get _groupBaseClass() {
+    return this._actionsEnabled
+      ? "rp-group-btn"
+      : "rp-group-btn rp-group-btn_disabled";
+  }
+  get approveGroupBtnClass() {
+    return this._groupBaseClass;
+  }
+  get enrollGroupBtnClass() {
+    return this._groupBaseClass;
+  }
+  get assignGroupBtnClass() {
+    return this._groupBaseClass;
+  }
+  get rejectGroupBtnClass() {
+    return this._actionsEnabled
+      ? "rp-group-btn rp-group-btn_danger"
+      : "rp-group-btn rp-group-btn_danger rp-group-btn_disabled";
+  }
+
+  // ===== Enroll modal =====
+  _openEnrollModal(prospects, segment) {
+    this._enrollModalProspects = prospects.slice();
+    // Prefer the AIQ-recommended cadence if the run has one; else first.
+    this.enrollModalCadenceKey =
+      segment?.recommendedCadenceKey || CADENCES[0].key;
+    this.enrollModalAssignTarget = "me";
+    this.enrollModalCadenceMenuOpen = false;
+    this.enrollModalOpen = true;
+  }
+
+  handleCloseEnrollModal() {
+    this.enrollModalOpen = false;
+    this._enrollModalProspects = [];
+    this.enrollModalCadenceMenuOpen = false;
+  }
+
+  handleModalBackdropClick(event) {
+    // Only close if the click actually landed on the backdrop, not on
+    // the modal card itself (which stops propagation via its own click).
+    if (event.target === event.currentTarget) {
+      this.handleCloseEnrollModal();
+    }
+  }
+
+  handleStopModalCardClick(event) {
+    event.stopPropagation();
+    // Also close the cadence menu if user clicks outside it inside the
+    // modal card.
+    if (this.enrollModalCadenceMenuOpen) {
+      this.enrollModalCadenceMenuOpen = false;
+    }
+  }
+
+  handleToggleModalCadenceMenu(event) {
+    event.stopPropagation();
+    this.enrollModalCadenceMenuOpen = !this.enrollModalCadenceMenuOpen;
+  }
+
+  handleSelectModalCadence(event) {
+    const key = event.currentTarget.dataset.key;
+    if (!key) return;
+    this.enrollModalCadenceKey = key;
+    this.enrollModalCadenceMenuOpen = false;
+  }
+
+  handleModalAssignChange(event) {
+    const key = event.currentTarget.dataset.key;
+    if (!key) return;
+    this.enrollModalAssignTarget = key;
+  }
+
+  handleConfirmEnroll() {
+    const list = this._enrollModalProspects;
+    if (!list || !list.length) return;
+    this._enrollProspects(list, {
+      cadenceKey: this.enrollModalCadenceKey,
+      assignTarget: this.enrollModalAssignTarget
+    });
+    this.selectedProspectIds = new Set();
+    this.handleCloseEnrollModal();
+  }
+
+  get enrollModalSelectedCadence() {
+    return (
+      CADENCES.find((c) => c.key === this.enrollModalCadenceKey) ||
+      CADENCES[0]
+    );
+  }
+
+  get enrollModalCadenceName() {
+    return this.enrollModalSelectedCadence?.name || "";
+  }
+
+  get enrollModalCadenceIsRecommended() {
+    const active = this.activeSegment;
+    // If launched from the drill-in, activeSegment is the current run.
+    // If launched from the segment list, we still know it because
+    // _openEnrollModal picked its recommendation.
+    if (!active) return false;
+    return (
+      active.source === "aiq" &&
+      active.recommendedCadenceKey === this.enrollModalCadenceKey
+    );
+  }
+
+  get enrollModalCadenceOptions() {
+    const active = this.activeSegment;
+    const rec = active?.source === "aiq" ? active.recommendedCadenceKey : null;
+    return CADENCES.map((c) => {
+      const isRec = c.key === rec;
+      const isSelected = c.key === this.enrollModalCadenceKey;
+      return {
+        key: c.key,
+        name: c.name,
+        isRecommended: isRec,
+        isSelected,
+        rowClass: isSelected
+          ? "rp-picklist-option rp-picklist-option_selected"
+          : "rp-picklist-option"
+      };
+    });
+  }
+
+  get enrollModalCadenceMenuClass() {
+    return this.enrollModalCadenceMenuOpen
+      ? "rp-picklist rp-picklist_open"
+      : "rp-picklist";
+  }
+
+  get enrollModalCadenceTriggerAria() {
+    return this.enrollModalCadenceMenuOpen ? "true" : "false";
+  }
+
+  get enrollModalAssignOptions() {
+    return [
+      { key: "me", label: "Me" },
+      { key: "record-owner", label: "Record owner" },
+      { key: "another", label: "Another Sales Engagement user" }
+    ].map((o) => ({
+      ...o,
+      checked: o.key === this.enrollModalAssignTarget,
+      radioClass:
+        o.key === this.enrollModalAssignTarget
+          ? "rp-radio rp-radio_checked"
+          : "rp-radio"
+    }));
+  }
+
+  get enrollModalCount() {
+    return this._enrollModalProspects.length;
+  }
+
+  get enrollModalTitle() {
+    const n = this.enrollModalCount;
+    if (n === 1) return "Enroll prospect in cadence";
+    return `Enroll ${n} prospects in cadence`;
+  }
+
+  get enrollModalCadenceMeta() {
+    const c = this.enrollModalSelectedCadence;
+    if (!c) return null;
+    return {
+      creator: c.creator,
+      lastModified: c.lastModified,
+      description: c.description
+    };
+  }
+
+  handleApproveSelected() {
+    if (!this._actionsEnabled) return;
+    const nextStatus = { ...this.statusById };
+    for (const id of this.selectedProspectIds) {
+      nextStatus[id] = STATUS_APPROVED;
+    }
+    this.statusById = nextStatus;
+    this.selectedProspectIds = new Set();
+  }
+
+  handleAssignToAgent() {
+    if (!this._actionsEnabled) return;
+    // Prototype: no-op — hook this up to the assignment flow when built.
+  }
+
+  handleEnrollToCadence() {
+    if (!this._actionsEnabled || !this.activeSegment) return;
+    const picked = this.activeSegment.prospects.filter((p) =>
       this.selectedProspectIds.has(p.id)
     );
-    this._enrollProspects(enrolled);
+    if (!picked.length) return;
+    this._openEnrollModal(picked, this.activeSegment);
+  }
+
+  handleRejectSelected() {
+    if (!this._actionsEnabled) return;
+    const nextStatus = { ...this.statusById };
+    for (const id of this.selectedProspectIds) {
+      nextStatus[id] = STATUS_REJECTED;
+    }
+    this.statusById = nextStatus;
     this.selectedProspectIds = new Set();
+  }
+
+  // Legacy handler references (kept for compatibility with other spots
+  // that may still call into these; the drawer's Approve-and-enroll
+  // path uses _enrollProspects directly).
+  handleEnrollSelected() {
+    this.handleEnrollToCadence();
   }
 
   handleEnrollAllInSegment() {
@@ -912,15 +1485,71 @@ export default class ReviewProspects extends LightningElement {
     this._enrollProspects(this.activeSegment.prospects);
   }
 
+  get approveAndEnrollLabel() {
+    // "Approve and send" only when the rep is enrolling *themselves* AND
+    // the first cadence step is an email — because that's the one case
+    // where clicking the button actually fires an outbound message right
+    // away. Every other combination (assigned to someone else, or first
+    // step is a call/LinkedIn/etc.) just enrolls into the cadence, so
+    // "Enroll" is the honest label.
+    if (this.drawerAssignTarget !== "me") return "Enroll";
+    const first = this.selectedCadence?.steps?.[0];
+    if (first && first.channel === "Email") return "Enroll and send";
+    return "Enroll";
+  }
+
   handleApproveAndEnroll() {
     const p = this.drawerProspect;
     if (!p) return;
-    this._enrollProspects([p]);
-    this.handleCloseDrawer();
+    // Figure out who comes next in the current visible list BEFORE the
+    // enrollment removes the current prospect from view. That way rapid
+    // Approve-and-enroll clicks feel like a burndown queue.
+    const nextId = this._nextVisibleProspectIdAfter(p.id);
+    this._enrollProspects([p], {
+      cadenceKey: this.drawerSelectedCadenceKey,
+      assignTarget: this.drawerAssignTarget
+    });
+    if (nextId) {
+      // Keep the drawer open on the next prospect. Reset the cadence
+      // step expansion so the top step is expanded again.
+      this._advanceDrawerTo(nextId);
+    } else {
+      // No one left in this segment — close the drawer so the user sees
+      // the empty state below.
+      this.handleCloseDrawer();
+    }
+  }
+
+  _nextVisibleProspectIdAfter(currentId) {
+    const visible = this.visibleProspects;
+    if (!visible.length) return null;
+    const idx = visible.findIndex((v) => v.id === currentId);
+    if (idx === -1) return visible[0]?.id || null;
+    // The visible list still includes the current prospect (enrollment
+    // hasn't happened yet), so "next" is idx + 1. If we're at the end,
+    // fall back to the previous one so the drawer doesn't just close on
+    // the last enroll — but if there's only the one, return null.
+    if (idx + 1 < visible.length) return visible[idx + 1].id;
+    if (idx - 1 >= 0) return visible[idx - 1].id;
+    return null;
+  }
+
+  _advanceDrawerTo(id) {
+    this.drawerProspectId = id;
+    this.drawerTab = "cadence";
+    // Reset cadence expansion to the first step of the currently
+    // selected cadence — the user is looking at a new prospect but
+    // keeps their previously chosen cadence/assignment (feels like a
+    // "keep my defaults, just show me the next one" flow).
+    const first = this.selectedCadence?.steps?.[0];
+    this.drawerCadenceExpandedId = first ? first.id : "d1";
+    this.cadenceMetaExpanded = false;
+    this.cadenceMenuOpen = false;
+    this.assignMenuOpen = false;
   }
 
   // ===== Enrollment + toast plumbing =====
-  _enrollProspects(prospects) {
+  _enrollProspects(prospects, options = {}) {
     if (!prospects || !prospects.length) return;
     // Filter out anyone already enrolled — clicking Enroll all twice
     // shouldn't double-count or re-toast.
@@ -942,9 +1571,35 @@ export default class ReviewProspects extends LightningElement {
     }
     this.enrolledIds = nextSegmentEnrolled;
 
+    // Resolve cadence + step. Every enroll call now specifies which
+    // cadence and how it was assigned, so the priority list can render
+    // the *actual* enrolled cadence rather than a hardcoded fallback.
+    const cadenceKey =
+      options.cadenceKey || this.drawerSelectedCadenceKey || CADENCES[0].key;
+    const cadence = CADENCES.find((c) => c.key === cadenceKey) || CADENCES[0];
+    const assignTarget = options.assignTarget || "me";
+    // Rule: if the rep enrolled themselves AND the first step is Email,
+    // the system "already sent" that first email — so the prospect
+    // lands on step 2 in Outreach Mode. Otherwise they land on step 1.
+    const firstStep = cadence.steps[0];
+    const startStep =
+      assignTarget === "me" && firstStep && firstStep.channel === "Email"
+        ? Math.min(2, cadence.steps.length)
+        : 1;
+
     window.dispatchEvent(
       new CustomEvent("reviewprospects:enroll", {
-        detail: { prospects: fresh.map((p) => ({ ...p })) }
+        detail: {
+          prospects: fresh.map((p) => ({ ...p })),
+          cadence: {
+            key: cadence.key,
+            name: cadence.name,
+            steps: cadence.steps.map((s) => ({ ...s })),
+            totalSteps: cadence.steps.length
+          },
+          startStep,
+          assignTarget
+        }
       })
     );
     const n = fresh.length;
