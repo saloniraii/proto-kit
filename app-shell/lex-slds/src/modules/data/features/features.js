@@ -331,39 +331,6 @@ export const FEATURES = [
         resources: SAMPLE_RESOURCES,
     },
     {
-        id: 'agentforce-healthcare',
-        cloud: 'healthcare',
-        section: 'get-started-with-agentforce',
-        type: 'agentforce',
-        title: 'Agentforce for Healthcare',
-        description:
-            'Give care teams an agent that triages patient inquiries, drafts care-plan updates, and coordinates follow-ups.',
-        state: 'suggested',
-        optionalLinks: SAMPLE_LINKS,
-        resources: SAMPLE_RESOURCES,
-    },
-    {
-        // Copy of the Healthcare card wired to the Manufacturing cloud
-        // — same working behavior end-to-end: state `suggested` on the
-        // homepage, three-template layout, and the first template
-        // (Production Alert Triage) opts into PEC "Approach 6" via its
-        // agentforceTemplates entry so the Feature page shares the
-        // borderless, flush-in-body PEC surface introduced for
-        // Healthcare. See TEMPLATE_CATALOG['agentforce-manufacturing']
-        // for the template-side wiring.
-        id: 'agentforce-manufacturing',
-        cloud: 'manufacturing',
-        section: 'get-started-with-agentforce',
-        type: 'agentforce',
-        title: 'Agentforce for Manufacturing',
-        description:
-            'Give plant teams an agent that triages production alerts, drafts prioritized work orders, and coordinates supplier follow-ups.',
-        state: 'suggested',
-        optionalLinks: SAMPLE_LINKS,
-        resources: SAMPLE_RESOURCES,
-    },
-
-    {
         // Sales-cloud native — moved here from the Agentforce section
         // so the Get Started with Agentforce divider stays a pure
         // Agentforce showcase (product rule; see the Agentforce block

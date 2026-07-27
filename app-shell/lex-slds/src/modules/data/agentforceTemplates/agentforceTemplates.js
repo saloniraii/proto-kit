@@ -202,8 +202,17 @@ function samplePostTurnOnSteps(templateId) {
 const TEMPLATE_CATALOG = {
     'agentforce-sales': [
         {
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously defaulted to v1 (implicit) because no
+            // marker was set; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Sales Coaching',
             description: 'Deliver AI-powered targeted coaching to your reps.',
+            pecApproach: 'v7',
         },
         {
             name: 'Meeting Follow-ups',
@@ -218,16 +227,17 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-service': [
         {
-            // Case Triage opts into PEC "Approach 2" (white surface,
-            // shrink-to-title tile with the "Prerequisites
-            // Completed" click-to-expand affordance). Same opt-in
-            // marker as the historical Sales Emails template — see
-            // the isV2 branch in sfg/templateSection for the state
-            // machine + animation timeline.
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously used Approach 2; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Case Triage',
             description:
                 'Auto-classify inbound cases and route them to the right queue with a first-response draft.',
-            pecApproach: 'v2',
+            pecApproach: 'v7',
         },
         {
             name: 'Service Responses',
@@ -242,18 +252,17 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-marketing': [
         {
-            // Campaign Brief Drafts opts into PEC "Approach 3":
-            // the yellow prerequisite card renders INSIDE the
-            // template body (at the top, above the post-turn-on
-            // steps) rather than as a sibling above the template
-            // header. The template auto-expands on mount whenever
-            // it has pending PEC so the user immediately sees
-            // what to complete first. See sfg/templateSection for
-            // the state machine and animation timeline.
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously used Approach 3; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Campaign Brief Drafts',
             description:
                 'Turn a one-line ask into a full campaign brief with audience, channels, and success metrics.',
-            pecApproach: 'v3',
+            pecApproach: 'v7',
         },
         {
             name: 'Segment Recommendations',
@@ -268,9 +277,18 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-commerce': [
         {
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously defaulted to v1 (implicit) because no
+            // marker was set; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Shopper Assistance',
             description:
                 'Guide every shopper from discovery to checkout with a storefront agent that knows your catalog.',
+            pecApproach: 'v7',
         },
         {
             name: 'Cart Recovery Nudges',
@@ -285,19 +303,17 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-financial-services': [
         {
-            // Client Insights opts into PEC "Approach 4" — a flat
-            // prerequisite list (no coloured PEC card wrapper: the
-            // steps just sit directly under the template header
-            // between two hairline dividers) followed by a nested
-            // "Enable {templateName}" sub-collapsible that owns
-            // the template's Turn On toggle and hosts the
-            // post-turn-on automation steps. See sfg/templateSection
-            // (`isV4`, `showPecFlat`, `showEnableSubsection`) for
-            // the state machine + layout.
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously used Approach 4; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Client Insights',
             description:
                 'Summarize household context and flag next-best actions before every advisor meeting.',
-            pecApproach: 'v4',
+            pecApproach: 'v7',
         },
         {
             name: 'Advisor Emails',
@@ -312,23 +328,17 @@ const TEMPLATE_CATALOG = {
     ],
     'agentforce-field-service': [
         {
-            // Job Triage opts into PEC "Approach 5" — the PEC
-            // steps live inside the template body as a NESTED
-            // "Complete the Prerequisites steps" collapsible (own
-            // chevron + title + sub-description + step list) with
-            // no coloured card wrapper at all. Before activation
-            // the collapsible defaults to expanded so users see
-            // what they need to do. After the main Turn On flips
-            // on, the collapsible auto-collapses to a chevron row
-            // and the post-turn-on steps slide in ABOVE it,
-            // making them the visual focus. Users can re-expand
-            // the PEC collapsible any time to review completed
-            // prereqs. See sfg/templateSection (`isV5`, `showPecV5`,
-            // `showV5PostTurnOnSteps`) for the state machine.
+            // PEC "Approach 7" — the standardized Agentforce PEC
+            // treatment. See sfg/templateSection (`isV7`,
+            // `hasPecIcon`, `showPecWarningIcon`, `pecTitleClass`,
+            // `resolvedDependencyTooltip`, `_runPecUnlockAnimation`)
+            // for the full rationale + opt-in wiring.
+            // Previously used Approach 5; standardized on v7 in
+            // rev/salesforce-go/Kiran/create-feature.
             name: 'Job Triage',
             description:
                 'Match every incoming job to the best-fit technician based on skills, location, and load.',
-            pecApproach: 'v5',
+            pecApproach: 'v7',
         },
         {
             name: 'Technician Briefings',
@@ -339,77 +349,6 @@ const TEMPLATE_CATALOG = {
             name: 'Post-Visit Summaries',
             description:
                 'Auto-summarize the visit, log parts used, and open follow-up work orders when needed.',
-        },
-    ],
-    'agentforce-healthcare': [
-        {
-            // Patient Triage opts into PEC "Approach 6" — the
-            // borderless, flush-in-body variant introduced on the
-            // Healthcare feature page. Same lifecycle as v2 (kept
-            // mounted, shrink-to-title tile with the click-to-
-            // expand affordance), but the outer wrap has no card
-            // chrome (no border, no fill, no radius) and the
-            // collapsed check-icon is neutral grey rather than
-            // v2's green or v3's blue. See sfg/templateSection
-            // (`isV6`) + Figma 22610:1060584 / 1061404 / 1062246
-            // for the state machine + layout reference.
-            //
-            // The `pecApproach: 'v6'` marker also opts this slot
-            // into PEC step generation via the builder rule
-            // further down (which triggers PEC for slot 0 by
-            // default, so this line is belt-and-suspenders in
-            // this position but keeps the marker close to the
-            // template metadata for readability).
-            name: 'Patient Triage',
-            description:
-                'Auto-classify inbound patient inquiries and route them to the right care team member with a first-response draft.',
-            pecApproach: 'v6',
-        },
-        {
-            name: 'Care Plan Drafts',
-            description:
-                'Draft personalized care-plan updates that pick up recent visit notes and open action items.',
-        },
-        {
-            name: 'Follow-Up Coordination',
-            description:
-                'Schedule follow-up appointments and send timely reminders so patients stay on top of their care.',
-        },
-    ],
-    'agentforce-manufacturing': [
-        {
-            // Production Alert Triage opts into PEC "Approach 7" —
-            // a like-for-like copy of v6's borderless flush-in-body
-            // surface (kept mounted, shrink-to-title tile, click-to-
-            // re-expand, neutral-grey completed check icon, no ready
-            // badge) with one deliberate visual delta: the pending-
-            // state amber `utility:info` icon is suppressed, so the
-            // "Complete Prerequisite Steps to Enable Production
-            // Alert Triage" title lands flush against the left edge
-            // of the header row instead of sitting behind a 20px
-            // icon slot + 12px gap.
-            //
-            // Manufacturing's first Agentforce card is the pilot for
-            // this quieter pending-state treatment; every other
-            // v6-family behavior (lifecycle, layout, collapsed-state
-            // check icon, PEC step generation for slot 0) is
-            // inherited unchanged.  See sfg/templateSection
-            // (`isV7`, `hasPecIcon`, `showPecWarningIcon`) for the
-            // opt-in wiring.
-            name: 'Production Alert Triage',
-            description:
-                'Auto-classify inbound production alerts and route them to the right operator with a first-response draft.',
-            pecApproach: 'v7',
-        },
-        {
-            name: 'Work Order Drafts',
-            description:
-                'Draft prioritized work orders that pick up recent maintenance history and open issues.',
-        },
-        {
-            name: 'Supplier Follow-Ups',
-            description:
-                'Coordinate supplier check-ins and send timely reminders so parts arrive on schedule.',
         },
     ],
 };
@@ -447,16 +386,18 @@ function buildTemplatesForFeature(featureId) {
         // PEC assignment rules:
         //   • Slot 0 always gets PEC (mirrors Figma Sales Coaching
         //     reference — "first template on the page has PEC" is
-        //     the product default).
+        //     the product default). Every Agentforce cloud today
+        //     opts its slot-0 template into v7 (the standardized
+        //     Agentforce PEC treatment) via an explicit
+        //     `pecApproach` marker; the index rule is the
+        //     canonical gate.
         //   • Any other slot that opts into an alternate PEC
-        //     surfacing approach (`v2`, `v6`, or `v7` today) also
-        //     gets PEC — those approaches are defined ONLY as
-        //     surfacing patterns for a PEC block, so they only
-        //     make sense on a template that has one. Today
-        //     Patient Triage (Healthcare, v6) and Production
-        //     Alert Triage (Manufacturing, v7) both sit at slot 0
-        //     and inherit PEC via the index rule anyway, but this
-        //     keeps future non-slot-0 opt-ins honest.
+        //     surfacing approach (`v2`, `v6`, or `v7`) also gets
+        //     PEC — those approaches are defined ONLY as surfacing
+        //     patterns for a PEC block, so they only make sense
+        //     on a template that has one. Kept for future non-
+        //     slot-0 opt-ins even though no current template
+        //     exercises it.
         //   • All other slots are treated as "ready to turn on
         //     immediately" — no PEC card at all.
         if (

@@ -298,7 +298,54 @@ export default class TemplateSection extends LightningElement {
     // Agentforce feature page to require the main feature Turn On
     // section to activate before any template can. An already-
     // activated template ignores this (`activated → 'on'` wins).
-    @api blocked = false;
+    //
+    // Implemented as a get/set pair so we can catch the true →
+    // false edge (i.e. the feature-page main Turn On just
+    // completed) and kick off a smooth slide-in reveal on the v7
+    // PEC card, which is only mounted while `blocked` is false
+    // (see `showPecContainer`). Without this, the PEC wrap pops
+    // into the layout at full height the instant unblocking
+    // renders, which reads as jarring to the eye. Mount-time
+    // hydration (first setter call) adopts silently via
+    // `_blockedInitialized` so a revisit to a page whose Feature
+    // Turn On was already completed on a prior visit doesn't
+    // replay the reveal.
+    _blockedInternal = false;
+    _blockedInitialized = false;
+    // Flag consumed by renderedCallback to run the PEC unlock
+    // animation on the render after `showPecContainer` commits
+    // true. Cleared inside `_runPecUnlockAnimation` once the
+    // wrap element is found and the transition is kicked off.
+    _needsPecUnlockAnimation = false;
+    _pecUnlockCleanupTimer = null;
+
+    @api
+    get blocked() {
+        return this._blockedInternal;
+    }
+    set blocked(value) {
+        const next = this._bool(value);
+        if (!this._blockedInitialized) {
+            this._blockedInternal = next;
+            this._blockedInitialized = true;
+            return;
+        }
+        if (next === this._blockedInternal) return;
+        this._blockedInternal = next;
+        // Only the true → false edge (unblocking) triggers the
+        // reveal. Blocking (false → true) unmounts the PEC card
+        // via showPecContainer; a symmetric collapse animation
+        // would require freezing the wrap's height mid-flight
+        // before the LWC unmount, which needs a matching
+        // `_needsPecLockAnimation` + additional collapse method.
+        // Not implemented because in normal use the Feature Turn
+        // On is one-way (once completed, stays completed for the
+        // session), so the reverse edge doesn't fire during
+        // ordinary flow.
+        if (!next && this.isV7) {
+            this._needsPecUnlockAnimation = true;
+        }
+    }
 
     // Dependency-icon controls. `hasDependency` renders the amber
     // warning glyph next to the title; `dependencyTooltip` is the
@@ -745,6 +792,18 @@ export default class TemplateSection extends LightningElement {
         if (this._needsStepsAppearAnimation) {
             this._runStepsAppearAnimation();
         }
+        // v7 PEC-unlock animation. The `blocked` setter flagged
+        // this on the true → false edge (Feature Turn On just
+        // completed); we run it here because the .sfg-tsec__pec-
+        // wrap element only mounts once `showPecContainer`
+        // commits true — which itself only flips true on this
+        // render, since it reads `isBlocked` from the same
+        // setter that fired the flag. Method clears the flag
+        // internally when it finds the wrap so a same-tick re-
+        // render can't double-fire it.
+        if (this._needsPecUnlockAnimation) {
+            this._runPecUnlockAnimation();
+        }
     }
 
     /**
@@ -1108,6 +1167,77 @@ export default class TemplateSection extends LightningElement {
         }, 450);
     }
 
+    /**
+     * v7-only PEC unlock slide-in.  Mirrors
+     * `_runBodyAppearAnimation` — the wrap is only in the DOM
+     * on the render AFTER `showPecContainer` flips true, so the
+     * setter flags this on the true → false `blocked` edge and
+     * we run it here from renderedCallback once the wrap has
+     * mounted and its slot content (PEC steps projected by the
+     * parent) has committed.
+     *
+     * Timeline:
+     *   • Measure the wrap's natural height + margin-bottom.
+     *   • Snap to `max-height: 0`, `margin-bottom: 0`, `opacity:
+     *     0` with `transition: none` and force a reflow so the
+     *     browser commits those as the start-of-transition
+     *     values.
+     *   • In the next animation frame, restore the natural
+     *     max-height / margin-bottom / opacity with a matching
+     *     transition. The wrap slides down into place while its
+     *     content fades in.
+     *   • overflow: hidden clips the growing content so nothing
+     *     escapes the box mid-animation; cleared on transitionend.
+     *
+     * 400ms ease-out matches the body-appear animation so the
+     * unlock reads as a single co-ordinated reveal when the
+     * user hits "activate" on the Main Turn On and multiple
+     * templates unlock at once.
+     */
+    _runPecUnlockAnimation() {
+        const wrap = this.template.querySelector('.sfg-tsec__pec-wrap');
+        if (!wrap) return;
+        this._needsPecUnlockAnimation = false;
+        const cs = window.getComputedStyle(wrap);
+        const naturalHeight = wrap.offsetHeight;
+        const naturalMarginBottom = cs.marginBottom;
+        wrap.style.transition = 'none';
+        wrap.style.overflow = 'hidden';
+        wrap.style.maxHeight = '0px';
+        wrap.style.marginBottom = '0px';
+        wrap.style.opacity = '0';
+        void wrap.offsetHeight;
+        requestAnimationFrame(() => {
+            if (!wrap.isConnected) return;
+            wrap.style.transition =
+                'max-height 400ms ease-out, ' +
+                'margin-bottom 400ms ease-out, ' +
+                'opacity 300ms ease-out';
+            wrap.style.maxHeight = `${naturalHeight}px`;
+            wrap.style.marginBottom = naturalMarginBottom;
+            wrap.style.opacity = '1';
+        });
+        const cleanup = () => {
+            if (!wrap.isConnected) return;
+            wrap.style.transition = '';
+            wrap.style.overflow = '';
+            wrap.style.maxHeight = '';
+            wrap.style.marginBottom = '';
+            wrap.style.opacity = '';
+        };
+        const onEnd = (event) => {
+            if (event.propertyName !== 'max-height') return;
+            wrap.removeEventListener('transitionend', onEnd);
+            cleanup();
+        };
+        wrap.addEventListener('transitionend', onEnd);
+        clearTimeout(this._pecUnlockCleanupTimer);
+        this._pecUnlockCleanupTimer = setTimeout(() => {
+            wrap.removeEventListener('transitionend', onEnd);
+            cleanup();
+        }, 450);
+    }
+
     disconnectedCallback() {
         // Detach dependency-tooltip window listeners so multiple
         // template sections don't leave stale click/keydown handlers
@@ -1124,6 +1254,7 @@ export default class TemplateSection extends LightningElement {
         clearTimeout(this._v2LabelSwapTimer);
         clearTimeout(this._stepsAppearCleanupTimer);
         clearTimeout(this._bodyAppearCleanupTimer);
+        clearTimeout(this._pecUnlockCleanupTimer);
     }
     // Post-turn-on completion — parent flips this to true when
     // every post-turn-on step for this template has been marked
@@ -1371,7 +1502,23 @@ export default class TemplateSection extends LightningElement {
         // visual delta being the suppressed info icon on the
         // pending title — handled downstream via hasPecIcon /
         // showPecWarningIcon.
-        if (this.isV7) return true;
+        //
+        // Additional v7-only gate: hide the PEC card entirely
+        // (title + step slot) while the parent's `blocked` flag
+        // is true — i.e. while the feature-page main Turn On
+        // section is still incomplete. This enforces a strict
+        // ordering on Agentforce pages — Feature Turn On → PEC
+        // steps → template Turn On — instead of the v6 default
+        // of "show the PEC preview but disable interaction."
+        // The parent (page/feature) already passes `blocked=
+        // {templatesBlockedByFeatureTurnOn}` for every template
+        // so this getter reads a live value; once the Feature
+        // Turn On completes, `blocked` flips to false and the
+        // wrap remounts on the next render cycle. The template
+        // section body still renders the (disabled) Turn On
+        // toggle row so users see the dependency icon /
+        // tooltip guiding them back to the top-level section.
+        if (this.isV7) return !this.isBlocked;
         if (!this.isPecCompleted) return true;
         return this._pecInPreDelay || this._pecCollapsing;
     }
