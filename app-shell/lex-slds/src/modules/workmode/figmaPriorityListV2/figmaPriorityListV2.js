@@ -6,6 +6,7 @@ import {
   MessageContext
 } from "lightning/messageService";
 import { PRIORITY_SELECTION_CHANNEL, QUEUE_STATS_CHANNEL, PRIORITY_FILTER_CHANNEL } from "lightning/messageService";
+import { iconForChannel } from "data/cadences";
 
 /*
  * Signal-based Smart Queue.
@@ -1279,34 +1280,63 @@ export default class FigmaPriorityListV2 extends LightningElement {
   }
 
   @api
-  addLeads(newLeads) {
+  addLeads(newLeads, options = {}) {
     // V10 Review Prospects flow injects freshly enrolled prospects into
     // the Live Priority List. Convert each incoming prospect shape into
     // the LEADS shape the list expects, avoid duplicates by id, then
     // force a re-render by touching a tracked field.
+    //
+    // Newly enrolled prospects are the freshest signal in the queue, so
+    // (1) unshift them onto the top of LEADS and (2) score them at 95
+    // which puts them in the "hot" band per scoreBand() — this way the
+    // priority list's descending sort keeps them at the top.
     if (!Array.isArray(newLeads) || !newLeads.length) return;
+
+    // Use the passed-in cadence when Review Prospects tells us which one
+    // to enroll into; fall back to the previous hardcoded shape only if
+    // the caller didn't provide one (defensive).
+    const cadenceInfo = options.cadence || null;
+    const cadenceName = cadenceInfo?.name || "Review Prospects Cadence";
+    const cadenceSteps = Array.isArray(cadenceInfo?.steps)
+      ? cadenceInfo.steps
+      : [];
+    const totalSteps =
+      cadenceInfo?.totalSteps || cadenceSteps.length || 5;
+    const startStep = Math.max(
+      1,
+      Math.min(options.startStep || 1, totalSteps)
+    );
+    // The action channel/icon for the prospect's row comes from the
+    // cadence step they're currently sitting on (step index is 1-based).
+    const currentStep = cadenceSteps[startStep - 1];
+    const currentChannel = currentStep?.channel || "Email";
+    const currentIcon = currentStep?.icon || iconForChannel(currentChannel);
+    const isLastStep = startStep >= totalSteps;
+
+    const toInsert = [];
     for (const p of newLeads) {
       if (LEADS.find((l) => l.id === p.id)) continue;
-      LEADS.push({
+      toInsert.push({
         id: p.id,
         source: "outbound",
         type: "lead",
         name: p.name,
         title: p.title,
         company: p.company,
-        score: 82,
+        score: 95,
         whyNow: {
-          text: p.why || "Enrolled via Review Prospects",
+          text: p.why || "Just enrolled via Review Prospects",
           signalType: "fit"
         },
-        actionIcon: "utility:email",
-        actionChannel: "Email",
+        actionIcon: currentIcon,
+        actionChannel: currentChannel,
         cadence: {
-          name: "Review Prospects Cadence",
-          step: 1,
-          totalSteps: 5,
-          isLastStep: false,
-          dueInHours: 24
+          name: cadenceName,
+          step: startStep,
+          totalSteps,
+          isLastStep,
+          dueInHours: 2,
+          steps: cadenceSteps.map((s) => ({ ...s }))
         },
         agentDrafted: true,
         conversation: [],
@@ -1319,8 +1349,11 @@ export default class FigmaPriorityListV2 extends LightningElement {
         signals: []
       });
     }
+    if (toInsert.length) LEADS.unshift(...toInsert);
     // Nudge Lightning to re-read the LEADS-derived getter.
     this._injectionNonce = (this._injectionNonce || 0) + 1;
+    // Nudge the queue strip so its counts update right away.
+    this.publishStatsSoon(0);
   }
 
   @api
@@ -1458,6 +1491,8 @@ export default class FigmaPriorityListV2 extends LightningElement {
   computeQueueStats() {
     const completed = this.completedIds || {};
     const enabled = this.enabledKinds;
+    // eslint-disable-next-line no-unused-vars
+    const _injNonce = this._injectionNonce;
     const list = LEADS.slice()
       .map((it) => ({ ...it, score: computeEffectiveScore(it, enabled) }))
       .filter((it) => !completed[it.id])
@@ -1766,6 +1801,12 @@ export default class FigmaPriorityListV2 extends LightningElement {
 
     const completed = this.completedIds || {};
     const enabled = this.enabledKinds;
+    // Touching _injectionNonce makes this getter reactive to addLeads()
+    // mutations of the module-level LEADS array — without this read, LWC
+    // would cache the previous LEADS.slice() result and freshly enrolled
+    // prospects would not appear until another tracked field changed.
+    // eslint-disable-next-line no-unused-vars
+    const _injNonce = this._injectionNonce;
     return LEADS.slice()
       .map((it) => {
         let item = { ...it, score: computeEffectiveScore(it, enabled) };

@@ -30,7 +30,7 @@ export const APP_STORAGE_KEY = 'shell-current-app';
 export const apps = [
   {
     id: 'standard',
-    label: 'Standard App',
+    label: 'Sales',
     variant: 'standard',
     shell: 'horizontal',
     pathPrefix: '/app',
