@@ -1236,6 +1236,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
   priorityPopoverStyle = "";
   openOverflowMenuId = null;
   completedIds = {};
+  _injectionNonce = 0;
   escalationSeconds = 60;
   highlightNewCount = 0;
   settingsOpen = false;
@@ -1275,6 +1276,51 @@ export default class FigmaPriorityListV2 extends LightningElement {
     if (!id) return;
     this.completedIds = { ...this.completedIds, [id]: true };
     this.publishStatsSoon(0);
+  }
+
+  @api
+  addLeads(newLeads) {
+    // V10 Review Prospects flow injects freshly enrolled prospects into
+    // the Live Priority List. Convert each incoming prospect shape into
+    // the LEADS shape the list expects, avoid duplicates by id, then
+    // force a re-render by touching a tracked field.
+    if (!Array.isArray(newLeads) || !newLeads.length) return;
+    for (const p of newLeads) {
+      if (LEADS.find((l) => l.id === p.id)) continue;
+      LEADS.push({
+        id: p.id,
+        source: "outbound",
+        type: "lead",
+        name: p.name,
+        title: p.title,
+        company: p.company,
+        score: 82,
+        whyNow: {
+          text: p.why || "Enrolled via Review Prospects",
+          signalType: "fit"
+        },
+        actionIcon: "utility:email",
+        actionChannel: "Email",
+        cadence: {
+          name: "Review Prospects Cadence",
+          step: 1,
+          totalSteps: 5,
+          isLastStep: false,
+          dueInHours: 24
+        },
+        agentDrafted: true,
+        conversation: [],
+        meta: {
+          email: p.email || "",
+          phone: p.phone || "",
+          industry: p.industry || "",
+          companySize: p.employees || ""
+        },
+        signals: []
+      });
+    }
+    // Nudge Lightning to re-read the LEADS-derived getter.
+    this._injectionNonce = (this._injectionNonce || 0) + 1;
   }
 
   @api
