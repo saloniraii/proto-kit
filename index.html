@@ -18,6 +18,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.22"/><rect x="5" y="6" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.5"/><rect x="8" y="3" width="14" height="11" rx="2.5" fill="#0b5cab"/></svg>
       proto-kit
     </a>
+    <span class="pill muted">Salesforce-internal · ZScaler required</span>
   </header>
 
   <main class="wrap">
@@ -79,39 +80,14 @@
       return Math.round(mo / 12) + " years ago";
     }
 
-    // --- Manifest field accessors (tolerant reader) ---------------------------
-    // The canonical root-manifest project schema is { name, owner, status,
-    // rev_count, last_published_at }. Older publish runs emitted `project`
-    // instead of `name`, and a `revs`/`revisions` array instead of `rev_count`.
-    // Read canonical-first, then fall back, so drifted manifests still render.
-    function projName(p) { return p.name != null ? p.name : p.project; }
-    function projRevCount(p) {
-      if (typeof p.rev_count === "number") return p.rev_count;
-      var revs = p.revs || p.revisions;
-      return Array.isArray(revs) ? revs.length : 0;
-    }
-    function projPublishedAt(p) {
-      if (p.last_published_at) return p.last_published_at;
-      // Derive from the newest rev if the top-level field is absent.
-      var revs = p.revs || p.revisions || [];
-      var best = 0;
-      revs.forEach(function (r) {
-        var t = Date.parse(r.last_built_at || r.built_at || 0);
-        if (!isNaN(t) && t > best) best = t;
-      });
-      return best ? new Date(best).toISOString() : "";
-    }
-
     function card(p) {
-      var name = projName(p);
       var meta = [];
       if (p.owner) meta.push('<span class="who"><span class="avatar">' + esc(initials(p.owner)) + "</span>" + esc(p.owner) + "</span>");
-      var n = projRevCount(p);
+      var n = p.rev_count || 0;
       meta.push("<span>" + n + (n === 1 ? " rev" : " revs") + "</span>");
-      var pub = projPublishedAt(p);
-      if (pub) meta.push("<span>" + esc(relTime(pub)) + "</span>");
-      return '<a class="card row" href="' + esc(name) + '/">' +
-        '<div><div class="title">' + esc(name) +
+      if (p.last_published_at) meta.push("<span>" + esc(relTime(p.last_published_at)) + "</span>");
+      return '<a class="card row" href="' + esc(p.name) + '/">' +
+        '<div><div class="title">' + esc(p.name) +
         (p.status ? ' <span class="status ' + esc(p.status) + '">' + esc((STATUS_LABEL[p.status] || p.status).toLowerCase()) + "</span>" : "") +
         "</div><div class=\"meta\">" + meta.join("") + "</div></div>" +
         '<div class="right"><span class="btn ghost sm">Open →</span></div></a>';
@@ -128,7 +104,7 @@
       var q = ($("q").value || "").toLowerCase().trim();
       var rows = ALL.filter(passesFilter).filter(function (p) {
         if (!q) return true;
-        return (projName(p) + " " + (p.owner || "")).toLowerCase().indexOf(q) !== -1;
+        return (p.name + " " + (p.owner || "")).toLowerCase().indexOf(q) !== -1;
       });
 
       var list = $("list");
@@ -136,14 +112,14 @@
       $("empty").classList.add("hidden");
 
       if (SORT === "alpha") {
-        rows.sort(function (a, b) { return String(projName(a)).localeCompare(String(projName(b))); });
+        rows.sort(function (a, b) { return a.name.localeCompare(b.name); });
         list.innerHTML = '<div class="card-grid">' + rows.map(card).join("") + "</div>";
         return;
       }
       if (SORT === "status") {
         rows.sort(function (a, b) {
           var d = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
-          return d || Date.parse(projPublishedAt(b) || 0) - Date.parse(projPublishedAt(a) || 0);
+          return d || Date.parse(b.last_published_at || 0) - Date.parse(a.last_published_at || 0);
         });
         var groups = {};
         rows.forEach(function (p) { (groups[p.status] || (groups[p.status] = [])).push(p); });
@@ -158,7 +134,7 @@
         return;
       }
       // recent (default)
-      rows.sort(function (a, b) { return Date.parse(projPublishedAt(b) || 0) - Date.parse(projPublishedAt(a) || 0); });
+      rows.sort(function (a, b) { return Date.parse(b.last_published_at || 0) - Date.parse(a.last_published_at || 0); });
       list.innerHTML = '<div class="card-grid">' + rows.map(card).join("") + "</div>";
     }
 
@@ -176,10 +152,8 @@
         });
       });
       draw();
-      $("foot").innerHTML = '<div class="foot-content">' +
-        '<div>Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>.' +
-        (m.generated_at ? " Index generated " + esc(relTime(m.generated_at)) + "." : "") + '</div>' +
-        '<span class="pill muted">Salesforce-internal · ZScaler required</span></div>';
+      $("foot").innerHTML = "Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>." +
+        (m.generated_at ? " Index generated " + esc(relTime(m.generated_at)) + "." : "");
     }
 
     function showFallback() {
@@ -197,23 +171,6 @@
       .then(function (r) { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })
       .then(render)
       .catch(showFallback);
-  })();
-
-  // Scroll-based header
-  (function() {
-    var scrollThreshold = 20;
-
-    function updateScroll() {
-      var scroll = window.pageYOffset || document.documentElement.scrollTop;
-      if (scroll > scrollThreshold) {
-        document.body.classList.add('scrolled');
-      } else {
-        document.body.classList.remove('scrolled');
-      }
-    }
-
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    updateScroll();
   })();
   </script>
 </body>
