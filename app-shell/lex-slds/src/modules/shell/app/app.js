@@ -13,7 +13,10 @@ import { setEditionFromApp } from '../../../build/editionContext';
 import Home from 'page/home';
 import Builder from 'page/builder';
 import IconTest from 'page/iconTest';
-import User from 'page/user';
+import YourAccount from 'page/yourAccount';
+import YourContracts from 'page/yourContracts';
+import YourInvoices from 'page/yourInvoices';
+import Catalog from 'page/catalog';
 import Contacts from 'page/contacts';
 import ContactDetail from 'page/contactDetail';
 import GateGallery from 'page/gateGallery';
@@ -38,7 +41,10 @@ const ROUTE_COMPONENTS = {
     'page-home': Home,
     'page-builder': Builder,
     'page-icon-test': IconTest,
-    'page-user': User,
+    'page-your-account': YourAccount,
+    'page-your-contracts': YourContracts,
+    'page-your-invoices': YourInvoices,
+    'page-catalog': Catalog,
     'page-contacts': Contacts,
     'page-contact-detail': ContactDetail,
     'page-gate-gallery': GateGallery,

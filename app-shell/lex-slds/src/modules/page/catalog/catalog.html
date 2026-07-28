@@ -1,0 +1,195 @@
+<template>
+  <div class="slds-page-header">
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media">
+          <div class="slds-media__figure">
+            <lightning-icon icon-name="standard:product" size="medium"></lightning-icon>
+          </div>
+          <div class="slds-media__body">
+            <div class="slds-page-header__name">
+              <div class="slds-page-header__name-title">
+                <h1>
+                  <span class="slds-page-header__title slds-truncate">Your Account</span>
+                </h1>
+              </div>
+            </div>
+            <p class="slds-page-header__name-meta">Products</p>
+          </div>
+        </div>
+      </div>
+      <div class="slds-page-header__col-actions">
+        <div class="slds-button-group">
+          <button class="slds-button slds-button_icon slds-button_icon-container"
+                  title="View Cart"
+                  onclick={handleViewCart}>
+            <lightning-icon icon-name="utility:cart" size="small"></lightning-icon>
+            <span class="slds-assistive-text">View Cart</span>
+            <template if:true={cartCount}>
+              <span class="slds-badge slds-badge_inverse">{cartCount}</span>
+            </template>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="slds-page-header__row slds-page-header__row_gutters">
+      <div class="slds-page-header__col-details">
+        <ul class="slds-page-header__detail-row">
+          <li class="slds-page-header__detail-block">
+            <div class="slds-tabs_default">
+              <ul class="slds-tabs_default__nav" role="tablist">
+                <li class="slds-tabs_default__item"
+                    class={isShopTab}
+                    role="presentation">
+                  <a class="slds-tabs_default__link"
+                     role="tab"
+                     data-tab="shop"
+                     onclick={handleTabSelect}>
+                    Shop Available Products
+                  </a>
+                </li>
+                <li class="slds-tabs_default__item"
+                    class={isManageTab}
+                    role="presentation">
+                  <a class="slds-tabs_default__link"
+                     role="tab"
+                     data-tab="manage"
+                     onclick={handleTabSelect}>
+                    Manage Your Products
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="slds-p-around_medium">
+    <!-- Contract Selector -->
+    <div class="slds-grid slds-gutters slds-m-bottom_medium">
+      <div class="slds-col slds-size_1-of-2">
+        <lightning-combobox
+          label="Contract"
+          value={selectedContractId}
+          options={contractOptions}
+          onchange={handleContractChange}>
+        </lightning-combobox>
+        <p class="slds-text-body_small slds-m-top_x-small">
+          Don't see what you're looking for? Try choosing a different contract.
+        </p>
+      </div>
+      <div class="slds-col slds-size_1-of-2">
+        <div class="slds-text-align_right slds-text-body_small">
+          Additional products are available on our <a href="#">website</a>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Filter & Search -->
+    <div class="slds-grid slds-gutters slds-m-bottom_medium">
+      <div class="slds-col slds-size_1-of-3">
+        <lightning-combobox
+          label="Category"
+          value={selectedCategory}
+          options={categories}
+          onchange={handleCategorySelect}>
+        </lightning-combobox>
+      </div>
+      <div class="slds-col slds-size_2-of-3">
+        <lightning-input
+          type="search"
+          label="Search Products"
+          value={searchQuery}
+          onchange={handleSearch}>
+        </lightning-input>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="slds-grid slds-wrap slds-gutters">
+      <template for:each={displayProducts} for:item="product">
+        <div key={product.id} class="slds-col slds-size_1-of-4">
+          <article class="slds-card slds-m-bottom_medium product-card">
+            <div class="slds-card__header slds-grid">
+              <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                <div class="slds-media__figure">
+                  <lightning-icon icon-name={product.icon} size="small"></lightning-icon>
+                </div>
+                <div class="slds-media__body">
+                  <h2 class="slds-card__header-title">
+                    <a href="#" class="slds-card__header-link">
+                      <span>{product.name}</span>
+                    </a>
+                  </h2>
+                </div>
+              </header>
+            </div>
+            <div class="slds-card__body slds-card__body_inner">
+              <div class="slds-text-heading_large slds-m-bottom_xx-small">
+                ${product.basePrice}
+              </div>
+              <div class="slds-text-body_small slds-m-bottom_small">
+                per user per month
+              </div>
+
+              <template if:true={product.canPurchase}>
+                <div class="slds-box slds-box_x-small slds-theme_success slds-m-bottom_small">
+                  <p class="slds-text-body_small">
+                    <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                    Save 25% with code SE20
+                  </p>
+                  <p class="slds-text-body_small">Apply promo in cart. Terms apply.</p>
+                </div>
+              </template>
+
+              <p class="slds-text-body_regular slds-m-bottom_medium">
+                {product.description}
+              </p>
+
+              <template if:true={product.canPurchase}>
+                <lightning-input
+                  type="number"
+                  label="Number of Users"
+                  value="2"
+                  min="1"
+                  data-product-id={product.id}>
+                </lightning-input>
+              </template>
+            </div>
+            <footer class="slds-card__footer">
+              <template if:true={product.canPurchase}>
+                <lightning-button
+                  label="Add to Cart"
+                  variant="brand"
+                  class="slds-m-left_x-small"
+                  data-product-id={product.id}
+                  data-quantity="2"
+                  onclick={handleAddToCart}>
+                </lightning-button>
+              </template>
+              <template if:true={product.isOwned}>
+                <lightning-button
+                  label="Manage"
+                  variant="neutral"
+                  class="slds-m-left_x-small">
+                </lightning-button>
+              </template>
+            </footer>
+          </article>
+        </div>
+      </template>
+    </div>
+
+    <template if:false={displayProducts.length}>
+      <div class="slds-text-align_center slds-m-vertical_large">
+        <p class="slds-text-heading_small">No products found</p>
+        <p class="slds-text-body_regular">Try adjusting your filters or search terms.</p>
+      </div>
+    </template>
+  </div>
+</template>
