@@ -2,8 +2,8 @@
  * Ownership and entitlement utilities
  */
 
-import { getOwnedProducts, getEligibleProductIds } from '../contracts/contracts.js';
-import { getAllProducts, getProductById } from '../products/products.js';
+import { getOwnedProducts, getEligibleProductIds } from '../contracts/contracts';
+import { getAllProducts } from '../products/products';
 
 export function getProductCatalog(customerId) {
   const allProducts = getAllProducts();

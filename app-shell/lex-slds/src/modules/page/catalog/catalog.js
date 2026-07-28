@@ -1,7 +1,7 @@
 import { LightningElement, track } from 'lwc';
-import { getProductCatalog, formatProductPrice, filterProducts } from 'data/ownership/ownership';
-import { getCustomerContracts } from 'data/contracts/contracts';
-import { PRODUCT_CATEGORIES } from 'data/products/products';
+import { getProductCatalog, formatProductPrice, filterProducts } from '../../data/ownership/ownership';
+import { getCustomerContracts } from '../../data/contracts/contracts';
+import { PRODUCT_CATEGORIES } from '../../data/products/products';
 
 export default class Catalog extends LightningElement {
   @track selectedContractId = 'ctr-001';

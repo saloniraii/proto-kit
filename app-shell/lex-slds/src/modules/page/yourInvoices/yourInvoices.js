@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { getCustomerInvoices, formatCurrency } from 'data/invoices/invoices';
+import { getCustomerInvoices, formatCurrency } from '../../data/invoices/invoices';
 
 export default class YourInvoices extends LightningElement {
   customerId = 'cust-acme-001';
