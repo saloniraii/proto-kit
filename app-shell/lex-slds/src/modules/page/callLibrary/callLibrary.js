@@ -2,6 +2,7 @@ import { LightningElement, track } from 'lwc';
 import { getUpcomingCalls, getRecordedCalls, getCollections } from 'data/calls';
 import CollectionModal from 'ui/collectionModal';
 import MappingModal from 'ui/mappingModal';
+import NotetakerModal from 'ui/notetakerModal';
 
 const COMPANY_VIEW_CAP = 25;
 
@@ -296,8 +297,35 @@ export default class CallLibrary extends LightningElement {
 
     // ---------- Header actions (no-op stubs) ----------
 
-    handleInviteBot() {}
+    // Page-level CTA: launch the Invite Notetaker modal with no prefill.
+    handleInviteNotetaker() {
+        NotetakerModal.open({
+            size: 'small',
+            label: 'Invite Notetaker'
+        });
+    }
+
+    // Demo attendees prefilled into the modal when Invite Notetaker is
+    // launched from the In Progress Call banner.
+    get bannerParticipantEmails() {
+        return ['ryan.fox@vandelay.com', 'elaine.benes@vandelay.com'];
+    }
+
+    // From the In Progress Call banner (not-recording state): launch the
+    // modal prepopulated with the current call's details.
+    handleBannerInviteNotetaker(event) {
+        const { meetingLink, meetingTitle, participants } = event.detail || {};
+        NotetakerModal.open({
+            size: 'small',
+            label: 'Invite Notetaker',
+            meetingLink,
+            meetingTitle,
+            participants
+        });
+    }
+
     handleUploadCall() {}
+    handleJoinCall() {}
     handleSearchChange() {}
     handleFilterClick() {}
 }
