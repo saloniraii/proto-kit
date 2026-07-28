@@ -64,6 +64,18 @@ export default class Catalog extends LightningElement {
     return this.selectedTab === 'manage';
   }
 
+  get shopTabClass() {
+    return this.isShopTab
+      ? 'slds-tabs_default__item slds-is-active'
+      : 'slds-tabs_default__item';
+  }
+
+  get manageTabClass() {
+    return this.isManageTab
+      ? 'slds-tabs_default__item slds-is-active'
+      : 'slds-tabs_default__item';
+  }
+
   get cartCount() {
     return this.cart.length;
   }
