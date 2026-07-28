@@ -1216,7 +1216,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // footer Phone button reappears rather than staying hidden forever.
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
-        detail: { version: null, isVersion9: false }
+        detail: { version: null, isVersion9: false, isVersion10: false }
       })
     );
   }
@@ -2896,7 +2896,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
   _announceVersionChange() {
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
-        detail: { version: this.version, isVersion9: this.isVersion9 }
+        detail: {
+          version: this.version,
+          isVersion9: this.isVersion9,
+          isVersion10: this.isVersion10
+        }
       })
     );
   }
