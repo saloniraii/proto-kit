@@ -220,11 +220,10 @@ export default class App extends LightningElement {
         this._workModeVersionHandler = (event) => {
             this.isWorkModeV9Active = !!event.detail?.isVersion9;
             this.isWorkModeV10Active = !!event.detail?.isVersion10;
-            console.log('[App] Version change:', {
-                version: event.detail?.version,
-                isV9: this.isWorkModeV9Active,
-                isV10: this.isWorkModeV10Active
-            });
+            console.log('[App] Version change - version:', event.detail?.version,
+                       'isV9:', this.isWorkModeV9Active,
+                       'isV10:', this.isWorkModeV10Active,
+                       'event.detail:', event.detail);
         };
         window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
