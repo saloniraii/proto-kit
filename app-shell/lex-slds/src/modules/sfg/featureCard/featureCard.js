@@ -46,8 +46,8 @@ import { getCloud } from 'data/clouds';
  *                        omitted so the top row is progress-only.
  *
  * Events dispatched:
- *   cta   { state, title, featureId }             — primary CTA click
- *   action { state, title, featureId, buttonId }  — secondary button click
+ *   cta    { state, title, featureId }            — primary CTA click
+ *   action { state, title, featureId, buttonId } — secondary button click
  *   Both bubble + compose so a parent can wire routing without walking the DOM.
  */
 const CTA_LABELS = {

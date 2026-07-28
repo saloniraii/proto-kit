@@ -128,6 +128,14 @@ export default class PageHeader extends LightningElement {
     @api mediaImageUrl;
     @api hideMedia = false;
 
+    /** When true, render the coral "Builder" bar above the aurora
+     *  hairline.  Set on user-created feature pages so stakeholders
+     *  can clearly see they're inside the builder sandbox and can
+     *  delete the page via the trailing button in the bar.
+     *  Reference / hardcoded pages leave this off so the header
+     *  keeps its authored, no-affordance look. */
+    @api showBuilderBar = false;
+
     get cloudLabel() {
         const resolved = getCloud(this.cloud);
         return resolved ? resolved.label : this.cloud || '';
@@ -299,6 +307,40 @@ export default class PageHeader extends LightningElement {
         this.dispatchEvent(
             new CustomEvent('featuresetclick', {
                 detail: { path },
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    /**
+     * Setup click in the builder bar — opens the host page's
+     * Setup slide-in panel where the feature body sections are
+     * configured.  Header component just fires the intent; the
+     * host owns the panel state so multiple triggers can share it.
+     */
+    handleSetupClick(event) {
+        event.preventDefault();
+        this.dispatchEvent(
+            new CustomEvent('setup', {
+                bubbles: true,
+                composed: true,
+            }),
+        );
+    }
+
+    /**
+     * Delete-page click in the builder bar.  This component only
+     * fires the intent — the host page is the delete authority
+     * (owns confirmation + store write + navigate).  Keeping the
+     * confirm() out of here means any future non-feature-page
+     * consumer of this header can wire its own confirmation flow
+     * without wrestling ours.
+     */
+    handleDeletePageClick(event) {
+        event.preventDefault();
+        this.dispatchEvent(
+            new CustomEvent('deletepage', {
                 bubbles: true,
                 composed: true,
             }),

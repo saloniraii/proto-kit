@@ -1,0 +1,1002 @@
+/* sfg-setup-panel — right-hand slide-in for configuring the body of
+ * a user-created feature page.  Same slide/backdrop pattern as
+ * sfg-feature-builder so the two feel like the same builder tool
+ * surfaced twice (card metadata vs body sections).
+ *
+ * Panel top offset matches sfg-feature-builder (4rem) so it lands
+ * below the app's global header nav instead of colliding with it.
+ */
+
+:host {
+    display: block;
+}
+
+/* ── Backdrop ───────────────────────────────────────────────── */
+.sfg-setup__backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out;
+    z-index: 9000;
+}
+
+.sfg-setup__backdrop_visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ── Panel ─────────────────────────────────────────────────── */
+.sfg-setup__panel {
+    position: fixed;
+    top: 4rem;
+    right: 0;
+    bottom: 0;
+    width: min(560px, 100vw);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+    transform: translateX(100%);
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    z-index: 9001;
+}
+
+.sfg-setup__panel_open {
+    transform: translateX(0);
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+.sfg-setup__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--slds-g-spacing-6, 2rem) var(--slds-g-spacing-5, 1.5rem)
+        var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-setup__title {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.sfg-setup__close:hover,
+.sfg-setup__close:focus-visible {
+    background-color: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    border-color: var(--slds-g-color-border-1, #c9c9c9);
+    outline: none;
+}
+
+/* ── Tabs ──────────────────────────────────────────────────── */
+/* Horizontal tab strip below the header.  Underline-on-active
+ * pattern (SLDS "path" style) so switching between tabs reads as
+ * "which section am I configuring" rather than a segmented control
+ * or a pill nav — those imply a filter or a mode switch. */
+.sfg-setup__tabs {
+    display: flex;
+    align-items: stretch;
+    gap: var(--slds-g-spacing-4, 1rem);
+    padding: 0 var(--slds-g-spacing-5, 1.5rem);
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-setup__tab {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 12px 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+}
+
+.sfg-setup__tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.125rem;
+    padding: 0 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 999px;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    background: var(--slds-g-color-neutral-base-95, #f3f2f2);
+}
+
+.sfg-setup__tab_active .sfg-setup__tab-count {
+    color: var(--slds-g-color-brand-base-50, #0176d3);
+    background: var(--slds-g-color-brand-base-95, #eaf5fe);
+}
+
+.sfg-setup__tab:hover:not(.sfg-setup__tab_active) {
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__tab_active {
+    color: var(--slds-g-color-brand-base-50, #0176d3);
+    border-bottom-color: var(--slds-g-color-brand-base-50, #0176d3);
+    font-weight: 600;
+    cursor: default;
+}
+
+.sfg-setup__tab:focus-visible {
+    outline: 2px solid var(--slds-g-color-brand-base-50, #0176d3);
+    outline-offset: 2px;
+}
+
+/* ── Body ──────────────────────────────────────────────────── */
+.sfg-setup__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-5, 1.5rem);
+    overflow-y: auto;
+    flex: 1;
+}
+
+.sfg-setup__body-title {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__body-desc {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+/* ── Section flag row (checkbox) ───────────────────────────── */
+/* Per-tab opt-out affordance.  Renders above the step editor in
+ * tabs that support an "this section doesn't apply" flag (today:
+ * Pre-Requisites).  When ticked, the editor body below collapses
+ * to the muted empty-state variant so the stakeholder can see the
+ * choice took effect without leaving the tab.
+ *
+ * Deliberately styled as a plain checkbox (not a toggle switch)
+ * because a toggle reads as "this changes state now"; the flag
+ * is authoring intent that only takes effect on Save Changes. */
+.sfg-setup__flag {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sfg-setup__flag-input {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--slds-g-color-brand-base-50, #0176d3);
+    cursor: pointer;
+}
+
+.sfg-setup__flag-label {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* ── Radio group ───────────────────────────────────────────── */
+/* Author-time single-choice affordance.  Currently used only by
+ * the Turn On tab (reversible → toggle vs one-way → button), but
+ * shaped as a reusable pattern so future tabs can lean on it.
+ * Each option is a full-height clickable row with a short primary
+ * label + a muted helper line, matching the density of the
+ * "no PEC" flag above so the two tabs feel consistent. */
+.sfg-setup__radiogroup {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.sfg-setup__radiogroup-legend {
+    padding: 0;
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.sfg-setup__radio:hover {
+    border-color: var(--slds-g-color-neutral-base-70, #b0b0b0);
+}
+
+/* Selected row uses a brand-blue tinted border + subtle fill so
+ * the choice is legible at a glance without leaning on the radio
+ * bullet alone.  Uses :has() to key off the checked child; falls
+ * back to default appearance in browsers without :has() support
+ * (still functional, just less obvious which option is selected). */
+.sfg-setup__radio:has(input:checked) {
+    border-color: var(--slds-g-color-brand-base-50, #0176d3);
+    background: rgba(1, 118, 211, 0.04);
+}
+
+.sfg-setup__radio input {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    margin: 0.125rem 0 0;
+    accent-color: var(--slds-g-color-brand-base-50, #0176d3);
+    cursor: pointer;
+}
+
+.sfg-setup__radio-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.sfg-setup__radio-label {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__radio-help {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+/* ── Turn On tab: description input ────────────────────────── */
+/* Section subtitle authored at the top of the tab.  Ships with
+ * its own group wrapper so the inline error banner below the
+ * textarea sits flush with the input instead of the tab's
+ * outer padding. */
+.sfg-setup__desc-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+/* ── Turn On tab: asset links editor ───────────────────────── */
+/* Author-time 1–3 asset links.  Each row is a small card with
+ * Label + URL inputs stacked and a delete affordance in the row
+ * header.  The Remove button self-disables on the last remaining
+ * row so the min-1 rule is legible at the interaction layer
+ * (grey affordance, no tooltip needed). */
+.sfg-setup__assets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+    border-top: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    margin-top: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.sfg-setup__assets-heading {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__assets-help {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+.sfg-setup__assets-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.sfg-setup__asset {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.625rem 0.75rem;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+}
+
+.sfg-setup__asset-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.125rem;
+}
+
+.sfg-setup__asset-index {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.sfg-setup__asset-remove {
+    flex: 0 0 auto;
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 4px;
+    cursor: pointer;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sfg-setup__asset-remove lightning-icon {
+    --sds-c-icon-color-foreground-default: currentColor;
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+
+.sfg-setup__asset-remove:hover:not(:disabled),
+.sfg-setup__asset-remove:focus-visible:not(:disabled) {
+    background: rgba(186, 5, 23, 0.06);
+    color: var(--slds-g-color-error-base-40, #ba0517);
+    outline: none;
+}
+
+.sfg-setup__asset-remove:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+
+.sfg-setup__assets-max {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    font-style: italic;
+}
+
+/* Muted variant of the empty-state tile, used when a section is
+ * opted out via a flag rather than simply empty.  Removes the
+ * bold "No steps yet" heading so the copy reads as informational,
+ * not a call-to-add. */
+.sfg-setup__empty_muted {
+    background: transparent;
+    border-style: solid;
+    border-color: var(--slds-g-color-border-1, #e5e5e5);
+    text-align: left;
+    padding: 0.75rem 1rem;
+}
+
+.sfg-setup__empty_muted .sfg-setup__empty-desc {
+    color: var(--slds-g-color-neutral-base-30, #444);
+    font-style: italic;
+}
+
+/* ── Step list ─────────────────────────────────────────────── */
+/* Numbered stack of authored steps.  Delete button lives on the
+ * right of each row.  Kept as a flat ordered-list rather than a
+ * nested tree — until we support substeps in the editor, the flat
+ * shape reads clearest and matches the on-page render order. */
+.sfg-setup__steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.sfg-setup__step {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: 0.625rem 0.75rem;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+}
+
+.sfg-setup__step-index {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    color: var(--slds-g-color-neutral-base-30, #444);
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.sfg-setup__step-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.sfg-setup__step-title {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    word-break: break-word;
+}
+
+.sfg-setup__step-desc {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    word-break: break-word;
+}
+
+/* Right-side action cluster on each step row.  Edit + delete
+   share the same icon-button geometry — this wrapper keeps them
+   flush against the right edge with a hairline gap between so
+   they read as related sibling actions, not competing targets. */
+.sfg-setup__step-actions {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.sfg-setup__step-edit,
+.sfg-setup__step-delete {
+    flex: 0 0 auto;
+    appearance: none;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 4px;
+    cursor: pointer;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sfg-setup__step-edit lightning-icon,
+.sfg-setup__step-delete lightning-icon {
+    --sds-c-icon-color-foreground-default: currentColor;
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+
+/* Edit is a neutral action — hover tints toward Salesforce brand
+   blue so it reads as "modify" rather than "destroy" (delete's
+   red hover treatment below).  Distinct color signal even though
+   the two icons live inches apart. */
+.sfg-setup__step-edit:hover,
+.sfg-setup__step-edit:focus-visible {
+    background: rgba(1, 118, 211, 0.08);
+    color: var(--slds-g-color-brand-base-40, #0176d3);
+    outline: none;
+}
+
+.sfg-setup__step-delete:hover,
+.sfg-setup__step-delete:focus-visible {
+    background: rgba(186, 5, 23, 0.06);
+    color: var(--slds-g-color-error-base-40, #ba0517);
+    outline: none;
+}
+
+/* ── Empty state ───────────────────────────────────────────── */
+.sfg-setup__empty {
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.5rem);
+    background: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    border: 1px dashed var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: 6px;
+    text-align: center;
+}
+
+.sfg-setup__empty-title {
+    margin: 0 0 0.25rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__empty-desc {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    line-height: 1.5;
+}
+
+/* ── Add-step form ─────────────────────────────────────────── */
+/* Compact inline authoring form.  Sits below the existing-steps
+ * list so the flow is "see what you have → add another"; keeping
+ * it inline (not a modal / not a separate tab) removes an
+ * unnecessary click for the most common tab operation. */
+.sfg-setup__addform {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+}
+
+.sfg-setup__addform-heading {
+    margin: 0 0 0.25rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+}
+
+.sfg-setup__addform-label {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+.sfg-setup__addform-req {
+    color: var(--slds-g-color-error-base-40, #ba0517);
+}
+
+/* Base input styling shared by every text input, textarea, and
+ * select in the add-a-step form.  Kept as a group of selectors so
+ * a single declaration block owns look-and-feel; per-widget class
+ * hooks (`sfg-setup__select`, etc.) exist purely so future
+ * per-widget tweaks (e.g. select chevron) can layer on. */
+.sfg-setup__addform-title,
+.sfg-setup__addform-desc,
+.sfg-setup__input,
+.sfg-setup__select {
+    width: 100%;
+    padding: 6px 10px;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: 4px;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.sfg-setup__addform-title:focus,
+.sfg-setup__addform-desc:focus,
+.sfg-setup__input:focus,
+.sfg-setup__select:focus {
+    outline: none;
+    border-color: var(--slds-g-color-brand-base-50, #0176d3);
+    box-shadow: 0 0 0 2px rgba(1, 118, 211, 0.24);
+}
+
+/* Native <select> — normalize the appearance across browsers to
+ * match the plain text inputs above.  Height explicitly set so
+ * the chevron height matches the input height. */
+.sfg-setup__select {
+    appearance: none;
+    height: 32px;
+    padding-right: 28px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'><path d='M1 1l4 4 4-4' stroke='%23444' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 10px 6px;
+    resize: none;
+}
+
+/* Inline checkbox rows inside form groups (e.g. "Open in new
+ * tab").  Renders as one line: checkbox + label text. */
+.sfg-setup__addform-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 4px 0;
+    cursor: pointer;
+    user-select: none;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-setup__addform-check input[type='checkbox'] {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--slds-g-color-brand-base-50, #0176d3);
+    cursor: pointer;
+}
+
+/* Field group — a labelled cluster of related fields separated
+ * from adjacent groups by a top border + subheading.  Keeps the
+ * long form scannable without collapsing each group behind a
+ * disclosure (which would hide state at exactly the moment the
+ * user needs to see the shape of what they're authoring). */
+.sfg-setup__fgroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+
+/* First group inside the form sits flush against the "Add a step"
+ * heading — no divider needed. */
+.sfg-setup__addform > .sfg-setup__fgroup:first-of-type {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 0;
+}
+
+.sfg-setup__fgroup-heading {
+    margin: 0 0 0.375rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+/* Explanatory sub-copy under a group heading.  Lower emphasis
+ * than the heading itself (neutral-40, no uppercase) — reads as
+ * a helpful "here's what this group is for" rather than a
+ * secondary heading.  Bottom margin nudges the following field
+ * (typically an opt-in checkbox) away from the copy so the
+ * visual grouping stays crisp. */
+.sfg-setup__fgroup-help {
+    margin: 0 0 0.5rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--slds-g-color-neutral-base-30, #444);
+}
+
+/* Nested "sub-group" inside a field group — used today by the
+ * Secondary button under Action.  Visually indented + tinted so
+ * the fields read as a distinct sub-cluster owned by the parent
+ * group, not a peer of it.  Header row keeps its own tiny
+ * heading and a right-aligned Remove affordance. */
+.sfg-setup__subgroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+    padding: 0.75rem;
+    background: var(--slds-g-color-neutral-base-95, #f8f8f8);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 6px;
+}
+
+.sfg-setup__subgroup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.sfg-setup__subgroup-heading {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Text-only "+ Add another button" affordance.  Aligned left
+ * inside its parent group, deliberately understated so it doesn't
+ * compete with the primary Save action in the sticky footer. */
+.sfg-setup__addbtn {
+    align-self: flex-start;
+    margin-top: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--slds-g-color-brand-base-50, #0176d3);
+    background: transparent;
+    border: 1px dashed transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.sfg-setup__addbtn:hover,
+.sfg-setup__addbtn:focus-visible {
+    background: var(--slds-g-color-brand-base-95, #eaf5fe);
+    border-color: var(--slds-g-color-brand-base-50, #0176d3);
+    outline: none;
+}
+
+/* Right-aligned Remove link inside a sub-group header.  Text-
+ * only, low-contrast red to signal destructive-but-scoped
+ * (removes just this sub-item, not the whole step being drafted). */
+.sfg-setup__remove {
+    padding: 0.125rem 0.375rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--slds-g-color-error-base-40, #ba0517);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+}
+
+.sfg-setup__remove:hover,
+.sfg-setup__remove:focus-visible {
+    background: rgba(186, 5, 23, 0.08);
+    outline: none;
+}
+
+/* Row containing Cancel + submit buttons at the bottom of the
+ * expanded add-a-step form.  Cancel is a plain text button (no
+ * border) so it reads as secondary to the primary Add button on
+ * the right. */
+.sfg-setup__addform-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.sfg-setup__addform-cancel {
+    padding: 0.375rem 0.75rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--slds-g-color-neutral-base-30, #444);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sfg-setup__addform-cancel:hover,
+.sfg-setup__addform-cancel:focus-visible {
+    background: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    outline: none;
+}
+
+.sfg-setup__addform-submit {
+    padding: 0.375rem 0.875rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--slds-g-color-brand-base-50, #0176d3);
+    border: 1px solid var(--slds-g-color-brand-base-50, #0176d3);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease,
+        border-color 120ms ease;
+}
+
+.sfg-setup__addform-submit:hover:not(:disabled),
+.sfg-setup__addform-submit:focus-visible:not(:disabled) {
+    background: var(--slds-g-color-brand-base-40, #014486);
+    border-color: var(--slds-g-color-brand-base-40, #014486);
+    outline: none;
+}
+
+.sfg-setup__addform-submit:disabled {
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    background: var(--slds-g-color-neutral-base-80, #ecebea);
+    border-color: var(--slds-g-color-neutral-base-80, #ecebea);
+    cursor: not-allowed;
+}
+
+/* Collapsed default view — a single dashed pill that reads as
+ * "tap here to author another step".  Full-width so it lines up
+ * with the step-list rows above it, dashed border to signal
+ * "empty slot" rather than "existing content". */
+.sfg-setup__addtoggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.625rem 1rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--slds-g-color-brand-base-50, #0176d3);
+    background: transparent;
+    border: 1px dashed var(--slds-g-color-brand-base-50, #0176d3);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease,
+        color 120ms ease;
+}
+
+.sfg-setup__addtoggle:hover,
+.sfg-setup__addtoggle:focus-visible {
+    background: var(--slds-g-color-brand-base-95, #eaf5fe);
+    border-style: solid;
+    outline: none;
+}
+
+/* ── Footer ────────────────────────────────────────────────── */
+/* Sticky action bar for Save Changes.  Sits OUTSIDE the
+ * scrollable body so a tall tab body (Phase 2 step editors) can't
+ * push the primary CTA off-screen.  No Cancel affordance — users
+ * dismiss the panel via the header close-X, Escape, or a backdrop
+ * click; adding Cancel here would just duplicate those. */
+.sfg-setup__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.5rem);
+    border-top: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-setup__save {
+    padding: 0.5rem 1rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out,
+        color 120ms ease-out;
+    color: #ffffff;
+    background: var(--slds-g-color-brand-base-50, #0176d3);
+    border: 1px solid var(--slds-g-color-brand-base-50, #0176d3);
+}
+
+.sfg-setup__save:hover,
+.sfg-setup__save:focus-visible {
+    background: var(--slds-g-color-brand-base-40, #014486);
+    border-color: var(--slds-g-color-brand-base-40, #014486);
+    outline: none;
+}
+
+/* Inline validation copy for required-field violations.  Rendered
+ * only after the user hits Save with an invalid form (see
+ * `_saveAttempted` in setupPanel.js) — the tab body reads clean
+ * while they're still authoring, and the error text appears in
+ * response to the submit action.  Flat red type — no boxed
+ * background or border — so the message reads as a field-level
+ * annotation rather than a heavy alert callout. */
+.sfg-setup__error-inline {
+    margin: 0.375rem 0 0;
+    padding: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--slds-g-color-error-base-40, #ba0517);
+}
+
+/* Invalid-input variant — adds a red-tinted border to the
+ * offending field so a scanning eye lands on it before reading
+ * the message below.  Applied only after Save was attempted with
+ * an invalid state (same latch as the error copy). */
+.sfg-setup__input_invalid,
+.sfg-setup__input.sfg-setup__input_invalid,
+.sfg-setup__addform-desc.sfg-setup__input_invalid,
+.sfg-setup__addform-title.sfg-setup__input_invalid,
+.sfg-setup__select.sfg-setup__input_invalid {
+    border-color: var(--slds-g-color-error-base-40, #ba0517);
+}
+
+.sfg-setup__input_invalid:focus {
+    outline-color: var(--slds-g-color-error-base-40, #ba0517);
+    box-shadow: 0 0 0 2px rgba(186, 5, 23, 0.15);
+}

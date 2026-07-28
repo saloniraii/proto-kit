@@ -1,0 +1,844 @@
+<template>
+    <!-- Backdrop dims the underlying page and closes the panel on
+         click.  Mounted always so the fade-out animation has a DOM
+         node to run against; visibility is CSS-driven via the
+         `_visible` modifier. -->
+    <div class={backdropClass}
+         onclick={handleBackdropClick}
+         aria-hidden="true">
+    </div>
+
+    <!-- Panel is a right-hand slide-in.  Kept mounted always so
+         slide-in/out animates on transform, not on insert/remove. -->
+    <aside class={panelClass}
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="sfg-setup-title"
+           onclick={handlePanelClick}>
+
+        <header class="sfg-setup__header">
+            <h2 id="sfg-setup-title" class="sfg-setup__title">Setup</h2>
+            <button type="button"
+                    class="sfg-setup__close"
+                    onclick={handleCloseClick}
+                    aria-label="Close">
+                <lightning-icon icon-name="utility:close"
+                                size="x-small"
+                                alternative-text="Close">
+                </lightning-icon>
+            </button>
+        </header>
+
+        <div class="sfg-setup__tabs" role="tablist" aria-label="Setup section">
+            <template for:each={tabs} for:item="tab">
+                <button key={tab.id}
+                        type="button"
+                        role="tab"
+                        class={tab.class}
+                        data-tab-id={tab.id}
+                        aria-selected={tab.ariaSelected}
+                        onclick={handleTabClick}>
+                    <span>{tab.label}</span>
+                    <template lwc:if={tab.showCount}>
+                        <span class="sfg-setup__tab-count">{tab.count}</span>
+                    </template>
+                </button>
+            </template>
+        </div>
+
+        <div class="sfg-setup__body" role="tabpanel">
+            <p class="sfg-setup__body-desc">{activeMeta.description}</p>
+
+            <!-- ─── Turn On tab: reversibility choice ───────────
+                 The Turn On section on the feature page renders
+                 either a toggle (reversible feature — users can
+                 turn it back off) or a button (one-way commit).
+                 That choice is authored here as a Yes / No
+                 question; no step authoring lives on this tab
+                 (product rule: users can't add steps to the Turn
+                 On section — see feature.html). -->
+            <template lwc:if={isTurnOnTab}>
+                <!-- Section description (required).  Renders on the
+                     feature page as the grey subtitle under the
+                     "Turn On" section title.  Kept at the top of
+                     the tab so a blank one is the first thing the
+                     stakeholder is prompted to fix. -->
+                <div class="sfg-setup__desc-group">
+                    <label class="sfg-setup__addform-label"
+                           for="setup-turnon-desc">
+                        Description <span class="sfg-setup__addform-req">*</span>
+                    </label>
+                    <textarea id="setup-turnon-desc"
+                              class={turnOnDescriptionInputClass}
+                              rows="2"
+                              maxlength="240"
+                              placeholder="e.g. Turn on the feature once prerequisites are complete."
+                              required
+                              oninput={handleTurnOnDescriptionInput}>{turnOnDescription}</textarea>
+                    <template lwc:if={showTurnOnDescriptionError}>
+                        <p class="sfg-setup__error-inline" role="alert">
+                            {turnOnDescriptionError}
+                        </p>
+                    </template>
+                </div>
+
+                <fieldset class="sfg-setup__radiogroup"
+                          onchange={handleTurnOnControlChange}>
+                    <legend class="sfg-setup__radiogroup-legend">
+                        Can this feature be turned off once it's turned on?
+                    </legend>
+                    <label class="sfg-setup__radio">
+                        <input type="radio"
+                               name="turnOnControl"
+                               value="toggle"
+                               checked={turnOnUsesToggle}>
+                        <span class="sfg-setup__radio-body">
+                            <span class="sfg-setup__radio-label">
+                                Yes &mdash; reversible
+                            </span>
+                            <span class="sfg-setup__radio-help">
+                                Renders a toggle switch. Users can turn
+                                the feature back off after activating it.
+                            </span>
+                        </span>
+                    </label>
+                    <label class="sfg-setup__radio">
+                        <input type="radio"
+                               name="turnOnControl"
+                               value="button"
+                               checked={turnOnUsesButton}>
+                        <span class="sfg-setup__radio-body">
+                            <span class="sfg-setup__radio-label">
+                                No &mdash; one-way
+                            </span>
+                            <span class="sfg-setup__radio-help">
+                                Renders a button. Once the user turns
+                                the feature on, they can't turn it back
+                                off from this page.
+                            </span>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <!-- Asset links (1–3).  Renders the row of chip
+                     links on the Turn On section header ("Preview
+                     Default Settings", "See Considerations", etc).
+                     UI enforces min 1 (Remove disabled on the last
+                     row) and max 3 (Add disabled at ceiling). -->
+                <div class="sfg-setup__assets">
+                    <p class="sfg-setup__assets-heading">
+                        Asset links <span class="sfg-setup__addform-req">*</span>
+                    </p>
+                    <p class="sfg-setup__assets-help">
+                        Shown as inline links on the Turn On section
+                        header. At least one link is required; you
+                        can add up to three.
+                    </p>
+
+                    <ol class="sfg-setup__assets-list">
+                        <template for:each={turnOnAssetsList} for:item="asset">
+                            <li key={asset._index} class="sfg-setup__asset">
+                                <div class="sfg-setup__asset-header">
+                                    <span class="sfg-setup__asset-index"
+                                          aria-hidden="true">Link {asset.displayIndex}</span>
+                                    <button type="button"
+                                            class="sfg-setup__asset-remove"
+                                            data-index={asset._index}
+                                            disabled={asset.cannotRemove}
+                                            onclick={handleRemoveTurnOnAsset}
+                                            aria-label="Remove link">
+                                        <lightning-icon icon-name="utility:delete"
+                                                        size="xx-small"
+                                                        alternative-text="Remove link">
+                                        </lightning-icon>
+                                    </button>
+                                </div>
+
+                                <label class="sfg-setup__addform-label">
+                                    Label <span class="sfg-setup__addform-req">*</span>
+                                </label>
+                                <input type="text"
+                                       class="sfg-setup__input"
+                                       data-index={asset._index}
+                                       data-field="label"
+                                       value={asset.label}
+                                       maxlength="60"
+                                       placeholder="e.g. Preview Default Settings"
+                                       required
+                                       oninput={handleTurnOnAssetInput}>
+
+                                <label class="sfg-setup__addform-label">
+                                    URL <span class="sfg-setup__addform-req">*</span>
+                                </label>
+                                <input type="text"
+                                       class="sfg-setup__input"
+                                       data-index={asset._index}
+                                       data-field="href"
+                                       value={asset.href}
+                                       placeholder="https://…"
+                                       required
+                                       oninput={handleTurnOnAssetInput}>
+                            </li>
+                        </template>
+                    </ol>
+
+                    <template lwc:if={canAddTurnOnAsset}>
+                        <button type="button"
+                                class="sfg-setup__addbtn"
+                                onclick={handleAddTurnOnAsset}>
+                            + Add another link
+                        </button>
+                    </template>
+                    <template lwc:else>
+                        <p class="sfg-setup__assets-max">
+                            3 of 3 links added. Remove one to add another.
+                        </p>
+                    </template>
+
+                    <template lwc:if={showTurnOnAssetsError}>
+                        <p class="sfg-setup__error-inline" role="alert">
+                            {turnOnAssetsError}
+                        </p>
+                    </template>
+                </div>
+
+                <!-- Automation opt-in.  "Yes" reveals the step
+                     editor below (list + Add-a-step form) so the
+                     stakeholder can author the vertical timeline
+                     that runs when the Turn On toggle flips.
+                     "No" keeps the section as a bare header +
+                     control on the feature page — the sensible
+                     default for the many features whose Turn On
+                     doesn't need a step-by-step provisioning
+                     narrative. -->
+                <fieldset class="sfg-setup__radiogroup"
+                          onchange={handleTurnOnHasAutomationChange}>
+                    <legend class="sfg-setup__radiogroup-legend">
+                        Does this Turn On have automation steps inside it?
+                    </legend>
+                    <label class="sfg-setup__radio">
+                        <input type="radio"
+                               name="turnOnHasAutomation"
+                               value="yes"
+                               checked={turnOnUsesAutomation}>
+                        <span class="sfg-setup__radio-body">
+                            <span class="sfg-setup__radio-label">
+                                Yes &mdash; add steps
+                            </span>
+                            <span class="sfg-setup__radio-help">
+                                Renders a vertical timeline of automation
+                                steps inside the Turn On section body.
+                                Author them below.
+                            </span>
+                        </span>
+                    </label>
+                    <label class="sfg-setup__radio">
+                        <input type="radio"
+                               name="turnOnHasAutomation"
+                               value="no"
+                               checked={turnOnNoAutomation}>
+                        <span class="sfg-setup__radio-body">
+                            <span class="sfg-setup__radio-label">
+                                No &mdash; header only
+                            </span>
+                            <span class="sfg-setup__radio-help">
+                                The section renders as just a header
+                                and the Turn On control &mdash; no
+                                embedded steps.
+                            </span>
+                        </span>
+                    </label>
+                </fieldset>
+            </template>
+
+            <!-- ─── Step editor (PEC / Required / Advanced,
+                 plus Turn On when automation is opted in) ─────
+                 Shared list + add-form block.  General tabs
+                 always render it; the Turn On tab renders it
+                 only after the stakeholder picks "Yes" on the
+                 automation question above (gated by
+                 showStepEditor).  Everything inside continues to
+                 branch on isTurnOnTab vs isGeneralTab so the
+                 right form fields surface for each tab identity. -->
+            <template lwc:if={showStepEditor}>
+
+            <!-- Pre-Requisites tab only: opt-out checkbox.  When
+                 ticked the whole PEC section is dropped from the
+                 feature page (feature.js hasPec getter honors
+                 setup.noPec).  The editor body below is hidden so
+                 the stakeholder isn't authoring steps that will
+                 never render. -->
+            <template lwc:if={isPecTab}>
+                <label class="sfg-setup__flag">
+                    <input type="checkbox"
+                           class="sfg-setup__flag-input"
+                           checked={noPec}
+                           onchange={handleNoPecChange}>
+                    <span class="sfg-setup__flag-label">
+                        This Feature doesn't have any Pre-requisites
+                    </span>
+                </label>
+            </template>
+
+            <template lwc:if={pecEditorHidden}>
+                <div class="sfg-setup__empty sfg-setup__empty_muted">
+                    <p class="sfg-setup__empty-desc">
+                        The Complete the Prerequisites section will be
+                        hidden from the feature page.  Uncheck the box
+                        above to author prerequisite steps.
+                    </p>
+                </div>
+            </template>
+
+            <template lwc:else>
+
+                <!-- Existing-steps list.  Each row is title + optional
+                     description + a delete affordance keyed by index. -->
+                <template lwc:if={hasActiveSteps}>
+                    <ol class="sfg-setup__steps">
+                        <template for:each={activeSteps} for:item="step">
+                            <li key={step.id} class="sfg-setup__step">
+                                <span class="sfg-setup__step-index"
+                                      aria-hidden="true">{step.displayIndex}</span>
+                                <div class="sfg-setup__step-body">
+                                    <p class="sfg-setup__step-title">{step.title}</p>
+                                    <template lwc:if={step.description}>
+                                        <p class="sfg-setup__step-desc">{step.description}</p>
+                                    </template>
+                                </div>
+                                <div class="sfg-setup__step-actions">
+                                    <button type="button"
+                                            class="sfg-setup__step-edit"
+                                            data-step-index={step._index}
+                                            onclick={handleEditStep}
+                                            aria-label="Edit step">
+                                        <lightning-icon icon-name="utility:edit"
+                                                        size="xx-small"
+                                                        alternative-text="Edit step">
+                                        </lightning-icon>
+                                    </button>
+                                    <button type="button"
+                                            class="sfg-setup__step-delete"
+                                            data-step-index={step._index}
+                                            onclick={handleDeleteStep}
+                                            aria-label="Delete step">
+                                        <lightning-icon icon-name="utility:delete"
+                                                        size="xx-small"
+                                                        alternative-text="Delete step">
+                                        </lightning-icon>
+                                    </button>
+                                </div>
+                            </li>
+                        </template>
+                    </ol>
+                </template>
+
+                <template lwc:else>
+                    <div class="sfg-setup__empty">
+                        <p class="sfg-setup__empty-title">No steps yet</p>
+                        <p class="sfg-setup__empty-desc">
+                            Add the first step below.  Steps show up on the
+                            feature page in the order they're added.
+                        </p>
+                    </div>
+                </template>
+
+                <!-- Add-step affordance.  Collapsed by default to a
+                     single toggle button so the tab body reads as a
+                     compact overview of existing steps; expands to
+                     the full form only when the stakeholder taps it.
+                     Cancel returns to the collapsed state without
+                     saving; a successful add auto-collapses too so
+                     each authored step is a discrete action. -->
+                <template lwc:if={addFormOpen}>
+                    <form class="sfg-setup__addform" onsubmit={handleAddStep}>
+                        <p class="sfg-setup__addform-heading">{addFormHeading}</p>
+
+                        <!-- ── Basics: shared between variants ──── -->
+                        <div class="sfg-setup__fgroup">
+                            <p class="sfg-setup__fgroup-heading">Basics</p>
+
+                            <label class="sfg-setup__addform-label" for="setup-new-title">
+                                Title <span class="sfg-setup__addform-req">*</span>
+                            </label>
+                            <input id="setup-new-title"
+                                   type="text"
+                                   class="sfg-setup__addform-title"
+                                   data-field="title"
+                                   value={newStep.title}
+                                   maxlength="120"
+                                   placeholder="e.g. Enable field-level security"
+                                   oninput={handleNewStepInput}>
+
+                            <label class="sfg-setup__addform-label" for="setup-new-desc">
+                                Description
+                            </label>
+                            <textarea id="setup-new-desc"
+                                      class="sfg-setup__addform-desc"
+                                      data-field="description"
+                                      rows="2"
+                                      maxlength="240"
+                                      placeholder="What does the user do in this step?"
+                                      oninput={handleNewStepInput}>{newStep.description}</textarea>
+
+                            <!-- Step type lives in Basics rather
+                                 than its own group — since State
+                                 and the badge checkboxes were
+                                 dropped, Step type on its own
+                                 didn't warrant a separate heading.
+                                 Hidden for PEC (product rule:
+                                 prerequisites are strictly system-
+                                 validated) and for Turn On
+                                 (automation steps have no
+                                 System/Manual distinction). -->
+                            <template lwc:if={showStepTypeSelect}>
+                                <label class="sfg-setup__addform-label" for="setup-new-type">
+                                    Step type
+                                </label>
+                                <select id="setup-new-type"
+                                        class="sfg-setup__select"
+                                        data-field="type"
+                                        onchange={handleNewStepInput}>
+                                    <template for:each={stepTypeOptions} for:item="opt">
+                                        <option key={opt.value}
+                                                value={opt.value}
+                                                selected={opt.selected}>{opt.label}</option>
+                                    </template>
+                                </select>
+                            </template>
+                        </div>
+
+                        <!-- ── General step (PEC / Required / Advanced) ─ -->
+                        <template lwc:if={isGeneralTab}>
+
+                            <div class="sfg-setup__fgroup">
+                                <p class="sfg-setup__fgroup-heading">Action</p>
+
+                                <!-- Action-type dropdown only exists
+                                     outside PEC.  Product rule: PEC
+                                     steps are always link-buttons
+                                     (Internal or External), never
+                                     toggles — the choice is fixed so
+                                     the dropdown is suppressed. -->
+                                <template lwc:if={showActionTypeSelect}>
+                                    <label class="sfg-setup__addform-label" for="setup-new-actiontype">
+                                        Action type
+                                    </label>
+                                    <select id="setup-new-actiontype"
+                                            class="sfg-setup__select"
+                                            data-field="actionType"
+                                            onchange={handleNewStepInput}>
+                                        <template for:each={actionTypeOptions} for:item="opt">
+                                            <option key={opt.value}
+                                                    value={opt.value}
+                                                    selected={opt.selected}>{opt.label}</option>
+                                        </template>
+                                    </select>
+                                </template>
+
+                                <!-- Button fields — always rendered
+                                     in PEC (force-button), rendered
+                                     in Required / Advanced only when
+                                     Action type = Button. -->
+                                <template lwc:if={showPrimaryActionFields}>
+                                    <label class="sfg-setup__addform-label" for="setup-new-actlabel">
+                                        Button label <span class="sfg-setup__addform-req">*</span>
+                                    </label>
+                                    <input id="setup-new-actlabel"
+                                           type="text"
+                                           class="sfg-setup__input"
+                                           data-field="primaryActionLabel"
+                                           value={newStep.primaryActionLabel}
+                                           maxlength="60"
+                                           placeholder="e.g. Manage"
+                                           required
+                                           oninput={handleNewStepInput}>
+
+                                    <!-- Variant selector renders
+                                         BEFORE the URL so the URL
+                                         input appears in response
+                                         to picking External — the
+                                         cause (variant choice)
+                                         precedes its effect (URL
+                                         becomes required).
+
+                                         PEC: first-class Internal /
+                                         External dropdown so the
+                                         choice reads as a variant of
+                                         the button, not an obscure
+                                         flag on it.
+                                         Required / Advanced: keeps
+                                         the boolean checkbox; both
+                                         widgets write the same
+                                         underlying boolean so
+                                         serialization is uniform. -->
+                                    <template lwc:if={showPecActionVariant}>
+                                        <label class="sfg-setup__addform-label" for="setup-new-actvariant">
+                                            Button variant
+                                        </label>
+                                        <select id="setup-new-actvariant"
+                                                class="sfg-setup__select"
+                                                onchange={handlePecActionVariantChange}>
+                                            <template for:each={pecActionVariantOptions} for:item="opt">
+                                                <option key={opt.value}
+                                                        value={opt.value}
+                                                        selected={opt.selected}>{opt.label}</option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <template lwc:else>
+                                        <label class="sfg-setup__addform-check">
+                                            <input type="checkbox"
+                                                   data-field="primaryActionExternal"
+                                                   checked={newStep.primaryActionExternal}
+                                                   onchange={handleNewStepCheckbox}>
+                                            <span>Open in a new tab (external link icon)</span>
+                                        </label>
+                                    </template>
+
+                                    <!-- URL is only relevant when
+                                         the button leaves the app
+                                         (External / new-tab).  PEC
+                                         Internal buttons hand off
+                                         via in-app routing so the
+                                         input is hidden and any
+                                         stale draft value is dropped
+                                         at save time.  Rendered
+                                         AFTER the variant selector
+                                         so it appears in place as a
+                                         direct consequence of the
+                                         choice. -->
+                                    <template lwc:if={showPrimaryActionHref}>
+                                        <label class="sfg-setup__addform-label" for="setup-new-acthref">
+                                            Button URL <span class="sfg-setup__addform-req">*</span>
+                                        </label>
+                                        <input id="setup-new-acthref"
+                                               type="text"
+                                               class="sfg-setup__input"
+                                               data-field="primaryActionHref"
+                                               value={newStep.primaryActionHref}
+                                               placeholder="https://…"
+                                               required
+                                               oninput={handleNewStepInput}>
+                                    </template>
+                                </template>
+
+                                <!-- Secondary button — an opt-in
+                                     second CTA that renders next
+                                     to the primary on the step.
+                                     Toggle-variant actions never
+                                     expose this (there's no
+                                     secondary-toggle concept), so
+                                     both the +Add CTA and the
+                                     secondary field group are
+                                     already gated on
+                                     showPrimaryActionFields via
+                                     showAddSecondaryCta / show
+                                     SecondaryFields. -->
+                                <template lwc:if={showAddSecondaryCta}>
+                                    <button type="button"
+                                            class="sfg-setup__addbtn"
+                                            onclick={handleAddSecondaryAction}>
+                                        + Add another button
+                                    </button>
+                                </template>
+
+                                <template lwc:if={showSecondaryFields}>
+                                    <div class="sfg-setup__subgroup">
+                                        <div class="sfg-setup__subgroup-header">
+                                            <p class="sfg-setup__subgroup-heading">Secondary button</p>
+                                            <button type="button"
+                                                    class="sfg-setup__remove"
+                                                    onclick={handleRemoveSecondaryAction}>
+                                                Remove
+                                            </button>
+                                        </div>
+
+                                        <label class="sfg-setup__addform-label" for="setup-new-secactlabel">
+                                            Button label <span class="sfg-setup__addform-req">*</span>
+                                        </label>
+                                        <input id="setup-new-secactlabel"
+                                               type="text"
+                                               class="sfg-setup__input"
+                                               data-field="secondaryActionLabel"
+                                               value={newStep.secondaryActionLabel}
+                                               maxlength="60"
+                                               placeholder="e.g. Learn More"
+                                               required
+                                               oninput={handleNewStepInput}>
+
+                                        <template lwc:if={showPecSecondaryVariant}>
+                                            <label class="sfg-setup__addform-label" for="setup-new-secactvariant">
+                                                Button variant
+                                            </label>
+                                            <select id="setup-new-secactvariant"
+                                                    class="sfg-setup__select"
+                                                    onchange={handlePecSecondaryActionVariantChange}>
+                                                <template for:each={pecSecondaryActionVariantOptions} for:item="opt">
+                                                    <option key={opt.value}
+                                                            value={opt.value}
+                                                            selected={opt.selected}>{opt.label}</option>
+                                                </template>
+                                            </select>
+                                        </template>
+
+                                        <template lwc:else>
+                                            <label class="sfg-setup__addform-check">
+                                                <input type="checkbox"
+                                                       data-field="secondaryActionExternal"
+                                                       checked={newStep.secondaryActionExternal}
+                                                       onchange={handleNewStepCheckbox}>
+                                                <span>Open in a new tab (external link icon)</span>
+                                            </label>
+                                        </template>
+
+                                        <template lwc:if={showSecondaryActionHref}>
+                                            <label class="sfg-setup__addform-label" for="setup-new-secacthref">
+                                                Button URL <span class="sfg-setup__addform-req">*</span>
+                                            </label>
+                                            <input id="setup-new-secacthref"
+                                                   type="text"
+                                                   class="sfg-setup__input"
+                                                   data-field="secondaryActionHref"
+                                                   value={newStep.secondaryActionHref}
+                                                   placeholder="https://…"
+                                                   required
+                                                   oninput={handleNewStepInput}>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Toggle-only fields — swapped in when
+                                     Action type = Toggle.  Never shows
+                                     in PEC. -->
+                                <template lwc:if={showToggleFields}>
+                                    <label class="sfg-setup__addform-check">
+                                        <input type="checkbox"
+                                               data-field="toggleOn"
+                                               checked={newStep.toggleOn}
+                                               onchange={handleNewStepCheckbox}>
+                                        <span>Toggle starts in the ON position</span>
+                                    </label>
+
+                                    <label class="sfg-setup__addform-label" for="setup-new-toglabelon">
+                                        On label
+                                    </label>
+                                    <input id="setup-new-toglabelon"
+                                           type="text"
+                                           class="sfg-setup__input"
+                                           data-field="toggleLabelOn"
+                                           value={newStep.toggleLabelOn}
+                                           maxlength="20"
+                                           placeholder="On"
+                                           oninput={handleNewStepInput}>
+
+                                    <label class="sfg-setup__addform-label" for="setup-new-toglabeloff">
+                                        Off label
+                                    </label>
+                                    <input id="setup-new-toglabeloff"
+                                           type="text"
+                                           class="sfg-setup__input"
+                                           data-field="toggleLabelOff"
+                                           value={newStep.toggleLabelOff}
+                                           maxlength="20"
+                                           placeholder="Off"
+                                           oninput={handleNewStepInput}>
+                                </template>
+                            </div>
+
+                            <div class="sfg-setup__fgroup">
+                                <p class="sfg-setup__fgroup-heading">Asset link</p>
+                                <p class="sfg-setup__fgroup-help">
+                                    A supporting link shown under the step
+                                    description — use it to point to help
+                                    docs, related resources, or reference
+                                    material.
+                                </p>
+
+                                <!-- Opt-in gate — the group asks
+                                     first before showing three
+                                     inputs that most steps won't
+                                     use.  Unchecking wipes any
+                                     stale draft values from the
+                                     save payload (see
+                                     _buildGeneralStep).
+
+                                     Underlying field names still
+                                     read `learnMore*` because the
+                                     sfg-step component's API uses
+                                     that name; renaming here is
+                                     display-only. -->
+                                <label class="sfg-setup__addform-check">
+                                    <input type="checkbox"
+                                           data-field="hasLearnMoreLink"
+                                           checked={newStep.hasLearnMoreLink}
+                                           onchange={handleNewStepCheckbox}>
+                                    <span>Add an asset link</span>
+                                </label>
+
+                                <template lwc:if={showLearnMoreFields}>
+                                    <label class="sfg-setup__addform-label" for="setup-new-lmlabel">
+                                        Link label
+                                    </label>
+                                    <input id="setup-new-lmlabel"
+                                           type="text"
+                                           class="sfg-setup__input"
+                                           data-field="learnMoreLabel"
+                                           value={newStep.learnMoreLabel}
+                                           maxlength="60"
+                                           placeholder="Learn More in Help"
+                                           oninput={handleNewStepInput}>
+
+                                    <label class="sfg-setup__addform-label" for="setup-new-lmhref">
+                                        Link URL
+                                    </label>
+                                    <input id="setup-new-lmhref"
+                                           type="text"
+                                           class="sfg-setup__input"
+                                           data-field="learnMoreHref"
+                                           value={newStep.learnMoreHref}
+                                           placeholder="https://…"
+                                           oninput={handleNewStepInput}>
+
+                                    <label class="sfg-setup__addform-check">
+                                        <input type="checkbox"
+                                               data-field="learnMoreExternal"
+                                               checked={newStep.learnMoreExternal}
+                                               onchange={handleNewStepCheckbox}>
+                                        <span>Open in a new tab (external link icon)</span>
+                                    </label>
+                                </template>
+                            </div>
+
+                            <div class="sfg-setup__fgroup">
+                                <p class="sfg-setup__fgroup-heading">Insight banner</p>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-insmsg">
+                                    Message
+                                </label>
+                                <input id="setup-new-insmsg"
+                                       type="text"
+                                       class="sfg-setup__input"
+                                       data-field="insightMessage"
+                                       value={newStep.insightMessage}
+                                       maxlength="140"
+                                       placeholder="e.g. Progress Insights"
+                                       oninput={handleNewStepInput}>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-inslink">
+                                    Link label
+                                </label>
+                                <input id="setup-new-inslink"
+                                       type="text"
+                                       class="sfg-setup__input"
+                                       data-field="insightLinkLabel"
+                                       value={newStep.insightLinkLabel}
+                                       maxlength="60"
+                                       placeholder="e.g. View details"
+                                       oninput={handleNewStepInput}>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-inshref">
+                                    Link URL
+                                </label>
+                                <input id="setup-new-inshref"
+                                       type="text"
+                                       class="sfg-setup__input"
+                                       data-field="insightLinkHref"
+                                       value={newStep.insightLinkHref}
+                                       placeholder="https://…"
+                                       oninput={handleNewStepInput}>
+                            </div>
+                        </template>
+
+                        <!-- ── Automation step (Turn On tab) ─────── -->
+                        <template lwc:if={isTurnOnTab}>
+                            <div class="sfg-setup__fgroup">
+                                <p class="sfg-setup__fgroup-heading">Automation</p>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-autostate">
+                                    State
+                                </label>
+                                <select id="setup-new-autostate"
+                                        class="sfg-setup__select"
+                                        data-field="automationState"
+                                        onchange={handleNewStepInput}>
+                                    <template for:each={automationStateOptions} for:item="opt">
+                                        <option key={opt.value}
+                                                value={opt.value}
+                                                selected={opt.selected}>{opt.label}</option>
+                                    </template>
+                                </select>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-href">
+                                    Link URL (optional)
+                                </label>
+                                <input id="setup-new-href"
+                                       type="text"
+                                       class="sfg-setup__input"
+                                       data-field="href"
+                                       value={newStep.href}
+                                       placeholder="https://…"
+                                       oninput={handleNewStepInput}>
+
+                                <label class="sfg-setup__addform-check">
+                                    <input type="checkbox"
+                                           data-field="external"
+                                           checked={newStep.external}
+                                           onchange={handleNewStepCheckbox}>
+                                    <span>Open in a new tab (external link icon)</span>
+                                </label>
+
+                                <label class="sfg-setup__addform-label" for="setup-new-tooltip">
+                                    Info-icon tooltip
+                                </label>
+                                <textarea id="setup-new-tooltip"
+                                          class="sfg-setup__addform-desc"
+                                          data-field="tooltip"
+                                          rows="2"
+                                          maxlength="240"
+                                          placeholder="Extra context shown when the user hovers the info icon."
+                                          oninput={handleNewStepInput}>{newStep.tooltip}</textarea>
+                            </div>
+                        </template>
+
+                        <div class="sfg-setup__addform-actions">
+                            <button type="button"
+                                    class="sfg-setup__addform-cancel"
+                                    onclick={handleCloseAddForm}>
+                                Cancel
+                            </button>
+                            <button type="submit"
+                                    class="sfg-setup__addform-submit"
+                                    disabled={cannotAddStep}>
+                                {submitLabel}
+                            </button>
+                        </div>
+                    </form>
+                </template>
+
+                <template lwc:else>
+                    <button type="button"
+                            class="sfg-setup__addtoggle"
+                            onclick={handleOpenAddForm}>
+                        + Add a step
+                    </button>
+                </template>
+            </template>
+
+            </template>
+            <!-- /showStepEditor -->
+        </div>
+
+        <!-- Sticky footer with the primary save affordance.  Sits
+             outside the scrollable body so it's always reachable no
+             matter how tall the tab body grows in Phase 2. -->
+        <footer class="sfg-setup__footer">
+            <button type="button"
+                    class="sfg-setup__save"
+                    onclick={handleSaveClick}>
+                Save Changes
+            </button>
+        </footer>
+    </aside>
+</template>

@@ -19,6 +19,11 @@ import {
 import { takeNavSource, takeNavSourceExtra } from 'data/navSource';
 import { getCloud } from 'data/clouds';
 import { getTemplatesForFeature } from 'data/agentforceTemplates';
+import {
+    subscribeUserFeatures,
+    isUserFeatureId,
+    deleteUserFeature,
+} from 'data/userFeatures';
 
 /**
  * Feature detail page — the destination of clicking the primary CTA on any
@@ -180,6 +185,23 @@ export default class Feature extends LightningElement {
         this._seedPecCompletions();
         this._hydrateStepCompletions();
         this._hydrateTemplateState();
+        // If this page is rendering a user-created feature, watch the
+        // store so an edit from any surface (e.g. another tab, or the
+        // gear on this very page) triggers a re-read of the feature
+        // record and a re-render of the header / body.
+        if (isUserFeatureId(id)) {
+            this._unsubscribeUserFeatures = subscribeUserFeatures(() => {
+                const fresh = getFeature(id);
+                // If the feature was deleted out from under us, kick
+                // the user back to the landing so they aren't stuck
+                // on a broken page.
+                if (!fresh) {
+                    navigate('/setup/salesforce-go');
+                    return;
+                }
+                this.feature = fresh;
+            });
+        }
     }
 
     renderedCallback() {
@@ -1086,9 +1108,22 @@ export default class Feature extends LightningElement {
      *  Agentforce feature pages use the button variant instead — the
      *  Turn On step for Agentforce is a heavier "provision the runtime
      *  + install the base agent" action that warrants a stronger CTA
-     *  than a toggle flip. */
+     *  than a toggle flip.
+     *
+     *  User-created features let the stakeholder choose per feature
+     *  via the Setup panel (Turn On tab → Yes/No reversibility
+     *  question).  The choice lives on setup.turnOnControl; anything
+     *  other than the string 'button' falls back to the standard
+     *  'toggle' default so a missing / malformed value can't wedge
+     *  the section. */
     get turnOnControl() {
-        return this.isAgentforce ? 'button' : 'toggle';
+        if (this.isAgentforce) return 'button';
+        if (this.isUserCreated) {
+            return this.feature?.setup?.turnOnControl === 'button'
+                ? 'button'
+                : 'toggle';
+        }
+        return 'toggle';
     }
 
     /** Warning icon on the Turn On header row. Product rule: the icon
@@ -1119,13 +1154,21 @@ export default class Feature extends LightningElement {
     }
 
     /** Whether the standard feature page renders a PEC section for
-     *  this feature. Default true; features can opt out entirely by
-     *  setting `hasPec: false` on their record (see Partner Connect
-     *  in data/features/features.js). Consumed by the template (to
-     *  gate the PEC <sfg-section> render) and by `pecIncomplete`
-     *  (to short-circuit the Turn-On dependency check when there's
-     *  nothing to gate on). */
+     *  this feature. Default true; features can opt out via two
+     *  paths:
+     *
+     *    • hardcoded features — `hasPec: false` on the data record
+     *      (see Partner Connect in data/features/features.js).
+     *    • user-created features — Setup panel's "no PEC" checkbox,
+     *      which persists as `setup.noPec: true` on the user record
+     *      (see data/userFeatures.saveFeatureSetup).
+     *
+     *  Consumed by the template (to gate the PEC <sfg-section>
+     *  render) and by `pecIncomplete` (to short-circuit the
+     *  Turn-On dependency check when there's nothing to gate on
+     *  — Turn On becomes enabled with no dependency warning). */
     get hasPec() {
+        if (this.feature?.setup?.noPec === true) return false;
         return this.feature?.hasPec !== false;
     }
 
@@ -1192,10 +1235,52 @@ export default class Feature extends LightningElement {
         return this.feature?.state === 'upsell';
     }
 
+    /** Description text bound to the Turn On section on the feature
+     *  page.  For user-created features this is authored per feature
+     *  in the Setup panel (Turn On tab → Description input).
+     *  Falls back to the standard-feature default when empty so a
+     *  stale record with a blank description still renders a
+     *  meaningful subtitle. */
+    get turnOnDescriptionEffective() {
+        if (this.isUserCreated) {
+            const authored = (this.feature?.setup?.turnOnDescription || '')
+                .trim();
+            if (authored !== '') return authored;
+        }
+        return 'Turn on the feature once prerequisites are complete.';
+    }
+
     /** Default asset links row for the Turn On section. Shared across
      *  features today; can be lifted into data/features.js when we start
-     *  authoring per-feature setup docs. */
+     *  authoring per-feature setup docs.
+     *
+     *  User-created features route through their Setup panel choice:
+     *  setup.turnOnAssets is a 0–3 element array of {label, href}
+     *  that the stakeholder authored in the Turn On tab.  Rows with
+     *  empty labels get filtered out here (defense-in-depth — the
+     *  save path already drops them, but a bad payload from
+     *  hand-edited localStorage still can't land as an empty chip
+     *  on the header row).  If the stakeholder hasn't authored
+     *  anything, we render *no* assets rather than falling back to
+     *  the hardcoded default — that keeps the section faithful to
+     *  the author's intent (silent = no chips). */
     get turnOnAssets() {
+        if (this.isUserCreated) {
+            const raw = this.feature?.setup?.turnOnAssets;
+            if (!Array.isArray(raw)) return [];
+            return raw
+                .filter(
+                    (a) =>
+                        a &&
+                        typeof a.label === 'string' &&
+                        a.label.trim() !== '',
+                )
+                .slice(0, 3)
+                .map((a) => ({
+                    label: a.label,
+                    href: (a.href && a.href.trim()) || '#',
+                }));
+        }
         return [
             { label: 'Preview Default Settings', href: '#' },
             { label: 'See Considerations', href: '#' },
@@ -2127,6 +2212,133 @@ export default class Feature extends LightningElement {
             for (const t of bag) clearTimeout(t);
         }
         this._templateLoadingTimers = {};
+        // User-features subscription — only installed for pages
+        // rendering a user-created feature; a straight function-
+        // check keeps the disconnect path safe on non-user pages.
+        if (typeof this._unsubscribeUserFeatures === 'function') {
+            this._unsubscribeUserFeatures();
+            this._unsubscribeUserFeatures = null;
+        }
+    }
+
+    // ─── User-created feature: builder-bar wiring ────────────────
+    //
+    // The header component surfaces a coral "Builder" bar when
+    // `showBuilderBar` is on (see sfg/pageHeader).  We turn that on
+    // for user-created feature pages so stakeholders can see they're
+    // inside the builder sandbox and can delete the page via the
+    // trailing button in the bar.  The store subscription installed
+    // in connectedCallback re-reads the feature record after any
+    // save (e.g. edited from the homepage) so header/body refresh
+    // live, and it navigates back to the landing on delete so the
+    // user isn't stranded on a "Feature not found" screen.
+
+    _unsubscribeUserFeatures = null;
+
+    /**
+     * True when the currently-loaded feature was created via the
+     * builder (data/userFeatures store).  Drives the builder-bar
+     * visibility on the header and the mounting of the delete-
+     * confirmation modal below.
+     */
+    get isUserCreated() {
+        return !!(this.feature && this.feature._userCreated);
+    }
+
+    // ─── User-feature empty-state gates ──────────────────────────
+    //
+    // User features render only what the stakeholder authored via
+    // the Setup panel — no sample-step fallback (see the
+    // `_userCreated ? []` branches in data/features.getFeature*Steps
+    // helpers).  When a section is empty for a user feature we swap
+    // its child list for a small empty-state pointer telling the
+    // stakeholder how to add steps, instead of leaving a bare
+    // section header.  The gate is (a) user feature + (b) zero
+    // steps for that specific slot so authored sections render
+    // normally and hardcoded features are never affected.
+
+    get pecEmptyForUser() {
+        return this.isUserCreated && (this.steps || []).length === 0;
+    }
+
+    // Note: no turnOnEmptyForUser — the Turn On tab in the Setup
+    // panel doesn't author steps, so a user feature's Turn On
+    // section is expected to be step-less.  Rendering an empty-
+    // state pointer there would confuse the stakeholder into
+    // looking for a way to add steps that doesn't exist.  The
+    // <sfg-automation-steps> block in the template gates on
+    // hasTurnOnSteps below so a step-less section just shows the
+    // control cleanly.
+
+    /** True when the Turn On section has at least one automation
+     *  step to render.  Gates the timeline in the section body so
+     *  user-created features (which never author Turn On steps —
+     *  see the note above) get a clean section with just the
+     *  toggle/button, no empty timeline artifact. */
+    get hasTurnOnSteps() {
+        return (this.turnOnSteps || []).length > 0;
+    }
+
+    get requiredEmptyForUser() {
+        return this.isUserCreated && (this.requiredSteps || []).length === 0;
+    }
+
+    get advancedEmptyForUser() {
+        return this.isUserCreated && (this.advancedSteps || []).length === 0;
+    }
+
+    /**
+     * Setup slide-in open state.  Driven by the builder-bar
+     * Setup button (fires `setup` event on the header).  The
+     * panel itself lives at the bottom of feature.html — see
+     * <sfg-setup-panel>.
+     */
+    setupPanelOpen = false;
+
+    handleHeaderSetupClick(event) {
+        if (event) event.preventDefault();
+        this.setupPanelOpen = true;
+    }
+
+    handleSetupPanelClose() {
+        this.setupPanelOpen = false;
+    }
+
+    /**
+     * Delete-page intent from the builder-bar Delete button.
+     * Opens the inline confirmation modal below the page — a
+     * custom modal (not window.confirm) because native confirm
+     * dialogs get suppressed by some browsers in preview / iframe
+     * contexts and users miss them entirely.  The modal renders
+     * as a full-viewport overlay so it can't be missed.
+     */
+    confirmDeleteOpen = false;
+
+    handleHeaderDeletePageClick(event) {
+        if (event) event.preventDefault();
+        if (!this.feature) return;
+        this.confirmDeleteOpen = true;
+    }
+
+    /** Resolved title for the confirmation modal.  Guards against a
+     *  missing title so the copy still reads coherently. */
+    get confirmDeleteMessage() {
+        const title = (this.feature && this.feature.title) || 'this feature';
+        return `Do you really want to delete ${title} ?`;
+    }
+
+    handleConfirmDelete(event) {
+        if (event) event.preventDefault();
+        if (!this.feature) return;
+        const id = this.feature.id;
+        this.confirmDeleteOpen = false;
+        deleteUserFeature(id);
+        navigate('/setup/salesforce-go');
+    }
+
+    handleCancelDelete(event) {
+        if (event) event.preventDefault();
+        this.confirmDeleteOpen = false;
     }
 
     handleHeaderCta(event) {

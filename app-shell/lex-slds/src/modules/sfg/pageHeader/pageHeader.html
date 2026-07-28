@@ -1,5 +1,44 @@
 <template>
     <article class={cardClass}>
+        <!-- Builder-mode bar — user-created feature pages only.  Sits
+             above the aurora hairline so it reads as an entirely
+             separate surface layered above the page header card,
+             like devtools or a preview environment strip.  Uses a
+             deliberately non-Salesforce colour (warm coral) so
+             stakeholders instantly clock they're inside the builder
+             sandbox, not looking at a real product surface. -->
+        <template lwc:if={showBuilderBar}>
+            <div class="sfg-pheader__builder-bar" role="toolbar" aria-label="Builder mode">
+                <span class="sfg-pheader__builder-bar-label">Builder</span>
+                <div class="sfg-pheader__builder-bar-actions">
+                    <!-- Primary configuration action — opens the
+                         Setup slide-in panel where stakeholders wire
+                         up the feature page body (PEC / Turn On /
+                         Required / Optional steps).  Host page
+                         listens on the `setup` event. -->
+                    <button
+                        type="button"
+                        class="sfg-pheader__builder-bar-btn sfg-pheader__builder-bar-btn_primary"
+                        onclick={handleSetupClick}
+                    >
+                        <lightning-icon icon-name="utility:settings" size="xx-small" alternative-text=""></lightning-icon>
+                        <span>Setup</span>
+                    </button>
+                    <!-- Destructive action.  Confirmation is handled
+                         by the host page's `deletepage` handler, not
+                         here — this button just fires the intent. -->
+                    <button
+                        type="button"
+                        class="sfg-pheader__builder-bar-btn sfg-pheader__builder-bar-delete"
+                        onclick={handleDeletePageClick}
+                    >
+                        <lightning-icon icon-name="utility:delete" size="xx-small" alternative-text=""></lightning-icon>
+                        <span>Delete page</span>
+                    </button>
+                </div>
+            </div>
+        </template>
+
         <div class="sfg-pheader__aurora" aria-hidden="true"></div>
 
         <div class="sfg-pheader__topbar">

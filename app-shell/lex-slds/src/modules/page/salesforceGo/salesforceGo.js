@@ -6,6 +6,7 @@ import {
     getFeaturesBySection,
     setFeatureCardState,
 } from 'data/features';
+import { subscribeUserFeatures } from 'data/userFeatures';
 import { getInitialSetups } from 'data/initialSetups';
 import {
     getFeatureSets,
@@ -72,6 +73,35 @@ export default class SalesforceGo extends LightningElement {
     // depend on the override version — without it, mutating the module-
     // level override map would not trigger a re-render.
     _stateRevision = 0;
+
+    // sfg-feature-builder open state + edit target. Reactive class
+    // fields so LWC re-evaluates `builderOpen` / `builderEditingId`
+    // on every mutation without needing @track.
+    builderOpen = false;
+    builderEditingId = '';
+
+    // Unsubscribe handle from data/userFeatures — installed on
+    // connectedCallback, torn down on disconnectedCallback so we
+    // don't leak listeners across route changes.
+    _unsubscribeUserFeatures = null;
+
+    connectedCallback() {
+        // Re-render the landing every time the user-features store
+        // mutates.  Save / delete / edit all fan out through this
+        // one signal — the store fires the listener after the
+        // localStorage write, so a bump of _stateRevision picks up
+        // the freshly-written record on the next getter read.
+        this._unsubscribeUserFeatures = subscribeUserFeatures(() => {
+            this._stateRevision += 1;
+        });
+    }
+
+    disconnectedCallback() {
+        if (typeof this._unsubscribeUserFeatures === 'function') {
+            this._unsubscribeUserFeatures();
+            this._unsubscribeUserFeatures = null;
+        }
+    }
 
     get welcomeLine() {
         return `Welcome ${this._profile.firstName}!`;
@@ -511,6 +541,40 @@ export default class SalesforceGo extends LightningElement {
      * re-render — the override map lives in module scope, so LWC's
      * reactivity has no direct signal without a bumped tracked field.
      */
+    /**
+     * "+ Create" button in the tab strip.  Opens the builder in
+     * create mode (empty editing-id → the builder resets its form
+     * on hydrate).
+     */
+    handleCreateFeatureClick(event) {
+        event.preventDefault();
+        this.builderEditingId = '';
+        this.builderOpen = true;
+    }
+
+    handleBuilderClose() {
+        this.builderOpen = false;
+        // editing-id is intentionally left as-is on close — if the
+        // user re-opens quickly (e.g. mistap on Cancel) they'd
+        // probably want to keep editing the same record.  The
+        // Create-feature button below resets it explicitly.
+    }
+
+    handleBuilderSaved() {
+        // The store's subscribe callback already bumped
+        // _stateRevision, so the landing grid re-renders on the
+        // next tick with the new/updated card.  All we do here is
+        // close the panel — one action, panel closes, user sees the
+        // resulting card.
+        this.builderOpen = false;
+        this.builderEditingId = '';
+    }
+
+    handleBuilderDeleted() {
+        this.builderOpen = false;
+        this.builderEditingId = '';
+    }
+
     handleResetClick(event) {
         event.preventDefault();
         const cards = getFeatures();

@@ -594,9 +594,77 @@ const SAMPLE_AGENTFORCE_TURN_ON_STEPS = [
  * Falling back per type keeps every page rendering a populated Turn
  * On section without each record having to opt in.
  */
+/**
+ * Fill in a full-shape step record from the blob the Setup panel
+ * authors.  The panel now captures every field the target step
+ * component (`sfg-step` or `sfg-automation-step`) accepts, so this
+ * helper's job is mostly:
+ *
+ *   1. Pass through every authored field via `...step`.
+ *   2. Guarantee the required fields (id, title) are present with
+ *      safe fallbacks so a missing / malformed entry doesn't crash
+ *      the section render.
+ *   3. Default the variant-specific "kind + state + action" fields
+ *      that the step components branch on, so a bare step (title
+ *      only) still renders cleanly.
+ *
+ * Two output shapes:
+ *
+ *   variant='general'     — used by PEC / Required / Advanced. These
+ *                           sections render <sfg-step> which expects
+ *                           title + description + type ('manual' |
+ *                           'system') + state ('active' | 'complete'
+ *                           | 'blocked' | 'error') + actionType
+ *                           ('button' | 'toggle').
+ *
+ *   variant='automation'  — used by Turn On. Sections render
+ *                           <sfg-automation-step> which expects
+ *                           state ('not-started' | 'in-progress' |
+ *                           'complete') + title.
+ */
+function _normalizeUserSteps(rawSteps, variant) {
+    if (!Array.isArray(rawSteps)) return [];
+    return rawSteps.map((step, idx) => {
+        const src = step || {};
+        const base = {
+            ...src,
+            id: src.id || `user-step-${idx}`,
+            title: src.title || 'Untitled step',
+        };
+        if (variant === 'automation') {
+            return {
+                ...base,
+                state: src.state || 'not-started',
+            };
+        }
+        return {
+            ...base,
+            type: src.type === 'manual' ? 'manual' : 'system',
+            state: src.state || 'active',
+            actionType: src.actionType === 'toggle' ? 'toggle' : 'button',
+        };
+    });
+}
+
 export function getFeatureTurnOnSteps(feature) {
     if (feature && Array.isArray(feature.turnOnSteps)) {
         return feature.turnOnSteps;
+    }
+    // User-created features render only what the stakeholder
+    // authored via the Setup panel (data/userFeatures.setup.turnOn).
+    // Empty array is the signal for the feature page to surface an
+    // empty state pointing at Setup — never fall back to the sample
+    // stack for these.
+    if (feature?._userCreated) {
+        // User features opt in to embedded automation steps via
+        // the Turn On tab's "Does this Turn On have automation
+        // steps inside it?" question.  When the opt-in is off we
+        // return [] even if the stored array carries stale rows
+        // from a prior "yes" choice — hides the timeline without
+        // destroying data (flipping back to "yes" resurrects the
+        // previously-authored steps).
+        if (feature?.setup?.turnOnHasAutomation !== true) return [];
+        return _normalizeUserSteps(feature.setup?.turnOn, 'automation');
     }
     if (feature?.type === 'agentforce') {
         return SAMPLE_AGENTFORCE_TURN_ON_STEPS;
@@ -678,6 +746,9 @@ const SAMPLE_STEPS = [
 export function getFeatureSteps(feature) {
     if (feature && Array.isArray(feature.steps)) {
         return feature.steps;
+    }
+    if (feature?._userCreated) {
+        return _normalizeUserSteps(feature.setup?.pec, 'general');
     }
     return SAMPLE_STEPS;
 }
@@ -788,6 +859,9 @@ export function getFeatureRequiredSteps(feature) {
     if (feature && Array.isArray(feature.requiredSteps)) {
         return feature.requiredSteps;
     }
+    if (feature?._userCreated) {
+        return _normalizeUserSteps(feature.setup?.required, 'general');
+    }
     return SAMPLE_REQUIRED_STEPS;
 }
 
@@ -858,6 +932,9 @@ const SAMPLE_ADVANCED_STEPS = [
 export function getFeatureAdvancedSteps(feature) {
     if (feature && Array.isArray(feature.advancedSteps)) {
         return feature.advancedSteps;
+    }
+    if (feature?._userCreated) {
+        return _normalizeUserSteps(feature.setup?.advanced, 'general');
     }
     return SAMPLE_ADVANCED_STEPS;
 }
@@ -1052,12 +1129,81 @@ export function clearFeatureCardStateOverrides() {
     _writeOverrides({});
 }
 
+// User-created features merged in on every read. Kept import at the
+// call site (not module-load top) so features.js still boots when the
+// user-features module is unavailable (test doubles etc.).
+// eslint-disable-next-line import/no-cycle
+import {
+    getUserFeatures,
+    getUserFeature,
+    isUserFeatureId,
+} from 'data/userFeatures';
+import { getCloud } from 'data/clouds';
+
+/**
+ * Derive the section id a user-created feature lives under.  The
+ * builder MVP does not ask the stakeholder to pick a section — we
+ * derive it from the cloud so every user feature naturally groups
+ * with the other features of the same cloud.  Convention:
+ *   set-up-<cloud-slug>
+ * Matches the id shape of the hardcoded `set-up-sales` section, so
+ * user features under cloud=sales merge into the existing "Set Up
+ * Sales" divider without adding a duplicate.  Clouds that lack a
+ * hardcoded section (marketing, healthcare, ...) get a synthesized
+ * divider — see _syntheticSectionsForUserFeatures below.
+ *
+ * Falls back to a stable literal so an unknown cloud still resolves
+ * to a valid section id (empty is intentionally avoided — an empty
+ * id would collide with the empty-string branch inside
+ * getFeaturesInSection).
+ */
+function _deriveSectionForUserFeature(feature) {
+    if (feature && feature.section) return feature.section;
+    if (feature && feature.cloud) return `set-up-${feature.cloud}`;
+    return 'custom';
+}
+
+/**
+ * Synthesize section descriptors for every user-feature cloud that
+ * doesn't have a matching hardcoded SECTIONS entry.  Returns an
+ * array in the same shape as SECTIONS so getFeaturesBySection can
+ * concatenate the two lists.  De-duplicates by section id so a
+ * cloud with three user features still adds only one divider.
+ */
+function _syntheticSectionsForUserFeatures() {
+    const hardcodedIds = new Set(SECTIONS.map((s) => s.id));
+    const seen = new Map();
+    for (const uf of getUserFeatures()) {
+        const secId = _deriveSectionForUserFeature(uf);
+        if (hardcodedIds.has(secId) || seen.has(secId)) continue;
+        const cloud = getCloud(uf.cloud);
+        const label = cloud ? `Set Up ${cloud.label}` : uf.cloud || 'Custom';
+        seen.set(secId, { id: secId, label });
+    }
+    return Array.from(seen.values());
+}
+
 export function getFeatures() {
-    return FEATURES.map((f) => applyOverride({ ...f }));
+    const base = FEATURES.map((f) => applyOverride({ ...f }));
+    // User features are appended AFTER the hardcoded catalog so the
+    // reference set retains its authored ordering; per-section
+    // ordering (with user features grouped at the end of their
+    // assigned section) is handled inside getFeaturesInSection /
+    // getFeaturesBySection.
+    return base.concat(
+        getUserFeatures().map((f) => applyOverride({ ...f })),
+    );
 }
 
 export function getFeature(id) {
     if (!id) return undefined;
+    // Route the lookup to the store that owns the id.  User feature
+    // ids are `user-<...>`-prefixed; skip the hardcoded scan when we
+    // know it can't be there.
+    if (isUserFeatureId(id)) {
+        const uf = getUserFeature(id);
+        return uf ? applyOverride({ ...uf }) : undefined;
+    }
     const base = FEATURES.find((f) => f.id === id);
     return base ? applyOverride({ ...base }) : undefined;
 }
@@ -1073,20 +1219,33 @@ export function getSection(id) {
 
 export function getFeaturesInSection(sectionId) {
     if (!sectionId) return [];
-    return FEATURES.filter((f) => f.section === sectionId).map((f) =>
-        applyOverride({ ...f }),
+    const hardcoded = FEATURES.filter((f) => f.section === sectionId).map(
+        (f) => applyOverride({ ...f }),
     );
+    // User features are grouped by their cloud-derived section id
+    // (see _deriveSectionForUserFeature). Comparing against sectionId
+    // pulls in only the user features that belong under this divider.
+    const user = getUserFeatures()
+        .filter((f) => _deriveSectionForUserFeature(f) === sectionId)
+        .map((f) => applyOverride({ ...f }));
+    return hardcoded.concat(user);
 }
 
 /**
  * Ordered list of sections with their contained features. Skips any section
  * that has zero features — the landing shouldn't render an empty divider.
- * Sections appear in the order declared in SECTIONS.
+ * Sections appear in the order declared in SECTIONS, followed by any
+ * synthetic sections needed for user features whose cloud doesn't map
+ * to a hardcoded section id (see _syntheticSectionsForUserFeatures).
  *
  * @returns {Array<{ section: {id,label,count}, features: Feature[] }>}
  */
 export function getFeaturesBySection() {
-    return SECTIONS
+    const allSections = [
+        ...SECTIONS,
+        ..._syntheticSectionsForUserFeatures(),
+    ];
+    return allSections
         .map((section) => {
             const features = getFeaturesInSection(section.id);
             return {
@@ -1099,14 +1258,28 @@ export function getFeaturesBySection() {
 
 /**
  * Resolve the breadcrumb crumb shown between "Salesforce Go" and the
- * feature title on the feature-page header. Uses the section label as the
- * one source of truth; falls back to a generic placeholder for features
- * that haven't been assigned to a section.
+ * feature title on the feature-page header. Uses the section label as
+ * the one source of truth. For hardcoded features, reads
+ * feature.section against the SECTIONS list.  For user-created
+ * features (no authored section field), derives the same
+ * cloud-based section id the homepage divider uses and synthesizes
+ * a "Set Up <Cloud>" label so the breadcrumb still reads coherently.
+ * Falls back to the generic placeholder only when both paths fail.
  */
 export function getFeatureSectionLabel(feature) {
     if (!feature) return 'Feature Set Name (JTBD)';
-    const section = getSection(feature.section);
-    return section ? section.label : 'Feature Set Name (JTBD)';
+    if (feature.section) {
+        const section = getSection(feature.section);
+        if (section) return section.label;
+    }
+    if (feature._userCreated) {
+        const derivedId = _deriveSectionForUserFeature(feature);
+        const section = getSection(derivedId);
+        if (section) return section.label;
+        const cloud = getCloud(feature.cloud);
+        if (cloud) return `Set Up ${cloud.label}`;
+    }
+    return 'Feature Set Name (JTBD)';
 }
 
 /**

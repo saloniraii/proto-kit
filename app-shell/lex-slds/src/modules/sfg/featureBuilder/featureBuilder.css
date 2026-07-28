@@ -1,0 +1,262 @@
+/* sfg-feature-builder — slide-in panel + backdrop.
+ *
+ * Kept mounted in both states (open + closed) so slide-in/out
+ * animate on transform, not on insert/remove.  Backdrop stacks
+ * below the panel via `z-index`.  Panel width is capped so long-
+ * form (Phase 2+) content doesn't overrun the viewport on smaller
+ * screens.
+ */
+
+:host {
+    display: block;
+}
+
+/* ── Backdrop ───────────────────────────────────────────────── */
+.sfg-fbuilder__backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out;
+    z-index: 9000;
+}
+
+.sfg-fbuilder__backdrop_visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ── Panel ─────────────────────────────────────────────────── */
+/* Offset from the top of the viewport so the panel sits BELOW the
+   app's global navigation bar rather than being occluded by it.
+   The value roughly matches a Salesforce Lightning app-nav height
+   (48–56px) plus a hair of breathing room; nudge if the shell nav
+   changes height.  Backdrop stays full-viewport so the underlying
+   page still dims uniformly including the strip behind the nav. */
+.sfg-fbuilder__panel {
+    position: fixed;
+    top: 4rem;
+    right: 0;
+    bottom: 0;
+    width: min(480px, 100vw);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+    transform: translateX(100%);
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    z-index: 9001;
+}
+
+.sfg-fbuilder__panel_open {
+    transform: translateX(0);
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+/* Extra top padding gives the "Create New" title enough breathing
+   room from the panel's top edge — without it, the title sits
+   flush against the border and reads as cramped, especially now
+   that the panel starts below the app nav and there's no visual
+   context sandwich to soften the gap above. */
+.sfg-fbuilder__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--slds-g-spacing-6, 2rem) var(--slds-g-spacing-5, 1.5rem)
+        var(--slds-g-spacing-4, 1rem);
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-fbuilder__title {
+    margin: 0;
+    font-family: 'SF Pro Display', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-fbuilder__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.sfg-fbuilder__close:hover,
+.sfg-fbuilder__close:focus-visible {
+    background-color: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    border-color: var(--slds-g-color-border-1, #c9c9c9);
+    outline: none;
+}
+
+/* ── Form ──────────────────────────────────────────────────── */
+.sfg-fbuilder__form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.sfg-fbuilder__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-5, 1.5rem);
+    padding: var(--slds-g-spacing-5, 1.5rem);
+    overflow-y: auto;
+    flex: 1;
+}
+
+.sfg-fbuilder__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.sfg-fbuilder__label {
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.sfg-fbuilder__req {
+    color: var(--slds-g-color-error-base-40, #ba0517);
+    margin-left: 0.125rem;
+}
+
+.sfg-fbuilder__input,
+.sfg-fbuilder__textarea,
+.sfg-fbuilder__select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: 4px;
+    transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.sfg-fbuilder__textarea {
+    resize: vertical;
+    min-height: 4rem;
+}
+
+.sfg-fbuilder__input:focus,
+.sfg-fbuilder__textarea:focus,
+.sfg-fbuilder__select:focus {
+    border-color: var(--slds-g-color-brand-base-50, #0176d3);
+    box-shadow: 0 0 0 1px var(--slds-g-color-brand-base-50, #0176d3);
+    outline: none;
+}
+
+/* Disabled <option> entries — the browser greys them by default
+   but the amount varies wildly across engines.  Force a stronger
+   fade so the "(coming soon)" items read as clearly not-yet
+   available and Feature stands out as the only active choice. */
+.sfg-fbuilder__select option:disabled {
+    color: var(--slds-g-color-neutral-base-60, #9c9c9c);
+}
+
+.sfg-fbuilder__help {
+    margin: 0;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+}
+
+/* ── Footer ────────────────────────────────────────────────── */
+.sfg-fbuilder__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-5, 1.5rem);
+    border-top: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.sfg-fbuilder__footer-primary {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    margin-left: auto;
+}
+
+.sfg-fbuilder__delete,
+.sfg-fbuilder__cancel,
+.sfg-fbuilder__save {
+    padding: 0.5rem 1rem;
+    font-family: 'SF Pro Text', var(--slds-g-font-family-base, system-ui,
+        sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out,
+        color 120ms ease-out;
+}
+
+.sfg-fbuilder__delete {
+    color: var(--slds-g-color-error-base-40, #ba0517);
+    background: transparent;
+    border: 1px solid transparent;
+}
+
+.sfg-fbuilder__delete:hover,
+.sfg-fbuilder__delete:focus-visible {
+    background-color: rgba(186, 5, 23, 0.06);
+    outline: none;
+}
+
+.sfg-fbuilder__cancel {
+    color: var(--slds-g-color-brand-base-50, #0176d3);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+}
+
+.sfg-fbuilder__cancel:hover,
+.sfg-fbuilder__cancel:focus-visible {
+    background-color: var(--slds-g-color-neutral-base-95, #f3f2f2);
+    outline: none;
+}
+
+.sfg-fbuilder__save {
+    color: #ffffff;
+    background: var(--slds-g-color-brand-base-50, #0176d3);
+    border: 1px solid var(--slds-g-color-brand-base-50, #0176d3);
+}
+
+.sfg-fbuilder__save:hover:not(:disabled),
+.sfg-fbuilder__save:focus-visible:not(:disabled) {
+    background: var(--slds-g-color-brand-base-40, #014486);
+    border-color: var(--slds-g-color-brand-base-40, #014486);
+    outline: none;
+}
+
+.sfg-fbuilder__save:disabled {
+    background: var(--slds-g-color-neutral-base-80, #ecebea);
+    border-color: var(--slds-g-color-neutral-base-80, #ecebea);
+    color: var(--slds-g-color-neutral-base-50, #706e6b);
+    cursor: not-allowed;
+}

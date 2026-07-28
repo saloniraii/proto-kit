@@ -1,0 +1,153 @@
+<template>
+    <!-- Backdrop dims the underlying page and closes the panel on
+         click.  Rendered always so the fade-out animation has a DOM
+         node to run against; visibility is CSS-driven via
+         `_visible` modifier. -->
+    <div class={backdropClass}
+         onclick={handleBackdropClick}
+         aria-hidden="true">
+    </div>
+
+    <!-- Panel is a right-hand slide-in.  Kept mounted always (rather
+         than gated on `open`) so the slide-in/out animation lives on
+         a transform, not an insert/remove.  `_open` modifier drives
+         the transform via CSS. -->
+    <aside class={panelClass}
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="sfg-fbuilder-title"
+           onclick={handlePanelClick}>
+
+        <header class="sfg-fbuilder__header">
+            <h2 id="sfg-fbuilder-title" class="sfg-fbuilder__title">
+                {panelTitle}
+            </h2>
+            <button type="button"
+                    class="sfg-fbuilder__close"
+                    onclick={handleCancel}
+                    aria-label="Close">
+                <lightning-icon icon-name="utility:close"
+                                size="x-small"
+                                alternative-text="Close">
+                </lightning-icon>
+            </button>
+        </header>
+
+        <form class="sfg-fbuilder__form" onsubmit={handleSave}>
+            <div class="sfg-fbuilder__body">
+
+                <!-- Type dropdown — governs which framework card
+                     variant is being created.  Phase 1 only enables
+                     "Feature"; the other three variants are surfaced
+                     as disabled options so stakeholders see the
+                     full taxonomy and know what's still coming. -->
+                <div class="sfg-fbuilder__field">
+                    <label class="sfg-fbuilder__label" for="fbuilder-cardtype">
+                        Type <span class="sfg-fbuilder__req">*</span>
+                    </label>
+                    <select id="fbuilder-cardtype"
+                            class="sfg-fbuilder__select"
+                            data-field="cardType"
+                            onchange={handleFieldChange}
+                            required>
+                        <template for:each={typeOptions}
+                                  for:item="opt">
+                            <option key={opt.value}
+                                    value={opt.value}
+                                    selected={opt.selected}
+                                    disabled={opt.disabled}>{opt.label}</option>
+                        </template>
+                    </select>
+                    <p class="sfg-fbuilder__help">
+                        Which framework card you're creating.  More
+                        types unlock as they're implemented.
+                    </p>
+                </div>
+
+                <!-- Cloud dropdown — governs the cloud icon + label on
+                     the card AND the section divider it lives under on
+                     the homepage.  Section is derived automatically
+                     from this value at render time (see
+                     data/features.getFeaturesBySection), so every user
+                     feature naturally groups with the other features
+                     of the same cloud. -->
+                <div class="sfg-fbuilder__field">
+                    <label class="sfg-fbuilder__label" for="fbuilder-cloud">
+                        Cloud <span class="sfg-fbuilder__req">*</span>
+                    </label>
+                    <select id="fbuilder-cloud"
+                            class="sfg-fbuilder__select"
+                            data-field="cloud"
+                            onchange={handleFieldChange}
+                            required>
+                        <template for:each={cloudOptions}
+                                  for:item="opt">
+                            <option key={opt.value}
+                                    value={opt.value}
+                                    selected={opt.selected}>{opt.label}</option>
+                        </template>
+                    </select>
+                    <p class="sfg-fbuilder__help">
+                        Drives the cloud icon on the card and the
+                        section divider the card lives under.
+                    </p>
+                </div>
+
+                <div class="sfg-fbuilder__field">
+                    <label class="sfg-fbuilder__label" for="fbuilder-title">
+                        Title <span class="sfg-fbuilder__req">*</span>
+                    </label>
+                    <input id="fbuilder-title"
+                           type="text"
+                           class="sfg-fbuilder__input"
+                           data-field="title"
+                           value={form.title}
+                           oninput={handleFieldChange}
+                           maxlength="80"
+                           placeholder="e.g. Contact Insights"
+                           required>
+                </div>
+
+                <div class="sfg-fbuilder__field">
+                    <label class="sfg-fbuilder__label" for="fbuilder-desc">
+                        Description <span class="sfg-fbuilder__req">*</span>
+                    </label>
+                    <textarea id="fbuilder-desc"
+                              class="sfg-fbuilder__textarea"
+                              data-field="description"
+                              rows="3"
+                              maxlength="240"
+                              oninput={handleFieldChange}
+                              placeholder="What does this feature do?"
+                              required>{form.description}</textarea>
+                    <p class="sfg-fbuilder__help">
+                        Shown as body text on the card.
+                    </p>
+                </div>
+
+            </div>
+
+            <footer class="sfg-fbuilder__footer">
+                <template lwc:if={isEditMode}>
+                    <button type="button"
+                            class="sfg-fbuilder__delete"
+                            onclick={handleDelete}>
+                        Delete
+                    </button>
+                </template>
+                <div class="sfg-fbuilder__footer-primary">
+                    <button type="button"
+                            class="sfg-fbuilder__cancel"
+                            onclick={handleCancel}>
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            class="sfg-fbuilder__save"
+                            disabled={saveButtonDisabled}>
+                        {saveLabel}
+                    </button>
+                </div>
+            </footer>
+        </form>
+    </aside>
+</template>

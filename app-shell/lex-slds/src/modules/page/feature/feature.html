@@ -18,7 +18,10 @@
                     media-type={mediaType}
                     media-image-url={mediaImageUrl}
                     hide-media={hideHeaderMedia}
-                    oncta={handleHeaderCta}>
+                    show-builder-bar={isUserCreated}
+                    oncta={handleHeaderCta}
+                    onsetup={handleHeaderSetupClick}
+                    ondeletepage={handleHeaderDeletePageClick}>
                 </sfg-page-header>
 
                 <div class="feature-page__content">
@@ -578,12 +581,30 @@
                                     learn-more-external={step.learnMoreExternal}
                                     primary-action-label={step.primaryActionLabel}
                                     primary-action-href={step.primaryActionHref}
+                                    primary-action-external={step.primaryActionExternal}
+                                    secondary-action-label={step.secondaryActionLabel}
+                                    secondary-action-href={step.secondaryActionHref}
+                                    secondary-action-external={step.secondaryActionExternal}
                                     insight-message={step.insightMessage}
                                     insight-link-label={step.insightLinkLabel}
                                     insight-link-href={step.insightLinkHref}
                                     oncheckedchange={handleStepCheckedChange}
                                     onprimaryaction={handleStepPrimaryAction}>
                                 </sfg-step>
+                            </template>
+                            <!-- Empty-state pointer on user features
+                                 with zero authored PEC steps.  Same
+                                 shape reused across all four sections
+                                 below so the stakeholder sees a
+                                 consistent "here's how you fill this"
+                                 affordance in whichever bay they open. -->
+                            <template lwc:if={pecEmptyForUser}>
+                                <div class="feature-page__section-empty">
+                                    <p class="feature-page__section-empty-title">No prerequisite steps yet</p>
+                                    <p class="feature-page__section-empty-desc">
+                                        Add steps via the <strong>Setup</strong> button on top.
+                                    </p>
+                                </div>
                             </template>
                         </sfg-section>
                         </template>
@@ -598,7 +619,7 @@
                             class="feature-page__section"
                             type="turn-on"
                             feature-name={turnOnFeatureName}
-                            description="Turn on the feature once prerequisites are complete."
+                            description={turnOnDescriptionEffective}
                             assets={turnOnAssets}
                             turn-on-control={turnOnControl}
                             turn-on-state={turnOnState}
@@ -609,10 +630,19 @@
                             ontoggle={handleSectionToggle}
                             onturnon={handleSectionTurnOn}>
                             <!-- Turn On section only accepts Automation
-                                 steps (product rule). The container
-                                 renders the vertical timeline and caps
-                                 the connector on the last step. -->
-                            <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                                 steps (product rule).  User-created
+                                 features never author steps here (the
+                                 Setup panel's Turn On tab only asks
+                                 for the toggle-vs-button choice), so
+                                 we gate the whole timeline on
+                                 hasTurnOnSteps — a step-less section
+                                 renders as just the control, no
+                                 empty timeline artifact and no
+                                 "add steps" pointer that would
+                                 falsely imply authoring is available. -->
+                            <template lwc:if={hasTurnOnSteps}>
+                                <sfg-automation-steps steps={turnOnSteps}></sfg-automation-steps>
+                            </template>
                         </sfg-section>
 
                         <!-- 3. Required — mandatory post-turn-on setup.
@@ -650,6 +680,8 @@
                                         state={step.state}
                                         action-type={step.actionType}
                                         toggle-on={step.toggleOn}
+                                        toggle-label-on={step.toggleLabelOn}
+                                        toggle-label-off={step.toggleLabelOff}
                                         completed={step.completed}
                                         loading={step.loading}
                                         title={step.title}
@@ -660,6 +692,12 @@
                                         primary-action-label={step.primaryActionLabel}
                                         primary-action-href={step.primaryActionHref}
                                         primary-action-external={step.primaryActionExternal}
+                                        secondary-action-label={step.secondaryActionLabel}
+                                        secondary-action-href={step.secondaryActionHref}
+                                        secondary-action-external={step.secondaryActionExternal}
+                                        insight-message={step.insightMessage}
+                                        insight-link-label={step.insightLinkLabel}
+                                        insight-link-href={step.insightLinkHref}
                                         oncheckedchange={handleStepCheckedChange}
                                         onprimaryaction={handleStepPrimaryAction}
                                         ontoggle={handleStepToggle}>
@@ -671,6 +709,14 @@
                                             <sfg-automation-steps steps={step.nestedSteps}></sfg-automation-steps>
                                         </template>
                                     </sfg-step>
+                                </template>
+                                <template lwc:if={requiredEmptyForUser}>
+                                    <div class="feature-page__section-empty">
+                                        <p class="feature-page__section-empty-title">No required steps yet</p>
+                                        <p class="feature-page__section-empty-desc">
+                                            Add steps via the <strong>Setup</strong> button on top.
+                                        </p>
+                                    </div>
                                 </template>
                             </sfg-section>
                         </template>
@@ -710,6 +756,8 @@
                                         state={step.state}
                                         action-type={step.actionType}
                                         toggle-on={step.toggleOn}
+                                        toggle-label-on={step.toggleLabelOn}
+                                        toggle-label-off={step.toggleLabelOff}
                                         completed={step.completed}
                                         title={step.title}
                                         description={step.description}
@@ -720,10 +768,24 @@
                                         primary-action-label={step.primaryActionLabel}
                                         primary-action-href={step.primaryActionHref}
                                         primary-action-external={step.primaryActionExternal}
+                                        secondary-action-label={step.secondaryActionLabel}
+                                        secondary-action-href={step.secondaryActionHref}
+                                        secondary-action-external={step.secondaryActionExternal}
+                                        insight-message={step.insightMessage}
+                                        insight-link-label={step.insightLinkLabel}
+                                        insight-link-href={step.insightLinkHref}
                                         oncheckedchange={handleStepCheckedChange}
                                         onprimaryaction={handleStepPrimaryAction}
                                         ontoggle={handleStepToggle}>
                                     </sfg-step>
+                                </template>
+                                <template lwc:if={advancedEmptyForUser}>
+                                    <div class="feature-page__section-empty">
+                                        <p class="feature-page__section-empty-title">No optional steps yet</p>
+                                        <p class="feature-page__section-empty-desc">
+                                            Add steps via the <strong>Setup</strong> button on top.
+                                        </p>
+                                    </div>
                                 </template>
                             </sfg-section>
                         </template>
@@ -767,5 +829,49 @@
                 </div>
             </template>
         </div>
+
+        <!-- Setup slide-in.  Only mounted on user-created feature
+             pages (Setup button lives in the builder bar which is
+             also gated on isUserCreated) — reference / hardcoded
+             feature pages don't need this affordance. -->
+        <template lwc:if={isUserCreated}>
+            <sfg-setup-panel
+                open={setupPanelOpen}
+                feature-id={feature.id}
+                onclose={handleSetupPanelClose}>
+            </sfg-setup-panel>
+        </template>
+
+        <!-- Delete-confirmation modal.  Custom overlay (not
+             window.confirm) so the dialog can't be missed / hidden
+             by the browser.  Backdrop click and "Don't Delete"
+             both cancel; "Yes, Delete" wipes the feature and
+             navigates home. -->
+        <template lwc:if={confirmDeleteOpen}>
+            <div class="feature-page__confirm-backdrop"
+                 onclick={handleCancelDelete}
+                 aria-hidden="true">
+            </div>
+            <div class="feature-page__confirm"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="feature-confirm-delete-title">
+                <h2 id="feature-confirm-delete-title" class="feature-page__confirm-title">
+                    {confirmDeleteMessage}
+                </h2>
+                <div class="feature-page__confirm-actions">
+                    <button type="button"
+                            class="feature-page__confirm-cancel"
+                            onclick={handleCancelDelete}>
+                        Don't Delete
+                    </button>
+                    <button type="button"
+                            class="feature-page__confirm-yes"
+                            onclick={handleConfirmDelete}>
+                        Yes, Delete
+                    </button>
+                </div>
+            </div>
+        </template>
     </section>
 </template>
