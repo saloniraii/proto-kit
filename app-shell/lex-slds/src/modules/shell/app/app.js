@@ -220,6 +220,11 @@ export default class App extends LightningElement {
         this._workModeVersionHandler = (event) => {
             this.isWorkModeV9Active = !!event.detail?.isVersion9;
             this.isWorkModeV10Active = !!event.detail?.isVersion10;
+            console.log('[App] Version change:', {
+                version: event.detail?.version,
+                isV9: this.isWorkModeV9Active,
+                isV10: this.isWorkModeV10Active
+            });
         };
         window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
@@ -436,12 +441,23 @@ export default class App extends LightningElement {
      */
     handleDial(event) {
         const { phone, name, widget } = event.detail || {};
-        // V9 explicitly requests softphone, or V10 uses softphone by default
-        if (widget === 'softphone' || this.isWorkModeV10Active) {
+        console.log('[App] handleDial:', {
+            widget,
+            isV10Active: this.isWorkModeV10Active,
+            willUseSoftphone: widget === 'softphone' || this.isWorkModeV10Active
+        });
+        // V10 uses ui-softphone (expects {number, name, token})
+        if (this.isWorkModeV10Active) {
+            this.softphoneDialRequest = { number: phone, name, token: Date.now() };
+            return;
+        }
+        // V9 explicitly requests shell-softphone-widget
+        if (widget === 'softphone') {
             this.softphoneDialRequest = { phone, name, ts: Date.now() };
             this.isSoftphoneOpen = true;
             return;
         }
+        // All other versions use ui-dialer
         this.dialRequest = { phone, name, ts: Date.now() };
         this.isDialerOpen = true;
     }
