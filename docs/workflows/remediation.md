@@ -12,22 +12,22 @@ When `machine_ready.*.status` is `missing`, cite the canonical Salesforce setup 
 | Xcode CLT missing | macOS prompt during DevBar install | `xcode-select --install` (GUI prompt appears — click Install) |
 | `aisuite` missing | Slack canvas F0AU7D41HSL "Install AI Suite" section | `devbar tools install aisuite` or DevBar UI |
 | Claude Code not installed | Slack canvas F0AU7D41HSL "Install Claude Code via DevBar" | `devbar tools install claude-code` |
-| npm registry not routed through Salesforce nexus (`npm_registry.status: not_salesforce`) | Salesforce internal nexus-proxy mirrors public npm | `npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` (user-global; reversible with `npm config delete registry`) |
-| Nexus npm credentials missing or rejected (`npm_nexus.status` is not `ready`) | `~/.npmrc` lacks `_auth=` lines for Nexus, or token is expired/wrong | Run guided one-time setup: see [setup-nexus-npm.md](setup-nexus-npm.md). Helper opens the Nexus user-token page in the browser and walks through the paste step. |
+| npm can't resolve packages (`npm_packages.status` is not `ready`) | proto-kit is public-npm-first; the app-shells need only public-scope packages | Run guided setup: see [setup-nexus-npm.md](setup-nexus-npm.md). The default path verifies/writes a public `~/.npmrc` — no SSO, no VPN, no token. (`nexus_broken` = a dead Nexus token; the helper switches you to public, which is all proto-kit needs.) |
 
-## npm registry — longer form
+## npm packages — longer form
 
-The public `registry.npmjs.org` is **intermittently unreachable** from Salesforce corp-net depending on VPN state, region, and time of day. The Salesforce nexus proxy at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` mirrors the public registry and is always reachable. When the Layer 1 hook reports `npm_registry.status: not_salesforce` or `unknown`, the flow should offer to switch the user's global npm registry:
+proto-kit is **public-npm-first**. The app-shells depend only on public-scope packages (`@salesforce-ux/*`, `@lwc/*`), all dual-published to public npm, so npm's built-in default registry resolves them with no Salesforce credentials, no SSO, and no VPN. We do **not** route through (or require) the Salesforce Nexus mirror. See [engineering-reference.md § npm registry policy](../engineering-reference.md#npm-registry-policy) for the full rationale and the trigger that would flip proto-kit back to Nexus-required.
 
-```
-npm config set registry https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
-```
+The Layer 1 probe runs `npm view @salesforce-ux/design-system version` against the user's **effective** registry — npm's fully-resolved config, exactly what `npm install` uses. A green `npm_packages.status: ready` means `npm install` will resolve the app-shells' dependencies, regardless of whether the user is on npm's default, an explicit public `~/.npmrc`, or a working Nexus setup. We deliberately do NOT poke the Nexus web portal at `https://nexus-dev.data.sfdc.net` to determine readiness — the portal can be down while the npm endpoint is fine, and vice versa.
 
-This is a per-user change (writes to `~/.npmrc`), reversible via `npm config delete registry`. It affects every npm install the user runs, not just proto-kit's.
+Status decisions:
 
-Note that even with the user's global registry set, upstream app-shell repos ship a `package-lock.json` whose `resolved` URLs are hardcoded against the public registry. npm v7+ prefers lockfile-resolved URLs over the registry config, so a global override alone is not enough — the `create-new-project.md` flow also writes a per-subtree `.npmrc` and deletes the lockfile after `git subtree add`, forcing npm to regenerate against the nexus mirror.
+- `npm_packages.status: nexus_broken` → the user's effective registry is the Nexus mirror but the token was rejected (HTTP 401/403, usually expired). This is **recoverable without a re-mint**: proto-kit needs only public packages, so [setup-nexus-npm.md](setup-nexus-npm.md) (default flow) switches `~/.npmrc` to public, or the `create-new-project.md` flow writes a project-scoped public `.npmrc`. Re-minting the Nexus token (`setup-nexus-npm.sh --nexus`) is only worthwhile if the user relies on Nexus for other repos.
+- `npm_packages.status: unreachable` → network problem, not a credential problem. Ask the user to check VPN / Zscaler before re-running. If they're on Nexus and want to keep working regardless, the default helper switches them to public (always reachable when on any network).
+- `npm_packages.status: probe_failed` → npm errored with something neither auth- nor network-shaped. Inspect `~/.npm/_logs/<latest>.log` together with the user before guessing a fix.
+- `npm_packages.status: missing` → npm isn't installed; install DevBar first.
 
-The registry URL alone isn't enough either. The Nexus mirror requires authentication, and `npm install` will fail with `E401 BASIC realm="Sonatype Nexus Repository Manager"` unless `~/.npmrc` carries `_auth=` lines for both the `groups/npm-all/` and `repositories/npmjs-internal/` paths. The Layer 1 hook's `npm_nexus.status` field surfaces this independently from `npm_registry.status` — a registry URL set correctly but missing credentials reads as `npm_registry: ok` plus `npm_nexus: missing_npmrc` or `no_auth_lines`. Route to [setup-nexus-npm.md](setup-nexus-npm.md) when `npm_nexus.status` is anything other than `ready`.
+Note on lockfiles (orthogonal to registry choice): upstream app-shell repos may ship a `package-lock.json` whose `resolved` URLs are hardcoded to whatever registry the maintainer used. npm v7+ prefers lockfile-resolved URLs over registry config, so the `create-new-project.md` flow removes any imported lockfile after `git subtree add`, forcing npm to regenerate against the contributor's own registry. The root `.gitignore` keeps the regenerated lockfile (and any project-scoped `app-shell/*/.npmrc` fallback) out of version control.
 
 ## If many checks are missing (first-run scenario)
 
