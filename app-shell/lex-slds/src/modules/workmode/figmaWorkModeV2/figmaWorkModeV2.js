@@ -266,6 +266,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
   priorityListCollapsed = false;
   _hasScrolled = false;
 
+  // ===== V10-ONLY: Review Prospects toggle state =====
+  // Two modes on V10: "work" (default — the priority list + outreach panel)
+  // and "review" (the new Review Prospects segment list). All other versions
+  // are unaffected — the toggle is only rendered for V10 and this state is
+  // ignored elsewhere.
+  v10Mode = "review";
+  _v10AutoSelected = false;
+
   get selection() {
     return this._selection;
   }
@@ -1115,6 +1123,58 @@ export default class FigmaWorkModeV2 extends LightningElement {
       "softphonecallconnected",
       this._softphoneConnectedHandler
     );
+
+    // V10 Review Prospects -> Live Priority List bridge.
+    // If the priority list isn't mounted yet (e.g. user is on Review
+    // Prospects mode), buffer the payload and flush it in
+    // renderedCallback when the list becomes available. Without this
+    // buffer, enrolls fired while Review mode is showing are silently
+    // dropped because .priority-col is hidden.
+    this._pendingEnrolls = this._pendingEnrolls || [];
+    this._reviewEnrollHandler = (e) => {
+      if (!this.isVersion10) return;
+      const prospects = e?.detail?.prospects || [];
+      if (!prospects.length) return;
+      const cadence = e?.detail?.cadence || null;
+      const startStep = e?.detail?.startStep || 1;
+      const assignTarget = e?.detail?.assignTarget || "me";
+      this._pendingEnrolls.push({
+        prospects,
+        cadence,
+        startStep,
+        assignTarget
+      });
+      Promise.resolve().then(() => this._flushPendingEnrolls());
+    };
+    window.addEventListener("reviewprospects:enroll", this._reviewEnrollHandler);
+
+    this._flushPendingEnrolls = () => {
+      if (!this._pendingEnrolls || !this._pendingEnrolls.length) return;
+      const list = this.template.querySelector(
+        "workmode-figma-priority-list-v2"
+      );
+      if (!list || typeof list.addLeads !== "function") return;
+      const pending = this._pendingEnrolls.slice();
+      this._pendingEnrolls = [];
+      for (const p of pending) {
+        list.addLeads(p.prospects, {
+          cadence: p.cadence,
+          startStep: p.startStep,
+          assignTarget: p.assignTarget
+        });
+      }
+    };
+
+    this._reviewOpenOutreachHandler = () => {
+      if (!this.isVersion10) return;
+      this.v10Mode = "work";
+      // Defer so the priority-list child mounts before we try to select.
+      Promise.resolve().then(() => this._maybeAutoSelectFirstLead());
+    };
+    window.addEventListener(
+      "reviewprospects:openoutreach",
+      this._reviewOpenOutreachHandler
+    );
     // Tell the shell which version is active on first mount too — not just
     // on later dropdown changes — so the footer Phone button starts hidden
     // if V9 is somehow the initial version (e.g. deep link / persisted state).
@@ -1137,6 +1197,18 @@ export default class FigmaWorkModeV2 extends LightningElement {
         this._softphoneConnectedHandler
       );
     }
+    if (this._reviewEnrollHandler) {
+      window.removeEventListener(
+        "reviewprospects:enroll",
+        this._reviewEnrollHandler
+      );
+    }
+    if (this._reviewOpenOutreachHandler) {
+      window.removeEventListener(
+        "reviewprospects:openoutreach",
+        this._reviewOpenOutreachHandler
+      );
+    }
     this._clearCallReveal();
     // Clean up auto-submit timer
     this._stopAutoSubmitCountdown();
@@ -1150,6 +1222,26 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   renderedCallback() {
+    // V10-ONLY: auto-select the top lead on first render so the outreach
+    // panel is populated immediately (no neutral middle-column empty state).
+    // Runs at most once; user actions can still change or clear selection
+    // after that.
+    if (
+      this.isVersion10 &&
+      !this._v10AutoSelected &&
+      !this.hasSelection &&
+      this.v10Mode === "work"
+    ) {
+      this._v10AutoSelected = true;
+      this._maybeAutoSelectFirstLead();
+    }
+
+    // Flush any Review Prospects enrolls that arrived while the priority
+    // list wasn't yet in the DOM (e.g. user enrolled from Review mode).
+    if (this._pendingEnrolls && this._pendingEnrolls.length) {
+      this._flushPendingEnrolls();
+    }
+
     // Auto-scroll to Lead Brief in V8 conversation feed
     if (this.isVersion8Or9 && this.hasSelection) {
       const feedContainer = this.template.querySelector(
@@ -1332,33 +1424,31 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (!this.selection) return { linkedText: "", timestamp: "", url: "#" };
     const leadName = this.selection.name || "Lead";
     const leadUrl = this.selection.recordUrl || "#";
+
+    // Prefer the actual last completed outbound touch on this lead —
+    // that's the "previous activity" the SDR needs to see before they
+    // re-engage. The conversation feed is source of truth for who did
+    // what and when.
+    const conversation = this.selection.conversation || [];
+    const outboundTouches = conversation.filter(
+      (c) => c && c.direction === "outbound"
+    );
+    const last = outboundTouches[outboundTouches.length - 1];
+    if (last) {
+      const rep = last.from || "A teammate";
+      const when = last.timestamp ? `· ${last.timestamp}` : "";
+      return {
+        linkedText: `${rep} reached out to ${leadName}`,
+        timestamp: when,
+        url: leadUrl
+      };
+    }
+
+    // No outbound history exists yet. Fall back to the curated map so
+    // demo leads without a conversation array still read as realistic,
+    // otherwise show the empty state.
     const entry = V9_ACTIVITY_BY_LEAD[leadName];
     if (entry) return { ...entry, url: leadUrl };
-    const channel = this.currentChannel;
-    if (channel === "email")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "linkedin")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "sms")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
-    if (channel === "call")
-      return {
-        linkedText: `Maria Santos reached out to ${leadName}`,
-        timestamp: "· Recently",
-        url: leadUrl
-      };
     return {
       linkedText: "No outreach yet. Be the first to engage.",
       timestamp: "",
@@ -2907,7 +2997,59 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
     if (this.isDashboardOnly) classes.push("dashboard-only");
+    if (this.isVersion10) classes.push("v10-with-toggle");
+    if (this.showReviewProspects) classes.push("v10-review-mode");
     return classes.join(" ");
+  }
+
+  // ===== V10-ONLY: Review Prospects toggle =====
+  get showReviewProspects() {
+    return this.isVersion10 && this.v10Mode === "review";
+  }
+
+  get showWorkModePanels() {
+    // V1-9 always show work-mode panels. V10 shows them only when the
+    // toggle is on "work".
+    return !this.isVersion10 || this.v10Mode === "work";
+  }
+
+  get v10ReviewPillClass() {
+    return this.showReviewProspects
+      ? "v10-mode-pill v10-mode-pill_active"
+      : "v10-mode-pill";
+  }
+
+  get v10WorkPillClass() {
+    return this.showReviewProspects
+      ? "v10-mode-pill"
+      : "v10-mode-pill v10-mode-pill_active";
+  }
+
+  handleV10SelectReview() {
+    this.v10Mode = "review";
+  }
+
+  handleV10SelectWork() {
+    this.v10Mode = "work";
+    this._maybeAutoSelectFirstLead();
+  }
+
+  _maybeAutoSelectFirstLead() {
+    if (!this.isVersion10) return;
+    if (this.hasSelection) return;
+    // Defer to next microtask so the priority list child is definitely
+    // mounted and its @api methods are available.
+    Promise.resolve().then(() => {
+      const list = this.template.querySelector(
+        "workmode-figma-priority-list-v2"
+      );
+      if (!list || typeof list.nextAfter !== "function") return;
+      // nextAfter(null) returns the first visible lead's payload.
+      const payload = list.nextAfter(null);
+      if (payload && typeof list.advanceTo === "function") {
+        list.advanceTo(payload);
+      }
+    });
   }
 
   // ===== V5 Center Console Handlers =====

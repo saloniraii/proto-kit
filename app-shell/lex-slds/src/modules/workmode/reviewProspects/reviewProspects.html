@@ -1,0 +1,951 @@
+<template>
+  <section class="rp-shell">
+    <!-- ===== Segment list view ===== -->
+    <template lwc:if={isSegmentListView}>
+      <header class="rp-page-header">
+        <h1 class="rp-page-title">Prospect runs</h1>
+        <p class="rp-page-desc">
+          Automated workflows that identify prospects for you. Review the
+          list, then enroll into a cadence.
+        </p>
+      </header>
+
+      <div class="rp-list-toolbar">
+        <div class="rp-list-toolbar-left">
+          <span class="rp-list-count">{listCountLabel}</span>
+          <span class="rp-list-sort">Sorted by Last refreshed</span>
+        </div>
+        <div class="rp-list-toolbar-right">
+          <div class="rp-search">
+            <lightning-icon
+              icon-name="utility:search"
+              size="xx-small"
+              class="rp-search-icon"
+            ></lightning-icon>
+            <input
+              type="search"
+              class="rp-search-input"
+              placeholder="Search runs"
+              aria-label="Search runs"
+            />
+          </div>
+          <div class="rp-toolbar-field">
+            <label class="rp-toolbar-label">Owner</label>
+            <div class="rp-toolbar-control">
+              <span>Me</span>
+              <lightning-icon
+                icon-name="utility:chevrondown"
+                size="xx-small"
+              ></lightning-icon>
+            </div>
+          </div>
+          <div class="rp-toolbar-field">
+            <label class="rp-toolbar-label">Source</label>
+            <div class="rp-toolbar-control">
+              <span>All</span>
+              <lightning-icon
+                icon-name="utility:chevrondown"
+                size="xx-small"
+              ></lightning-icon>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="rp-toolbar-icon-btn"
+            aria-label="Filters"
+            title="Filters"
+          >
+            <lightning-icon
+              icon-name="utility:filterList"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+          <button
+            type="button"
+            class="rp-toolbar-icon-btn"
+            aria-label="Refresh"
+            title="Refresh"
+          >
+            <lightning-icon
+              icon-name="utility:refresh"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+        </div>
+      </div>
+
+      <section class="rp-metrics">
+        <template for:each={metrics} for:item="m">
+          <div key={m.key} class="rp-metric">
+            <span class="rp-metric-label">{m.label}</span>
+            <span class="rp-metric-value">{m.value}</span>
+            <template lwc:if={m.trend}>
+              <span class={m.trendClass}>{m.trend}</span>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <article class="rp-card">
+        <ul class="rp-list">
+          <template for:each={segments} for:item="s">
+            <li
+              key={s.id}
+              class={s.rowClass}
+              data-id={s.id}
+              onclick={handleRowClick}
+            >
+              <span class="rp-row-leading">
+                <span class="rp-row-icon">
+                  <lightning-icon
+                    icon-name="utility:file"
+                    size="xx-small"
+                  ></lightning-icon>
+                </span>
+              </span>
+              <div class="rp-row-body">
+                <span class="rp-row-title">{s.title}</span>
+                <span class="rp-row-desc">{s.description}</span>
+                <div class="rp-row-meta">
+                  <span class="rp-refresh-text">{s.refreshedLabel}</span>
+                </div>
+              </div>
+              <div class="rp-row-trailing">
+                <span class="rp-row-count">{s.prospectLabel}</span>
+                <button
+                  class={s.enrollClass}
+                  type="button"
+                  data-id={s.id}
+                  onclick={handleEnrollAll}
+                >
+                  {s.enrollLabel}
+                </button>
+                <lightning-icon
+                  class="rp-row-chevron"
+                  icon-name="utility:chevronright"
+                  size="xx-small"
+                ></lightning-icon>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </article>
+    </template>
+
+    <!-- ===== Segment detail (drill-in) view ===== -->
+    <template lwc:if={isSegmentDetailView}>
+      <div class="rp-detail-back">
+        <button type="button" class="rp-back-btn" onclick={handleBack}>
+          <lightning-icon
+            icon-name="utility:chevronleft"
+            size="xx-small"
+          ></lightning-icon>
+          <span>Back to lists</span>
+        </button>
+      </div>
+
+      <div class="rp-detail-header">
+        <h2 class="rp-detail-title">{activeSegmentTitle}</h2>
+        <div class="rp-btn-group" role="group" aria-label="Bulk actions">
+          <button
+            type="button"
+            class={rejectGroupBtnClass}
+            onclick={handleRejectSelected}
+          >
+            Reject
+          </button>
+          <button
+            type="button"
+            class={enrollGroupBtnClass}
+            onclick={handleEnrollToCadence}
+          >
+            Enroll in Cadence
+          </button>
+        </div>
+      </div>
+
+      <article class="rp-detail-card">
+        <!-- Toolbar row: filters -->
+        <div class="rp-detail-toolbar">
+          <div class="rp-filter-row">
+            <div class="rp-filter">
+              <label class="rp-filter-label">Generated on</label>
+              <div class="rp-filter-control">
+                <span>This Week</span>
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                ></lightning-icon>
+              </div>
+            </div>
+            <div class="rp-filter">
+              <label class="rp-filter-label">Display</label>
+              <div class="rp-filter-control">
+                <span>Prospect view</span>
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                ></lightning-icon>
+              </div>
+            </div>
+            <div class="rp-filter">
+              <label class="rp-filter-label">Owner</label>
+              <div class="rp-filter-control">
+                <span>Me</span>
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                ></lightning-icon>
+              </div>
+            </div>
+            <div class="rp-filter">
+              <div class="rp-filter-control rp-filter-control_muted">
+                <span>Assign to...</span>
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                ></lightning-icon>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rp-meta-row">{metaLabel}</div>
+
+        <div class="rp-detail-thead">
+          <div class="rp-cell rp-cell_check">
+            <label class="rp-checkbox">
+              <input
+                type="checkbox"
+                checked={selectAllChecked}
+                onchange={handleToggleSelectAll}
+                aria-label="Select all prospects"
+              />
+              <span class="rp-checkbox-box"></span>
+            </label>
+          </div>
+          <div class="rp-cell rp-cell_index">#</div>
+          <div class="rp-cell rp-cell_prospect">Prospect</div>
+          <div class="rp-cell rp-cell_company">Company</div>
+          <div class="rp-cell rp-cell_why">Why This Prospect?</div>
+          <div class="rp-cell rp-cell_owner">Owner</div>
+          <div class="rp-cell rp-cell_actions"></div>
+        </div>
+
+        <template for:each={visibleProspects} for:item="p">
+          <div
+            key={p.id}
+            class={p.rowClass}
+            data-id={p.id}
+            onclick={handleRowOpen}
+          >
+            <div class="rp-cell rp-cell_check" onclick={handleStopBubble}>
+              <label class="rp-checkbox">
+                <input
+                  type="checkbox"
+                  data-id={p.id}
+                  checked={p.isChecked}
+                  onchange={handleToggleProspect}
+                  aria-label={p.name}
+                />
+                <span class="rp-checkbox-box"></span>
+              </label>
+            </div>
+            <div class="rp-cell rp-cell_index">{p.rowIndex}</div>
+            <div class="rp-cell rp-cell_prospect">
+              <div class="rp-prospect-cell">
+                <span class="rp-avatar">
+                  <lightning-icon
+                    icon-name="utility:user"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                </span>
+                <div class="rp-prospect-body">
+                  <a class="rp-prospect-name" href="javascript:void(0)"
+                    >{p.name}</a
+                  >
+                  <span class="rp-prospect-title">{p.title}</span>
+                  <a class="rp-prospect-email" href="javascript:void(0)"
+                    >{p.email}</a
+                  >
+                  <a class="rp-prospect-phone" href="javascript:void(0)"
+                    >{p.phone}</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="rp-cell rp-cell_company">
+              <div class="rp-company-body">
+                <a class="rp-company-name" href="javascript:void(0)"
+                  >{p.company}</a
+                >
+                <span class="rp-company-line">{p.employees}</span>
+                <span class="rp-company-line">{p.industry}</span>
+                <span class="rp-company-line">{p.country}</span>
+              </div>
+            </div>
+            <div class="rp-cell rp-cell_why">{p.why}</div>
+            <div class="rp-cell rp-cell_owner">Tina Lee</div>
+            <div class="rp-cell rp-cell_actions">
+              <div class="rp-actions-row">
+                <button
+                  type="button"
+                  class="rp-circle-btn rp-circle-btn_approve"
+                  title="Approve"
+                  aria-label="Approve"
+                  data-id={p.id}
+                  onclick={handleApprove}
+                >
+                  <lightning-icon
+                    icon-name="utility:check"
+                    size="xx-small"
+                  ></lightning-icon>
+                </button>
+                <button
+                  type="button"
+                  class="rp-circle-btn rp-circle-btn_reject"
+                  title="Reject"
+                  aria-label="Reject"
+                  data-id={p.id}
+                  onclick={handleReject}
+                >
+                  <lightning-icon
+                    icon-name="utility:close"
+                    size="xx-small"
+                  ></lightning-icon>
+                </button>
+                <button
+                  type="button"
+                  class="rp-review-btn"
+                  data-id={p.id}
+                  onclick={handleReviewProspect}
+                >
+                  Review
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <template lwc:if={segmentFullyEnrolled}>
+          <div class="rp-empty-state">
+            <lightning-icon
+              icon-name="utility:success"
+              size="small"
+              class="rp-empty-icon"
+            ></lightning-icon>
+            <p class="rp-empty-title">All prospects enrolled</p>
+            <p class="rp-empty-desc">
+              Every prospect in this list has been added to Outreach Mode.
+            </p>
+          </div>
+        </template>
+      </article>
+    </template>
+
+    <!-- ===== Prospect drawer (side panel) ===== -->
+    <template lwc:if={isDrawerOpen}>
+      <aside class="rp-drawer" role="dialog" aria-label="Prospect details">
+        <header class="rp-drawer-header">
+          <div class="rp-drawer-identity">
+            <span class="rp-drawer-avatar">{drawerAvatarInitials}</span>
+            <div class="rp-drawer-identity-body">
+              <span class="rp-drawer-name">{drawerProspect.name}</span>
+              <span class="rp-drawer-meta">{drawerHeaderMeta}</span>
+            </div>
+          </div>
+          <div class="rp-drawer-header-actions">
+            <button
+              type="button"
+              class="rp-drawer-icon-btn"
+              title="Refresh"
+              aria-label="Refresh"
+            >
+              <lightning-icon
+                icon-name="utility:refresh"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button
+              type="button"
+              class="rp-drawer-icon-btn"
+              title="Expand"
+              aria-label="Expand"
+            >
+              <lightning-icon
+                icon-name="utility:expand_alt"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+            <button
+              type="button"
+              class="rp-drawer-icon-btn"
+              title="Close"
+              aria-label="Close"
+              onclick={handleCloseDrawer}
+            >
+              <lightning-icon
+                icon-name="utility:close"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+          </div>
+        </header>
+
+        <nav class="rp-drawer-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            data-tab="cadence"
+            class={drawerCadenceTabClass}
+            aria-selected={isCadenceTab}
+            onclick={handleSelectDrawerTab}
+          >
+            Cadence
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-tab="insights"
+            class={drawerInsightsTabClass}
+            aria-selected={isInsightsTab}
+            onclick={handleSelectDrawerTab}
+          >
+            Insights
+          </button>
+        </nav>
+
+        <div class="rp-drawer-body" onclick={handleDrawerBodyClick}>
+          <!-- ===== Cadence tab ===== -->
+          <template lwc:if={isCadenceTab}>
+            <div class="rp-cadence-picker">
+              <label class="rp-picklist-label" for="rp-cadence-trigger"
+                >Cadence</label
+              >
+              <div class={cadenceMenuClass}>
+                <button
+                  id="rp-cadence-trigger"
+                  type="button"
+                  class="rp-picklist-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded={cadenceTriggerAriaExpanded}
+                  onclick={handleToggleCadenceMenu}
+                >
+                  <span class="rp-picklist-trigger-label">
+                    {selectedCadenceName}
+                    <template lwc:if={selectedCadenceIsRecommended}>
+                      <span class="rp-recommended-pill">
+                        <lightning-icon
+                          icon-name="utility:sparkles"
+                          size="xx-small"
+                        ></lightning-icon>
+                        Recommended
+                      </span>
+                    </template>
+                  </span>
+                  <lightning-icon
+                    icon-name="utility:down"
+                    size="xx-small"
+                    class="rp-picklist-caret"
+                  ></lightning-icon>
+                </button>
+                <template lwc:if={cadenceMenuOpen}>
+                  <ul class="rp-picklist-menu" role="listbox">
+                    <template for:each={cadenceCustomOptions} for:item="opt">
+                      <li
+                        key={opt.key}
+                        class={opt.rowClass}
+                        role="option"
+                        aria-selected={opt.isSelected}
+                        data-key={opt.key}
+                        onclick={handleSelectCadenceOption}
+                      >
+                        <span class="rp-picklist-option-name">{opt.name}</span>
+                        <template lwc:if={opt.isRecommended}>
+                          <span class="rp-recommended-pill">
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="xx-small"
+                            ></lightning-icon>
+                            Recommended
+                          </span>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+              </div>
+            </div>
+
+            <!-- Compact secondary row: description snippet + collapsible details + assign -->
+            <div class="rp-cadence-secondary">
+              <div class={cadenceMetaClass}>
+                <button
+                  type="button"
+                  class="rp-cadence-meta-toggle"
+                  aria-expanded={cadenceMetaAria}
+                  onclick={handleToggleCadenceMeta}
+                >
+                  <span class="rp-cadence-meta-toggle-label"
+                    >About this cadence</span
+                  >
+                  <lightning-icon
+                    icon-name={cadenceMetaToggleIcon}
+                    size="xx-small"
+                    class="rp-cadence-meta-toggle-icon"
+                  ></lightning-icon>
+                </button>
+                <template lwc:if={cadenceMetaExpanded}>
+                  <div class="rp-cadence-meta-body">
+                    <p class="rp-cadence-meta-desc">
+                      {cadenceMeta.description}
+                    </p>
+                    <div class="rp-cadence-meta-facts">
+                      <span class="rp-cadence-meta-fact">
+                        <span class="rp-meta-avatar rp-meta-avatar_sm">
+                          <lightning-icon
+                            icon-name="utility:user"
+                            size="xx-small"
+                            variant="inverse"
+                          ></lightning-icon>
+                        </span>
+                        {cadenceMeta.creator}
+                      </span>
+                      <span class="rp-cadence-meta-dot">·</span>
+                      <span class="rp-cadence-meta-fact"
+                        >Updated {cadenceMeta.lastModified}</span
+                      >
+                    </div>
+                  </div>
+                </template>
+              </div>
+
+            </div>
+
+            <!-- Assign target radios -->
+            <fieldset class="rp-assign">
+              <legend class="rp-assign-legend">Assign to</legend>
+              <div class="rp-assign-options">
+                <template for:each={assignOptions} for:item="o">
+                  <label
+                    key={o.key}
+                    class={o.radioClass}
+                    data-key={o.key}
+                    onclick={handleAssignTargetChange}
+                  >
+                    <span class="rp-radio-dot"></span>
+                    <span class="rp-radio-label">{o.label}</span>
+                  </label>
+                </template>
+              </div>
+            </fieldset>
+
+            <div class="rp-cadence-voice">
+              <span class="rp-cadence-voice-body">
+                <lightning-icon
+                  icon-name="utility:sparkles"
+                  size="xx-small"
+                ></lightning-icon>
+                Written in your voice. Grounded in your sent emails, brand
+                kit, and tone.
+              </span>
+              <a href="javascript:void(0)" class="rp-voice-link"
+                >Writing style</a
+              >
+            </div>
+
+            <ol class="rp-day-list">
+              <template for:each={cadenceSteps} for:item="s">
+                <li key={s.id} class={s.stepClass}>
+                  <span class="rp-day-rail">
+                    <span class="rp-day-label">{s.day}</span>
+                  </span>
+                  <div class="rp-day-card">
+                    <button
+                      type="button"
+                      class="rp-day-summary"
+                      data-step={s.id}
+                      onclick={handleToggleCadenceStep}
+                      aria-expanded={s.isExpanded}
+                    >
+                      <span class={s.iconClass}>
+                        <lightning-icon
+                          icon-name={s.icon}
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                      </span>
+                      <span class="rp-day-summary-body">
+                        <span class="rp-day-title">{s.title}</span>
+                        <span class="rp-day-sub">{s.subLabel}</span>
+                      </span>
+                      <lightning-icon
+                        icon-name={s.chevron}
+                        size="xx-small"
+                        class="rp-day-chevron"
+                      ></lightning-icon>
+                    </button>
+                    <template lwc:if={s.isExpanded}>
+                      <div class="rp-day-details">
+                        <div class="rp-day-detail-row">
+                          <span class="rp-day-detail-label">Subject</span>
+                          <span class="rp-day-detail-value"
+                            >{cadenceIntroSubject}</span
+                          >
+                        </div>
+                        <div class="rp-day-body">
+                          <template
+                            for:each={cadenceIntroBody}
+                            for:item="line"
+                          >
+                            <p key={line.id} class="rp-day-body-line">
+                              <span>{line.text}</span>
+                              <template lwc:if={line.highlight}>
+                                <mark class="rp-hl">{line.highlight}</mark>
+                              </template>
+                              <span>{line.after}</span>
+                              <template lwc:if={line.highlightB}>
+                                <mark class="rp-hl">{line.highlightB}</mark>
+                              </template>
+                              <template lwc:if={line.afterB}>
+                                <span>{line.afterB}</span>
+                              </template>
+                            </p>
+                          </template>
+                        </div>
+                        <div class="rp-day-grounded">
+                          <span class="rp-eyebrow rp-eyebrow_muted"
+                            >Grounded in</span
+                          >
+                          <span class="rp-src rp-src_zoominfo">ZoomInfo</span>
+                          <span class="rp-src rp-src_zoominfo">ZoomInfo</span>
+                          <span class="rp-src rp-src_web">Web</span>
+                        </div>
+                        <div class="rp-day-toolbar">
+                          <div class="rp-day-format">
+                            <button
+                              type="button"
+                              class="rp-fmt-btn"
+                              aria-label="Bold"
+                            >
+                              <b>B</b>
+                            </button>
+                            <button
+                              type="button"
+                              class="rp-fmt-btn"
+                              aria-label="Italic"
+                            >
+                              <i>I</i>
+                            </button>
+                            <button
+                              type="button"
+                              class="rp-fmt-btn"
+                              aria-label="Underline"
+                            >
+                              <u>U</u>
+                            </button>
+                            <button
+                              type="button"
+                              class="rp-fmt-btn"
+                              aria-label="Link"
+                            >
+                              <lightning-icon
+                                icon-name="utility:link"
+                                size="xx-small"
+                              ></lightning-icon>
+                            </button>
+                          </div>
+                          <button type="button" class="rp-edit-ai">
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="xx-small"
+                            ></lightning-icon>
+                            Edit with AI
+                          </button>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </li>
+              </template>
+            </ol>
+          </template>
+
+          <!-- ===== Insights tab ===== -->
+          <template lwc:if={isInsightsTab}>
+            <section class="rp-insight-block">
+              <div class="rp-insight-heading">
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                  class="rp-insight-chevron"
+                ></lightning-icon>
+                <h3 class="rp-insight-title">Why this account?</h3>
+                <span class="rp-status rp-status_qualified">
+                  Qualified
+                  <span class="rp-signal">
+                    <span class="rp-signal-bar rp-signal-bar_1"></span>
+                    <span class="rp-signal-bar rp-signal-bar_2"></span>
+                    <span class="rp-signal-bar rp-signal-bar_3 rp-signal-bar_dim"></span>
+                  </span>
+                </span>
+              </div>
+              <ul class="rp-insight-list">
+                <template for:each={accountInsights} for:item="i">
+                  <li key={i.id} class="rp-insight-item">
+                    <lightning-icon
+                      icon-name="utility:check"
+                      size="xx-small"
+                      class="rp-insight-check"
+                    ></lightning-icon>
+                    <span class="rp-insight-text">
+                      <span>{i.text}</span>
+                      <span class={i.sourceClass}>{i.source}</span>
+                    </span>
+                  </li>
+                </template>
+              </ul>
+            </section>
+
+            <section class="rp-insight-block">
+              <div class="rp-insight-heading">
+                <lightning-icon
+                  icon-name="utility:chevrondown"
+                  size="xx-small"
+                  class="rp-insight-chevron"
+                ></lightning-icon>
+                <h3 class="rp-insight-title">Why this prospect?</h3>
+                <span class="rp-status rp-status_greatfit">Great Fit</span>
+              </div>
+              <ul class="rp-insight-list">
+                <template for:each={prospectInsights} for:item="i">
+                  <li key={i.id} class="rp-insight-item">
+                    <lightning-icon
+                      icon-name="utility:check"
+                      size="xx-small"
+                      class="rp-insight-check"
+                    ></lightning-icon>
+                    <span class="rp-insight-text">
+                      <span>{i.text}</span>
+                      <span class={i.sourceClass}>{i.source}</span>
+                    </span>
+                  </li>
+                </template>
+              </ul>
+            </section>
+          </template>
+        </div>
+
+        <footer class="rp-drawer-footer">
+          <button type="button" class="rp-btn rp-btn_secondary">
+            Edit cadence
+          </button>
+          <button
+            type="button"
+            class="rp-btn rp-btn_primary"
+            onclick={handleApproveAndEnroll}
+          >
+            {approveAndEnrollLabel}
+          </button>
+        </footer>
+      </aside>
+    </template>
+
+    <!-- ===== Toast (SLDS success variant styling) ===== -->
+    <template lwc:if={toastVisible}>
+      <div class="rp-toast" role="status" aria-live="polite">
+        <span class="rp-toast-icon">
+          <lightning-icon
+            icon-name="utility:success"
+            size="small"
+            variant="inverse"
+          ></lightning-icon>
+        </span>
+        <span class="rp-toast-message">
+          {toastMessagePrefix}
+          <a
+            href="javascript:void(0)"
+            class="rp-toast-link"
+            onclick={handleToastOpenOutreach}
+            >Outreach Mode</a
+          >.
+        </span>
+        <button
+          type="button"
+          class="rp-toast-close"
+          aria-label="Close"
+          onclick={handleToastDismiss}
+        >
+          <lightning-icon
+            icon-name="utility:close"
+            size="xx-small"
+            variant="inverse"
+          ></lightning-icon>
+        </button>
+      </div>
+    </template>
+
+    <!-- ===== Enroll modal ===== -->
+    <template lwc:if={enrollModalOpen}>
+      <div class="rp-modal-backdrop" onclick={handleModalBackdropClick}>
+        <div
+          class="rp-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rp-modal-title"
+          onclick={handleStopModalCardClick}
+        >
+          <header class="rp-modal-header">
+            <h2 id="rp-modal-title" class="rp-modal-title">
+              {enrollModalTitle}
+            </h2>
+            <button
+              type="button"
+              class="rp-modal-close"
+              aria-label="Close"
+              onclick={handleCloseEnrollModal}
+            >
+              <lightning-icon
+                icon-name="utility:close"
+                size="xx-small"
+              ></lightning-icon>
+            </button>
+          </header>
+
+          <div class="rp-modal-body">
+            <!-- Cadence picker (reuses drawer's picklist styling) -->
+            <div class="rp-cadence-picker">
+              <label class="rp-picklist-label" for="rp-modal-cadence"
+                >Cadence <span class="rp-required">*</span></label
+              >
+              <div class={enrollModalCadenceMenuClass}>
+                <button
+                  id="rp-modal-cadence"
+                  type="button"
+                  class="rp-picklist-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded={enrollModalCadenceTriggerAria}
+                  onclick={handleToggleModalCadenceMenu}
+                >
+                  <span class="rp-picklist-trigger-label">
+                    {enrollModalCadenceName}
+                    <template lwc:if={enrollModalCadenceIsRecommended}>
+                      <span class="rp-recommended-pill">
+                        <lightning-icon
+                          icon-name="utility:sparkles"
+                          size="xx-small"
+                        ></lightning-icon>
+                        Recommended
+                      </span>
+                    </template>
+                  </span>
+                  <lightning-icon
+                    icon-name="utility:down"
+                    size="xx-small"
+                    class="rp-picklist-caret"
+                  ></lightning-icon>
+                </button>
+                <template lwc:if={enrollModalCadenceMenuOpen}>
+                  <ul class="rp-picklist-menu" role="listbox">
+                    <template
+                      for:each={enrollModalCadenceOptions}
+                      for:item="opt"
+                    >
+                      <li
+                        key={opt.key}
+                        class={opt.rowClass}
+                        role="option"
+                        aria-selected={opt.isSelected}
+                        data-key={opt.key}
+                        onclick={handleSelectModalCadence}
+                      >
+                        <span class="rp-picklist-option-name">{opt.name}</span>
+                        <template lwc:if={opt.isRecommended}>
+                          <span class="rp-recommended-pill">
+                            <lightning-icon
+                              icon-name="utility:sparkles"
+                              size="xx-small"
+                            ></lightning-icon>
+                            Recommended
+                          </span>
+                        </template>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+              </div>
+            </div>
+
+            <!-- Cadence description snippet -->
+            <div class="rp-modal-meta">
+              <div class="rp-modal-meta-row">
+                <span class="rp-modal-meta-label">Creator</span>
+                <span class="rp-modal-meta-value">
+                  <span class="rp-meta-avatar rp-meta-avatar_sm">
+                    <lightning-icon
+                      icon-name="utility:user"
+                      size="xx-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </span>
+                  {enrollModalCadenceMeta.creator}
+                </span>
+              </div>
+              <div class="rp-modal-meta-row">
+                <span class="rp-modal-meta-label">Last modified</span>
+                <span class="rp-modal-meta-value"
+                  >{enrollModalCadenceMeta.lastModified}</span
+                >
+              </div>
+              <div class="rp-modal-meta-row rp-modal-meta-row_desc">
+                <span class="rp-modal-meta-label">Description</span>
+                <span class="rp-modal-meta-value"
+                  >{enrollModalCadenceMeta.description}</span
+                >
+              </div>
+            </div>
+
+            <!-- Assign target radios -->
+            <fieldset class="rp-assign rp-assign_modal">
+              <legend class="rp-assign-legend">Assign to</legend>
+              <div class="rp-assign-options rp-assign-options_stack">
+                <template
+                  for:each={enrollModalAssignOptions}
+                  for:item="o"
+                >
+                  <label
+                    key={o.key}
+                    class={o.radioClass}
+                    data-key={o.key}
+                    onclick={handleModalAssignChange}
+                  >
+                    <span class="rp-radio-dot"></span>
+                    <span class="rp-radio-label">{o.label}</span>
+                  </label>
+                </template>
+              </div>
+            </fieldset>
+          </div>
+
+          <footer class="rp-modal-footer">
+            <button
+              type="button"
+              class="rp-btn rp-btn_secondary"
+              onclick={handleCloseEnrollModal}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="rp-btn rp-btn_primary"
+              onclick={handleConfirmEnroll}
+            >
+              Enroll
+            </button>
+          </footer>
+        </div>
+      </div>
+    </template>
+  </section>
+</template>
