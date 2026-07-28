@@ -129,7 +129,7 @@
             <template lwc:if={isCallHistoryActive}>
                 <div class="dialer__body dialer__body--history">
                     <template for:each={callHistory} for:item="call">
-                        <div class="dialer__history-item" key={call.id}>
+                        <div class="dialer__history-item" key={call.id} data-id={call.id} onclick={handleCallFromHistory}>
                             <span class={call.iconClass}>
                                 <lightning-icon icon-name={call.icon} size="xx-small" alternative-text={call.type}></lightning-icon>
                             </span>
@@ -145,8 +145,24 @@
 
             <!-- CONTACTS tab -->
             <template lwc:if={isContactsActive}>
-                <div class="dialer__body dialer__body--empty">
-                    <p class="dialer__empty-msg">No contacts to show yet.</p>
+                <div class="dialer__body dialer__body--contacts">
+                    <ul class="dialer__contact-list">
+                        <template for:each={contactList} for:item="contact">
+                            <li key={contact.id} class="dialer__contact-item" data-id={contact.id} onclick={handleCallContact}>
+                                <div class="dialer__contact-avatar">
+                                    <span class="dialer__contact-initials">{contact.initials}</span>
+                                </div>
+                                <div class="dialer__contact-info">
+                                    <span class="dialer__contact-name">{contact.name}</span>
+                                    <span class="dialer__contact-title">{contact.titleLine}</span>
+                                    <span class="dialer__contact-number">{contact.number}</span>
+                                </div>
+                                <div class="dialer__contact-action">
+                                    <lightning-icon icon-name="utility:call" size="xx-small"></lightning-icon>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
                 </div>
             </template>
 
@@ -158,62 +174,176 @@
                 <div class="dialer__body dialer__body--call">
 
                     <div class="dialer__body-scroll">
-                        <!-- Live call header: contact name (larger/bold) with
-                             the live timer right-aligned on the same row (back
-                             to the original right-aligned position), the
-                             dialed number (small/muted) underneath the name,
-                             then the recording status line, and finally a row
-                             of quick actions (Mute/Hold/Transfer/Record/VM Drop
-                             as icon buttons, left-aligned) with a small End
-                             pill right-aligned on the same row. -->
-                        <div class="dialer__call-header dialer__call-header--live">
-                            <div class="dialer__call-header-top">
-                                <span class="dialer__call-header-name dialer__call-header-name--live">{callHeaderLabel}</span>
-                                <span class="dialer__call-header-dot"></span>
-                                <span class="dialer__call-header-timer">{callTimer}</span>
-                            </div>
-                            <template lwc:if={hasCallHeaderNumber}>
-                                <span class="dialer__call-header-number">{callHeaderNumber}</span>
-                            </template>
-                            <div class="dialer__call-header-status">
-                                <span class={recordingStatusClass}>{recordingStatusLabel}</span>
-                            </div>
-                            <div class="dialer__callbar">
-                                <div class="dialer__callbar-actions">
-                                    <button type="button" class={muteBtnClass} onclick={handleToggleMute} aria-label={muteLabel} title={muteLabel}>
-                                        <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
-                                    </button>
-                                    <button type="button" class={holdBtnClass} onclick={handleToggleHold} aria-label={holdLabel} title={holdLabel}>
-                                        <lightning-icon icon-name={holdIcon} size="x-small" alternative-text={holdLabel}></lightning-icon>
-                                    </button>
-                                    <button type="button" class="dialer__callbar-icon-btn" onclick={handleTransfer} aria-label="Transfer" title="Transfer">
-                                        <lightning-icon icon-name="utility:forward_up" size="x-small" alternative-text="Transfer"></lightning-icon>
-                                    </button>
-                                    <button type="button" class={recordBtnClass} onclick={handleToggleRecording} aria-label={recordLabel} title={recordLabel}>
-                                        <lightning-icon icon-name={recordIcon} size="x-small" alternative-text={recordLabel}></lightning-icon>
-                                    </button>
-                                    <div class="dialer__vmdrop-anchor" onfocusout={handleVmDropMenuBlur}>
-                                        <button type="button" class={vmDropIconBtnClass} onclick={handleToggleVmDropMenu} aria-haspopup="listbox" aria-expanded={isVmDropMenuOpen} disabled={isVoicemailDropped} aria-label={vmDropLabel} title={vmDropLabel}>
-                                            <lightning-icon icon-name={vmDropIcon} size="x-small" alternative-text={vmDropLabel}></lightning-icon>
-                                        </button>
-                                        <template lwc:if={isVmDropMenuOpen}>
-                                            <ul class="dialer__vmdrop-menu" role="listbox" aria-label="Drop Voicemail">
-                                                <template for:each={vmDropMenuOptions} for:item="vm">
-                                                    <li key={vm.id} role="option" class={vm.itemClass} data-id={vm.id} onclick={handleDropVoicemail}>
-                                                        <lightning-icon icon-name="utility:voicemail_drop_alt" size="xx-small" alternative-text=""></lightning-icon>
-                                                        <span>{vm.label}</span>
-                                                    </li>
-                                                </template>
-                                            </ul>
+                        <!-- Conference mode: 2+ participants — replace the
+                             single call-info card with a scrollable participant
+                             list, each card showing name/number/timer + a
+                             remove button. -->
+                        <template lwc:if={isConferenceCall}>
+                            <div class="dialer__conference-container">
+                                <div class="dialer__conference-header">
+                                    <div class="dialer__conference-header-top">
+                                        <span class="dialer__conference-title">{conferenceHeaderLabel}</span>
+                                        <template lwc:if={showConferenceStatus}>
+                                            <span class="dialer__conference-status-tag">{conferenceStatusLabel}</span>
                                         </template>
+                                        <span class="dialer__call-header-dot"></span>
+                                        <span class="dialer__call-header-timer">{callTimer}</span>
+                                    </div>
+                                    <div class="dialer__call-header-status">
+                                        <span class={recordingStatusClass}>{recordingStatusLabel}</span>
                                     </div>
                                 </div>
-                                <button type="button" class="dialer__end-call-pill dialer__end-call-pill--sm" onclick={handleCallToggle} aria-label="End Call" title="End Call">
-                                    <lightning-icon icon-name="utility:end_call" size="xx-small" alternative-text="End Call"></lightning-icon>
-                                    <span>End</span>
-                                </button>
+
+                                <div class="dialer__participants">
+                                <template for:each={participantCards} for:item="p">
+                                    <div key={p.id} class={p.cardClass}>
+                                        <div class="dialer__participant-info">
+                                            <div class="dialer__participant-name-row">
+                                                <span class="dialer__participant-name">{p.name}</span>
+                                                <template lwc:if={p.showHoldTag}>
+                                                    <span class="dialer__participant-hold-tag">{p.holdTagLabel}</span>
+                                                </template>
+                                            </div>
+                                            <span class="dialer__participant-subtitle">{p.subtitle}</span>
+                                        </div>
+                                        <div class="dialer__participant-actions">
+                                            <button type="button" class={p.holdBtnClass} data-id={p.id} onclick={handleToggleParticipantHold} aria-label={p.holdLabel} title={p.holdLabel}>
+                                                <lightning-icon icon-name={p.holdIcon} size="xx-small" alternative-text={p.holdLabel}></lightning-icon>
+                                            </button>
+                                            <button type="button" class="dialer__participant-action" data-id={p.id} onclick={handleTransferParticipant} aria-label="Transfer" title="Transfer this participant">
+                                                <lightning-icon icon-name="utility:forward_up" size="xx-small" alternative-text="Transfer"></lightning-icon>
+                                            </button>
+                                            <button type="button" class="dialer__participant-remove" data-id={p.id} onclick={handleRemoveParticipant} aria-label="Remove from call" title="Remove from call">
+                                                <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Remove"></lightning-icon>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                </div>
+
+                                <div class="dialer__callbar">
+                                    <div class="dialer__callbar-actions">
+                                        <button type="button" class={muteBtnClass} onclick={handleToggleMute} aria-label={muteLabel} title={muteLabel}>
+                                            <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
+                                        </button>
+                                        <button type="button" class={holdBtnClass} onclick={handleToggleHold} aria-label={holdLabel} title={holdLabel}>
+                                            <lightning-icon icon-name={holdIcon} size="x-small" alternative-text={holdLabel}></lightning-icon>
+                                        </button>
+                                        <button type="button" class="dialer__callbar-icon-btn" onclick={handleTransfer} aria-label="Transfer" title="Transfer">
+                                            <lightning-icon icon-name="utility:forward_up" size="x-small" alternative-text="Transfer"></lightning-icon>
+                                        </button>
+                                        <button type="button" class={recordBtnClass} onclick={handleToggleRecording} aria-label={recordLabel} title={recordLabel}>
+                                            <lightning-icon icon-name={recordIcon} size="x-small" alternative-text={recordLabel}></lightning-icon>
+                                        </button>
+                                        <div class="dialer__vmdrop-anchor" onfocusout={handleVmDropMenuBlur}>
+                                            <button type="button" class={vmDropIconBtnClass} onclick={handleToggleVmDropMenu} aria-haspopup="listbox" aria-expanded={isVmDropMenuOpen} disabled={isVoicemailDropped} aria-label={vmDropLabel} title={vmDropLabel}>
+                                                <lightning-icon icon-name={vmDropIcon} size="x-small" alternative-text={vmDropLabel}></lightning-icon>
+                                            </button>
+                                            <template lwc:if={isVmDropMenuOpen}>
+                                                <ul class="dialer__vmdrop-menu" role="listbox" aria-label="Drop Voicemail">
+                                                    <template for:each={vmDropMenuOptions} for:item="vm">
+                                                        <li key={vm.id} role="option" class={vm.itemClass} data-id={vm.id} onclick={handleDropVoicemail}>
+                                                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="xx-small" alternative-text=""></lightning-icon>
+                                                            <span>{vm.label}</span>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="dialer__end-call-pill dialer__end-call-pill--sm" onclick={handleCallToggle} aria-label="End Call" title="End Call">
+                                        <lightning-icon icon-name="utility:end_call" size="xx-small" alternative-text="End Call"></lightning-icon>
+                                        <span>End</span>
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        </template>
+
+                        <!-- Single participant mode (default) — the original
+                             live call header with name/number/timer. -->
+                        <template lwc:if={isConferenceCall}>
+                            <!-- Callbar already rendered above in conference block -->
+                        </template>
+                        <template lwc:else>
+                            <div class="dialer__call-header dialer__call-header--live">
+                                <div class="dialer__call-header-top">
+                                    <span class="dialer__call-header-name dialer__call-header-name--live">{callHeaderLabel}</span>
+                                    <span class="dialer__call-header-dot"></span>
+                                    <span class="dialer__call-header-timer">{callTimer}</span>
+                                </div>
+                                <template lwc:if={hasCallHeaderNumber}>
+                                    <span class="dialer__call-header-number">{callHeaderNumber}</span>
+                                </template>
+                                <div class="dialer__call-header-status">
+                                    <span class={recordingStatusClass}>{recordingStatusLabel}</span>
+                                </div>
+                                <div class="dialer__callbar">
+                                    <div class="dialer__callbar-actions">
+                                        <button type="button" class={muteBtnClass} onclick={handleToggleMute} aria-label={muteLabel} title={muteLabel}>
+                                            <lightning-icon icon-name={muteIcon} size="x-small" alternative-text={muteLabel}></lightning-icon>
+                                        </button>
+                                        <button type="button" class={holdBtnClass} onclick={handleToggleHold} aria-label={holdLabel} title={holdLabel}>
+                                            <lightning-icon icon-name={holdIcon} size="x-small" alternative-text={holdLabel}></lightning-icon>
+                                        </button>
+                                        <button type="button" class="dialer__callbar-icon-btn" onclick={handleTransfer} aria-label="Transfer" title="Transfer">
+                                            <lightning-icon icon-name="utility:forward_up" size="x-small" alternative-text="Transfer"></lightning-icon>
+                                        </button>
+                                        <button type="button" class={recordBtnClass} onclick={handleToggleRecording} aria-label={recordLabel} title={recordLabel}>
+                                            <lightning-icon icon-name={recordIcon} size="x-small" alternative-text={recordLabel}></lightning-icon>
+                                        </button>
+                                        <div class="dialer__vmdrop-anchor" onfocusout={handleVmDropMenuBlur}>
+                                            <button type="button" class={vmDropIconBtnClass} onclick={handleToggleVmDropMenu} aria-haspopup="listbox" aria-expanded={isVmDropMenuOpen} disabled={isVoicemailDropped} aria-label={vmDropLabel} title={vmDropLabel}>
+                                                <lightning-icon icon-name={vmDropIcon} size="x-small" alternative-text={vmDropLabel}></lightning-icon>
+                                            </button>
+                                            <template lwc:if={isVmDropMenuOpen}>
+                                                <ul class="dialer__vmdrop-menu" role="listbox" aria-label="Drop Voicemail">
+                                                    <template for:each={vmDropMenuOptions} for:item="vm">
+                                                        <li key={vm.id} role="option" class={vm.itemClass} data-id={vm.id} onclick={handleDropVoicemail}>
+                                                            <lightning-icon icon-name="utility:voicemail_drop_alt" size="xx-small" alternative-text=""></lightning-icon>
+                                                            <span>{vm.label}</span>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="dialer__end-call-pill dialer__end-call-pill--sm" onclick={handleCallToggle} aria-label="End Call" title="End Call">
+                                        <lightning-icon icon-name="utility:end_call" size="xx-small" alternative-text="End Call"></lightning-icon>
+                                        <span>End</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- New Call contact-list picker — shown when the rep presses
+                             "New Call" during an active call, before dropping to the
+                             keypad. Lets them quickly add a known contact instead of
+                             manually dialing. -->
+                        <template lwc:if={showNewCallContactList}>
+                            <div class="dialer__new-call-picker">
+                                <div class="dialer__new-call-header">
+                                    <span class="dialer__new-call-title">Add to Call</span>
+                                    <button type="button" class="dialer__new-call-keypad-link" onclick={handleUseKeypad}>
+                                        <lightning-icon icon-name="utility:keypad" size="xx-small"></lightning-icon>
+                                        <span>Use Keypad</span>
+                                    </button>
+                                </div>
+                                <ul class="dialer__new-call-contacts">
+                                    <template for:each={newCallContacts} for:item="contact">
+                                        <li key={contact.id} class="dialer__new-call-contact" data-id={contact.id} onclick={handleSelectNewCallContact}>
+                                            <div class="dialer__new-call-contact-avatar">
+                                                <lightning-icon icon-name="utility:user" size="small"></lightning-icon>
+                                            </div>
+                                            <div class="dialer__new-call-contact-info">
+                                                <span class="dialer__new-call-contact-name">{contact.name}</span>
+                                                <span class="dialer__new-call-contact-title">{contact.title}</span>
+                                                <span class="dialer__new-call-contact-number">{contact.number}</span>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
 
                         <!-- Keypad grid — hidden by default once a call connects
                              (leaves room for the controls below); toggled back on
@@ -290,9 +420,9 @@
                             <lightning-icon icon-name="utility:note" size="x-small" alternative-text=""></lightning-icon>
                             <span>{notesBtnLabel}</span>
                         </button>
-                        <button type="button" class="dialer__ctrl-btn" disabled title="Merge is available with a second active call">
-                            <lightning-icon icon-name="utility:merge" size="x-small" alternative-text="Merge"></lightning-icon>
-                            <span>Merge</span>
+                        <button type="button" class={mergeBtnClass} onclick={handleMerge} disabled={isMergeDisabled}>
+                            <lightning-icon icon-name={mergeOrCallIcon} size="x-small" alternative-text={mergeOrCallLabel}></lightning-icon>
+                            <span>{mergeOrCallLabel}</span>
                         </button>
                         <button type="button" class={callKeypadBtnClass} onclick={handleToggleCallKeypad}>
                             <lightning-icon icon-name="utility:keypad" size="x-small" alternative-text=""></lightning-icon>

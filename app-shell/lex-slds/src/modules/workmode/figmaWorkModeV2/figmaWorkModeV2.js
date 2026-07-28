@@ -255,7 +255,8 @@ const VERSIONS = [
   { id: 7, label: "Version 7" },
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
-  { id: 10, label: "Version 10" }
+  { id: 10, label: "Version 10" },
+  { id: 11, label: "Version 11" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
@@ -1246,6 +1247,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 10;
   }
 
+  get isVersion11() {
+    return Number(this.version) === 11;
+  }
+
   get isVersion8Or9() {
     return this.isVersion8 || this.isVersion9 || this.isVersion10;
   }
@@ -1259,6 +1264,18 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // of showing the priority list alongside the "Today's Queue" dashboard.
   get isHomeExpanded() {
     return this.isVersion10 && !this.hasSelection;
+  }
+
+  // V11: standalone "Sales Rep Dashboard" home page — a full Lightning
+  // App Builder-style report dashboard with no priority-list/queue concept
+  // at all, so (unlike V10) the priority column is hidden entirely rather
+  // than just reflowed. See showPriorityColumn / workModeClass below.
+  get isDashboardOnly() {
+    return this.isVersion11;
+  }
+
+  get showPriorityColumn() {
+    return !this.isDashboardOnly;
   }
 
   get isVersion7Or8() {
@@ -2889,6 +2906,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const classes = ["work-mode"];
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
+    if (this.isDashboardOnly) classes.push("dashboard-only");
     return classes.join(" ");
   }
 

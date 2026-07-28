@@ -55,6 +55,20 @@ const HISTORY_TYPE_ICON = {
     missed: 'utility:missed_call',
 };
 
+// Mock contact list shown in the Contacts tab and for the "New Call during
+// active call" picker — lets the rep quickly add a known contact to the
+// conference instead of manually dialing every time.
+const MOCK_CONTACTS = [
+    { id: 'c1', name: 'Priya Nadella', number: '+1 (415) 555-0823', title: 'VP Sales', company: 'Acme Corp' },
+    { id: 'c2', name: 'Sarah Chen', number: '+1 (415) 555-0192', title: 'Director', company: 'Best Widgets' },
+    { id: 'c3', name: 'Marcus Okafor', number: '+1 (312) 555-0847', title: 'CEO', company: 'Global Tech' },
+    { id: 'c4', name: 'Keli Chance', number: '+1 (650) 555-0234', title: 'Account Executive', company: 'Salesforce' },
+    { id: 'c5', name: 'Loren Mark', number: '+1 (512) 555-0018', title: 'Sales Manager', company: 'CloudCo' },
+    { id: 'c6', name: 'Orion Chiu', number: '+1 (415) 555-0148', title: 'VP Enterprise Sales', company: 'TechStart Inc' },
+    { id: 'c7', name: 'Darla Rio', number: '+1 (720) 555-0391', title: 'Director of Sales', company: 'MountainSoft' },
+    { id: 'c8', name: 'Alex Webster', number: '+1 (415) 555-0100', title: 'Sales Rep', company: 'Best Widgets Inc.' },
+];
+
 export default class Dialer extends LightningElement {
     @api isOpen = false;
 
@@ -108,6 +122,23 @@ export default class Dialer extends LightningElement {
     selectedVoicemailId = null;
     isVmDropMenuOpen = false;
     newVoicemailName = '';
+
+    // ---- Conference call / multi-participant state ----
+    /** Array of { id, name, number, seconds, isOnHold } objects — grows when
+     * "New Call" + "Merge" are pressed. When participants.length > 1, the
+     * single call header is replaced by a scrollable participant list. Each
+     * participant can be individually held/resumed/transferred/removed. */
+    @track participants = [];
+    /** True once the rep presses "New Call" while already on an active call —
+     * enables the "Merge" button and preps the dialer for a second number. */
+    isNewCallPending = false;
+    /** When true, shows a contact-list picker instead of the keypad when the
+     * rep presses "New Call" during an active call. */
+    showNewCallContactList = false;
+    /** Tracks whether multiple calls have been merged into a conference. When
+     * false, multiple participants exist as separate calls (one active, others
+     * on hold). When true, all participants are in a live conference. */
+    isMerged = false;
 
     // ---- Active-call controls (Mute / Transfer / Record / Hold / Voicemail
     // Drop / New Call / Notes / Merge / Keypad) ----
@@ -198,6 +229,18 @@ export default class Dialer extends LightningElement {
             ...call,
             icon: HISTORY_TYPE_ICON[call.type],
             iconClass: `dialer__history-icon dialer__history-icon--${call.type}`,
+        }));
+    }
+
+    get newCallContacts() {
+        return MOCK_CONTACTS;
+    }
+
+    get contactList() {
+        return MOCK_CONTACTS.map((c) => ({
+            ...c,
+            initials: c.name.split(' ').map(n => n[0]).join(''),
+            titleLine: c.company ? `${c.title} • ${c.company}` : c.title,
         }));
     }
 
@@ -405,6 +448,95 @@ export default class Dialer extends LightningElement {
         return `${m}:${s}`;
     }
 
+    // ---- Conference / multi-participant getters ----
+
+    /** True when 2+ participants are on the call — swaps the single call-info
+     * card for a scrollable participant list. */
+    get isConferenceCall() {
+        return this.participants.length > 1;
+    }
+
+    /** Conference header label: "Conference Call (3)" when merged, or just the
+     * count when separate calls exist. */
+    get conferenceHeaderLabel() {
+        const count = this.participants.length;
+        if (this.isMerged) {
+            return `Conference Call (${count})`;
+        }
+        return `${count} Calls`;
+    }
+
+    /** Conference status indicator — shows "Merged" badge when all calls are
+     * in a live conference, nothing when they're still separate. */
+    get conferenceStatusLabel() {
+        return this.isMerged ? 'Merged' : '';
+    }
+
+    get showConferenceStatus() {
+        return this.isMerged;
+    }
+
+    /** Processed participant list for the template — each gets its own mini
+     * card with name, number/duration, hold/transfer/remove buttons. */
+    get participantCards() {
+        return this.participants.map((p) => {
+            const m = String(Math.floor(p.seconds / 60)).padStart(2, '0');
+            const s = String(p.seconds % 60).padStart(2, '0');
+            // Always use pause icon; the active state (blue filled) shows they're on hold
+            const holdIcon = 'utility:pause';
+            const holdLabel = p.isOnHold ? 'Resume' : 'Hold';
+            return {
+                ...p,
+                timerDisplay: `${m}:${s}`,
+                subtitle: p.number || `${m}:${s}`,
+                cardClass: `dialer__participant-card${p.isOnHold ? ' dialer__participant-card--on-hold' : ''}`,
+                holdIcon,
+                holdLabel,
+                holdBtnClass: `dialer__participant-action${p.isOnHold ? ' dialer__participant-action--active' : ''}`,
+                showHoldTag: p.isOnHold,
+                holdTagLabel: 'On Hold',
+            };
+        });
+    }
+
+    /** Merge/Call button label — shows "Call" when pending a new call with a
+     * number typed in, "Merge" when there are 2+ separate participants ready
+     * to merge into a conference. */
+    get mergeOrCallLabel() {
+        if (this.isNewCallPending && this.phoneNumber) {
+            return 'Call';
+        }
+        return 'Merge';
+    }
+
+    /** Merge/Call button icon. */
+    get mergeOrCallIcon() {
+        if (this.isNewCallPending && this.phoneNumber) {
+            return 'utility:call';
+        }
+        return 'utility:merge';
+    }
+
+    /** Merge/Call button is enabled when:
+     * 1. In "New Call" mode with a number typed (to start the second call), OR
+     * 2. There are 2+ participants who haven't been merged yet. */
+    get isMergeOrCallEnabled() {
+        // Case 1: New call pending with a number typed
+        if (this.isNewCallPending && this.phoneNumber) {
+            return true;
+        }
+        // Case 2: Multiple participants not yet merged
+        return this.participants.length >= 2 && !this.isMerged;
+    }
+
+    get isMergeDisabled() {
+        return !this.isMergeOrCallEnabled;
+    }
+
+    get mergeBtnClass() {
+        return `dialer__ctrl-btn${this.isMergeOrCallEnabled ? '' : ' dialer__ctrl-btn--disabled'}`;
+    }
+
     get isAddDisabled() {
         return !this.newVoicemailName.trim();
     }
@@ -478,8 +610,24 @@ export default class Dialer extends LightningElement {
         this.showPostCallPanel = false;
         this.selectedDisposition = null;
         this.dialerNotes = '';
+        // Initialize participants array with the first participant (the
+        // currently-dialed contact) — this becomes the basis for conference
+        // mode once "New Call" + "Merge" are pressed.
+        this.participants = [{
+            id: 'p1',
+            name: this._dialContactName || 'Orion Chiu',
+            number: this.phoneNumber,
+            seconds: 0,
+            isOnHold: false,
+        }];
+        this.isNewCallPending = false;
         this._callInterval = setInterval(() => {
             this.callSeconds = this.callSeconds + 1;
+            // Update each participant's individual timer
+            this.participants = this.participants.map((p) => ({
+                ...p,
+                seconds: p.seconds + 1,
+            }));
         }, 1000);
         // The dialer is a sibling widget docked in the app shell, with no DOM
         // ancestry back to the Work Mode record view — a window-level event
@@ -496,6 +644,9 @@ export default class Dialer extends LightningElement {
         this.activeTab = 'dialpad';
         this.isVoicemailDropped = false;
         this.selectedVoicemailId = null;
+        this.participants = [];
+        this.isNewCallPending = false;
+        this.isMerged = false;
         if (this._callInterval) {
             clearInterval(this._callInterval);
             this._callInterval = null;
@@ -547,14 +698,148 @@ export default class Dialer extends LightningElement {
         this.isRecording = !this.isRecording;
     }
 
-    /** Prototype stub — a real second call leg isn't modeled here; this just
-     * clears the input and re-opens the keypad grid so the rep can dial a
-     * new number, mirroring what "New Call" does before conferencing/transfer
-     * logic would take over in a fully wired softphone. */
+    /** "New Call" while already on an active call — in a real softphone this
+     * would put the first call on hold and open a fresh dial surface for a
+     * second leg. Here we show a contact-list picker first (with a "Use Keypad"
+     * option) before dropping to the manual-dial keypad, so the rep can quickly
+     * add a known contact instead of typing every number. */
     handleNewCall() {
+        if (!this.isCallActive) {
+            // Not on a call yet — just clear the input (original pre-call behavior).
+            this.phoneNumber = '';
+            this._dialContactName = '';
+            return;
+        }
+        // On an active call — show the contact list picker first.
+        this.isNewCallPending = true;
+        this.showNewCallContactList = true;
         this.phoneNumber = '';
         this._dialContactName = '';
+        this.isCallKeypadVisible = false;
+        this.isNotesOpen = false;
+    }
+
+    /** "Use Keypad" link in the contact-list view — switches to the manual-dial
+     * keypad instead of picking from the contact list. User will type a number
+     * and then press the Merge button (which becomes a "Call" button) to start
+     * the second call. */
+    handleUseKeypad() {
+        this.showNewCallContactList = false;
         this.isCallKeypadVisible = true;
+        // Keep isNewCallPending true so the Merge/Call button works
+    }
+
+    /** Start a new call from the keypad during an active call — puts the
+     * current caller(s) on hold and adds the newly-dialed participant. */
+    handleStartSecondCall() {
+        if (!this.phoneNumber) return;
+
+        // Put the current caller(s) on hold before starting the new call
+        this.participants = this.participants.map((p) => ({ ...p, isOnHold: true }));
+
+        // Add the new caller as a separate participant (not merged yet)
+        this.participants = [
+            ...this.participants,
+            {
+                id: `p${this.participants.length + 1}`,
+                name: this._dialContactName || 'Unknown',
+                number: this.phoneNumber,
+                seconds: 0,
+                isOnHold: false, // This new call is active
+            },
+        ];
+
+        this.isNewCallPending = false;
+        this.phoneNumber = '';
+        this._dialContactName = '';
+        this.isCallKeypadVisible = false;
+    }
+
+    /** Clicking a contact in the "New Call" picker — starts a new separate
+     * call, putting the first caller on hold automatically. The rep can then
+     * explicitly press Merge to bring both callers into a conference. */
+    handleSelectNewCallContact(event) {
+        const id = event.currentTarget.dataset.id;
+        const contact = MOCK_CONTACTS.find((c) => c.id === id);
+        if (!contact) return;
+
+        this.phoneNumber = contact.number;
+        this._dialContactName = contact.name;
+        this.showNewCallContactList = false;
+
+        // Put the current caller(s) on hold before starting the new call
+        this.participants = this.participants.map((p) => ({ ...p, isOnHold: true }));
+
+        // Add the new caller as a separate participant (not merged yet)
+        this.participants = [
+            ...this.participants,
+            {
+                id: `p${this.participants.length + 1}`,
+                name: contact.name,
+                number: contact.number,
+                seconds: 0,
+                isOnHold: false, // This new call is active
+            },
+        ];
+
+        this.isNewCallPending = false;
+        this.phoneNumber = '';
+        this._dialContactName = '';
+        this.isCallKeypadVisible = false;
+    }
+
+    /** Merge/Call button handler — either starts a new second call (when in
+     * "New Call" mode with a number typed) or merges existing separate calls
+     * into a live conference. */
+    handleMerge() {
+        // Case 1: Start the second call from keypad
+        if (this.isNewCallPending && this.phoneNumber) {
+            this.handleStartSecondCall();
+            return;
+        }
+
+        // Case 2: Merge existing separate calls into conference
+        if (this.participants.length < 2) return;
+
+        // Take everyone off hold — they're all in the conference now
+        this.participants = this.participants.map((p) => ({ ...p, isOnHold: false }));
+        this.isMerged = true;
+        this.isNewCallPending = false;
+    }
+
+    /** Toggle hold for a specific participant — lets the rep put one person
+     * on hold while keeping the conversation going with others. */
+    handleToggleParticipantHold(event) {
+        const id = event.currentTarget.dataset.id;
+        this.participants = this.participants.map((p) =>
+            p.id === id ? { ...p, isOnHold: !p.isOnHold } : p
+        );
+    }
+
+    /** Transfer a specific participant — in a real softphone this would open
+     * a target-picker and transfer just this one leg. Here it's a no-op stub
+     * that logs the intent; a full implementation would wire up the same
+     * transfer-target UI the global Transfer button uses. */
+    handleTransferParticipant(event) {
+        const id = event.currentTarget.dataset.id;
+        // eslint-disable-next-line no-console
+        console.log(`[Dialer] Transfer participant ${id} (prototype stub)`);
+        // In a real implementation: show a contact/number picker modal, then
+        // remove this participant from the array once the transfer completes.
+    }
+
+    /** Remove a participant from the conference (the × button on each
+     * participant card). */
+    handleRemoveParticipant(event) {
+        const id = event.currentTarget.dataset.id;
+        this.participants = this.participants.filter((p) => p.id !== id);
+
+        // If we're down to 1 participant after removing someone, drop back out
+        // of conference mode (the UI will revert to the single call-info card).
+        if (this.participants.length === 0) {
+            // No participants left — end the call entirely.
+            this._endCall();
+        }
     }
 
     /** Prototype stub — no real transfer target picker is modeled here. */
@@ -599,6 +884,31 @@ export default class Dialer extends LightningElement {
         this.selectedVoicemailId = id;
         this.isVoicemailDropped = true;
         this.isVmDropMenuOpen = false;
+    }
+
+    /** Click a contact from the Contacts tab to pre-fill the dialer and jump
+     * to the Dialpad view, ready to press Call. */
+    handleCallContact(event) {
+        const id = event.currentTarget.dataset.id;
+        const contact = MOCK_CONTACTS.find((c) => c.id === id);
+        if (!contact) return;
+
+        this.phoneNumber = contact.number;
+        this._dialContactName = contact.name;
+        this.activeTab = 'dialpad';
+        this.showPostCallPanel = false;
+    }
+
+    /** Click a Recent call to pre-fill the dialer and jump to Dialpad. */
+    handleCallFromHistory(event) {
+        const id = event.currentTarget.dataset.id;
+        const call = MOCK_HISTORY.find((h) => h.id === id);
+        if (!call) return;
+
+        this.phoneNumber = call.number;
+        this._dialContactName = call.name;
+        this.activeTab = 'dialpad';
+        this.showPostCallPanel = false;
     }
 
     handleOpenSettings() {
