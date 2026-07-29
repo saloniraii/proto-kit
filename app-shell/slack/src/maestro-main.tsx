@@ -9,15 +9,17 @@ import './styles/design-tokens/global.css';
 import './styles/design-tokens/dark.css';
 import './index.css';
 import { Client } from '@slack/components/client/client';
-import { MaestroConversationView } from '@slack/components/maestro-conversation-view/maestro-conversation-view';
+import { FakeChannelConversation } from '@slack/components/fake-channel-conversation/fake-channel-conversation';
+import { MaestroSplitPanel } from '@slack/components/maestro-split-panel/maestro-split-panel';
 
 const mockChannels = [
+  { id: 'marketing-campaigns', name: 'marketing-campaigns', isActive: true, isBold: true },
   { id: 'general', name: 'general', isActive: false },
   { id: 'random', name: 'random', isActive: false },
 ];
 
 const mockDirectMessages = [
-  { id: 'maestro', name: 'Maestro', isActive: true, isBold: true },
+  { id: 'slackbot', name: 'Slackbot', isActive: false },
 ];
 
 createRoot(document.getElementById('root')!).render(
@@ -35,13 +37,15 @@ createRoot(document.getElementById('root')!).render(
         userAvatar="images/avatar-photo/Carmen Vega.png"
         userStatus="online"
         activeTab="home"
-        activePage="maestro"
+        activePage="marketing-campaigns"
         channels={mockChannels}
         directMessages={mockDirectMessages}
         apps={[]}
         salesforceItems={[]}
+        isSplitViewOpen={true}
+        splitView={<MaestroSplitPanel />}
       >
-        <MaestroConversationView />
+        <FakeChannelConversation />
       </Client>
     </div>
   </StrictMode>
