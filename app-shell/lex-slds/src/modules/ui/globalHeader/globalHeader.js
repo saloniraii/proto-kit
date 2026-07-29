@@ -85,7 +85,24 @@ export default class GlobalHeader extends LightningElement {
         }));
     }
 
-    handleAskClick() {
-        navigate({ page: 'coworker' });
+    handleAskClick(event) {
+        console.log('[globalHeader] Ask button clicked - attempting navigation', event);
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+
+        // Try direct navigation
+        try {
+            navigate({ page: 'coworker' });
+            console.log('[globalHeader] Navigate called successfully');
+        } catch (err) {
+            console.error('[globalHeader] Navigation error:', err);
+        }
+
+        // Also dispatch custom event as backup
+        this.dispatchEvent(new CustomEvent('askopen', {
+            bubbles: true,
+            composed: true,
+        }));
+        console.log('[globalHeader] Custom event dispatched');
     }
 }
