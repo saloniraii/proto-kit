@@ -41,7 +41,7 @@ export function BotMessage({ timestamp, children, showAuthor = true }: BotMessag
 interface UserMessageProps {
   name: string;
   avatarSrc: string;
-  text: string;
+  text: string | ReactNode;
   timestamp: string;
 }
 

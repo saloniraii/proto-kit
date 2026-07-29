@@ -77,7 +77,22 @@ export function FakeChannelConversation() {
             <UserMessage
               name="Lisa Zhang"
               avatarSrc="images/avatar-photo/Lisa Zhang.png"
-              text="Oh, and if you're logged into salesforce.com, you can also use Coworker there to kick off the same marketing agent experience. It's available wherever you're working!"
+              text={
+                <>
+                  Oh, and if you're logged into{' '}
+                  <a
+                    href="https://git.soma.salesforce.com/pages/scg-design-engineering/proto-kit/maestro/main/lex-slds/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: 'rgb(var(--dt_color-plt-lagoon-70))', textDecoration: 'none' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
+                    onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
+                  >
+                    salesforce.com
+                  </a>
+                  , you can also use Coworker there to kick off the same marketing agent experience. It's available wherever you're working!
+                </>
+              }
               timestamp="9:43 AM"
             />
           </div>
