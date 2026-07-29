@@ -65,7 +65,9 @@ export default class Coworker extends LightningElement {
     connectedCallback() {
         this._handleDocClickBound = this._handleDocClick.bind(this);
         document.addEventListener('click', this._handleDocClickBound);
-        this._aiEnabled = localStorage.getItem(AI_ENABLED_KEY) === 'true';
+        // Default to AI enabled for this prototype
+        const stored = localStorage.getItem(AI_ENABLED_KEY);
+        this._aiEnabled = stored === null ? true : stored === 'true';
 
         // Initialize usage tracking
         this._initUsage();
