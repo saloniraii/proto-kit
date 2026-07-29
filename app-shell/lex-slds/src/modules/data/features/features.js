@@ -443,7 +443,7 @@ export const FEATURES = [
     },
     {
         id: 'territory-management',
-        cloud: 'field-service',
+        cloud: 'sales',
         section: 'set-up-sales',
         title: 'Territory Management',
         description: SAMPLE_DESCRIPTION,

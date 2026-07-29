@@ -58,6 +58,15 @@ const OTHER_OPTIONS = [
     { label: 'Popular', value: 'popular' },
 ];
 
+// Hero variant identifiers. Type 1 is the original indigo-gradient
+// hero with the pill edition badge. Type 2 is the new "Hi <name>,
+// Welcome to Salesforce Go!" layout from Figma node 51088-30404 —
+// light surface, emoji ornament, and an inline "Watch a video."
+// link. Type 2 is the default for this rev (New-landing-Create-Feature)
+// since the whole point of the rev is to explore the new landing.
+const HERO_VARIANT_TYPE_1 = 'type1';
+const HERO_VARIANT_TYPE_2 = 'type2';
+
 export default class SalesforceGo extends LightningElement {
     _profile = getProfile();
     _selectedTab = 'home';
@@ -66,6 +75,7 @@ export default class SalesforceGo extends LightningElement {
     _selectedProgress = '';
     _selectedAvailability = '';
     _selectedOther = '';
+    _heroVariant = HERO_VARIANT_TYPE_2;
 
     // Bumped whenever we mutate the in-session feature-state override
     // map (see data/features setFeatureCardState). The section-building
@@ -109,6 +119,55 @@ export default class SalesforceGo extends LightningElement {
 
     get profileEdition() {
         return this._profile.edition;
+    }
+
+    // Hero variant flags. Templates branch on these to render either
+    // the original indigo-gradient hero (Type 1) or the new light
+    // welcome hero from Figma 51088-30404 (Type 2).
+    get isHeroVariantType1() {
+        return this._heroVariant === HERO_VARIANT_TYPE_1;
+    }
+
+    get isHeroVariantType2() {
+        return this._heroVariant === HERO_VARIANT_TYPE_2;
+    }
+
+    // "Hi Jordan, Welcome to Salesforce Go!" — Jordan is the placeholder
+    // in Figma; we source the real first name from the profile so it
+    // stays personalised even after profile edits.
+    get welcomeGreeting() {
+        return `Hi ${this._profile.firstName}, Welcome to Salesforce Go!`;
+    }
+
+    // Prototype-only variant switcher class names. Highlights whichever
+    // variant is currently active so designers can eyeball both without
+    // touching the source. Mirrors the styling contract of the tab
+    // buttons (selected + unselected states) for visual consistency.
+    get heroVariantType1ButtonClass() {
+        return this.isHeroVariantType1
+            ? 'sfg-hero__variant-btn sfg-hero__variant-btn_active'
+            : 'sfg-hero__variant-btn';
+    }
+
+    get heroVariantType2ButtonClass() {
+        return this.isHeroVariantType2
+            ? 'sfg-hero__variant-btn sfg-hero__variant-btn_active'
+            : 'sfg-hero__variant-btn';
+    }
+
+    handleHeroVariantType1() {
+        this._heroVariant = HERO_VARIANT_TYPE_1;
+    }
+
+    handleHeroVariantType2() {
+        this._heroVariant = HERO_VARIANT_TYPE_2;
+    }
+
+    // Placeholder handler for the "Watch a video." affordance in the
+    // Type 2 hero. Suppresses the default in-page anchor jump; the
+    // real video destination is TBD from Design.
+    handleWatchVideoClick(event) {
+        event.preventDefault();
     }
 
     get heroTabs() {

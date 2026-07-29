@@ -3,16 +3,57 @@
         <sfg-setup-nav selected="salesforce-go"></sfg-setup-nav>
 
         <div class="sfg-main">
-            <header class="sfg-hero">
-                <div class="sfg-hero__text">
-                    <h1 class="sfg-hero__title">Salesforce Go</h1>
-                    <p class="sfg-hero__sub">
-                        <strong>{welcomeLine}</strong>
-                        Explore and set up features you already own, track their usage, or discover new products.
-                    </p>
-                </div>
-                <span class="sfg-hero__badge">{profileEdition}</span>
-            </header>
+            <template lwc:if={isHeroVariantType1}>
+                <header class="sfg-hero">
+                    <div class="sfg-hero__text">
+                        <h1 class="sfg-hero__title">Salesforce Go</h1>
+                        <p class="sfg-hero__sub">
+                            <strong>{welcomeLine}</strong>
+                            Explore and set up features you already own, track their usage, or discover new products.
+                        </p>
+                    </div>
+                    <span class="sfg-hero__badge">{profileEdition}</span>
+                    <!-- Prototype-only variant switcher. Lets designers
+                         toggle between the original hero (Type 1) and
+                         the new Figma 51088-30404 header (Type 2)
+                         without a code change. Not part of the shipping
+                         design. -->
+                    <div class="sfg-hero__variant-switch" role="group" aria-label="Hero variant">
+                        <button type="button"
+                                class={heroVariantType1ButtonClass}
+                                onclick={handleHeroVariantType1}>V1</button>
+                        <button type="button"
+                                class={heroVariantType2ButtonClass}
+                                onclick={handleHeroVariantType2}>V2</button>
+                    </div>
+                </header>
+            </template>
+            <template lwc:else>
+                <!-- SFGo Hero — Type 2 (Figma node 51088-30404).
+                     Light surface, emoji ornament on the far left, big
+                     personalised greeting, subtitle with an inline
+                     "Watch a video." link. Same DOM slot as the Type 1
+                     hero so the surrounding tabs / toolbar layout is
+                     unchanged. -->
+                <header class="sfg-hero sfg-hero_type2">
+                    <span class="sfg-hero__emoji" aria-hidden="true">🌸</span>
+                    <div class="sfg-hero__text">
+                        <h1 class="sfg-hero__title sfg-hero__title_type2">{welcomeGreeting}</h1>
+                        <p class="sfg-hero__sub sfg-hero__sub_type2">
+                            Go is where you find, activate, and configure features in your Salesforce Org. Search for features, or browse common jobs people do in Salesforce.
+                            <a href="#" class="sfg-hero__video-link" onclick={handleWatchVideoClick}>Watch a video.</a>
+                        </p>
+                    </div>
+                    <div class="sfg-hero__variant-switch" role="group" aria-label="Hero variant">
+                        <button type="button"
+                                class={heroVariantType1ButtonClass}
+                                onclick={handleHeroVariantType1}>V1</button>
+                        <button type="button"
+                                class={heroVariantType2ButtonClass}
+                                onclick={handleHeroVariantType2}>V2</button>
+                    </div>
+                </header>
+            </template>
             <nav class="sfg-tabs" role="tablist" aria-label="Salesforce Go views">
                 <template for:each={heroTabs} for:item="tab">
                     <button key={tab.id}
