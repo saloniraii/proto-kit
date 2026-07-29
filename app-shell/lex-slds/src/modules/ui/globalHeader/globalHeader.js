@@ -90,7 +90,7 @@ export default class GlobalHeader extends LightningElement {
         event?.preventDefault?.();
         event?.stopPropagation?.();
 
-        // Navigate to coworker page
-        navigate({ page: 'coworker' });
+        // Navigate to coworker page using hash
+        window.location.hash = '#/coworker';
     }
 }
