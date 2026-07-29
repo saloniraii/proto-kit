@@ -3,7 +3,7 @@ import Toast from 'lightning/toast';
 import DemoModal from 'ui/demoModal';
 import { getCurrentEdition, subscribe } from '../../../build/editionContext';
 import { getRecipesForEdition } from 'data/spotlightRecipes';
-import { linkHref } from '../../../router';
+import { linkHref, navigate } from '../../../router';
 import { getAllContacts } from 'data/contacts';
 import { getAllAccounts } from 'data/accounts';
 import { getAllOpportunities } from 'data/opportunities';
@@ -11,8 +11,12 @@ import {
     getActiveDemo,
     getDemo1Reveal,
     setDemo1Reveal,
+    getDemo2Setup,
+    setDemo2Setup,
     startProvisioning,
+    seedDemo,
     EVENTS,
+    STORAGE_KEYS,
 } from 'demo/demoConfig';
 
 /**
@@ -96,6 +100,12 @@ export default class Home extends LightningElement {
     _iaState = null;
     /** Demo 1 reveal style: 'plain' (Option 1) | 'coachmark' (Option 2). */
     _demo1Reveal = getDemo1Reveal();
+    /** Demo 2 setup style: 'fullscreen' (Option 1) | 'panel-only' (Option 2). */
+    _demo2Setup = getDemo2Setup();
+    /** Variants menu open state */
+    _isVariantsMenuOpen = false;
+    /** Persona access mode: 'admin' | 'enduser' */
+    _access = 'admin';
 
     connectedCallback() {
         this._unsub = subscribe((edition) => { this._edition = edition; });
@@ -116,16 +126,28 @@ export default class Home extends LightningElement {
         // Keep the Demo 1 reveal toggle label in sync if the style changes.
         this._handleDemo1RevealBound = this._handleDemo1RevealChange.bind(this);
         window.addEventListener(EVENTS.demo1RevealChange, this._handleDemo1RevealBound);
+
+        // Keep the Demo 2 setup toggle label in sync if the style changes.
+        this._handleDemo2SetupBound = this._handleDemo2SetupChange.bind(this);
+        window.addEventListener(EVENTS.demo2SetupChange, this._handleDemo2SetupBound);
+
+        // Initialize persona from localStorage
+        this._access = localStorage.getItem(STORAGE_KEYS.access) || 'admin';
     }
     disconnectedCallback() {
         this._unsub?.();
         window.removeEventListener('coworker-ask-open', this._handleAskOpenBound);
         window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
         window.removeEventListener(EVENTS.demo1RevealChange, this._handleDemo1RevealBound);
+        window.removeEventListener(EVENTS.demo2SetupChange, this._handleDemo2SetupBound);
     }
 
     _handleDemo1RevealChange(event) {
         this._demo1Reveal = event.detail?.style || getDemo1Reveal();
+    }
+
+    _handleDemo2SetupChange(event) {
+        this._demo2Setup = event.detail?.style || getDemo2Setup();
     }
 
     _handleIaModeChange(event) {
@@ -308,6 +330,45 @@ export default class Home extends LightningElement {
         startProvisioning();
     }
 
+    /**
+     * Demo 2 setup toggle — shown next to the back-to-menu button, but ONLY in
+     * Demo 2 (the existing customers manual enablement story). Lets a presenter
+     * flip between Option 1 (fullscreen + panel setup — the default) and
+     * Option 2 (panel-only, Ask button hidden until AI is on).
+     */
+    get showSetupToggle() {
+        return getActiveDemo() === '2' && this.activeTab !== 'coworker' && !this.showAskTab;
+    }
+
+    /** Button label reflects the option you'd switch TO. */
+    get setupToggleLabel() {
+        return this._demo2Setup === 'panel-only' ? 'Option 1' : 'Option 2';
+    }
+
+    get setupToggleTitle() {
+        return this._demo2Setup === 'panel-only'
+            ? 'Switch to Option 1 (full-screen + panel setup)'
+            : 'Switch to Option 2 (panel-only setup, Ask button hidden until on)';
+    }
+
+    /**
+     * Flip the Demo 2 setup style and restart the demo so the user can experience
+     * the newly selected option from a clean slate.
+     */
+    handleSetupToggle() {
+        const next = this._demo2Setup === 'panel-only' ? 'fullscreen' : 'panel-only';
+        this._demo2Setup = setDemo2Setup(next);
+        // Reset AI state so the demo restarts
+        try {
+            localStorage.removeItem('proto-kit-ai-enabled');
+            localStorage.removeItem('proto-kit-panel-agentforce-state');
+        } catch (e) {
+            /* non-fatal */
+        }
+        // Refresh the page to apply the new setup style
+        window.location.reload();
+    }
+
     get userFirstName() { return 'Admin'; }
     get spotlightSubtitle() {
         return 'Check out these suggestions to kick off your day.';
@@ -478,5 +539,162 @@ export default class Home extends LightningElement {
     }
     handleOpenModal() {
         DemoModal.open({ size: 'medium', label: 'Demo Modal' });
+    }
+
+    // ─── Demo 1 Variants Menu ────────────────────────────────────────────
+
+    /** Show Variants menu in Demo 1 */
+    get showDemo1Variants() {
+        return getActiveDemo() === '1' && this.activeTab !== 'coworker' && !this.showAskTab;
+    }
+
+    // ─── Demo 2 Variants Menu ────────────────────────────────────────────
+
+    /** Show Variants menu in Demo 2 */
+    get showDemo2Variants() {
+        return getActiveDemo() === '2' && this.activeTab !== 'coworker' && !this.showAskTab;
+    }
+
+    get isVariantsMenuOpen() {
+        return this._isVariantsMenuOpen;
+    }
+
+    handleVariantsToggle() {
+        this._isVariantsMenuOpen = !this._isVariantsMenuOpen;
+    }
+
+    // Demo 1 Reveal Style getters
+    get revealPlainClass() {
+        return this._demo1Reveal === 'plain'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get revealCoachmarkClass() {
+        return this._demo1Reveal === 'coachmark'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get revealDotClassPlain() {
+        return this._demo1Reveal === 'plain'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    get revealDotClassCoachmark() {
+        return this._demo1Reveal === 'coachmark'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    handleRevealPlain() {
+        if (this._demo1Reveal === 'plain') return;
+        this._isVariantsMenuOpen = false;
+        // Restart Demo 1 from the beginning (signup page) to show full reveal experience
+        seedDemo('zero-touch');
+        // Set reveal style AFTER seedDemo (which resets it to default)
+        this._demo1Reveal = setDemo1Reveal('plain');
+        navigate('/signup');
+    }
+
+    handleRevealCoachmark() {
+        if (this._demo1Reveal === 'coachmark') return;
+        this._isVariantsMenuOpen = false;
+        // Restart Demo 1 from the beginning (signup page) to show full reveal experience
+        seedDemo('zero-touch');
+        // Set reveal style AFTER seedDemo (which resets it to default)
+        this._demo1Reveal = setDemo1Reveal('coachmark');
+        navigate('/signup');
+    }
+
+    // Setup Approach getters
+    get setupAskButtonClass() {
+        return this._demo2Setup === 'fullscreen'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get setupPanelOnlyClass() {
+        return this._demo2Setup === 'panel-only'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get setupDotClassAskButton() {
+        return this._demo2Setup === 'fullscreen'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    get setupDotClassPanelOnly() {
+        return this._demo2Setup === 'panel-only'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    handleSetupAskButton() {
+        if (this._demo2Setup === 'fullscreen') return;
+        this._demo2Setup = setDemo2Setup('fullscreen');
+        try {
+            localStorage.removeItem(STORAGE_KEYS.aiEnabled);
+            localStorage.removeItem(STORAGE_KEYS.panelState);
+        } catch (e) { /* non-fatal */ }
+        window.location.reload();
+    }
+
+    handleSetupPanelOnly() {
+        if (this._demo2Setup === 'panel-only') return;
+        this._demo2Setup = setDemo2Setup('panel-only');
+        try {
+            localStorage.removeItem(STORAGE_KEYS.aiEnabled);
+            localStorage.removeItem(STORAGE_KEYS.panelState);
+        } catch (e) { /* non-fatal */ }
+        window.location.reload();
+    }
+
+    // Persona getters
+    get personaAdminClass() {
+        return this._access === 'admin'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get personaEndUserClass() {
+        return this._access === 'enduser'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get personaDotClassAdmin() {
+        return this._access === 'admin'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    get personaDotClassEndUser() {
+        return this._access === 'enduser'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    handlePersonaAdmin() {
+        if (this._access === 'admin') return;
+        this._access = 'admin';
+        localStorage.setItem(STORAGE_KEYS.access, 'admin');
+        this._isVariantsMenuOpen = false;
+        window.dispatchEvent(new CustomEvent(EVENTS.accessChange, {
+            detail: { mode: 'admin' },
+        }));
+    }
+
+    handlePersonaEndUser() {
+        if (this._access === 'enduser') return;
+        this._access = 'enduser';
+        localStorage.setItem(STORAGE_KEYS.access, 'enduser');
+        this._isVariantsMenuOpen = false;
+        window.dispatchEvent(new CustomEvent(EVENTS.accessChange, {
+            detail: { mode: 'enduser' },
+        }));
     }
 }

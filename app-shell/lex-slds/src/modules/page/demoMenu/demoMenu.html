@@ -7,43 +7,66 @@
                     {kicker}
                 </p>
                 <h1 class="demo-menu__title">{heading}</h1>
+
+                <footer class="demo-menu__team" aria-label="Team">
+                    <template for:each={team} for:item="person">
+                        <div key={person.name} class="demo-menu__member">
+                            <span class={person.avatarClass} aria-hidden="true">
+                                <template lwc:if={person.hasPhoto}>
+                                    <img
+                                        class="demo-menu__avatar-img"
+                                        src={person.photo}
+                                        alt="" />
+                                </template>
+                                <template lwc:else>{person.initials}</template>
+                            </span>
+                            <span class="demo-menu__member-text">
+                                <span class="demo-menu__member-role">{person.role}</span>
+                                <span class="demo-menu__member-name">{person.name}</span>
+                            </span>
+                        </div>
+                    </template>
+                </footer>
             </header>
 
             <ul class="demo-menu__grid" role="list">
                 <template for:each={demos} for:item="demo">
                     <li key={demo.id} class="demo-menu__cell">
-                        <button
-                            type="button"
-                            class="demo-card"
-                            data-id={demo.id}
-                            onclick={handleSelect}>
-                            <span class="demo-card__badge" aria-hidden="true">{demo.badge}</span>
-                            <span class="demo-card__title">{demo.title}</span>
-                            <span class="demo-card__desc">{demo.description}</span>
-                        </button>
+                        <template lwc:if={demo.hasSubItems}>
+                            <!-- V1 card with sub-items -->
+                            <div class="demo-card demo-card_with-subitems">
+                                <span class="demo-card__badge" aria-hidden="true">{demo.badge}</span>
+                                <span class="demo-card__title">{demo.title}</span>
+                                <span class="demo-card__desc">{demo.description}</span>
+                                <div class="demo-card__subitems">
+                                    <template for:each={demo.subItems} for:item="subItem">
+                                        <button
+                                            key={subItem.id}
+                                            type="button"
+                                            class="demo-subitem"
+                                            data-id={subItem.id}
+                                            onclick={handleSelect}>
+                                            <span class="demo-subitem__title">{subItem.title}</span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <!-- Regular demo card -->
+                            <button
+                                type="button"
+                                class="demo-card"
+                                data-id={demo.id}
+                                onclick={handleSelect}>
+                                <span class="demo-card__badge" aria-hidden="true">{demo.badge}</span>
+                                <span class="demo-card__title">{demo.title}</span>
+                                <span class="demo-card__desc">{demo.description}</span>
+                            </button>
+                        </template>
                     </li>
                 </template>
             </ul>
-
-            <footer class="demo-menu__team" aria-label="Team">
-                <template for:each={team} for:item="person">
-                    <div key={person.name} class="demo-menu__member">
-                        <span class={person.avatarClass} aria-hidden="true">
-                            <template lwc:if={person.hasPhoto}>
-                                <img
-                                    class="demo-menu__avatar-img"
-                                    src={person.photo}
-                                    alt="" />
-                            </template>
-                            <template lwc:else>{person.initials}</template>
-                        </span>
-                        <span class="demo-menu__member-text">
-                            <span class="demo-menu__member-role">{person.role}</span>
-                            <span class="demo-menu__member-name">{person.name}</span>
-                        </span>
-                    </div>
-                </template>
-            </footer>
         </div>
     </div>
 </template>

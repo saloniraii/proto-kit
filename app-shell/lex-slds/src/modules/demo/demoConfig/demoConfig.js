@@ -88,6 +88,14 @@ export const STORAGE_KEYS = {
      *                 with the "Coworker is ready" coachmark popover.
      */
     demo1Reveal: 'proto-kit-demo1-reveal',
+    /**
+     * Demo 2 turn-on style — which setup experience is shown:
+     *   'fullscreen' → Option 1 (default): full-screen turn-on + panel experience.
+     *                  Ask button visible, clicking opens full-screen or panel setup.
+     *   'panel-only' → Option 2: only panel setup. Ask button hidden until AI is
+     *                  turned on via the side panel. No full-screen setup.
+     */
+    demo2Setup: 'proto-kit-demo2-setup',
     /** Which demo is running: '1' | '2' | '3' (absent = none / free roam). */
     activeDemo: 'proto-kit-active-demo',
     /**
@@ -114,6 +122,8 @@ export const EVENTS = {
     provisioningChange: 'proto-kit-provisioning-change',
     /** detail: { style: 'plain'|'coachmark' } — Demo 1 reveal style switched. */
     demo1RevealChange: 'proto-kit-demo1-reveal-change',
+    /** detail: { style: 'fullscreen'|'panel-only' } — Demo 2 setup style switched. */
+    demo2SetupChange: 'proto-kit-demo2-setup-change',
     /** No detail — any active skippable wait finishes immediately. */
     demoSkip: 'demo-skip-wait',
     /**
@@ -138,7 +148,7 @@ export const COPY = {
     // Title screen. No subtitle by design — the three story cards speak for
     // themselves, so the menu stays a clean presentation cover. The kicker
     // names the specific session this cover is presented at.
-    menuKicker: 'SCG Inspection - July 28',
+    menuKicker: 'August Planning',
     menuTitle: 'Coworker for SMB',
 
     // Turn-on (aligned to the PM term "turn on AI")
@@ -157,36 +167,61 @@ export const COPY = {
 //
 // `startPath` is a LOGICAL path; navigate() prepends the active app prefix, so
 // '/' lands on the starter suite home and '/signup' on the chromeless sign-up.
-// Demos 2 and 3 both open the product at home; what differs is the seeded state:
-//   • Demo 2 lands with AI off → the presenter clicks the header "Ask" button to
-//     drive turn-on (the panel opens in its 'turnon' state).
-//   • Demo 3 seeds IA-mode so home renders the coworker full-screen with the
-//     left-nav item relabeled "Coworker" (see seedDemo / COWORKER_IA_MODE).
+// Demos are organized into sections (V1, V2, Future):
+//   • V1 has two demos: New Customers and Existing Customers
+//   • V2 is its own section with future work
+//   • Future section for long-term explorations
+// Each section can have a `sectionTitle` and contains `items` array of demos.
 
 export const DEMOS = [
     {
-        id: 'zero-touch',
+        id: 'v1',
         badge: '1',
-        title: 'New Customers',
-        description:
-            'Sign up for a new org. Data Cloud provisions and AI turns on in the background — no setup, no consent clicks.',
-        startPath: '/signup',
+        title: 'V1',
+        description: 'Onboarding experiences for new and existing customers.',
+        hasSubItems: true,
+        subItems: [
+            {
+                id: 'zero-touch',
+                title: 'New',
+                description: 'Sign up for a new org. Data Cloud provisions and AI turns on in the background.',
+                startPath: '/signup',
+            },
+            {
+                id: 'manual-enablement',
+                title: 'Existing',
+                description: 'Drive turn-on from the Ask button, and see the admin vs. end-user experience side by side.',
+                startPath: '/',
+            },
+        ],
     },
     {
-        id: 'manual-enablement',
+        id: 'v2-preview',
         badge: '2',
-        title: 'Existing Customers',
-        description:
-            'Drive turn-on from the Ask button, and see the admin vs. end-user experience side by side.',
-        startPath: '/',
+        title: 'V2',
+        description: 'Exploring next-generation capabilities and enhanced AI workflows.',
+        hasSubItems: true,
+        subItems: [
+            {
+                id: 'v2-preview',
+                title: 'Launch V2',
+                startPath: '/',
+            },
+        ],
     },
     {
         id: 'daily',
         badge: '3',
         title: 'Future',
-        description:
-            'Coworker earns a permanent home in the left nav — a persistent place you return to every day, not a tab that comes and goes.',
-        startPath: '/',
+        description: 'Coworker earns a permanent home in the left nav — a persistent place you return to every day.',
+        hasSubItems: true,
+        subItems: [
+            {
+                id: 'daily',
+                title: 'Launch Future',
+                startPath: '/',
+            },
+        ],
     },
 ];
 
@@ -240,6 +275,33 @@ export function setDemo1Reveal(style) {
     return next;
 }
 
+// ─── Demo 2 setup style ───────────────────────────────────────────────────────
+//
+// Two turn-on experiences for Demo 2, switchable live from the product view:
+//   • 'fullscreen' — Option 1 (DEFAULT). Full-screen turn-on + panel experience.
+//                    Ask button is visible; clicking it opens full setup or panel.
+//   • 'panel-only' — Option 2. Only panel setup. Ask button hidden until AI is
+//                    turned on from the side panel. No full-screen setup.
+
+export const DEMO2_SETUP_DEFAULT = 'fullscreen';
+
+/** Read the active Demo 2 setup style, defaulting to 'fullscreen'. */
+export function getDemo2Setup() {
+    try {
+        return localStorage.getItem(STORAGE_KEYS.demo2Setup) || DEMO2_SETUP_DEFAULT;
+    } catch (e) {
+        return DEMO2_SETUP_DEFAULT;
+    }
+}
+
+/** Persist the Demo 2 setup style and announce the change. */
+export function setDemo2Setup(style) {
+    const next = style === 'panel-only' ? 'panel-only' : 'fullscreen';
+    setKey(STORAGE_KEYS.demo2Setup, next);
+    dispatch(EVENTS.demo2SetupChange, { style: next });
+    return next;
+}
+
 // ─── State seeding / reset ───────────────────────────────────────────────────
 
 /** Clear every demo-owned key. Mirrors coworker.handleRestart(), but complete. */
@@ -277,6 +339,9 @@ export function seedDemo(demoId) {
     } else if (demoId === 'manual-enablement') {
         setKey(STORAGE_KEYS.activeDemo, '2');
         setKey(STORAGE_KEYS.access, 'admin');
+        // Default to fullscreen setup (Option 1). Panel-only (Option 2) stays
+        // available via the in-product toggle.
+        setKey(STORAGE_KEYS.demo2Setup, DEMO2_SETUP_DEFAULT);
     } else if (demoId === 'daily') {
         setKey(STORAGE_KEYS.activeDemo, '3');
         setKey(STORAGE_KEYS.aiEnabled, 'true');

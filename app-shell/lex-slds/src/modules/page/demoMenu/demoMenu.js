@@ -39,6 +39,7 @@ export default class DemoMenu extends LightningElement {
         return DEMOS;
     }
 
+
     /** Team credits — each augmented with derived flags/classes for the template. */
     get team() {
         return TEAM.map((person) => ({
@@ -50,6 +51,20 @@ export default class DemoMenu extends LightningElement {
 
     handleSelect(event) {
         const { id } = event.currentTarget.dataset;
+
+        // Check if it's a sub-item first
+        for (const demo of DEMOS) {
+            if (demo.subItems) {
+                const subItem = demo.subItems.find((s) => s.id === id);
+                if (subItem) {
+                    seedDemo(id);
+                    navigate(subItem.startPath);
+                    return;
+                }
+            }
+        }
+
+        // Otherwise it's a main demo
         const demo = DEMOS.find((d) => d.id === id);
         if (!demo) return;
         // Reset + seed this demo's starting state, then land on its start path.

@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { TIMING, startSkippableWait, getActiveDemo } from 'demo/demoConfig';
+import { TIMING, startSkippableWait, getActiveDemo, getDemo2Setup, setDemo2Setup } from 'demo/demoConfig';
 
 /**
  * Agentforce Coworker landing page — the "Ask" experience.
@@ -683,6 +683,7 @@ export default class Coworker extends LightningElement {
     // ─── Prototype controls ──────────────────────────────────────────
 
     _isProtoMenuOpen = false;
+    _isVariantsMenuOpen = false;
 
     /** Which demo is running ('1'|'2'|'3'), or null when free-roaming. */
     get _activeDemo() {
@@ -709,6 +710,77 @@ export default class Coworker extends LightningElement {
     get showLimitStates() {
         const d = this._activeDemo;
         return this._aiEnabled && d !== '1' && d !== '3';
+    }
+
+    /** Show Variants menu in Demo 2 */
+    get showVariants() {
+        const d = this._activeDemo;
+        return d === '2';
+    }
+
+    get isVariantsMenuOpen() {
+        return this._isVariantsMenuOpen;
+    }
+
+    handleVariantsToggle() {
+        this._isVariantsMenuOpen = !this._isVariantsMenuOpen;
+    }
+
+    /** Show Setup Approach section in Demo 2 Variants menu */
+    get showSetupApproach() {
+        return this._activeDemo === '2';
+    }
+
+    get setupAskButtonClass() {
+        return getDemo2Setup() === 'fullscreen'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get setupPanelOnlyClass() {
+        return getDemo2Setup() === 'panel-only'
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get setupDotClassAskButton() {
+        return getDemo2Setup() === 'fullscreen'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    get setupDotClassPanelOnly() {
+        return getDemo2Setup() === 'panel-only'
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    handleSetupAskButton() {
+        if (getDemo2Setup() === 'fullscreen') return; // Already active
+        setDemo2Setup('fullscreen');
+        // Reset AI state so the demo restarts
+        try {
+            localStorage.removeItem('proto-kit-ai-enabled');
+            localStorage.removeItem('proto-kit-panel-agentforce-state');
+        } catch (e) {
+            /* non-fatal */
+        }
+        // Refresh the page to apply the new setup style
+        window.location.reload();
+    }
+
+    handleSetupPanelOnly() {
+        if (getDemo2Setup() === 'panel-only') return; // Already active
+        setDemo2Setup('panel-only');
+        // Reset AI state so the demo restarts
+        try {
+            localStorage.removeItem('proto-kit-ai-enabled');
+            localStorage.removeItem('proto-kit-panel-agentforce-state');
+        } catch (e) {
+            /* non-fatal */
+        }
+        // Refresh the page to apply the new setup style
+        window.location.reload();
     }
 
     /**
@@ -832,30 +904,56 @@ export default class Coworker extends LightningElement {
         this._hitLimitInConversation = false;
         this._inConversation = false;
         this._chatMessages = [];
+        this._isVariantsMenuOpen = false;
         window.dispatchEvent(new CustomEvent(STATE_CHANGE_EVENT, {
             detail: { state: 'turnon', source: 'coworker' }
         }));
     }
 
-    // ─── Demo controls: persona, skip ──────────────────
+    // ─── Demo controls: persona ──────────────────
     // (Back-to-menu is the shared ui-back-to-menu component.)
 
-    /** Label for the persona toggle pill. */
-    get personaLabel() {
-        return this.isEndUser ? 'persona: end user' : 'persona: admin';
+    get personaAdminClass() {
+        return !this.isEndUser
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
     }
 
-    /**
-     * Flip admin ⇄ end-user and broadcast so the panel twin mirrors it. This is
-     * the visible governance control for Demo 2 (admin can enable; end-user is
-     * gated until they do).
-     */
-    handlePersonaToggle() {
-        const next = this.isEndUser ? 'admin' : 'enduser';
-        this._access = next;
-        localStorage.setItem(ACCESS_KEY, next);
+    get personaEndUserClass() {
+        return this.isEndUser
+            ? 'proto-controls__item proto-controls__item_active'
+            : 'proto-controls__item';
+    }
+
+    get personaDotClassAdmin() {
+        return !this.isEndUser
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    get personaDotClassEndUser() {
+        return this.isEndUser
+            ? 'proto-controls__dot proto-controls__dot_active'
+            : 'proto-controls__dot';
+    }
+
+    handlePersonaAdmin() {
+        if (!this.isEndUser) return; // Already admin
+        this._access = 'admin';
+        localStorage.setItem(ACCESS_KEY, 'admin');
+        this._isVariantsMenuOpen = false;
         window.dispatchEvent(new CustomEvent(ACCESS_CHANGE_EVENT, {
-            detail: { mode: next },
+            detail: { mode: 'admin' },
+        }));
+    }
+
+    handlePersonaEndUser() {
+        if (this.isEndUser) return; // Already end user
+        this._access = 'enduser';
+        localStorage.setItem(ACCESS_KEY, 'enduser');
+        this._isVariantsMenuOpen = false;
+        window.dispatchEvent(new CustomEvent(ACCESS_CHANGE_EVENT, {
+            detail: { mode: 'enduser' },
         }));
     }
 

@@ -1,5 +1,5 @@
 import { LightningElement } from 'lwc';
-import { COPY, TIMING, STORAGE_KEYS, EVENTS, getDemo1Reveal } from 'demo/demoConfig';
+import { COPY, TIMING, STORAGE_KEYS, EVENTS, getDemo1Reveal, getDemo2Setup, getActiveDemo } from 'demo/demoConfig';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
@@ -20,17 +20,24 @@ export default class GlobalHeader extends LightningElement {
     _askRevealAnimate = false;
     _showCoachmark = false;
     _revealTimers = [];
+    _aiEnabled = false;
 
     connectedCallback() {
         // Source of truth is the stored phase: signup sets 'setting-up' before
         // this header mounts, so read it rather than wait for the live event.
         this._provisioning = this._readProvisioning();
+        this._aiEnabled = this._readAiEnabled();
         this._onProvisioningChange = this._handleProvisioningChange.bind(this);
         window.addEventListener(EVENTS.provisioningChange, this._onProvisioningChange);
+
+        // Listen for AI state changes (for Demo 2 Option 2)
+        this._onStateChange = this._handleStateChange.bind(this);
+        window.addEventListener(EVENTS.stateChange, this._onStateChange);
     }
 
     disconnectedCallback() {
         window.removeEventListener(EVENTS.provisioningChange, this._onProvisioningChange);
+        window.removeEventListener(EVENTS.stateChange, this._onStateChange);
         this._clearRevealTimers();
     }
 
@@ -39,6 +46,23 @@ export default class GlobalHeader extends LightningElement {
             return localStorage.getItem(STORAGE_KEYS.provisioning);
         } catch (e) {
             return null;
+        }
+    }
+
+    _readAiEnabled() {
+        try {
+            return localStorage.getItem(STORAGE_KEYS.aiEnabled) === 'true';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    _handleStateChange(event) {
+        const { state } = event.detail || {};
+        if (state === 'chat') {
+            this._aiEnabled = true;
+        } else if (state === 'turnon') {
+            this._aiEnabled = false;
         }
     }
 
@@ -80,15 +104,29 @@ export default class GlobalHeader extends LightningElement {
         }, TIMING.revealDelayMs + TIMING.revealCoachmarkMs));
     }
 
-    // ─── Ask button visibility / reveal (Demo 1) ───────────────────────
+    // ─── Ask button visibility / reveal (Demo 1 & Demo 2) ──────────────
 
     /**
-     * The Ask button is hidden ONLY while provisioning is mid-flight
-     * ('setting-up'). It shows normally (no active demo, Demos 2 & 3) and after
-     * Demo 1 completes ('ready').
+     * The Ask button visibility depends on the active demo and its configuration:
+     *   - Demo 1: hidden while provisioning is 'setting-up', shown when 'ready'
+     *   - Demo 2 Option 2 ('panel-only'): hidden until AI is enabled
+     *   - Demo 2 Option 1 ('fullscreen'): shown normally
+     *   - All other demos & free roam: shown normally
      */
     get showAskButton() {
-        return this._provisioning !== 'setting-up';
+        // Demo 1: hide during provisioning
+        if (this._provisioning === 'setting-up') {
+            return false;
+        }
+
+        // Demo 2 Option 2 (panel-only): hide Ask button until AI is enabled
+        const activeDemo = getActiveDemo();
+        if (activeDemo === '2' && getDemo2Setup() === 'panel-only') {
+            return this._aiEnabled;
+        }
+
+        // Default: show Ask button
+        return true;
     }
 
     get askButtonClass() {
