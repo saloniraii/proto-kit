@@ -347,6 +347,7 @@ export default class Coworker extends LightningElement {
     _scriptIndex = 0;
     _isTyping = false;
     _isSendDisabled = true;
+    _showOnboardingCards = false;
 
     get inConversation() {
         return this._inConversation;
@@ -362,6 +363,10 @@ export default class Coworker extends LightningElement {
 
     get isSendDisabled() {
         return this._isSendDisabled;
+    }
+
+    get showOnboardingCards() {
+        return this._showOnboardingCards;
     }
 
     // ─── Dropdown toggles ──────────────────────────────────────────────
@@ -404,7 +409,57 @@ export default class Coworker extends LightningElement {
         this._scriptIndex = 0;
         this._chatMessages = [];
         this._isSendDisabled = true;
+        this._showOnboardingCards = false;
         this._advanceScript();
+    }
+
+    /** Start onboarding conversation with two AI messages and option cards */
+    _startOnboardingConversation() {
+        this._inConversation = true;
+        this._conversationScript = [];
+        this._scriptIndex = 0;
+        this._chatMessages = [];
+        this._isSendDisabled = true;
+        this._showOnboardingCards = false;
+
+        // Auto-play first AI message
+        this._isTyping = true;
+        this._scrollChatToBottom();
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this._isTyping = false;
+            const msg1 = {
+                role: 'agent',
+                text: 'I\'m Coworker — I\'m here to help you get the most out of Salesforce, at whatever pace works for you.',
+                bubbleClass: 'chat-bubble chat-bubble_agent',
+                id: 'msg-0'
+            };
+            this._chatMessages = [msg1];
+            this._scrollChatToBottom();
+
+            // Auto-play second AI message
+            this._isTyping = true;
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            setTimeout(() => {
+                this._isTyping = false;
+                const msg2 = {
+                    role: 'agent',
+                    text: 'Everyone starts somewhere different. How can I help you get started?',
+                    bubbleClass: 'chat-bubble chat-bubble_agent',
+                    id: 'msg-1',
+                    showFeedback: true
+                };
+                this._chatMessages = [...this._chatMessages, msg2];
+                this._scrollChatToBottom();
+
+                // Show onboarding cards after second message
+                // eslint-disable-next-line @lwc/lwc/no-async-operation
+                setTimeout(() => {
+                    this._showOnboardingCards = true;
+                    this._scrollChatToBottom();
+                }, 300);
+            }, 1500);
+        }, 1500);
     }
 
     /** Advance through the script */
@@ -514,6 +569,8 @@ export default class Coworker extends LightningElement {
         if (textarea?.value?.trim()) {
             // eslint-disable-next-line no-console
             console.info('[coworker] prompt submitted:', textarea.value.trim());
+            // Start onboarding conversation
+            this._startOnboardingConversation();
         }
     }
 
@@ -906,5 +963,24 @@ export default class Coworker extends LightningElement {
         this.isFindOpen = false;
         this.isCatchUpOpen = false;
         this.isPlanOpen = false;
+    }
+
+    // ─── Onboarding card handlers ────────────────────────────────────
+    handleOnboardingSetup() {
+        // eslint-disable-next-line no-console
+        console.info('[coworker] Onboarding: Help me set up');
+        // For now, just log - can be extended with actual flow later
+    }
+
+    handleOnboardingTour() {
+        // eslint-disable-next-line no-console
+        console.info('[coworker] Onboarding: Show me around');
+        // For now, just log - can be extended with actual flow later
+    }
+
+    handleOnboardingNotSure() {
+        // eslint-disable-next-line no-console
+        console.info('[coworker] Onboarding: Not sure');
+        // For now, just log - can be extended with actual flow later
     }
 }
