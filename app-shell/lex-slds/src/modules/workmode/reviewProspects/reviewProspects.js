@@ -8,12 +8,11 @@ const STATUS_REJECTED = "rejected";
 const SEGMENTS = [
   {
     id: "revops-seriesbc-saas",
-    title: "RevOps leaders at Series B and C SaaS scaling GTM",
-    description:
-      "Revenue and sales operations owners at funded SaaS companies consolidating their outreach stack.",
+    title: "Revenue Operation Leaders Consolidating Outreach Tools",
+    description: "9 prospects ready for approval",
     source: "aiq",
     recommendedCadenceKey: "competitor-aware",
-    refreshedLabel: "Refreshed 2h ago",
+    refreshedLabel: "Updated 2 H Ago",
     newDelta: 3,
     isTopPick: true,
     prospects: [
@@ -129,11 +128,10 @@ const SEGMENTS = [
   },
   {
     id: "heads-of-sales-hiring",
-    title: "Heads of Sales hiring SDRs this quarter",
-    description:
-      "Sales leaders expanding outbound teams, where ramp speed and rep productivity are top of mind.",
+    title: "Sales Leaders Expanding Outbound Teams for Productivity",
+    description: "9 prospects ready for approval",
     source: "prospecting",
-    refreshedLabel: "Refreshed 5h ago",
+    refreshedLabel: "Updated 5 H Ago",
     newDelta: 4,
     prospects: [
       {
@@ -248,12 +246,12 @@ const SEGMENTS = [
   },
   {
     id: "demand-gen-funded",
-    title: "Demand gen leaders after a new funding round",
+    title: "Marketing Leaders Building Pipeline After New Funding",
     description:
-      "Marketing leaders with fresh budget who need to convert campaigns into qualified pipeline faster.",
+      "7 prospects ready for approval",
     source: "aiq",
     recommendedCadenceKey: "new-funding",
-    refreshedLabel: "Refreshed yesterday",
+    refreshedLabel: "Updated Yesterday",
     newDelta: 2,
     prospects: [
       {
@@ -344,11 +342,10 @@ const SEGMENTS = [
   },
   {
     id: "ops-execs-tool-stack",
-    title: "Ops executives consolidating their sales tool stack",
-    description:
-      "Operations leaders reducing tool sprawl and cost across the go-to-market org.",
+    title: "Operation Leaders Reducing the Number of Sales Tools",
+    description: "7 prospects ready for approval",
     source: "prospecting",
-    refreshedLabel: "Refreshed yesterday",
+    refreshedLabel: "Updated Yesterday",
     newDelta: 0,
     prospects: [
       {
@@ -517,7 +514,7 @@ export default class ReviewProspects extends LightningElement {
         prospectLabel: isEnrolled
           ? "All enrolled"
           : `${remaining} prospects`,
-        enrollLabel: isEnrolled ? "Enrolled" : "Enroll all",
+        enrollLabel: isEnrolled ? "Enrolled" : "Review",
         enrollClass: isEnrolled
           ? "rp-enroll-btn rp-enroll-btn_done"
           : "rp-enroll-btn",
@@ -562,29 +559,29 @@ export default class ReviewProspects extends LightningElement {
     return [
       {
         key: "runs",
-        label: "Active runs",
+        label: "Active Runs",
         value: String(totalRuns)
       },
       {
         key: "identified",
-        label: "Prospects identified",
+        label: "Prospects Generated",
         value: String(totalIdentified),
         trend: newDelta > 0 ? `+${newDelta} today` : null,
         trendClass: "rp-metric-trend"
       },
       {
         key: "researched",
-        label: "Researched",
+        label: "Accounts Researched",
         value: String(totalIdentified)
       },
       {
         key: "enrolled",
-        label: "Enrolled",
+        label: "Added to Cadence",
         value: String(enrolled)
       },
       {
         key: "awaiting",
-        label: "Awaiting review",
+        label: "Approval Required",
         value: String(remaining)
       }
     ];
@@ -652,12 +649,22 @@ export default class ReviewProspects extends LightningElement {
 
   handleRowClick(event) {
     const id = event.currentTarget.dataset.id;
+    this._openSegmentDetail(id);
+  }
+
+  _openSegmentDetail(id) {
     if (!id) return;
     this.selectedId = id;
     this.activeSegmentId = id;
     this.selectedProspectIds = new Set();
     this.activeStatus = STATUS_PENDING;
     this.statusById = {};
+  }
+
+  handleReviewSegment(event) {
+    event.stopPropagation();
+    const id = event.currentTarget.dataset.id;
+    this._openSegmentDetail(id);
   }
 
   handleEnrollAll(event) {
@@ -1494,7 +1501,7 @@ export default class ReviewProspects extends LightningElement {
     // "Enroll" is the honest label.
     if (this.drawerAssignTarget !== "me") return "Enroll";
     const first = this.selectedCadence?.steps?.[0];
-    if (first && first.channel === "Email") return "Enroll and send";
+    if (first && first.channel === "Email") return "Add to Cadence and Start";
     return "Enroll";
   }
 
@@ -1605,8 +1612,8 @@ export default class ReviewProspects extends LightningElement {
     const n = fresh.length;
     const prefix =
       n === 1
-        ? `1 prospect was enrolled and added to `
-        : `${n} prospects were enrolled and added to `;
+        ? `1 prospect was added to "${cadence.name}" cadence. `
+        : `${n} prospects were added to "${cadence.name}" cadence. `;
     this._showToast(prefix);
   }
 

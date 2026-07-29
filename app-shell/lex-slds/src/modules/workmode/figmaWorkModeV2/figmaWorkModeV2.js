@@ -1470,19 +1470,19 @@ export default class FigmaWorkModeV2 extends LightningElement {
       return [
         {
           id: "why1",
-          text: `${leadName} explicitly requested pricing call during last conversation — warm committed interest`
+          text: `${leadName} asked for a pricing call in the last conversation.`
         },
         {
           id: "why2",
-          text: "Currently evaluating 3 vendors this week — we're on the shortlist and timing is critical"
+          text: "They are comparing three vendors this week."
         },
         {
           id: "why3",
-          text: "Budget already approved for Q4 — has authority to make final decision without additional approvals"
+          text: "Budget for Q4 is already approved."
         },
         {
           id: "why4",
-          text: "Must decide by end of month to meet implementation deadline — high urgency and clear timeline"
+          text: "They need to decide by the end of the month."
         }
       ];
     }
@@ -1492,19 +1492,19 @@ export default class FigmaWorkModeV2 extends LightningElement {
       return [
         {
           id: "why1",
-          text: "Open to evaluating alternatives — budget set for Q4, CFO Robert Lin needs to be looped in before short-list"
+          text: "Budget is set for Q4, so they can move now."
         },
         {
           id: "why2",
-          text: `${leadName} called in 3 weeks ago about financial close automation — warm callback opportunity`
+          text: `${leadName} called three weeks ago about automating financial close.`
         },
         {
           id: "why3",
-          text: "CFO mandated a 50% reduction in close time this quarter — urgency is real"
+          text: "Why this matters: leadership set a goal to cut close time by half this quarter."
         },
         {
           id: "why4",
-          text: "Finance Director at a 200-500 headcount mid-market company — strong ICP fit"
+          text: "They are a finance director at a 200 to 500 person company."
         }
       ];
     }
@@ -1514,19 +1514,19 @@ export default class FigmaWorkModeV2 extends LightningElement {
       return [
         {
           id: "why1",
-          text: `${leadName} recently changed roles — new initiatives window is open`
+          text: `${leadName} recently changed roles.`
         },
         {
           id: "why2",
-          text: "Currently evaluating multiple solutions — actively researching competitors on LinkedIn"
+          text: "They are comparing multiple solutions."
         },
         {
           id: "why3",
-          text: "Team using spreadsheets for close process — clear pain point exists"
+          text: "Their team still uses spreadsheets for the close process."
         },
         {
           id: "why4",
-          text: "Replied within hours to outreach — high engagement signal"
+          text: "They replied within hours."
         }
       ];
     }
@@ -1536,19 +1536,19 @@ export default class FigmaWorkModeV2 extends LightningElement {
       return [
         {
           id: "why1",
-          text: "Had positive discovery call last week — expressed interest in demo"
+          text: "They had a positive discovery call last week."
         },
         {
           id: "why2",
-          text: "Month-end close creating urgency — experiencing the pain point now"
+          text: "Why this matters: month-end close is happening now, so the pain is immediate."
         },
         {
           id: "why3",
-          text: "Proactively suggested next Tuesday — taking ownership of next steps"
+          text: "They suggested next Tuesday for follow-up."
         },
         {
           id: "why4",
-          text: "Prefers text communication — responds faster via SMS than email"
+          text: "They respond faster to text messages than email."
         }
       ];
     }
@@ -1557,19 +1557,19 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return [
       {
         id: "why1",
-        text: "Open to evaluating alternatives — budget set for Q4, CFO Robert Lin needs to be looped in before short-list"
+        text: "Budget is set for Q4, so they can move now."
       },
       {
         id: "why2",
-        text: `${leadName} called in 3 weeks ago about financial close automation — warm callback opportunity`
+        text: `${leadName} called three weeks ago about automating financial close.`
       },
       {
         id: "why3",
-        text: "CFO mandated a 50% reduction in close time this quarter — urgency is real"
+        text: "Why this matters: leadership set a goal to cut close time by half this quarter."
       },
       {
         id: "why4",
-        text: "Finance Director at a 200-500 headcount mid-market company — strong ICP fit"
+        text: "They are a finance director at a 200 to 500 person company."
       }
     ];
   }
