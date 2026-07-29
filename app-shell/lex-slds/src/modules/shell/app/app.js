@@ -107,10 +107,17 @@ export default class App extends LightningElement {
      */
     isWorkModeV9Active = false;
     /**
-     * True while Work Mode V10 is mounted. Uses the new Srinivas softphone
-     * component (ui-softphone) instead of ui-dialer.
+     * Work Mode Version 10 pops the ported srinivas-majji/softphone "GA -
+     * Utility bar" Omni Channel panel (ui-inbox-panel, docked-composer chrome
+     * wrapping the embedded ui-softphone) instead of the plain ui-dialer every
+     * other version/page uses. Only V10 sets this — see requestDial() in
+     * FigmaWorkModeV2 and the "workmodeversionchange" window event.
      */
     isWorkModeV10Active = false;
+    /** Whether V10's docked ui-inbox-panel (Omni Channel) is open. */
+    isInboxPanelOpen = false;
+    /** Click-to-dial payload forwarded to ui-inbox-panel ({ number, name, token }). */
+    inboxDialRequest = null;
     /**
      * Pinned controls overlay vs push: unpinned (default on open) overlays
      * page content; pinned shrinks inner content regions to make room. Matches
@@ -220,10 +227,6 @@ export default class App extends LightningElement {
         this._workModeVersionHandler = (event) => {
             this.isWorkModeV9Active = !!event.detail?.isVersion9;
             this.isWorkModeV10Active = !!event.detail?.isVersion10;
-            console.log('[App] Version change - version:', event.detail?.version,
-                       'isV9:', this.isWorkModeV9Active,
-                       'isV10:', this.isWorkModeV10Active,
-                       'event.detail:', event.detail);
         };
         window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
@@ -385,23 +388,43 @@ export default class App extends LightningElement {
         this.isSoftphoneOpen = false;
     }
 
+    /** Fired by ui-inbox-panel's close/minimize buttons — V10's Omni Channel panel. */
+    handleInboxPanelClose() {
+        this.isInboxPanelOpen = false;
+    }
+
     /**
      * Footer "Phone" button pressed while Work Mode V9 or V10 is active — open/
-     * close the docked softphone widget directly. Mirrors handlePhoneToggle's
-     * open/close semantics for the ui-dialer widget.
+     * close the docked softphone/Omni Channel widget directly. Mirrors
+     * handlePhoneToggle's open/close semantics for the ui-dialer widget.
      */
     handleSoftphoneToggle() {
+        if (this.isWorkModeV10Active) {
+            this.isInboxPanelOpen = !this.isInboxPanelOpen;
+            return;
+        }
         this.isSoftphoneOpen = !this.isSoftphoneOpen;
     }
 
-    /** True while V9 or V10's softphone widget should be the footer's Phone action. */
+    /** True while V9's softphone widget should be the footer's black-pill Phone action. */
     get useSoftphoneFooterVariant() {
-        return this.isWorkModeV9Active || this.isWorkModeV10Active;
+        return this.isWorkModeV9Active;
+    }
+
+    /**
+     * True while V10 is active: the footer's Phone action is replaced entirely
+     * by the left-positioned "Omni Inbox" trigger (see todoListStrip's
+     * useOmniVariant), styled after srinivas-majji/softphone's omniBar
+     * util__phone--bar. V9/every other version keeps the right-side button.
+     */
+    get useOmniFooterVariant() {
+        return this.isWorkModeV10Active;
     }
 
     /** Reflects the correct widget's open state on the single footer Phone button. */
     get isFooterPhoneOpen() {
-        return (this.isWorkModeV9Active || this.isWorkModeV10Active) ? this.isSoftphoneOpen : this.isDialerOpen;
+        if (this.isWorkModeV10Active) return this.isInboxPanelOpen;
+        return this.isWorkModeV9Active ? this.isSoftphoneOpen : this.isDialerOpen;
     }
 
     /**
@@ -434,20 +457,17 @@ export default class App extends LightningElement {
      * New object identity each time so the dialer's @api setter always
      * fires, even if the same number is dialed twice in a row.
      *
-     * Work Mode Version 9 and 10 pop the softphone widget instead of ui-dialer.
-     * V9 explicitly sets detail.widget = 'softphone', V10 uses softphone by
-     * default based on isWorkModeV10Active flag.
+     * Work Mode Version 9 pops the softphone widget instead of ui-dialer, via
+     * detail.widget = 'softphone'. Version 10 pops the ported Omni Channel
+     * panel (ui-inbox-panel) based on isWorkModeV10Active. Every other
+     * version uses the plain ui-dialer widget.
      */
     handleDial(event) {
         const { phone, name, widget } = event.detail || {};
-        console.log('[App] handleDial:', {
-            widget,
-            isV10Active: this.isWorkModeV10Active,
-            willUseSoftphone: widget === 'softphone' || this.isWorkModeV10Active
-        });
-        // V10 uses ui-softphone (expects {number, name, token})
+        // V10 uses the ported Omni Channel panel (ui-inbox-panel + ui-softphone)
         if (this.isWorkModeV10Active) {
-            this.softphoneDialRequest = { number: phone, name, token: Date.now() };
+            this.inboxDialRequest = { number: phone, name, token: Date.now() };
+            this.isInboxPanelOpen = true;
             return;
         }
         // V9 explicitly requests shell-softphone-widget

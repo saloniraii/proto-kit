@@ -255,8 +255,7 @@ const VERSIONS = [
   { id: 7, label: "Version 7" },
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
-  { id: 10, label: "Version 10" },
-  { id: 11, label: "Version 11" }
+  { id: 10, label: "Version 10" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
@@ -1099,8 +1098,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // back from their own Call button — listen for the window-level events
     // they fire instead, so pressing Call *inside the dialer* is what flips
     // the Conversation panel into its live/transcript state.
-    // V7/V8/V10 use ui-dialer (dialer.js), which fires "vddialercallstart"
-    // the instant Call is pressed (call goes straight to "ringing").
+    // V7/V8 use ui-dialer (dialer.js), which fires "vddialercallstart" the
+    // instant Call is pressed (call goes straight to "ringing"). V10 uses the
+    // ported ui-softphone/ui-inbox-panel instead, backed by callStore — its
+    // dial() also fires "vddialercallstart" (see store/callStore.js) so this
+    // same bridge works for both.
     this._dialerCallStartHandler = () => {
       if (this.isVersion9) return; // V9 waits for softphonecallconnected below
       this.isCallLive = true;
@@ -2894,6 +2896,9 @@ export default class FigmaWorkModeV2 extends LightningElement {
    * once puts two competing dialer entry points on screen simultaneously.
    */
   _announceVersionChange() {
+    console.log('[WorkMode] _announceVersionChange - version:', this.version,
+                'isV9:', this.isVersion9,
+                'isV10:', this.isVersion10);
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
         detail: {

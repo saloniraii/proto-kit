@@ -473,6 +473,28 @@ export default class ReviewProspects extends LightningElement {
   @track toastMessage = "";
   _toastTimeoutId = null;
 
+  connectedCallback() {
+    // Force close the drawer and remove the class on mount to prevent stale state
+    this.drawerProspectId = null;
+    this.classList.remove("rp-drawer-open");
+  }
+
+  renderedCallback() {
+    // Sync the drawer-open class with the actual drawer state
+    // This ensures the class is correct even when the component is reused
+    if (this.isDrawerOpen && !this.classList.contains("rp-drawer-open")) {
+      this.classList.add("rp-drawer-open");
+    } else if (!this.isDrawerOpen && this.classList.contains("rp-drawer-open")) {
+      this.classList.remove("rp-drawer-open");
+    }
+  }
+
+  disconnectedCallback() {
+    // Clean up the drawer-open class and state to prevent layout issues when switching views
+    this.classList.remove("rp-drawer-open");
+    this.drawerProspectId = null;
+  }
+
   // ===== Segment list view =====
   get isSegmentListView() {
     return !this.activeSegmentId;

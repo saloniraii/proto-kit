@@ -286,6 +286,15 @@ export function dial(number, callerId, name = '') {
     // dial() is invoked from a click (dialpad / contacts), so we can float now too,
     // but only when the rep has opted into auto pop-out.
     if (state.autoPopout) openPopout();
+    // Work Mode Version 10's Conversation panel lives outside this store's DOM
+    // tree and has no prop/event path back to ui-softphone (it only ever sees
+    // ui-dialer's/shell-softphone-widget's window events — see
+    // figmaWorkModeV2.js's connectedCallback). Firing the same
+    // "vddialercallstart" signal ui-dialer uses lets V10's Conversation panel
+    // flip into its live/transcript scenario the instant a call is placed
+    // through this store (ui-softphone / ui-inbox-panel), matching the demo.
+    // eslint-disable-next-line @lwc/lwc/no-window-custom-event
+    window.dispatchEvent(new CustomEvent('vddialercallstart', { detail: { phone: number, name } }));
 }
 
 /** Accept the ringing call -> active. */
