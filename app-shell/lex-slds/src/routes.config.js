@@ -190,4 +190,13 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/coworker',
+    component: 'page-coworker',
+    title: 'Coworker',
+    navPage: 'coworker',
+    navLabel: 'Coworker',
+    navIcon: 'utility:einstein',
+    navDescription: 'Your AI-powered coworker — ask questions, get context, plan your day.',
+  },
 ];

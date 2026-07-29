@@ -31,6 +31,7 @@ import Quotes from 'page/quotes';
 import FreeQuote from 'page/freeQuote';
 import Marketing from 'page/marketing';
 import Commerce from 'page/commerce';
+import Coworker from 'page/coworker';
 import NotFound from 'page/notFound';
 
 /** Option A: explicit registration – add one import + one entry here when adding a route */
@@ -56,6 +57,7 @@ const ROUTE_COMPONENTS = {
     'page-free-quote': FreeQuote,
     'page-marketing': Marketing,
     'page-commerce': Commerce,
+    'page-coworker': Coworker,
 };
 
 /** Derived from routes.config: component name → nav page id (includes navHighlight for child routes) */

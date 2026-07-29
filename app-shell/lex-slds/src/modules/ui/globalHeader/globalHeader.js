@@ -1,5 +1,6 @@
 import { LightningElement } from 'lwc';
 import { assetUrl } from 'data/assetUrl';
+import { navigate } from '../../../router';
 
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
@@ -85,8 +86,6 @@ export default class GlobalHeader extends LightningElement {
     }
 
     handleAskClick() {
-        // eslint-disable-next-line no-console
-        console.info('[globalHeader] Ask button clicked');
-        // TODO: Implement Ask/Coworker functionality
+        navigate({ page: 'coworker' });
     }
 }

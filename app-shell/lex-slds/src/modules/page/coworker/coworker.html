@@ -1,0 +1,365 @@
+<template>
+    <!-- ============= TURN ON AI SCREEN ============= -->
+    <template lwc:if={showTurnOn}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src={illustrationSrc} alt="" class="turnon__img" />
+                </div>
+                <h1 class="turnon__heading">Turn on AI</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        AI helps you work more efficiently with AI tools that enhance the power of your Salesforce data.
+                    </p>
+                    <p class="turnon__subheading">With AI you can:</p>
+                    <ul class="turnon__list">
+                        <li>Talk with a conversational AI Agent to assist you with your tasks.</li>
+                        <li>Save time with Agent-generated content like personalized customer emails.</li>
+                        <li>Summarize your data and discover key insights.</li>
+                    </ul>
+                    <p class="turnon__legal">
+                        By continuing, you agree to turn on <a href="#" class="turnon__link">generative AI features</a>. If you later choose to disable certain features, you may do so in Advanced Setup.
+                    </p>
+                </div>
+                <button class="turnon__btn" onclick={handleTurnOn}>
+                    Agree and Enable
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= END-USER SETUP SCREEN (must ask admin) ============= -->
+    <template lwc:if={showEndUserSetup}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src={illustrationSrc} alt="" class="turnon__img turnon__img_full" />
+                </div>
+                <h1 class="turnon__heading">Get more done with powerful AI</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        Agentforce helps you work more efficiently with AI tools that enhance the power of your Salesforce data.
+                    </p>
+                    <p class="turnon__subheading">With Agentforce you can:</p>
+                    <ul class="turnon__list">
+                        <li>Talk with a conversational AI Agent to assist you with your tasks.</li>
+                        <li>Save time with Agent-generated content like personalized customer emails.</li>
+                        <li>Summarize your data and discover key insights.</li>
+                    </ul>
+                </div>
+                <div class="turnon__admin-notice" role="status">
+                    <span class="turnon__admin-notice-label">Ask your Salesforce admin to turn on Agentforce for your org.</span>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= ON THE WAY SCREEN ============= -->
+    <template lwc:if={showOnTheWay}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src={illustrationSrc} alt="" class="turnon__img turnon__img_large" />
+                </div>
+                <h1 class="turnon__heading">AI is on the way!</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        This process might take a while. AI is ready when the Refresh button appears below.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= READY SCREEN ============= -->
+    <template lwc:if={showReady}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src={illustrationSrc} alt="" class="turnon__img turnon__img_large" />
+                </div>
+                <h1 class="turnon__heading">AI is ready!</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        Refresh the page to see your new AI tools.
+                    </p>
+                </div>
+                <button class="turnon__btn turnon__btn_outline" onclick={handleRefresh}>
+                    Refresh
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= AT LIMIT (full-page, return state) ============= -->
+    <template lwc:if={showAtLimitFull}>
+        <div class="coworker coworker_turnon">
+            <div class="turnon">
+                <div class="turnon__illustration">
+                    <img src={illustrationSrc} alt="" class="turnon__img" />
+                </div>
+                <h1 class="turnon__heading">You've reached your monthly limit</h1>
+                <div class="turnon__body">
+                    <p class="turnon__description">
+                        Your {totalMessages} included messages reset on July 1 (9 days). Upgrade your plan for more.
+                    </p>
+                </div>
+                <button class="turnon__btn" onclick={handleUpgrade}>
+                    Upgrade plan
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= COWORKER HOME (Ask experience) ============= -->
+    <template lwc:if={showCoworkerHome}>
+        <div class="coworker">
+            <div class="coworker__hero">
+                <div class="coworker__hero-header">
+                    <h1 class="coworker__greeting">{greetingText}</h1>
+                    <template lwc:if={showNudgePill}>
+                        <button class="coworker__gs-pill" onclick={handleNudgeGettingStarted}>
+                            <span>New here? Get Started</span>
+                        </button>
+                    </template>
+                </div>
+                <template lwc:if={showNudgeTextLink}>
+                    <a href="javascript:void(0)" class="coworker__subtitle coworker__subtitle_nudge" onclick={handleNudgeGettingStarted}>New here? Get started with a guided tour →</a>
+                </template>
+                <template lwc:else>
+                    <p class="coworker__subtitle">{subtitleText}</p>
+                </template>
+
+                <template lwc:if={showNudgeBanner}>
+                    <div class="coworker__gs-banner" onclick={handleNudgeGettingStarted}>
+                        <lightning-icon icon-name="utility:info" size="xx-small" alternative-text=""></lightning-icon>
+                        <span>New to Salesforce? We'll help you get set up.</span>
+                        <a href="javascript:void(0)" class="coworker__gs-banner-link">Get Started</a>
+                    </div>
+                </template>
+
+                <div class={homeDockClass}>
+                    <template lwc:if={isAtLimit}>
+                        <div class="conv-dock__limit-bar">
+                            <span class="conv-dock__limit-label">{limitFooterMessage}</span>
+                            <a href="javascript:void(0)" class="conv-dock__limit-link" onclick={handleUpgrade}>Upgrade plan</a>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <div class="coworker__input-container">
+                            <textarea
+                                class="coworker__textarea"
+                                placeholder={placeholderText}
+                                rows="4"
+                                onkeydown={handleKeydown}></textarea>
+                            <template lwc:if={showConvInput}>
+                                <button class="coworker__submit" aria-label="Submit" onclick={handleSubmit}>
+                                    <lightning-icon icon-name="utility:right" size="xx-small" alternative-text="Submit"></lightning-icon>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <!-- Progress bar + footer: grouped at bottom -->
+                    <template lwc:if={showDockProgress}>
+                        <div class="conv-dock__progress">
+                            <div class={dockProgressFillClass} style={usageBarFillStyle}></div>
+                        </div>
+                    </template>
+                    <template lwc:if={showDockUsageText}>
+                        <div class={dockUsageTextClass}>
+                            <span>{dockUsageLabel}</span>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="coworker__disclaimer">
+                    <span class="coworker__disclaimer-sources">
+                        Connected data sources
+                        <lightning-icon icon-name="utility:salesforce1" size="xx-small" alternative-text=""></lightning-icon>
+                        <lightning-icon icon-name="utility:data_cloud" size="xx-small" alternative-text=""></lightning-icon>
+                    </span>
+                    <span class="coworker__disclaimer-text">
+                        Generative AI can produce inaccurate responses. Review responses carefully.
+                    </span>
+                    <a href="#" class="coworker__disclaimer-link" onclick={handleFeedbackClick}>Share feedback</a>
+                </div>
+
+                <div class="coworker__actions">
+                    <div class="coworker__action-pill coworker__action-pill_find">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_find"
+                            aria-expanded={isFindOpen}
+                            aria-haspopup="true"
+                            onclick={handleFindToggle}>
+                            <span class="coworker__pill-label">Find</span>
+                            <lightning-icon icon-name="utility:search" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isFindOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={findItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="coworker__action-pill coworker__action-pill_catchup">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_catchup"
+                            aria-expanded={isCatchUpOpen}
+                            aria-haspopup="true"
+                            onclick={handleCatchUpToggle}>
+                            <span class="coworker__pill-label">Catch Up</span>
+                            <lightning-icon icon-name="utility:right" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isCatchUpOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={catchUpItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="coworker__action-pill coworker__action-pill_plan">
+                        <button
+                            class="coworker__pill-btn coworker__pill-btn_plan"
+                            aria-expanded={isPlanOpen}
+                            aria-haspopup="true"
+                            onclick={handlePlanToggle}>
+                            <span class="coworker__pill-label">Plan</span>
+                            <lightning-icon icon-name="utility:list" size="xx-small" alternative-text=""></lightning-icon>
+                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text="" class="coworker__chevron"></lightning-icon>
+                        </button>
+                        <template lwc:if={isPlanOpen}>
+                            <div class="coworker__dropdown" role="menu">
+                                <template for:each={planItems} for:item="item">
+                                    <button key={item.id} class={item.itemClass} role="menuitem" data-id={item.id} onclick={handlePromptClick}>
+                                        <lightning-icon icon-name="utility:forward" size="xx-small" alternative-text="" class="coworker__prompt-icon"></lightning-icon>
+                                        <span>{item.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= CONVERSATION VIEW ============= -->
+    <template lwc:if={showConversation}>
+        <div class="coworker coworker_conv">
+            <div class="coworker-conv">
+                <div class="coworker-conv__header">
+                    <button class="coworker-conv__back" onclick={handleBackToHome} aria-label="Back to home">
+                        <lightning-icon icon-name="utility:back" size="xx-small" alternative-text="Back"></lightning-icon>
+                        <span>Back</span>
+                    </button>
+                </div>
+
+                <div class="coworker-conv__messages">
+                    <template for:each={chatMessages} for:item="msg">
+                        <div key={msg.id} class="coworker-conv__bubble-wrapper">
+                            <div class={msg.bubbleClass}>
+                                <span class="chat-bubble__text">{msg.text}</span>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:if={isTyping}>
+                        <div class="coworker-conv__bubble-wrapper">
+                            <div class="chat-bubble chat-bubble_agent chat-bubble_typing">
+                                <span class="typing-dots">
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Unified input dock — always present, transforms through states -->
+                <div class={convDockClass}>
+                    <template lwc:if={isAtLimit}>
+                        <div class="conv-dock__limit-bar">
+                            <span class="conv-dock__limit-label">{limitFooterMessage}</span>
+                            <a href="javascript:void(0)" class="conv-dock__limit-link" onclick={handleUpgrade}>Upgrade plan</a>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <div class="conv-dock__input-row">
+                            <textarea
+                                class="coworker-conv__textarea"
+                                placeholder={convPlaceholderText}
+                                rows="2"
+                                onkeydown={handleConvKeydown}
+                                oninput={handleConvInput}></textarea>
+                            <template lwc:if={showConvInput}>
+                                <button class="coworker-conv__send-btn" aria-label="Send" onclick={handleConvSend} disabled={isSendDisabled}>
+                                    <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <!-- Progress bar -->
+                    <template lwc:if={showDockProgress}>
+                        <div class="conv-dock__progress">
+                            <div class={dockProgressFillClass} style={usageBarFillStyle}></div>
+                        </div>
+                    </template>
+                    <template lwc:if={showDockUsageText}>
+                        <div class={dockUsageTextClass}>
+                            <span>{dockUsageLabel}</span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- ============= PROTOTYPE CONTROLS ============= -->
+    <div class="proto-menu">
+        <button class="proto-menu__btn" onclick={handleRestart} title="Reset prototype">↺ Restart</button>
+        <template lwc:if={showPrototypeControls}>
+            <button class="proto-menu__btn proto-menu__btn_limit" onclick={handleProtoToggle} title="Prototype limit controls">limit states</button>
+            <template lwc:if={isProtoMenuOpen}>
+                <div class="proto-controls__menu">
+                    <span class="proto-controls__label">PROTOTYPE: Limit States</span>
+                    <button class={protoNormalClass} onclick={handleSetNormal}>
+                        <span class="proto-controls__dot proto-controls__dot_normal"></span>
+                        Normal
+                    </button>
+                    <button class={protoApproachingClass} onclick={handleSetApproaching}>
+                        <span class="proto-controls__dot proto-controls__dot_approaching"></span>
+                        Approaching limit
+                    </button>
+                    <button class={protoWarningClass} onclick={handleSetWarning}>
+                        <span class="proto-controls__dot proto-controls__dot_warning"></span>
+                        Near limit
+                    </button>
+                    <button class={protoAtLimitInlineClass} onclick={handleSetAtLimitInline}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (in chat)
+                    </button>
+                    <button class={protoAtLimitFullClass} onclick={handleSetAtLimitFull}>
+                        <span class="proto-controls__dot proto-controls__dot_limit"></span>
+                        At limit (return)
+                    </button>
+                </div>
+            </template>
+        </template>
+        <button class="proto-menu__btn proto-menu__btn_ia" onclick={handleIaOptionsToggle} title="Prototype options">options</button>
+    </div>
+
+    <!-- IA Options Panel (floating overlay) -->
+    <ui-ia-options-panel is-open={isIaOptionsOpen} onclose={handleIaOptionsClose}></ui-ia-options-panel>
+</template>
