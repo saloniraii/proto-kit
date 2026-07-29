@@ -107,6 +107,7 @@ export const apps = [
       'cases',
       'marketing',
       'commerce',
+      'coworker',
       'user',
     ],
   },
