@@ -46,8 +46,17 @@
             </template>
         </div>
 
+        <!-- Tab description strip.  Lifted out of .sfg-setup__body so
+             it sits flush against the tab bar (small top padding →
+             belongs to the tab strip) and is offset from the first
+             form field below by heavier bottom padding.  Also lets it
+             stay pinned as the body scrolls, acting as a persistent
+             sub-header describing the tab's purpose. -->
+        <p class="sfg-setup__tab-desc" role="doc-subtitle">
+            {activeMeta.description}
+        </p>
+
         <div class="sfg-setup__body" role="tabpanel">
-            <p class="sfg-setup__body-desc">{activeMeta.description}</p>
 
             <!-- ─── Turn On tab: reversibility choice ───────────
                  The Turn On section on the feature page renders
@@ -72,7 +81,7 @@
                               class={turnOnDescriptionInputClass}
                               rows="2"
                               maxlength="240"
-                              placeholder="e.g. Turn on the feature once prerequisites are complete."
+                              placeholder="Write about this feature — what it does and what turning it on does for the user."
                               required
                               oninput={handleTurnOnDescriptionInput}>{turnOnDescription}</textarea>
                     <template lwc:if={showTurnOnDescriptionError}>
@@ -82,10 +91,10 @@
                     </template>
                 </div>
 
-                <fieldset class="sfg-setup__radiogroup"
+                <fieldset class="sfg-setup__radiogroup sfg-setup__radiogroup_divided"
                           onchange={handleTurnOnControlChange}>
                     <legend class="sfg-setup__radiogroup-legend">
-                        Can this feature be turned off once it's turned on?
+                        1. Can this feature be turned off once it's turned on?
                     </legend>
                     <label class="sfg-setup__radio">
                         <input type="radio"
@@ -127,7 +136,7 @@
                      row) and max 3 (Add disabled at ceiling). -->
                 <div class="sfg-setup__assets">
                     <p class="sfg-setup__assets-heading">
-                        Asset links <span class="sfg-setup__addform-req">*</span>
+                        2. Asset links <span class="sfg-setup__addform-req">*</span>
                     </p>
                     <p class="sfg-setup__assets-help">
                         Shown as inline links on the Turn On section
@@ -211,10 +220,10 @@
                      default for the many features whose Turn On
                      doesn't need a step-by-step provisioning
                      narrative. -->
-                <fieldset class="sfg-setup__radiogroup"
+                <fieldset class="sfg-setup__radiogroup sfg-setup__radiogroup_divided"
                           onchange={handleTurnOnHasAutomationChange}>
                     <legend class="sfg-setup__radiogroup-legend">
-                        Does this Turn On have automation steps inside it?
+                        3. Does this Turn On have automation steps inside it?
                     </legend>
                     <label class="sfg-setup__radio">
                         <input type="radio"
@@ -275,7 +284,7 @@
                            checked={noPec}
                            onchange={handleNoPecChange}>
                     <span class="sfg-setup__flag-label">
-                        This Feature doesn't have any Pre-requisites
+                        This Section doesn't have any Pre-requisites
                     </span>
                 </label>
             </template>
@@ -454,32 +463,25 @@
                                            required
                                            oninput={handleNewStepInput}>
 
-                                    <!-- Variant selector renders
-                                         BEFORE the URL so the URL
-                                         input appears in response
-                                         to picking External — the
-                                         cause (variant choice)
-                                         precedes its effect (URL
-                                         becomes required).
-
-                                         PEC: first-class Internal /
-                                         External dropdown so the
-                                         choice reads as a variant of
-                                         the button, not an obscure
-                                         flag on it.
-                                         Required / Advanced: keeps
-                                         the boolean checkbox; both
-                                         widgets write the same
-                                         underlying boolean so
-                                         serialization is uniform. -->
-                                    <template lwc:if={showPecActionVariant}>
+                                    <!-- Variant selector renders BEFORE
+                                         the URL so the URL input
+                                         appears in response to picking
+                                         External — the cause (variant
+                                         choice) precedes its effect
+                                         (URL becomes required).  Same
+                                         Internal / External dropdown
+                                         in every general tab (PEC,
+                                         Required, Advanced) so the
+                                         button-authoring pattern is
+                                         uniform across the form. -->
+                                    <template lwc:if={showActionVariant}>
                                         <label class="sfg-setup__addform-label" for="setup-new-actvariant">
                                             Button variant
                                         </label>
                                         <select id="setup-new-actvariant"
                                                 class="sfg-setup__select"
-                                                onchange={handlePecActionVariantChange}>
-                                            <template for:each={pecActionVariantOptions} for:item="opt">
+                                                onchange={handleActionVariantChange}>
+                                            <template for:each={actionVariantOptions} for:item="opt">
                                                 <option key={opt.value}
                                                         value={opt.value}
                                                         selected={opt.selected}>{opt.label}</option>
@@ -487,28 +489,16 @@
                                         </select>
                                     </template>
 
-                                    <template lwc:else>
-                                        <label class="sfg-setup__addform-check">
-                                            <input type="checkbox"
-                                                   data-field="primaryActionExternal"
-                                                   checked={newStep.primaryActionExternal}
-                                                   onchange={handleNewStepCheckbox}>
-                                            <span>Open in a new tab (external link icon)</span>
-                                        </label>
-                                    </template>
-
-                                    <!-- URL is only relevant when
-                                         the button leaves the app
-                                         (External / new-tab).  PEC
-                                         Internal buttons hand off
-                                         via in-app routing so the
-                                         input is hidden and any
-                                         stale draft value is dropped
-                                         at save time.  Rendered
-                                         AFTER the variant selector
-                                         so it appears in place as a
-                                         direct consequence of the
-                                         choice. -->
+                                    <!-- URL is only relevant when the
+                                         button leaves the app
+                                         (External / new-tab).  Internal
+                                         buttons hand off via in-app
+                                         routing so the input is hidden
+                                         and any stale draft value is
+                                         dropped at save time.  Rendered
+                                         AFTER the variant selector so
+                                         it appears in place as a direct
+                                         consequence of the choice. -->
                                     <template lwc:if={showPrimaryActionHref}>
                                         <label class="sfg-setup__addform-label" for="setup-new-acthref">
                                             Button URL <span class="sfg-setup__addform-req">*</span>
@@ -568,29 +558,19 @@
                                                required
                                                oninput={handleNewStepInput}>
 
-                                        <template lwc:if={showPecSecondaryVariant}>
+                                        <template lwc:if={showSecondaryVariant}>
                                             <label class="sfg-setup__addform-label" for="setup-new-secactvariant">
                                                 Button variant
                                             </label>
                                             <select id="setup-new-secactvariant"
                                                     class="sfg-setup__select"
-                                                    onchange={handlePecSecondaryActionVariantChange}>
-                                                <template for:each={pecSecondaryActionVariantOptions} for:item="opt">
+                                                    onchange={handleSecondaryActionVariantChange}>
+                                                <template for:each={secondaryActionVariantOptions} for:item="opt">
                                                     <option key={opt.value}
                                                             value={opt.value}
                                                             selected={opt.selected}>{opt.label}</option>
                                                 </template>
                                             </select>
-                                        </template>
-
-                                        <template lwc:else>
-                                            <label class="sfg-setup__addform-check">
-                                                <input type="checkbox"
-                                                       data-field="secondaryActionExternal"
-                                                       checked={newStep.secondaryActionExternal}
-                                                       onchange={handleNewStepCheckbox}>
-                                                <span>Open in a new tab (external link icon)</span>
-                                            </label>
                                         </template>
 
                                         <template lwc:if={showSecondaryActionHref}>
@@ -749,6 +729,96 @@
                                        placeholder="https://…"
                                        oninput={handleNewStepInput}>
                             </div>
+
+                            <!-- Nested sub-steps — opt-in group that lets
+                                 the stakeholder author an ordered list of
+                                 automation-style children under this
+                                 step.  Rendered on the feature page as
+                                 `<sfg-automation-steps steps={step.
+                                 nestedSteps}>` inside the parent step's
+                                 body slot (the exact shape existing
+                                 hardcoded features like Einstein Insights
+                                 already use).  Gated to Required /
+                                 Advanced by showSubstepsGroup — PEC and
+                                 Turn On don't nest. -->
+                            <template lwc:if={showSubstepsGroup}>
+                                <div class="sfg-setup__fgroup">
+                                    <fieldset class="sfg-setup__radiogroup"
+                                              onchange={handleHasSubstepsChange}>
+                                        <legend class="sfg-setup__radiogroup-legend">
+                                            Does this step have sub-steps inside it?
+                                        </legend>
+                                        <label class="sfg-setup__radio">
+                                            <input type="radio"
+                                                   name="hasSubsteps"
+                                                   value="no"
+                                                   checked={hasSubstepsNo}>
+                                            <span class="sfg-setup__radio-body">
+                                                <span class="sfg-setup__radio-label">
+                                                    No &mdash; atomic step
+                                                </span>
+                                                <span class="sfg-setup__radio-help">
+                                                    The step stands on its own;
+                                                    the primary action does the
+                                                    work in one shot.
+                                                </span>
+                                            </span>
+                                        </label>
+                                        <label class="sfg-setup__radio">
+                                            <input type="radio"
+                                                   name="hasSubsteps"
+                                                   value="yes"
+                                                   checked={hasSubstepsYes}>
+                                            <span class="sfg-setup__radio-body">
+                                                <span class="sfg-setup__radio-label">
+                                                    Yes &mdash; has sub-steps
+                                                </span>
+                                                <span class="sfg-setup__radio-help">
+                                                    Author a nested list of
+                                                    automation-style sub-steps
+                                                    that render under this
+                                                    step on the feature page.
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </fieldset>
+
+                                    <template lwc:if={hasSubstepsYes}>
+                                        <ol class="sfg-setup__substeps">
+                                            <template for:each={substepsList}
+                                                      for:item="sub">
+                                                <li key={sub._index}
+                                                    class="sfg-setup__substep">
+                                                    <span class="sfg-setup__substep-index"
+                                                          aria-hidden="true">{sub.displayIndex}</span>
+                                                    <input type="text"
+                                                           class="sfg-setup__input sfg-setup__substep-input"
+                                                           data-index={sub._index}
+                                                           value={sub.title}
+                                                           maxlength="120"
+                                                           placeholder="Sub-step title"
+                                                           oninput={handleSubstepInput}>
+                                                    <button type="button"
+                                                            class="sfg-setup__substep-remove"
+                                                            data-index={sub._index}
+                                                            onclick={handleRemoveSubstep}
+                                                            aria-label="Remove sub-step">
+                                                        <lightning-icon icon-name="utility:delete"
+                                                                        size="xx-small"
+                                                                        alternative-text="Remove sub-step">
+                                                        </lightning-icon>
+                                                    </button>
+                                                </li>
+                                            </template>
+                                        </ol>
+                                        <button type="button"
+                                                class="sfg-setup__addbtn"
+                                                onclick={handleAddSubstep}>
+                                            + Add sub-step
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
                         </template>
 
                         <!-- ── Automation step (Turn On tab) ─────── -->

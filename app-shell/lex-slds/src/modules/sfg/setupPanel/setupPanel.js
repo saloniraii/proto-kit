@@ -73,28 +73,41 @@ const TAB_META = {
     pec: {
         title: 'Complete the Prerequisites',
         description:
-            'Steps the user must finish before Turn On becomes available.',
+            'Steps the user must complete before Turn On becomes available. ' +
+            "Renders as the 'Complete the Prerequisites' section at the top of the feature page. " +
+            'Steps here are always system-validated; each authors a link-button (Internal or External) ' +
+            'that jumps the user to the right setup surface.',
         addLabel: 'Add prerequisite step',
     },
     turnOn: {
         title: 'Turn On',
         description:
-            'Choose how the Turn On control behaves on the feature page.',
-        // Retained for shape parity with the other tabs even though
-        // the Turn On tab no longer authors steps — the sole choice
-        // here is toggle-vs-button, not a list.
-        addLabel: '',
+            'Author the section that flips the feature on. Pick a control ' +
+            '(reversible toggle vs one-way button), write the subtitle, add 1–3 asset ' +
+            "links for the section header (e.g. 'Preview Default Settings'), and — if " +
+            'the feature needs it — script the automation-step timeline that runs when ' +
+            'the user activates Turn On.',
+        // Label for the submit button in the "Add a step" form
+        // that renders inside the Turn On tab once the stakeholder
+        // opts in to automation steps (see the `+ Add a step`
+        // toggle at the bottom of the tab).
+        addLabel: 'Add step',
     },
     required: {
         title: 'Complete the Required Steps',
         description:
-            'Post-activation configuration the user must complete for the feature to be usable.',
+            'Post-activation setup the user must complete before the feature is usable. ' +
+            'Appears on the feature page after Turn On flips on. Steps here can be ' +
+            'link-buttons or in-place toggles, and support a secondary CTA, an asset ' +
+            'link, and an inline insight banner.',
         addLabel: 'Add required step',
     },
     advanced: {
         title: 'Unlock Advanced Functionality',
         description:
-            'Optional deeper configuration.  Hidden by default until the user opens the section.',
+            "Optional deeper configuration. Renders as a collapsed 'Unlock Advanced " +
+            "Functionality' section under Required — the user opens it only when they " +
+            "want to dig further. Steps here don't gate the feature completion.",
         addLabel: 'Add optional step',
     },
 };
@@ -199,6 +212,20 @@ const EMPTY_NEW_STEP = {
     insightMessage: '',
     insightLinkLabel: '',
     insightLinkHref: '',
+    // Nested sub-steps.  Gated behind `hasSubsteps` so the tab
+    // body stays compact for the (common) case that a step is
+    // atomic.  When Yes, the stakeholder authors an ordered list
+    // of automation-shaped children (title only in this iteration);
+    // on save they're written to `nestedSteps` on the saved step,
+    // matching the shape that existing hardcoded features (e.g.
+    // Einstein Insights on Partner Connect) already use so
+    // feature.html can render them via `<sfg-automation-steps
+    // steps={step.nestedSteps}>` without any new plumbing.
+    // Sub-steps only make sense for Required / Advanced steps —
+    // PEC is jump-out link-buttons and Turn On is already
+    // automation.  The UI gates on isGeneralTab && !isPecTab.
+    hasSubsteps: false,
+    substeps: [],
     // ── Automation-step fields (sfg-automation-step in Turn On)
     automationState: 'not-started',
     href: '',
@@ -824,8 +851,16 @@ export default class SetupPanel extends LightningElement {
     /** Whether to render the PEC-only Internal/External variant
      *  dropdown in place of the generic "open in new tab"
      *  checkbox. */
-    get showPecActionVariant() {
-        return this.isPecTab;
+    /** Whether the Internal / External dropdown should render for
+     *  the primary button.  Applies to every general tab (PEC,
+     *  Required, Advanced) — the two-variant model (Internal =
+     *  in-app hand-off, External = open a URL in a new tab) is a
+     *  uniform CTA idea across the whole feature page, so the same
+     *  authoring widget shows up in every general tab.  Retains
+     *  the historical getter name so template bindings don't
+     *  churn; the logic now returns true for any general tab. */
+    get showActionVariant() {
+        return this.isGeneralTab;
     }
 
     /** Whether the Button URL input should be rendered.  URLs only
@@ -835,7 +870,9 @@ export default class SetupPanel extends LightningElement {
      *  URL is always shown because the boolean-checkbox pattern
      *  can be flipped independently. */
     get showPrimaryActionHref() {
-        if (!this.isPecTab) return true;
+        // Same rule for every general tab now that all tabs use
+        // the Internal / External dropdown: Internal never needs
+        // a URL (in-app hand-off), External always does.
         return this._newStep.primaryActionExternal === true;
     }
 
@@ -850,7 +887,7 @@ export default class SetupPanel extends LightningElement {
     // ── Secondary-button visibility / variant / href gates ──────
     //
     // Mirrors the primary-button family (showPrimaryActionFields /
-    // showPecActionVariant / showPrimaryActionHref) but for the
+    // showActionVariant / showPrimaryActionHref) but for the
     // opt-in secondary CTA.  Secondary only exists inside a
     // primary-button action row (never inside a toggle row and
     // never on automation steps), and it inherits the same
@@ -870,22 +907,23 @@ export default class SetupPanel extends LightningElement {
         return this.showPrimaryActionFields && this._newStep.hasSecondaryAction;
     }
 
-    /** PEC-only variant dropdown for the secondary button. */
-    get showPecSecondaryVariant() {
-        return this.isPecTab && this.showSecondaryFields;
+    /** Variant dropdown gate for the secondary button — mirrors
+     *  showActionVariant but hidden until the secondary opt-in is
+     *  on. */
+    get showSecondaryVariant() {
+        return this.showSecondaryFields;
     }
 
     /** Same rule as primary: Internal secondary buttons hide the
-     *  URL input, External / non-PEC always show it. */
+     *  URL input, External always shows it. */
     get showSecondaryActionHref() {
-        if (!this.isPecTab) return true;
         return this._newStep.secondaryActionExternal === true;
     }
 
     /** Options for the secondary Internal/External dropdown.
      *  Shares the PRIMARY_ACTION_VARIANT_OPTIONS catalog since the
      *  Internal / External distinction is identical for both. */
-    get pecSecondaryActionVariantOptions() {
+    get secondaryActionVariantOptions() {
         const current = this._newStep.secondaryActionExternal === true
             ? 'external'
             : 'internal';
@@ -912,11 +950,11 @@ export default class SetupPanel extends LightningElement {
         );
     }
 
-    /** Options for the PEC-only Internal/External button-variant
-     *  dropdown.  Value is derived from the draft's boolean
-     *  `primaryActionExternal` field so it round-trips cleanly
-     *  through save without adding a new storage key. */
-    get pecActionVariantOptions() {
+    /** Options for the primary button's Internal / External
+     *  variant dropdown.  Value is derived from the draft's
+     *  boolean `primaryActionExternal` field so it round-trips
+     *  cleanly through save without adding a new storage key. */
+    get actionVariantOptions() {
         const current = this._newStep.primaryActionExternal === true
             ? 'external'
             : 'internal';
@@ -1050,12 +1088,11 @@ export default class SetupPanel extends LightningElement {
         };
     }
 
-    /** PEC-only variant dropdown handler.  Translates the dropdown
-     *  value ('internal' | 'external') into the same boolean
-     *  `primaryActionExternal` field that the generic external
-     *  checkbox writes to in Required / Advanced, so downstream
-     *  serialization is identical. */
-    handlePecActionVariantChange(event) {
+    /** Primary button variant dropdown handler.  Translates the
+     *  dropdown value ('internal' | 'external') into the boolean
+     *  `primaryActionExternal` field so downstream serialization
+     *  is identical to the legacy checkbox path. */
+    handleActionVariantChange(event) {
         const value = event.target?.value;
         this._newStep = {
             ...this._newStep,
@@ -1087,9 +1124,9 @@ export default class SetupPanel extends LightningElement {
         };
     }
 
-    /** Same shape as handlePecActionVariantChange but for the
+    /** Same shape as handleActionVariantChange but for the
      *  secondary button. */
-    handlePecSecondaryActionVariantChange(event) {
+    handleSecondaryActionVariantChange(event) {
         const value = event.target?.value;
         this._newStep = {
             ...this._newStep,
@@ -1097,11 +1134,130 @@ export default class SetupPanel extends LightningElement {
         };
     }
 
+    // ── Sub-steps sub-editor (Required / Advanced only) ──────────
+    // Opt-in group that lets the stakeholder author a nested
+    // list of children under this step.  Renders on the feature
+    // page as `<sfg-automation-steps steps={step.nestedSteps}>`
+    // (existing cascade slot used by hardcoded features like
+    // Einstein Insights) so no new rendering plumbing is needed.
+
+    /** True in the tabs where nested sub-steps are conceptually
+     *  meaningful.  PEC steps are jump-out link-buttons that
+     *  navigate away from the page — nothing to nest under.  Turn
+     *  On authors automation steps directly at the top level, so
+     *  the "children of children" concept doesn't apply there
+     *  either.  That leaves Required + Advanced. */
+    get showSubstepsGroup() {
+        return this.isGeneralTab && !this.isPecTab;
+    }
+
+    get hasSubstepsYes() {
+        return this._newStep.hasSubsteps === true;
+    }
+
+    get hasSubstepsNo() {
+        return !this._newStep.hasSubsteps;
+    }
+
+    /** Decorated list of substep rows for the template.  Each row
+     *  carries a `_index` (write-back key for input / remove
+     *  handlers) + a 1-based `displayIndex` (visible ordinal). */
+    get substepsList() {
+        const raw = Array.isArray(this._newStep.substeps)
+            ? this._newStep.substeps
+            : [];
+        return raw.map((s, i) => ({
+            _index: i,
+            displayIndex: i + 1,
+            title: s?.title || '',
+        }));
+    }
+
+    /** Flip between the atomic-step and has-substeps modes.
+     *  Seeds one empty row on flip-to-Yes so the stakeholder
+     *  immediately has a place to type; wipes the array on
+     *  flip-to-No so a saved step doesn't carry orphan
+     *  substeps that the UI is no longer showing. */
+    handleHasSubstepsChange(event) {
+        const value = event.target?.value;
+        const yes = value === 'yes';
+        const current = Array.isArray(this._newStep.substeps)
+            ? this._newStep.substeps
+            : [];
+        const substeps = yes
+            ? current.length > 0
+                ? current
+                : [{ title: '' }]
+            : [];
+        this._newStep = {
+            ...this._newStep,
+            hasSubsteps: yes,
+            substeps,
+        };
+    }
+
+    /** In-place edit of a substep row's title.  Uses index-based
+     *  addressing so the substeps array can stay a simple ordered
+     *  list without per-row id generation.  Kept as a full-array
+     *  rewrite so LWC's @track picks up the change reliably. */
+    handleSubstepInput(event) {
+        const target = event.currentTarget;
+        const idx = Number(target?.dataset?.index);
+        if (!Number.isInteger(idx)) return;
+        const value = target.value ?? '';
+        const current = Array.isArray(this._newStep.substeps)
+            ? this._newStep.substeps
+            : [];
+        const next = current.slice();
+        if (idx < 0 || idx >= next.length) return;
+        next[idx] = { ...next[idx], title: value };
+        this._newStep = { ...this._newStep, substeps: next };
+    }
+
+    /** Append a new empty substep row. */
+    handleAddSubstep(event) {
+        if (event) event.preventDefault();
+        const current = Array.isArray(this._newStep.substeps)
+            ? this._newStep.substeps
+            : [];
+        this._newStep = {
+            ...this._newStep,
+            substeps: [...current, { title: '' }],
+        };
+    }
+
+    /** Remove the row at the given data-index.  If the removal
+     *  empties the list, keep one blank row so the editor is
+     *  never empty (mirrors the min-1 rule on Turn On assets). */
+    handleRemoveSubstep(event) {
+        if (event) event.preventDefault();
+        const idx = Number(event.currentTarget?.dataset?.index);
+        if (!Number.isInteger(idx)) return;
+        const current = Array.isArray(this._newStep.substeps)
+            ? this._newStep.substeps
+            : [];
+        if (idx < 0 || idx >= current.length) return;
+        const next = current.slice();
+        next.splice(idx, 1);
+        this._newStep = {
+            ...this._newStep,
+            substeps: next.length > 0 ? next : [{ title: '' }],
+        };
+    }
+
     handleAddStep(event) {
         if (event) event.preventDefault();
+        // Full-form validation gate.  The submit button already
+        // renders disabled={cannotAddStep}, but a form-submit fired
+        // via Enter (or any programmatic dispatch) bypasses the
+        // disabled attribute — so re-run the same check here or an
+        // incomplete draft could round-trip to storage.  Product
+        // rule: every step must have a title AND, when action-type
+        // is button, a filled label + href-when-required.  See
+        // canAddStep for the full ruleset.
+        if (!this.canAddStep) return;
         const draft = this._newStep;
         const title = (draft.title || '').trim();
-        if (!title) return;
         let step = this.isTurnOnTab
             ? this._buildAutomationStep(draft, title)
             : this._buildGeneralStep(draft, title);
@@ -1188,18 +1344,29 @@ export default class SetupPanel extends LightningElement {
             const label = (draft.primaryActionLabel || '').trim();
             const href = (draft.primaryActionHref || '').trim();
             const external = draft.primaryActionExternal === true;
-            if (label) step.primaryActionLabel = label;
-            // PEC internal buttons deliberately drop the href — the
-            // URL input is hidden in the panel for that variant, so
-            // any value in the draft is stale from a previous flip
-            // to External.  Non-PEC + External always persist the
-            // href when present.
-            const hrefRelevant = !(this.isPecTab && !external);
-            if (href && hrefRelevant) step.primaryActionHref = href;
-            // primaryActionExternal is driven by two different UI
-            // widgets depending on the tab (PEC → Internal/External
-            // dropdown; Required/Advanced → checkbox).  Both write
-            // the same boolean so the serialization is uniform.
+            // Product rule: every step must render an action.  The
+            // canAddStep gate already blocks Save on an empty label,
+            // and handleAddStep re-checks it, so `label` should be
+            // non-empty here in practice.  Fall back to a sensible
+            // default anyway — this is the last write on the way to
+            // storage, and a legacy record or an unforeseen entry
+            // path shouldn't be allowed to produce an action-less
+            // step (which would render as a bare title + description
+            // with no CTA on the feature page).
+            step.primaryActionLabel = label || 'Get Started';
+            // Internal buttons deliberately drop the href — the URL
+            // input is hidden in the panel for that variant, so any
+            // value in the draft is stale from a previous flip to
+            // External.  External always persists the href.  Rule
+            // now applies to every general tab (PEC / Required /
+            // Advanced) since all three surface the same Internal /
+            // External dropdown.
+            if (href && external) step.primaryActionHref = href;
+            // primaryActionExternal is a plain boolean driven by
+            // the Internal / External dropdown in every general
+            // tab; a `false` (Internal) value doesn't need to be
+            // stored explicitly since undefined round-trips as
+            // Internal on hydrate.
             if (external) step.primaryActionExternal = true;
             // Secondary button — same shape as primary, gated by
             // the opt-in flag.  Uses the sfg-step component's
@@ -1210,8 +1377,9 @@ export default class SetupPanel extends LightningElement {
                 const secHref = (draft.secondaryActionHref || '').trim();
                 const secExternal = draft.secondaryActionExternal === true;
                 if (secLabel) step.secondaryActionLabel = secLabel;
-                const secHrefRelevant = !(this.isPecTab && !secExternal);
-                if (secHref && secHrefRelevant) step.secondaryActionHref = secHref;
+                // Same Internal/External href-drop rule as primary
+                // — Internal never persists a href.
+                if (secHref && secExternal) step.secondaryActionHref = secHref;
                 if (secExternal) step.secondaryActionExternal = true;
             }
         } else if (step.actionType === 'toggle') {
@@ -1238,6 +1406,23 @@ export default class SetupPanel extends LightningElement {
         if (insight) step.insightMessage = insight;
         if (insightLabel) step.insightLinkLabel = insightLabel;
         if (insightHref) step.insightLinkHref = insightHref;
+        // Nested sub-steps — persisted as `nestedSteps` on the
+        // parent so feature.html renders them via its existing
+        // `<sfg-automation-steps steps={step.nestedSteps}>` slot
+        // (same shape used by hardcoded features like Einstein
+        // Insights).  Empty titles are filtered out so a blank row
+        // left in the editor doesn't produce a ghost sub-step on
+        // the page.  Every persisted sub-step starts in the
+        // `not-started` state — richer per-substep authoring
+        // (state / href / tooltip) can layer on later without
+        // changing the on-page rendering contract.
+        if (draft.hasSubsteps && Array.isArray(draft.substeps)) {
+            const nested = draft.substeps
+                .map((s) => (s?.title || '').trim())
+                .filter((t) => t.length > 0)
+                .map((t) => ({ title: t, state: 'not-started' }));
+            if (nested.length > 0) step.nestedSteps = nested;
+        }
         return step;
     }
 
@@ -1430,6 +1615,18 @@ export default class SetupPanel extends LightningElement {
         if (step.insightMessage) draft.insightMessage = step.insightMessage;
         if (step.insightLinkLabel) draft.insightLinkLabel = step.insightLinkLabel;
         if (step.insightLinkHref) draft.insightLinkHref = step.insightLinkHref;
+        // Nested sub-steps — opt-in inferred from a non-empty
+        // nestedSteps array on the persisted step.  Only the title
+        // is round-tripped through the current editor; state /
+        // href / tooltip stay at their defaults so a re-save
+        // doesn't accidentally overwrite them if the storage
+        // shape later grows richer per-substep fields.
+        if (Array.isArray(step.nestedSteps) && step.nestedSteps.length > 0) {
+            draft.hasSubsteps = true;
+            draft.substeps = step.nestedSteps.map((s) => ({
+                title: s?.title || '',
+            }));
+        }
         return draft;
     }
 
