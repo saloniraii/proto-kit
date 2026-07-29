@@ -980,9 +980,9 @@ export default class Coworker extends LightningElement {
         // For now, just log - can be extended with actual flow later
     }
 
-    handleOnboardingNotSure() {
+    handleOnboardingEmailCampaign() {
         // eslint-disable-next-line no-console
-        console.info('[coworker] Onboarding: Not sure');
+        console.info('[coworker] Onboarding: Create email campaign');
         // For now, just log - can be extended with actual flow later
     }
 }
