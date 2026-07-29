@@ -1,0 +1,318 @@
+<template>
+    <div class="warroom-map">
+        <div class="warroom-map__top">
+            <p class="warroom-map__eyebrow">Outbound activity, continental US</p>
+
+            <div class="warroom-map__zoom">
+                <lightning-button-icon
+                    icon-name="utility:zoomin"
+                    variant="border-filled"
+                    size="x-small"
+                    alternative-text="Zoom in"
+                    title="Zoom in"
+                    disabled={zoomInDisabled}
+                    onclick={handleZoomIn}>
+                </lightning-button-icon>
+                <lightning-button-icon
+                    icon-name="utility:zoomout"
+                    variant="border-filled"
+                    size="x-small"
+                    alternative-text="Zoom out"
+                    title="Zoom out"
+                    disabled={zoomOutDisabled}
+                    onclick={handleZoomOut}>
+                </lightning-button-icon>
+                <template if:true={zoomedIn}>
+                    <lightning-button-icon
+                        icon-name="utility:refresh"
+                        variant="border-filled"
+                        size="x-small"
+                        alternative-text="Reset the map view"
+                        title="Reset the map view"
+                        onclick={handleResetZoom}>
+                    </lightning-button-icon>
+                </template>
+            </div>
+        </div>
+
+        <svg
+            class="warroom-map__svg"
+            viewBox="0 0 640 400"
+            preserveAspectRatio="xMidYMid slice"
+            role="img"
+            aria-label={mapLabel}
+            focusable="false"
+            onwheel={handleWheel}
+            onmousedown={handleMouseDown}
+            onmousemove={handleMouseMove}
+            onmouseup={handleMouseUp}
+            onmouseleave={handleMouseLeave}
+        >
+            <!-- Geography scales with the zoom. -->
+            <g class="warroom-map__world">
+                <path class="warroom-map__land" d={geo.landPath}></path>
+                <path class="warroom-map__states" d={geo.statesPath}></path>
+            </g>
+
+            <!--
+                Pins do not. This group carries no scale: each bubble is
+                placed at its projected point times the zoom, so it tracks
+                its city while the circle, its count, and its label stay
+                the size they were drawn at. Inside the scaled group a
+                metro label at 3x zoom rendered as a headline lying across
+                the country.
+            -->
+            <g class="warroom-map__bubbles">
+                <template for:each={bubbles} for:item="bubble">
+                    <g
+                        key={bubble.id}
+                        class={bubble.groupClass}
+                        data-x={bubble.x}
+                        data-y={bubble.y}
+                        data-id={bubble.id}
+                        onclick={handleBubbleClick}
+                    >
+                        <template if:true={bubble.pulses}>
+                            <circle class="warroom-map__pulse" r={bubble.radius}></circle>
+                        </template>
+                        <template if:true={bubble.selected}>
+                            <circle class="warroom-map__ring" r={bubble.ringRadius}></circle>
+                        </template>
+                        <circle class="warroom-map__core" r={bubble.radius}></circle>
+                        <template if:true={bubble.showCount}>
+                            <text class="warroom-map__count" text-anchor="middle" dy="0.32em">
+                                {bubble.count}
+                            </text>
+                        </template>
+                        <template if:true={bubble.showLabel}>
+                            <text class="warroom-map__bubble-label" y={bubble.labelY} text-anchor="middle">
+                                {bubble.label}
+                            </text>
+                        </template>
+                    </g>
+                </template>
+            </g>
+
+            <!-- Back inside the scaled world: unlike a pin, a card has to
+                 grow with the zoom to become readable. -->
+            <g class="warroom-map__world">
+                <!--
+                    The cards the frame can see, revealed as the bubbles
+                    fade out. The body carries two mutually exclusive
+                    faces stacked on the same coordinates: placeholder
+                    bars while the card is still thumbnail-sized, and the
+                    conversation itself once the type would be legible.
+                    Zoom drives the cross-fade between them through CSS
+                    custom properties, so moving inside a band costs no
+                    re-render. Crossing out of one does, and so does
+                    panning off the edge of what was built: see
+                    `_syncCards`.
+                -->
+                <g class="warroom-map__cards">
+                    <template for:each={cardGroups} for:item="group">
+                        <g key={group.id} transform={group.translate}>
+                            <!-- The cluster draws the whole metro at a
+                                 fraction of the laid-out size, which
+                                 packs its cards closer together. Fixed,
+                                 never zoom-driven: a scale that moved
+                                 with the zoom would slide every card out
+                                 from under the cursor. It is its own
+                                 element only because the group above
+                                 already spends its transform sitting on
+                                 the metro. -->
+                            <g class="warroom-map__cluster" transform={clusterTransform}>
+                                <template for:each={group.cards} for:item="card">
+                                    <g
+                                        key={card.id}
+                                        class={card.groupClass}
+                                        transform={card.translate}
+                                        data-id={card.id}
+                                        onclick={handleCardClick}
+                                        onmouseenter={handleCardEnter}
+                                        onmouseleave={handleCardLeave}
+                                    >
+                                        <path class="warroom-map__card-body" d={cardBodyPath}></path>
+                                        <path class="warroom-map__card-header" d={cardHeaderPath}></path>
+
+                                        <g class="warroom-map__card-skeleton">
+                                            <rect class="warroom-map__card-bar" x="1.7" y="8.4" width="11" height="1.7" rx="0.6"></rect>
+                                            <rect class="warroom-map__card-bar" x="1.7" y="11.8" width="16" height="1.7" rx="0.6"></rect>
+                                            <rect class="warroom-map__card-bar" x="1.7" y="15.2" width="13" height="1.7" rx="0.6"></rect>
+                                        </g>
+
+                                        <!-- Built only once the type is
+                                             large enough to read. It is
+                                             most of a card's nodes, and
+                                             below that zoom none of them
+                                             would be legible. -->
+                                        <template if:true={detailOn}>
+                                            <g class="warroom-map__card-detail">
+                                                <path
+                                                    class="warroom-map__card-icon"
+                                                    transform={cardIconTransform}
+                                                    d={card.channelIcon}
+                                                ></path>
+                                                <text class="warroom-map__card-channel" x={channelLabelX} y="3.1">{card.channelLabel}</text>
+                                                <text class="warroom-map__card-name" x="1.7" y="8.6">{card.name}</text>
+
+                                                <template if:true={card.isThread}>
+                                                    <text class="warroom-map__card-subject" x="1.7" y="11.1">{card.subject}</text>
+                                                    <template for:each={card.previewLines} for:item="line">
+                                                        <text key={line.key} class="warroom-map__card-preview" x="1.7" y={line.y}>
+                                                            {line.text}
+                                                        </text>
+                                                    </template>
+                                                </template>
+
+                                                <template if:true={card.isChat}>
+                                                    <rect
+                                                        class="warroom-map__card-bubble warroom-map__card-bubble_in"
+                                                        x="1.7"
+                                                        y={card.inBubble.y}
+                                                        width={card.inBubble.width}
+                                                        height={card.inBubble.height}
+                                                        rx="1.1"
+                                                    ></rect>
+                                                    <template for:each={card.inBubble.lines} for:item="line">
+                                                        <text key={line.key} class="warroom-map__card-bubble-text" x="2.8" y={line.y}>
+                                                            {line.text}
+                                                        </text>
+                                                    </template>
+                                                    <rect
+                                                        class="warroom-map__card-bubble warroom-map__card-bubble_out"
+                                                        x={card.outBubble.x}
+                                                        y={card.outBubble.y}
+                                                        width={card.outBubble.width}
+                                                        height={card.outBubble.height}
+                                                        rx="1.1"
+                                                    ></rect>
+                                                    <template for:each={card.outBubble.lines} for:item="line">
+                                                        <text
+                                                            key={line.key}
+                                                            class="warroom-map__card-bubble-text warroom-map__card-bubble-text_out"
+                                                            x={card.outBubble.textX}
+                                                            y={line.y}
+                                                            text-anchor="middle"
+                                                        >
+                                                            {line.text}
+                                                        </text>
+                                                    </template>
+                                                </template>
+
+                                                <template if:true={card.isCall}>
+                                                    <template for:each={card.turns} for:item="turn">
+                                                        <g key={turn.key}>
+                                                            <text class="warroom-map__card-speaker" x="1.7" y={turn.y}>
+                                                                {turn.label}
+                                                            </text>
+                                                            <template for:each={turn.lines} for:item="line">
+                                                                <text
+                                                                    key={line.key}
+                                                                    class="warroom-map__card-preview"
+                                                                    x="7.2"
+                                                                    y={line.y}
+                                                                >
+                                                                    {line.text}
+                                                                </text>
+                                                            </template>
+                                                        </g>
+                                                    </template>
+                                                </template>
+
+                                                <text class="warroom-map__card-ago" x="1.7" y="19.4">{card.ago}</text>
+                                            </g>
+                                        </template>
+
+                                        <template for:each={card.strip} for:item="segment">
+                                            <rect
+                                                key={segment.key}
+                                                class={segment.segmentClass}
+                                                x={segment.x}
+                                                y="20.6"
+                                                width={segment.width}
+                                                height="1.4"
+                                            ></rect>
+                                        </template>
+
+                                        <template if:true={card.live}>
+                                            <circle class="warroom-map__card-live" cx="21.6" cy="2.5" r="0.8"></circle>
+                                        </template>
+                                    </g>
+                                </template>
+                            </g>
+                        </g>
+                    </template>
+                </g>
+            </g>
+        </svg>
+
+        <template if:true={tooltip}>
+            <div class="warroom-map__tt" style={tooltipStyle} role="status">
+                <div class="warroom-map__tt-info">
+                    <p class="warroom-map__tt-eyebrow">{tooltip.channelLabel}</p>
+                    <p class="warroom-map__tt-topic">{tooltip.topic}</p>
+                    <p class="warroom-map__tt-contact">{tooltip.contact}</p>
+                    <p class="warroom-map__tt-source">Came in via {tooltip.sourceLabel}</p>
+                </div>
+
+                <!-- Plays out over about two seconds. The height is held
+                     for the full exchange so the popover does not grow
+                     under the pointer as the messages land. -->
+                <div class={tooltip.threadClass}>
+                    <template for:each={tooltip.turns} for:item="turn">
+                        <div key={turn.key} class={turn.rowClass}>
+                            <span class={turn.bubbleClass}>{turn.text}</span>
+                        </div>
+                    </template>
+                    <template if:true={tooltip.typing}>
+                        <div class={tooltip.typing.rowClass}>
+                            <span class="warroom-map__tt-msg warroom-map__tt-typing">
+                                <i class="warroom-map__tt-dot"></i>
+                                <i class="warroom-map__tt-dot"></i>
+                                <i class="warroom-map__tt-dot"></i>
+                            </span>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="warroom-map__tt-badges">
+                    <span class="warroom-map__tt-badge">{tooltip.typeLabel}</span>
+                    <span class={tooltip.scoreClass}>{tooltip.scoreLabel}</span>
+                    <template if:true={tooltip.live}>
+                        <span class="warroom-map__tt-badge warroom-map__tt-badge_live">Live</span>
+                    </template>
+                    <!-- What has actually come up in the thread, as opposed
+                         to where the cadence has got to. -->
+                    <template for:each={tooltip.tags} for:item="tag">
+                        <span key={tag.key} class="warroom-map__tt-badge warroom-map__tt-badge_topic">
+                            {tag.label}
+                        </span>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <div class="slds-assistive-text">
+            <template for:each={bubbles} for:item="bubble">
+                <button key={bubble.id} type="button" data-id={bubble.id} onclick={handleBubbleClick}>
+                    {bubble.buttonLabel}
+                </button>
+            </template>
+        </div>
+
+        <ul class="warroom-map__legend">
+            <template for:each={legend} for:item="item">
+                <li key={item.id} class="warroom-map__legend-item">
+                    <span class={item.swatchClass}></span>
+                    <span class="warroom-map__legend-label">{item.label}</span>
+                </li>
+            </template>
+            <li class="warroom-map__legend-item">
+                <span class="warroom-map__legend-note">
+                    Bubble size is conversations in the metro. Scroll to zoom in on a
+                    sample of them, and keep going to read them.
+                </span>
+            </li>
+        </ul>
+    </div>
+</template>

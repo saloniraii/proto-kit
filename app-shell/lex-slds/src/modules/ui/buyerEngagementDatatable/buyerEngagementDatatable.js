@@ -7,6 +7,8 @@ import pillContainerTemplate from './pillContainerTemplate.html';
 import namePreviewTemplate from './namePreviewTemplate.html';
 import mentionsBarTemplate from './mentionsBarTemplate.html';
 import iconTextTemplate from './iconTextTemplate.html';
+import nextOutreachTemplate from './nextOutreachTemplate.html';
+import lastOutreachTemplate from './lastOutreachTemplate.html';
 
 export default class BuyerEngagementDatatable extends LightningDatatable {
     static customTypes = {
@@ -49,6 +51,29 @@ export default class BuyerEngagementDatatable extends LightningDatatable {
             template: iconTextTemplate,
             standardCellLayout: true,
             typeAttributes: ['iconName', 'iconSize', 'iconStyle', 'text']
+        },
+        nextOutreach: {
+            template: nextOutreachTemplate,
+            standardCellLayout: true,
+            typeAttributes: [
+                'iconName',
+                'text',
+                'priority',
+                'scheduledDate',
+                'showPriority'
+            ]
+        },
+        lastOutreach: {
+            template: lastOutreachTemplate,
+            standardCellLayout: true,
+            typeAttributes: [
+                'iconName',
+                'text',
+                'showError',
+                'errorTitle',
+                'errorDate',
+                'errorBody'
+            ]
         }
     };
 }

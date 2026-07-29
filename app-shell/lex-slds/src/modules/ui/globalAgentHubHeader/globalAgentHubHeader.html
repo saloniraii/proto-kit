@@ -1,0 +1,197 @@
+<template>
+    <div class={wrapperClass}>
+        <!-- Header row: the dropdown-trigger area (wraps
+             <ui-page-header>) on the left, and the segmented view
+             switcher on the right. The view switcher sits OUTSIDE
+             the trigger div so clicking a view pill doesn't also
+             open the context dropdown. -->
+        <div class="gah-header__row">
+            <div
+                class="gah-header__trigger"
+                role="button"
+                tabindex="0"
+                aria-haspopup="listbox"
+                aria-expanded={_open}
+                onclick={handleTriggerClick}
+                onkeydown={handleTriggerKeydown}>
+                <ui-page-header
+                    variant="object-home"
+                    icon-name={triggerIconName}
+                    object-label="Agentforce"
+                    title={triggerLabel}
+                    hide-meta-row
+                    class="gah-header__page-header">
+                    <lightning-button-icon
+                        slot="switcher"
+                        icon-name="utility:down"
+                        size="small"
+                        variant="bare"
+                        alternative-text="Switch context"
+                        title="Switch context">
+                    </lightning-button-icon>
+                </ui-page-header>
+            </div>
+
+            <!-- Two-layer segmented pill.
+                 - `.gah-view-tabs__base` : the actual buttons, all
+                   with dark labels, always visible. This is what
+                   users click and keyboard-focus.
+                 - `.gah-view-tabs__overlay`: an absolutely-positioned
+                   blue pill with duplicate WHITE labels, revealed
+                   through a `clip-path` mask sized/positioned to the
+                   currently-selected tab. JS updates the mask on
+                   selection; CSS transitions the clip-path so the
+                   pill appears to slide between tabs.
+                 - Failure mode: if JS positioning fails, the overlay
+                   is fully clipped away (default `inset(0 100% 0 0)`),
+                   so labels never render invisibly. -->
+            <div class="gah-view-tabs" role="tablist" aria-label="View">
+                <div class="gah-view-tabs__base">
+                    <template for:each={viewTabs} for:item="tab">
+                        <button
+                            key={tab.id}
+                            type="button"
+                            class="gah-view-tab"
+                            data-id={tab.id}
+                            role="tab"
+                            aria-selected={tab.isSelected}
+                            onclick={handleViewTabClick}>
+                            {tab.label}
+                        </button>
+                    </template>
+                </div>
+                <div class="gah-view-tabs__overlay" aria-hidden="true">
+                    <template for:each={viewTabs} for:item="tab">
+                        <span key={tab.id} class="gah-view-tab gah-view-tab_overlay">
+                            {tab.label}
+                        </span>
+                    </template>
+                </div>
+            </div>
+
+            <div class="gah-header__controls" aria-label="View controls">
+                <template lwc:if={isOptimizeView}>
+                    <lightning-radio-group
+                        class="gah-optimize-source"
+                        name="optimize-source"
+                        label="Optimize source"
+                        variant="label-hidden"
+                        type="button"
+                        options={optimizeSourceOptions}
+                        value={optimizeSource}
+                        onchange={handleOptimizeSourceChange}>
+                    </lightning-radio-group>
+                </template>
+                <template lwc:elseif={isOverviewView}>
+                    <!-- Overview reports on the whole book of business
+                         rather than a single metric scope, and its date
+                         range already re-reads the data, so it takes
+                         neither the scope menu nor the settings and
+                         refresh pair. -->
+                    <lightning-combobox
+                        class="gah-date-range"
+                        name="overview-date-range"
+                        label="Date range"
+                        variant="label-hidden"
+                        value={dateRange}
+                        options={dateRangeOptions}
+                        onchange={handleDateRangeChange}>
+                    </lightning-combobox>
+                    <lightning-button-group class="gah-report">
+                        <lightning-button label="Generate Report" variant="neutral"></lightning-button>
+                        <lightning-button-menu
+                            alternative-text="Report options"
+                            variant="border-filled"
+                            icon-size="medium"
+                            menu-alignment="right">
+                            <lightning-menu-item label="Export as CSV" value="csv"></lightning-menu-item>
+                            <lightning-menu-item label="Export as PDF" value="pdf"></lightning-menu-item>
+                            <lightning-menu-item label="Schedule report" value="schedule"></lightning-menu-item>
+                        </lightning-button-menu>
+                    </lightning-button-group>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={showMetricScope}>
+                        <lightning-button-menu
+                            class="gah-metric-scope"
+                            label={metricScopeLabel}
+                            variant="border"
+                            menu-alignment="right"
+                            alternative-text="Metric scope"
+                            onselect={handleMetricScopeSelect}>
+                            <lightning-menu-item
+                                label="Showing Contacts Metrics"
+                                value="contacts">
+                            </lightning-menu-item>
+                            <lightning-menu-item
+                                label="Showing Leads Metrics"
+                                value="leads">
+                            </lightning-menu-item>
+                        </lightning-button-menu>
+                    </template>
+                    <lightning-button-group>
+                        <lightning-button-icon
+                            icon-name="utility:filterList"
+                            variant="border-filled"
+                            alternative-text="Filters"
+                            title="Filters"
+                            onclick={handleFilterClick}>
+                        </lightning-button-icon>
+                        <lightning-button-icon
+                            icon-name="utility:settings"
+                            variant="border-filled"
+                            alternative-text="Settings"
+                            title="Settings">
+                        </lightning-button-icon>
+                        <lightning-button-icon
+                            icon-name="utility:refresh"
+                            variant="border-filled"
+                            alternative-text="Refresh"
+                            title="Refresh">
+                        </lightning-button-icon>
+                    </lightning-button-group>
+                </template>
+            </div>
+        </div>
+
+        <div class={panelClass} onclick={handlePanelClick} role="listbox">
+            <header class="gah-panel__header slds-p-horizontal_medium slds-p-vertical_small">
+                <span class="gah-panel__header-label slds-text-heading_small">Switch context</span>
+                <span class="gah-panel__header-count slds-text-body_small">{contextCountLabel}</span>
+            </header>
+            <ul class="slds-listbox slds-listbox_vertical" role="presentation">
+                <template for:each={optionRows} for:item="opt">
+                    <li key={opt.id} class="slds-listbox__item" role="presentation">
+                        <button
+                            type="button"
+                            class={opt.rowClass}
+                            data-id={opt.id}
+                            role="option"
+                            aria-selected={opt.isSelected}
+                            onclick={handleOptionClick}>
+                            <div class="slds-media slds-media_center">
+                                <div class="slds-media__figure">
+                                    <lightning-icon
+                                        icon-name={opt.iconName}
+                                        size="small"
+                                        alternative-text="">
+                                    </lightning-icon>
+                                </div>
+                                <div class="slds-media__body gah-option__body">
+                                    <div class="gah-option__label slds-truncate">{opt.label}</div>
+                                    <div class="gah-option__sub-label slds-text-body_small slds-truncate">{opt.subLabel}</div>
+                                </div>
+                                <div class="gah-option__metric-block">
+                                    <div class="gah-option__metric">{opt.metric}</div>
+                                    <template lwc:if={opt.hasDelta}>
+                                        <div class={opt.deltaClass}>{opt.delta}</div>
+                                    </template>
+                                </div>
+                            </div>
+                        </button>
+                    </li>
+                </template>
+            </ul>
+        </div>
+    </div>
+</template>

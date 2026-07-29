@@ -1,0 +1,389 @@
+/*
+ * Global Agent Hub header.
+ *
+ * The header row itself is now rendered by <ui-page-header> so this
+ * component only owns:
+ *   1. `.gah-header__trigger`: the click/keyboard target that wraps
+ *      <ui-page-header> and toggles the dropdown.
+ *   2. `.gah-header__panel`: the dropdown listbox of agent contexts.
+ *   3. `.gah-option*`: the per-row layout inside the dropdown.
+ *
+ * All page-header typography (title, object-label eyebrow, media
+ * icon, switcher slot) comes from ui-page-header and inherits SLDS
+ * design tokens; overriding it here would leak into other consumers.
+ */
+
+:host {
+    display: block;
+    width: 100%;
+}
+
+/* Wrapper handles the dropdown-trigger positioning context so the
+ * absolutely positioned panel below can anchor to the header. */
+.gah-header {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+/* Row that hosts the trigger (title area) on the left and the
+ * segmented view switcher on the right. Kept as a flex row so the
+ * switcher hugs the right edge while the trigger takes remaining
+ * width. */
+.gah-header__row {
+    /* 3-column grid so the segmented pill sits in true center
+     * regardless of the trigger's content width. Left column
+     * (`minmax(0, 1fr)`) holds the trigger; center column (`auto`)
+     * hugs the pill; right column (`minmax(0, 1fr)`) is a mirror
+     * spacer.
+     *
+     * `minmax(0, 1fr)` (not plain `1fr`) is CRITICAL: a plain `1fr`
+     * track defaults to `min-content` as its minimum, so a wide
+     * trigger label (agent name + icon + chevron) would force col 1
+     * to grow past its fair share and shift the pill off-center.
+     * Setting min to `0` lets col 1 shrink below its intrinsic
+     * width, keeping col 1 == col 3 == (row − pill − 2·gap) / 2 so
+     * the pill lands at true midpoint. Combined with `overflow:
+     * hidden` on the trigger, the label truncates instead of
+     * spilling. */
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+/* ── Trigger (wraps ui-page-header) ──────────────────────────────── */
+
+.gah-header__trigger {
+    /* Grid item in col 1 (`1fr`). `min-width: 0` lets the
+     * inherited `slds-truncate` on the title collapse when
+     * necessary so it never grows past the 1fr allocation and
+     * spills into col 2 (where the segmented pill lives). */
+    min-width: 0;
+    display: block;
+    cursor: pointer;
+    border-radius: var(--slds-g-radius-border-2, 0.375rem);
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    overflow: hidden;
+}
+.gah-header__trigger:hover,
+.gah-header__trigger:focus-visible,
+.gah-header__trigger[aria-expanded="true"] {
+    background: var(--slds-g-color-surface-container-1, #f3f3f3);
+    outline: none;
+}
+.gah-header__trigger:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--slds-g-color-palette-electric-blue-40, #0250d9);
+}
+
+/* Contain the wrapped page-header so the trigger's tint hugs its
+ * bounds without leaking beyond the intended header footprint. */
+.gah-header__page-header {
+    display: block;
+}
+
+/* ── Segmented view switcher (two-layer pill) ────────────────────── */
+
+/* Rounded outlined container. Renders two synchronized layers:
+ *
+ *   1. `.gah-view-tabs__base`    : the real buttons, always in
+ *      dark text. Users click these; keyboard focus lives here.
+ *   2. `.gah-view-tabs__overlay` : an absolutely-positioned copy
+ *      of the labels rendered white inside a blue pill background.
+ *      A `clip-path` mask reveals only the currently-selected tab
+ *      area, and CSS transitions that mask so the pill appears to
+ *      slide between tabs.
+ *
+ * Sliding behaviour: JS writes the clip-path inset to a CSS
+ * custom property (`--gah-view-overlay-clip`) whenever the
+ * selection changes. If JS fails to measure (e.g. mount race,
+ * container width still 0), the CSS default keeps the overlay
+ * hidden: labels are never invisible.
+ *
+ * Why this shape (not a single sliding indicator behind
+ * transparent buttons): with two layers, the dark labels are
+ * always in the DOM in the same positions, so even if the
+ * overlay's clip fails or lags, users can still read every tab. */
+/* Container uses `inline-flex` (not `inline-block`) so it becomes
+ * a flex container: the base row aligns cleanly as a flex item
+ * and the container's box is sized deterministically to base +
+ * padding, without inline-baseline surprises. */
+.gah-view-tabs {
+    /* Sits in the middle column of `.gah-header__row`'s grid
+     * (`1fr auto 1fr`) so it lands at the horizontal midpoint of
+     * the row. `position: relative` re-establishes the pill as
+     * the containing block for the absolutely-positioned overlay
+     * layer inside it. */
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--slds-g-spacing-1, 0.25rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: 999px;
+    isolation: isolate;
+}
+
+.gah-view-tabs__base {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* Overlay is force-fit to the container's padding box via `inset:
+ * <padding>` on all four sides. That gives it EXACTLY the same
+ * bounding box as the base row (since both fill the container's
+ * inner area minus the same padding), regardless of whether the
+ * overlay's own <span> children measure slightly differently from
+ * the base's <button> children. Any width drift between the two
+ * element types is absorbed by the flex layout inside the overlay
+ * instead of leaking into vertical/horizontal misalignment.
+ *
+ * `clip-path` default is fully clipped: overlay stays hidden
+ * until JS writes `--gah-view-overlay-clip`, so labels never
+ * render invisibly if positioning fails. */
+.gah-view-tabs__overlay {
+    position: absolute;
+    top: var(--slds-g-spacing-1, 0.25rem);
+    right: var(--slds-g-spacing-1, 0.25rem);
+    bottom: var(--slds-g-spacing-1, 0.25rem);
+    left: var(--slds-g-spacing-1, 0.25rem);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    background: var(--slds-g-color-accent-container-2, #0250d9);
+    border-radius: 999px;
+    pointer-events: none;
+    /* Apple's smoothing curve at 280ms: same feel as iOS
+     * segmented controls. */
+    clip-path: var(--gah-view-overlay-clip, inset(0 100% 0 0 round 999px));
+    transition: clip-path 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: clip-path;
+}
+
+.gah-view-tab {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Explicit 28px pill height. Trimmed vertical padding to 0 so
+     * the box-model math is `height + border` and content stays
+     * vertically centered via `align-items`. Horizontal padding
+     * unchanged so the label still breathes on both sides. */
+    height: 28px;
+    padding: 0 var(--slds-g-spacing-4, 1rem);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    /* Base and overlay labels must measure identically or the sliding
+     * pill drifts off its text. Both layers carry this class, so the
+     * type is set once here. `font-family: inherit` matters because the
+     * base layer is a <button> (UA font by default, and SLDS only resets
+     * that on .slds-button) while the overlay layer is a <span>. */
+    font-family: inherit;
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: 1.25;
+    cursor: pointer;
+    /* No motion on press. Some browser UAs / SLDS button token
+     * chains apply a subtle transform on :active; explicitly
+     * zeroing it across all interaction states keeps the tab
+     * label static so the sliding overlay is the only thing that
+     * moves during a selection change. */
+    transform: none;
+    --slds-s-button-bordered-transform-hover: none;
+    --slds-s-button-bordered-transform-active: none;
+}
+.gah-view-tab:hover,
+.gah-view-tab:focus,
+.gah-view-tab:active {
+    transform: none;
+}
+.gah-view-tab:hover {
+    background: var(--slds-g-color-surface-container-1, #f3f3f3);
+}
+.gah-view-tab:focus-visible {
+    outline: 2px solid var(--slds-g-color-palette-electric-blue-40, #0250d9);
+    outline-offset: 1px;
+}
+
+/* Overlay labels: MUST render at the exact same intrinsic width
+ * as the base buttons so the clip-path (measured from the base)
+ * aligns perfectly with the overlay's flex layout. That means
+ * matching `font-weight` between the two layers: bold text is
+ * intrinsically wider than regular even in the same font.
+ *
+ * Color-only differentiation (dark vs white) is enough to signal
+ * selection since the blue pill background does the heavy lifting;
+ * we don't also need a weight bump. This is the same pattern iOS
+ * segmented controls use (uniform weight, color differentiates). */
+.gah-view-tab_overlay {
+    color: #ffffff;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    background: transparent !important;
+    cursor: default;
+    /* Prevent overlay labels from taking any layout impact if the
+     * browser tries to hit-test them. */
+    pointer-events: none;
+}
+
+/* ── Object and utility controls ─────────────────────────────────── */
+
+.gah-header__controls {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* Metric scope is a stock SLDS menu button (lightning-button-menu with a
+ * label and variant=border, which renders slds-button_neutral). Only its
+ * sizing in the flex row is set here so the button keeps the blueprint's
+ * radius, border, and text color. */
+.gah-metric-scope {
+    flex: 0 0 auto;
+}
+
+/* Optimize-tab source switcher: stock SLDS radio button group
+ * (lightning-radio-group type=button). Sizing only. */
+.gah-optimize-source {
+    flex: 0 0 auto;
+}
+
+/* Overview-only reporting controls, moved up from the Overview tab's own
+ * page header. Stock SLDS components; only their width in the flex row is
+ * set here. The combobox needs an explicit width because it otherwise
+ * stretches to fill the row. */
+.gah-date-range {
+    flex: 0 0 auto;
+    width: 9.5rem;
+}
+
+.gah-report {
+    flex: 0 0 auto;
+}
+
+/* ── Panel (dropdown) ────────────────────────────────────────────── */
+
+.gah-header__panel {
+    position: absolute;
+    top: 100%;
+    left: var(--slds-g-spacing-6, 2rem);
+    min-width: 320px;
+    max-width: 680px;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    box-shadow: var(--slds-g-shadow-3, 0 8px 24px rgba(0, 0, 0, 0.16));
+    z-index: 20;
+    padding: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.gah-panel__header {
+    /* Panel header ("Switch context" + N contexts) hidden.
+     * Reveal by switching back to `display: flex`; the rest of
+     * the flex layout is preserved. */
+    display: none;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    margin-bottom: var(--slds-g-spacing-2, 0.5rem);
+}
+.gah-panel__header-label {
+    color: var(--slds-g-color-on-surface-1, #181818);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+.gah-panel__header-count {
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+
+/* ── Option row ──────────────────────────────────────────────────── */
+
+/* Hide the per-agent SLDS icon in each dropdown row. Left in the
+ * template (via `<lightning-icon icon-name={opt.iconName}>`) so
+ * a11y hooks + per-agent icon metadata stay authored; reveal by
+ * switching back to `display: initial`. */
+.gah-option .slds-media__figure {
+    display: none;
+}
+
+/* Extend slds-listbox__option with the three-column metric layout.
+ * Padding + focus states inherit from the SLDS class. */
+.gah-option {
+    display: block;
+    width: 100%;
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    background: transparent;
+    border: 0;
+    border-radius: var(--slds-g-radius-border-2, 0.375rem);
+    cursor: pointer;
+    text-align: left;
+    color: var(--slds-g-color-on-surface-1, #181818);
+    font: inherit;
+    transition: background-color 0.12s ease;
+}
+.gah-option:hover,
+.gah-option:focus-visible {
+    background: var(--slds-g-color-surface-container-1, #f3f3f3);
+    outline: none;
+}
+.gah-option_selected {
+    background: var(--slds-g-color-palette-electric-blue-95, #ebf3ff);
+}
+
+.gah-option__body {
+    min-width: 0;
+    flex: 1 1 auto;
+    /* Stack the option's label + sub-label vertically. Explicit
+     * flex-column beats any inherited SLDS layout that might try
+     * to lay children out inline. */
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.gah-option__label {
+    display: block;
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    line-height: 1.25;
+}
+.gah-option__sub-label {
+    display: block;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    line-height: 1.25;
+}
+
+.gah-option__metric-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    margin-left: var(--slds-g-spacing-3, 0.75rem);
+    flex: 0 0 auto;
+}
+.gah-option__metric {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.gah-option__delta {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    font-variant-numeric: tabular-nums;
+}
+.gah-option__delta_up {
+    color: var(--slds-g-color-palette-green-40, #2e844a);
+}
+.gah-option__delta_down {
+    color: var(--slds-g-color-palette-red-40, #ea001e);
+}

@@ -129,7 +129,7 @@ const LEAD_NURTURING_SUB_CHIPS = [
 ];
 
 // -----------------------------------------------------------------------------
-// Agent Engagement Trends by Channel — per-channel data
+// Agent Engagement Trends by Channel: per-channel data
 // Ported from the dvs-2026 "August" reports-metric-card SVG source; funnel/donut
 // numbers and health-segment breakdowns match one-to-one so this LWC page and
 // the reference page tell the same story. Colors also match the SVG source.
@@ -287,7 +287,7 @@ export default class SalesCommandCenter extends LightningElement {
   currentAgentId = 'buyer-engagement-agent';
   selectedVisualPicker = 'blocked';
   // Independent visual-picker state for the Analyze tab. Defaults to the
-  // "All Categories" sentinel — matches the user-facing "Selected" callout
+  // "All Categories" sentinel: matches the user-facing "Selected" callout
   // on the first tile in the spec.
   selectedAnalyzeVisualPicker = '__all__';
   columns = COLUMNS;
@@ -304,10 +304,10 @@ export default class SalesCommandCenter extends LightningElement {
   inlineOverlayOpen = false;
   inlineOverlayMode = '';
   inlineOverlayRecord = null;
-  // Conversation panel — right-side card that opens from the Optimize tab
+  // Conversation panel: right-side card that opens from the Optimize tab
   // when the user clicks a row's Conversations badge. Reduces the outer
   // .slds-card via flex, matching the Monitor tab's inline-overlay pattern.
-  // Analyze conversations side panel state — opens when the Analyze
+  // Analyze conversations side panel state: opens when the Analyze
   // clusters table dispatches `conversationsopen`.
   isAnalyzeConvPanelOpen = false;
   analyzeConvPayload = null;
@@ -323,7 +323,7 @@ export default class SalesCommandCenter extends LightningElement {
   ];
 
   // Applied filters shared with <ui-filter-panel> and the agent-view datatables.
-  // Shape: { [facetId]: string[] } — same shape ui-filter-panel emits.
+  // Shape: { [facetId]: string[] }: same shape ui-filter-panel emits.
   @track appliedFilters = {};
 
   // Modular facet config for <ui-filter-panel>. Kept static here for the
@@ -563,6 +563,14 @@ export default class SalesCommandCenter extends LightningElement {
       return this.isBuyerEngagementAgentActive || this.isHunterAgentActive || this.isLeadNurturingAgentActive;
   }
 
+  // Feature flag: keep legacy Monitor markup (agent picker + agent-
+  // specific data views + shell-panel overlay) hidden behind a
+  // template so the Monitor tab renders only the new
+  // <ui-outreach-monitor>. Flip to true to restore the old view.
+  get showLegacyMonitor() {
+      return false;
+  }
+
   get isBuyerEngagementAgentActive() {
       return this.currentAgentId === 'buyer-engagement-agent';
   }
@@ -579,6 +587,23 @@ export default class SalesCommandCenter extends LightningElement {
       return this.currentAgentId === 'lead-nurturing-agent';
   }
 
+  get isProspectingAgentActive() {
+      return this.currentAgentId === 'prospecting-agent';
+  }
+
+  // Optimize tab body: the prospect approval queue replaces the signal
+  // workspace only for Prospecting Agent with the Logs source selected.
+  get showProspectApprovalTable() {
+      return this.isProspectingAgentActive && this.optimizeSource === 'logs';
+  }
+
+  // Lead Nurturing and Buyer Engagement supply their own Monitor
+  // tables; outreach-monitor keeps the KPI / filter chrome and
+  // hides its built-in leads datatable.
+  get showAgentMonitorTable() {
+      return this.isLeadNurturingAgentActive || this.isBuyerEngagementAgentActive;
+  }
+
   get leadNurturingSubChips() {
       return LEAD_NURTURING_SUB_CHIPS.map((chip) => ({
           ...chip,
@@ -589,6 +614,14 @@ export default class SalesCommandCenter extends LightningElement {
   // Metric-scope toggle in the Lead Nurturing page header. Backs the
   // "Showing Contacts Metrics" / "Showing Leads Metrics" button-menu.
   metricScope = 'contacts';
+
+  // Optimize-tab source switcher in the global header (ai-signals | logs).
+  optimizeSource = 'ai-signals';
+
+  // Monitor KPI selection from <ui-outreach-monitor>. Passed into
+  // Lead Nurturing so columns/cells can react to KPI / sub-KPI.
+  monitorKpiId = 'active-outreach';
+  monitorSubKpiId = 'pending-outreach';
 
   get metricScopeLabel() {
       return this.metricScope === 'leads'
@@ -685,7 +718,7 @@ export default class SalesCommandCenter extends LightningElement {
   /* ── Analyze conversations panel ────────────────────────────────────
    * Opens when `ui-analyze-clusters-view` dispatches `conversationsopen`
    * (fired from the row's Conversations badge). Mirrors the Optimize
-   * handler exactly — the panel sits as a sibling of the Analyze outer
+   * handler exactly: the panel sits as a sibling of the Analyze outer
    * card and shares the same `ui-conversation-panel` component. */
   handleOpenAnalyzeConversations(event) {
       const detail = event.detail || {};
@@ -799,6 +832,101 @@ export default class SalesCommandCenter extends LightningElement {
     event.preventDefault();
     this.activeTab = 'work2';
     this._resetConvPanels();
+  }
+
+  /**
+   * Wire the segmented pill switcher in <ui-global-agent-hub-header>
+   * to the page's tabs. The pill emits `viewchange` with an id of
+   * `overview | monitor | optimize`; we translate that to one of the
+   * real tab ids (`overview | monitor | workmode`) and reuse the
+   * existing per-tab click handlers so any side-effects (like
+   * `_resetConvPanels`) still fire.
+   *
+   * Mapping decisions:
+   *   - `overview`  → overview tab (1:1)
+   *   - `monitor`   → monitor tab  (1:1)
+   *   - `optimize`  → workmode tab (there's no separate optimize
+   *     panel; workmode is the closest "act on items" surface).
+   */
+  handleGlobalHeaderViewChange(event) {
+    const viewId = event.detail?.id;
+    if (!viewId) return;
+    const synthEvent = { preventDefault() {} };
+    switch (viewId) {
+      case 'overview':
+        this.handleOverviewClick(synthEvent);
+        break;
+      case 'monitor':
+        this.handleMonitorClick(synthEvent);
+        break;
+      case 'optimize':
+        this.handleWorkmodeClick(synthEvent);
+        break;
+      default:
+        // Unknown view id: no-op. Keeps future pill additions
+        // safe until the mapping is defined here.
+        break;
+    }
+  }
+
+  /**
+   * Wire agent context switches from <ui-global-agent-hub-header>
+   * into the shared `currentAgentId` used by Monitor (and Analyze)
+   * agent-specific views.
+   */
+  handleGlobalHeaderContextChange(event) {
+    const id = event.detail?.id;
+    if (!id) return;
+    this.currentAgentId = id;
+  }
+
+  /**
+   * Wire the metric-scope pill (Contacts / Leads) into `metricScope`,
+   * which Lead Nurturing Monitor uses to swap its row source.
+   */
+  handleGlobalHeaderObjectChange(event) {
+    const value = event.detail?.value;
+    if (value === 'contacts' || value === 'leads') {
+      this.metricScope = value;
+    }
+  }
+
+  /**
+   * Wire the Optimize-tab source switcher (AI Signals / Logs) from
+   * <ui-global-agent-hub-header> into `optimizeSource`.
+   */
+  handleGlobalHeaderOptimizeSourceChange(event) {
+    const value = event.detail?.value;
+    if (value === 'ai-signals' || value === 'logs') {
+      this.optimizeSource = value;
+    }
+  }
+
+  handleMonitorKpiChange(event) {
+    const kpiId = event.detail?.kpiId;
+    const subKpiId = event.detail?.subKpiId ?? null;
+    if (typeof kpiId === 'string' && kpiId) {
+      this.monitorKpiId = kpiId;
+    }
+    this.monitorSubKpiId = subKpiId;
+  }
+
+  /**
+   * Inverse of the mapping above: derive the pill's selected id
+   * from the current page tab. Passed to the header via
+   * `selected-view-id={activeViewIdForHeader}` so the pill stays
+   * in sync when a user changes tabs via the tab bar itself
+   * (rather than through the pill). Returns `null` for tabs that
+   * have no pill representation (`analyze`, `work2`); the header
+   * treats that as "leave the previous selection intact".
+   */
+  get activeViewIdForHeader() {
+    switch (this.activeTab) {
+      case 'overview': return 'overview';
+      case 'monitor':  return 'monitor';
+      case 'workmode': return 'optimize';
+      default:         return null;
+    }
   }
 
   /* Hide the Analyze and Work2 conversations panels when any tab is
@@ -924,7 +1052,7 @@ export default class SalesCommandCenter extends LightningElement {
    * as `handleAgentChange` but routes visualPicker changes to the Analyze
    * tab's own state (`selectedAnalyzeVisualPicker`) so Monitor and Analyze
    * KPI selections stay independent. Agent changes still update the shared
-   * `currentAgentId` — the agent picker is intentionally shared across tabs.
+   * `currentAgentId`: the agent picker is intentionally shared across tabs.
    */
   handleAnalyzeChange(event) {
       if (!event.detail?.name) {

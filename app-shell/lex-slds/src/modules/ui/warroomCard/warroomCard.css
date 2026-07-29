@@ -1,0 +1,148 @@
+/* ---------------------------------------------------------------------------
+   Warroom card shell
+   --------------------------------------------------------------------------- */
+
+:host {
+    display: block;
+    /* Wash used behind the action notice. SLDS `accent-container-*` is
+       the solid brand fill in this build, so the tint is explicit. */
+    --warroom-tint: light-dark(rgb(237, 244, 255), rgb(28, 43, 69));
+}
+
+/* The card fills whatever height the page hands it and never grows past it:
+   header and notice take what they need, the body takes the rest, and the
+   map and rail size themselves inside that. */
+.warroom-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.warroom-card__notice {
+    flex-shrink: 0;
+}
+
+.warroom-card__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* --- Map / People switcher ----------------------------------------------- */
+
+/*
+   Not currently rendered. The card is map-only, so `warroomCard.html`
+   drops the switcher markup. The styles stay because the view state and
+   the people board behind them are still wired up.
+
+   Pill pair borrowed from the agent-preview channel switcher: a bordered
+   track holding one pill per view, with the selected pill lifted onto the
+   surface color and tinted brand. That markup leaned on `slds-border` and
+   `slds-radius_medium`, neither of which SLDS2 ships, so the outlines and
+   corners are drawn here.
+*/
+.warroom-card__pills {
+    display: inline-flex;
+    border: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+}
+
+.warroom-card__pill {
+    display: inline-flex;
+    align-items: center;
+    border: var(--slds-g-sizing-border-1, 1px) solid transparent;
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background: transparent;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.warroom-card__pill:hover:not(.warroom-card__pill_selected) {
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+}
+
+.warroom-card__pill:focus-visible {
+    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: 1px;
+}
+
+.warroom-card__pill_selected {
+    border-color: var(--slds-g-color-border-1, #c9c9c9);
+    background: var(--slds-g-color-surface-container-1, #ffffff);
+    box-shadow: var(--slds-g-shadow-1);
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* Both hooks, since the icon reads one for its fill and the other for
+   the inherited text color. */
+.warroom-card__pill-icon {
+    --slds-c-icon-color-foreground-default: currentColor;
+    --slds-s-icon-color-foreground: currentColor;
+}
+
+/* --- Action notice ------------------------------------------------------- */
+
+.warroom-card__notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-1, 0.25rem) var(--slds-g-spacing-4, 1rem);
+    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    background: var(--warroom-tint);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+}
+
+/* --- Body ---------------------------------------------------------------- */
+
+/*
+   The panel is a narrow fixed rail so the map keeps every pixel left over.
+   It is sized for the feed, which is the state it opens on and the one that
+   needs the least room: a rail this tight wraps the roster and spotlight
+   more than it wraps the feed.
+*/
+.warroom-card__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16.25rem;
+    /* One row that takes the leftover height. The explicit minmax keeps a
+       tall map or a long feed from stretching the row past the card. */
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.warroom-card__map {
+    min-width: 0;
+    min-height: 0;
+    border-inline-end: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+.warroom-card__panel {
+    min-width: 0;
+    min-height: 0;
+}
+
+.warroom-card__people {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Below this width the two columns are both too narrow to be readable,
+   so the panel drops under the map. */
+@media (max-width: 60rem) {
+    .warroom-card__split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .warroom-card__map {
+        border-inline-end: none;
+        border-block-end: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    }
+}

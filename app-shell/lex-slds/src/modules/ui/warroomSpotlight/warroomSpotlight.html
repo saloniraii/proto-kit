@@ -1,0 +1,198 @@
+<template>
+    <div class="warroom-spotlight" if:true={spotlight}>
+        <header class="warroom-spotlight__header">
+            <div class="warroom-spotlight__identity">
+                <h3 class="warroom-spotlight__name" title={spotlight.name}>{spotlight.name}</h3>
+                <p class="warroom-spotlight__meta">{identityRole}</p>
+                <p class="warroom-spotlight__meta">{identityMeta}</p>
+            </div>
+            <lightning-button-icon
+                icon-name="utility:close"
+                size="small"
+                variant="container"
+                alternative-text={backLabel}
+                title={backLabel}
+                onclick={handleBack}>
+            </lightning-button-icon>
+        </header>
+
+        <!-- Labels stack above their values rather than sitting beside
+             them. The Monitor panel has twice this width to work with. -->
+        <div class="warroom-spotlight__attrs">
+            <div class="warroom-spotlight__attr">
+                <span class="warroom-spotlight__attr-label">Signal Score</span>
+                <span class={scoreClass}>{spotlight.signalScore}</span>
+            </div>
+            <div class="warroom-spotlight__attr">
+                <span class="warroom-spotlight__attr-label">Fit</span>
+                <span class={fitClass}>{spotlight.fit}</span>
+            </div>
+            <div class="warroom-spotlight__attr">
+                <span class="warroom-spotlight__attr-label">Email</span>
+                <span class={emailBadge.className}>
+                    {emailBadge.label}
+                    <template if:true={emailBadge.verified}>
+                        <lightning-icon
+                            icon-name="utility:check"
+                            size="xx-small"
+                            alternative-text="Verified"
+                            class="warroom-spotlight__check">
+                        </lightning-icon>
+                    </template>
+                </span>
+            </div>
+            <div class="warroom-spotlight__attr">
+                <span class="warroom-spotlight__attr-label">Phone</span>
+                <span class={phoneBadge.className}>
+                    {phoneBadge.label}
+                    <template if:true={phoneBadge.verified}>
+                        <lightning-icon
+                            icon-name="utility:check"
+                            size="xx-small"
+                            alternative-text="Verified"
+                            class="warroom-spotlight__check">
+                        </lightning-icon>
+                    </template>
+                </span>
+            </div>
+        </div>
+
+        <div class="slds-tabs_default warroom-spotlight__tabs">
+            <ul class="slds-tabs_default__nav" role="tablist">
+                <li class={overviewTabClass} role="presentation">
+                    <a
+                        class="slds-tabs_default__link"
+                        href="javascript:void(0);"
+                        role="tab"
+                        tabindex={overviewTabIndex}
+                        aria-selected={isOverviewActive}
+                        onclick={handleTabOverview}>
+                        Overview
+                    </a>
+                </li>
+                <li class={agentTabClass} role="presentation">
+                    <a
+                        class="slds-tabs_default__link warroom-spotlight__tab-link"
+                        href="javascript:void(0);"
+                        role="tab"
+                        tabindex={agentTabIndex}
+                        aria-selected={isAgentActivityActive}
+                        onclick={handleTabAgent}>
+                        <lightning-icon
+                            icon-name="utility:sparkles"
+                            size="xx-small"
+                            alternative-text=""
+                            class="warroom-spotlight__tab-icon">
+                        </lightning-icon>
+                        Agent Activity
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <template if:true={isOverviewActive}>
+            <div class="warroom-spotlight__body">
+                <!-- Why this record is in front of an agent at all, which
+                     the cadence bar below does not answer. -->
+                <section class="warroom-spotlight__section">
+                    <h4 class="warroom-spotlight__section-title">Why this conversation</h4>
+                    <p class="warroom-spotlight__source">
+                        <span class="warroom-spotlight__source-label">{spotlight.sourceLabel}</span>
+                        {spotlight.sourceDetail}
+                    </p>
+                    <template if:true={topicTags.length}>
+                        <div class="warroom-spotlight__tags">
+                            <template for:each={topicTags} for:item="tag">
+                                <span key={tag.key} class="slds-badge slds-badge_lightest">{tag.label}</span>
+                            </template>
+                        </div>
+                    </template>
+                </section>
+
+                <section class="warroom-spotlight__section">
+                    <div class="warroom-spotlight__section-head">
+                        <h4 class="warroom-spotlight__section-title">{spotlight.headline}</h4>
+                        <span class="warroom-spotlight__cadence-label">{spotlight.cadence.label}</span>
+                    </div>
+                    <div class="warroom-spotlight__cadence">
+                        <template for:each={segments} for:item="segment">
+                            <span key={segment.key} class={segment.segmentClass}></span>
+                        </template>
+                    </div>
+                </section>
+
+                <section class="warroom-spotlight__section">
+                    <h4 class="warroom-spotlight__section-title">Recent activity</h4>
+                    <ul class="warroom-spotlight__activity">
+                        <template for:each={activity} for:item="row">
+                            <li key={row.id} class="warroom-spotlight__activity-row">
+                                <span class="warroom-spotlight__age">{row.age}</span>
+                                <span class={row.kindClass}></span>
+                                <span class="warroom-spotlight__activity-text">{row.text}</span>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section class="warroom-spotlight__actions">
+                    <lightning-button
+                        variant="brand"
+                        label={escalateLabel}
+                        disabled={escalateDisabled}
+                        data-action="escalate"
+                        onclick={handleAction}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="neutral"
+                        label={pauseLabel}
+                        disabled={pauseDisabled}
+                        data-action="pause"
+                        onclick={handleAction}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="neutral"
+                        label="Open record"
+                        data-action="open"
+                        onclick={handleAction}>
+                    </lightning-button>
+                </section>
+            </div>
+        </template>
+
+        <template if:true={isAgentActivityActive}>
+            <div class="warroom-spotlight__body">
+                <section class="warroom-spotlight__section">
+                    <h4 class="warroom-spotlight__section-title">Active agents</h4>
+                    <ul class="warroom-spotlight__agents">
+                        <template for:each={agents} for:item="agent">
+                            <li key={agent.id} class="warroom-spotlight__agent">
+                                <span class={agent.dotClass}></span>
+                                <span class="warroom-spotlight__agent-body">
+                                    <span class="warroom-spotlight__agent-name">
+                                        {agent.name}
+                                        <template if:true={agent.stalled}>
+                                            <span class="warroom-spotlight__badge">Stalled</span>
+                                        </template>
+                                    </span>
+                                    <span class="warroom-spotlight__agent-status">{agent.status}</span>
+                                </span>
+                                <span class="warroom-spotlight__age">{agent.age}</span>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section class="warroom-spotlight__section">
+                    <h4 class="warroom-spotlight__section-title">Live conversation</h4>
+                    <p class="warroom-spotlight__conversation-meta">
+                        {spotlight.conversation.channel} · {spotlight.conversation.author} · {spotlight.conversation.status}
+                    </p>
+                    <div class="warroom-spotlight__message">
+                        <p class="warroom-spotlight__message-to">{spotlight.conversation.to}</p>
+                        <p class="warroom-spotlight__message-body">{spotlight.conversation.body}</p>
+                    </div>
+                </section>
+            </div>
+        </template>
+    </div>
+</template>

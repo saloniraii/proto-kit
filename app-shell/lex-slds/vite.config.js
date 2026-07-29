@@ -69,6 +69,10 @@ export default defineConfig({
         /(salesforce-lightning-design-system\.min\.css|slds2\.cosmos\.css)(\?.*)?$/,
         // Global styles loaded via new URL() pattern must also bypass LWC plugin
         /\/styles\/global\.css(\?.*)?$/,
+        // Data-only JSON from node_modules (the us-atlas TopoJSON the
+        // Warroom map projects) has no LWC transformer; let Vite's own
+        // JSON handling take it.
+        /node_modules[/\\].*\.json(\?.*)?$/,
         ...iconTemplateExcludeDirs,
       ],
     }),

@@ -1,4 +1,4 @@
-/* Host wraps .cc-root — needs to fill .app-main__inner so its 100% height
+/* Host wraps .cc-root: needs to fill .app-main__inner so its 100% height
  * children have a bounded parent. Without this, .cc-root's height: 100%
  * would resolve to natural content height and .app-main (the shell's
  * default scroll container) would scroll the whole page. */
@@ -10,11 +10,11 @@
 }
 
 .cc-root {
-    /* Fill the shell's route slot so only inner regions scroll — the page nav,
+    /* Fill the shell's route slot so only inner regions scroll: the page nav,
        tabs, and header stay pinned; the datatable inside cc-monitor-main
        handles its own overflow. */
     height: 100%;
-    padding: var(--slds-g-spacing-4, 1rem);
+    padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-4, 1rem);
     box-sizing: border-box;
     overflow: hidden;
     display: flex;
@@ -38,8 +38,8 @@
 }
 
 /* Active tab panel fills remaining vertical space; scrolling happens deeper
-   in for the monitor tab (inside cc-monitor-main) and via cc-overview for
-   the overview tab. */
+   in for the monitor tab (inside cc-monitor-main) and via cc-overview-scroll
+   for the overview tab. */
 .cc-tabs .slds-tabs_default__content {
     flex: 1 1 auto;
     min-height: 0;
@@ -61,7 +61,12 @@
 }
 
 .cc-tabs__nav-row {
-    display: flex;
+    /* Nav row (SLDS tab strip + right-hand actions) hidden. Tab
+     * switching happens via the segmented pill in
+     * <ui-global-agent-hub-header> instead, so this row is dead UI.
+     * Reveal by switching back to `display: flex`; layout props
+     * kept intact for when it returns. */
+    display: none;
     align-items: center;
     justify-content: space-between;
     width: 100%;
@@ -89,6 +94,31 @@
 }
 :host ::part(slds-card__body_inner) {
     overflow: visible;
+}
+
+.cc-monitor-agent-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    height: 100%;
+}
+
+/* Monitor tab surface: fills the tab panel and positions the
+ * inline-overlay shell-panel over the outreach monitor. */
+.cc-monitor-surface {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+.cc-monitor-surface > ui-outreach-monitor {
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .cc-monitor-body {
@@ -158,7 +188,7 @@
     --shell-panel-inline-width: 22rem;
 }
 
-/* No overflow here — the datatable itself is the scroll region and it uses
+/* No overflow here: the datatable itself is the scroll region and it uses
  * lightning-datatable's built-in sticky header. Setting overflow: auto here
  * would create a competing scroll container above the datatable and defeat
  * the sticky-th behavior. */
@@ -182,7 +212,7 @@
 /* ── Optimize conversations panel ────────────────────────────────────
  * Right-side card that opens beside the Optimize OUTER card when the
  * user clicks a row's Conversations badge. The wrapping .cc-optimize-
- * with-panel is a flex row that hosts both cards as siblings — when the
+ * with-panel is a flex row that hosts both cards as siblings: when the
  * panel mounts, the outer card shrinks to make room.
  *
  * Note: the outer card's default `.cc-tabs .slds-tabs_default__content
@@ -202,14 +232,24 @@
     min-width: 0;
     min-height: 0;
     /* Positioned so the direct-child `shell-panel` (variant=inline-overlay)
-     * anchors to the whole card — matches the equivalent rule on
+     * anchors to the whole card: matches the equivalent rule on
      * `.cc-tabs .slds-tabs_default__content > .slds-card` above. */
     position: relative;
     display: flex;
     flex-direction: column;
 }
 
-/* Work2 outer wrapper — same sizing as `.cc-optimize-outer-card` but
+/* Optimize tab with the Logs source selected: single full-height
+ * surface for the prospect approval table. */
+.cc-optimize-logs {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    padding: 0 var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Work2 outer wrapper: same sizing as `.cc-optimize-outer-card` but
  * without the SLDS bordered card frame (the child component owns its
  * own bordered .cvl-card). The nested LWC gets `height: 100%` via its
  * :host block, so we make the wrapper a flex column with a defined
@@ -267,14 +307,53 @@
     padding-top: 0;
 }
 
+/* Scroll container for the whole Overview tab. It holds the warroom card
+ * and the Overview card as siblings, so both scroll together instead of
+ * the Overview card framing a scroll region of its own.
+ *
+ * Because this wrapper breaks the `>` relationship, the Overview card no
+ * longer picks up `.cc-tabs .slds-tabs_default__content > .slds-card`
+ * (same situation as `.cc-optimize-outer-card` above). That is what we
+ * want here: the card sizes to its content and this wrapper does the
+ * clipping, rather than the card filling the panel and clipping itself. */
+.cc-overview-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* The tab holds two things a reader moves between rather than one
+     * continuous document, so a scroll lands on one or the other instead
+     * of halfway between them. Mandatory rather than proximity because
+     * the warroom is exactly one panel tall and a resting position that
+     * shows part of it and part of the Overview card below is never the
+     * one anyone wanted. */
+    scroll-snap-type: y mandatory;
+}
+
+.cc-overview-scroll > ui-warroom-card,
+.cc-overview-scroll > .slds-card {
+    scroll-snap-align: start;
+    /* One flick moves one panel. Without this a hard trackpad throw from
+     * inside the Overview card sails past the warroom entirely. */
+    scroll-snap-stop: always;
+}
+
+/* The warroom is exactly one panel tall, so the whole card is on screen
+ * without scrolling and never spills past the fold. The Overview card
+ * below it therefore starts where the warroom ends. `flex-shrink: 0`
+ * keeps the sibling below from squeezing it. */
+.cc-overview-scroll > ui-warroom-card {
+    flex: 0 0 auto;
+    height: 100%;
+}
+
 .cc-overview {
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 1rem);
     padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
 }
 
 .cc-overview__section-header {
@@ -432,7 +511,7 @@
     min-width: 0;
 }
 
-/* Agent Influenced Outcomes wrapper — stacks its two children (section
+/* Agent Influenced Outcomes wrapper: stacks its two children (section
  * header, KPI outcomes grid) with a consistent gap. flex-direction:
  * column is what activates the gap between the block-level children. */
 .cc-agent-influenced-outcomes {
@@ -441,7 +520,7 @@
     gap: var(--slds-g-spacing-3, 0.75rem);
 }
 
-/* Campaign Performance wrapper — stacks its three children (section
+/* Campaign Performance wrapper: stacks its three children (section
  * header, KPI outcomes grid, campaign table) with a consistent gap.
  * flex-direction: column is what activates the gap between the three
  * block-level children. */

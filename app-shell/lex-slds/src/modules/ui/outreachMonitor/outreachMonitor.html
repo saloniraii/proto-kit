@@ -1,0 +1,124 @@
+<template>
+    <div class="runtime_pipeline_inspectorKpiPanelWrapper om-panel">
+        <!-- Top-level KPI tabs (kpiElementsWrapper) -->
+        <div class="slds-grid kpiElementsWrapper" role="tablist" aria-label="Outreach KPIs">
+            <template for:each={kpiTabs} for:item="kpi">
+                <button
+                    key={kpi.id}
+                    type="button"
+                    class={kpi.tabClass}
+                    data-api-name={kpi.apiName}
+                    data-id={kpi.id}
+                    role="tab"
+                    aria-selected={kpi.isSelected}
+                    onclick={handleKpiSelect}>
+                    <div class="slds-col">
+                        <div class="slds-text-align_left slds-text-body_regular slds-text-color_default om-kpi-label">
+                            <span class="om-kpi-label__text">{kpi.label}</span>
+                            <span class="slds-p-horizontal_x-small slds-p-vertical_small kpiHelpText om-kpi-help">
+                                <lightning-icon
+                                    icon-name="utility:info"
+                                    size="xx-small"
+                                    alternative-text="More info"
+                                    class="om-kpi-help__icon">
+                                </lightning-icon>
+                            </span>
+                        </div>
+                        <div class="slds-text-align_left slds-text-heading_medium slds-text-color_default om-kpi-value">
+                            {kpi.value}
+                        </div>
+                    </div>
+                </button>
+            </template>
+        </div>
+
+        <!-- Sub-KPI chip row (subKpiContainer) -->
+        <template lwc:if={hasSubKpis}>
+            <div class="subKpiContainer slds-list_horizontal slds-p-around_x-small" role="group" aria-label="Sub-status filters">
+                <template for:each={subKpis} for:item="sub">
+                    <span key={sub.id} class="subKpiTooltipWrapper">
+                        <button
+                            type="button"
+                            class={sub.itemClass}
+                            data-api-name={sub.apiName}
+                            data-id={sub.id}
+                            aria-pressed={sub.isSelected}
+                            onclick={handleSubKpiSelect}>
+                            <div class="subKpiContent slds-text-align_left">
+                                <span class="subKpiLabel">{sub.label}</span>
+                                <template lwc:if={showSubKpiValues}>
+                                    <span class="subKpiDivider" aria-hidden="true">•</span>
+                                    <span class="subKpiDetailSlot">
+                                        <template lwc:if={sub.hasWarning}>
+                                            <span class="subKpiWarning" title={sub.warningText}>
+                                                <lightning-icon
+                                                    icon-name="utility:warning"
+                                                    size="xx-small"
+                                                    alternative-text={sub.warningText}
+                                                    class="subKpiWarningIcon">
+                                                </lightning-icon>
+                                            </span>
+                                        </template>
+                                        <template lwc:else>
+                                            <span class="subKpiValue">{sub.count}</span>
+                                        </template>
+                                    </span>
+                                </template>
+                            </div>
+                        </button>
+                    </span>
+                </template>
+            </div>
+        </template>
+
+        <!-- Meta row: sort/filter summary on the left, row-scoped
+             actions on the right (Approve / Cancel Outreach). -->
+        <div class="om-meta-row">
+            <div class="om-meta-text slds-text-body_small">{metaText}</div>
+            <div class="om-meta-actions">
+                <lightning-button-group>
+                    <lightning-button
+                        label="Approve"
+                        variant="neutral">
+                    </lightning-button>
+                    <lightning-button
+                        label="Cancel Outreach"
+                        variant="neutral">
+                    </lightning-button>
+                </lightning-button-group>
+            </div>
+        </div>
+
+        <!-- Table region. When hideDefaultTable is set, the parent
+             supplies an agent-specific view via the default slot
+             (KPI / filter chrome above still shows). Otherwise the
+             built-in leads datatable renders. -->
+        <div class="om-table-wrap">
+            <template lwc:if={hideDefaultTable}>
+                <slot></slot>
+            </template>
+            <template lwc:else>
+                <template lwc:if={hasLeads}>
+                    <lightning-datatable
+                        key-field="id"
+                        data={filteredLeads}
+                        columns={leadColumns}
+                        column-widths-mode="auto"
+                        sorted-by={sortedBy}
+                        sorted-direction={sortedDirection}
+                        onsort={handleSort}
+                        onrowaction={handleRowAction}
+                        show-row-number-column>
+                    </lightning-datatable>
+                </template>
+                <template lwc:else>
+                    <div class="om-empty">
+                        <lightning-icon icon-name="utility:info" size="small" alternative-text=""></lightning-icon>
+                        <p class="slds-m-top_x-small slds-text-body_regular">No leads match the current filters.</p>
+                    </div>
+                </template>
+            </template>
+        </div>
+        <slot name="overlay"></slot>
+    </div>
+</template>
