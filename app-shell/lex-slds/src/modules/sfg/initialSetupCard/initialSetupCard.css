@@ -42,25 +42,30 @@
 }
 
 /* --- Hero band ---
-   Fixed 212px tall to match the exported SVG's 211-unit viewBox.
-   The illustration itself paints the gradient wash + rounded frame,
-   so this container is just a sizing wrapper. */
+   The illustration paints its own gradient wash + rounded frame, so
+   this container is just a sizing wrapper. It spans the card's full
+   content width (inside the 16px side padding) so the image's left/
+   right edges line up with the title/description below; height follows
+   the SVG's 375:211 aspect ratio instead of a fixed value so the image
+   stretches edge-to-edge rather than letterboxing. */
 .sfg-iscard__hero {
-    height: 212px;
     flex-shrink: 0;
     display: block;
+    width: 100%;
+    /* Reserve a concrete height from the SVG's 375:211 ratio. Relying on
+       the <img>'s intrinsic height:auto inside a flex column lets the flex
+       algorithm mis-size the image (width resolves after height), which
+       can collapse the band and let the cloud row overlap it. Pinning the
+       aspect ratio keeps the image edge-to-edge (same side padding as the
+       text) while always reserving the right height. */
+    aspect-ratio: 375 / 211;
 }
 
 .sfg-iscard__hero-img {
     display: block;
     width: 100%;
     height: 100%;
-    /* object-fit lets the SVG scale down cleanly on narrow viewports
-       while preserving its 375:211 aspect. object-position centers
-       it in the container in case the card ever renders wider than
-       the SVG's native ratio (e.g. single-column layouts). */
-    object-fit: contain;
-    object-position: center;
+    object-fit: cover;
 }
 
 /* --- Content column --- */

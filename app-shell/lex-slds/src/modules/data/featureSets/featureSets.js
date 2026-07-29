@@ -84,6 +84,51 @@ const FEATURE_SETS = [
             'revenue-intelligence',
         ],
     },
+    {
+        id: 'service-cloud-voice-suite',
+        cloud: 'service',
+        cloudLabel: 'Service Cloud',
+        title: 'Connected Contact Center',
+        description:
+            'Bring voice, routing, and knowledge together so every agent has the context to resolve cases on the first touch.',
+        state: 'in-progress',
+        features: [
+            'omni-channel-routing',
+            'service-cloud-voice',
+            'knowledge-base',
+        ],
+    },
+    {
+        id: 'fsc-client-360',
+        cloud: 'financial-services',
+        cloudLabel: 'Financial Services',
+        title: 'Client 360 for Financial Services',
+        description:
+            'Onboard clients faster, track goals and compliance in one place, and see every household relationship at a glance.',
+        state: 'default',
+        sector: 'Financial Services',
+        features: [
+            'fsc-client-onboarding',
+            'fsc-goal-planning',
+            'fsc-compliance-tracking',
+            'fsc-householding',
+        ],
+    },
+    {
+        id: 'hc-patient-360',
+        cloud: 'healthcare',
+        cloudLabel: 'Health Cloud',
+        title: 'Connected Patient Care',
+        description:
+            'Coordinate care from intake to follow-up — capture patients, build care plans, and manage utilization in one workspace.',
+        state: 'in-progress',
+        sector: 'Healthcare & Life Sciences',
+        features: [
+            'hc-patient-intake',
+            'hc-care-plans',
+            'hc-utilization-management',
+        ],
+    },
 ];
 
 /** All feature sets in declaration order. Kept read-only-ish by

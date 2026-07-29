@@ -21,6 +21,7 @@ import { LightningElement, api } from 'lwc';
  * app is served from `/` or a nested path like `/pages/.../lex-slds/`.
  */
 
+import agentforce from './assets/agentforce.svg?url';
 import automotive from './assets/automotive.svg?url';
 import commerce from './assets/commerce.svg?url';
 import communication from './assets/communication.svg?url';
@@ -52,6 +53,11 @@ import service from './assets/service.svg?url';
 import tableau from './assets/tableau.svg?url';
 
 const CLOUD_ICONS = {
+    // Not a Salesforce "cloud" per data/clouds — Agentforce is
+    // deliberately registered here (not in clouds.js) so it can be
+    // referenced by name in SFGo tab/pill UI without leaking into
+    // the Cloud combobox filter.
+    agentforce,
     automotive,
     commerce,
     communication,

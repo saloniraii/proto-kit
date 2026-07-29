@@ -23,7 +23,9 @@ import { getCloud } from 'data/clouds';
  *   sales, revenue, partner, field-service, communication, itsm, hr-service,
  *   healthcare, public-sector, education,
  *   fsc-household, fsc-compliance,      — Financial Services Cloud variants
- *   fs-unified-scheduling               — Field Service Cloud variant
+ *   fs-unified-scheduling,              — Field Service Cloud variant
+ *   foundations,                        — Agentforce tab "Set up Foundations"
+ *   service                             — Service Cloud
  *
  * Passing an unknown slug (or omitting `illustration` entirely) hides the
  * hero band; the card still renders with its cloud row + title + description
@@ -66,9 +68,13 @@ import education from './assets/education.svg?url';
 import fscHousehold from './assets/fsc-household.svg?url';
 import fscCompliance from './assets/fsc-compliance.svg?url';
 import fsUnifiedScheduling from './assets/fs-unified-scheduling.svg?url';
+import foundations from './assets/foundations.svg?url';
+import service from './assets/service.svg?url';
 
 const ILLUSTRATIONS = {
     sales,
+    foundations,
+    service,
     revenue,
     partner,
     'field-service': fieldService,

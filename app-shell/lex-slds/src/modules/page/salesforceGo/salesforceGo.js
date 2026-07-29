@@ -9,19 +9,33 @@ import {
 import { subscribeUserFeatures } from 'data/userFeatures';
 import { getInitialSetups } from 'data/initialSetups';
 import {
-    getFeatureSets,
     getFeatureSetsByCloud,
     getFeatureSetPreview,
 } from 'data/featureSets';
 import { setNavSource } from 'data/navSource';
 import { navigate } from '../../../router';
 
+// SFGo top-nav tab strip — Figma node 51269-54077. Cloud-scoped
+// pills replaced the earlier Home / Initial Setup / Feature Sets /
+// Features / My Clouds nav on this rev. Each entry pairs a stable
+// selection id with the branded cloud icon consumed by
+// <sfg-cloud-icon>. The Agentforce entry is a synthetic first tab —
+// it's not a real cloud in data/clouds.js, but its icon is registered
+// alongside the 29 canonical clouds so pill rendering stays uniform.
+//
+// Content for each tab will be defined in a follow-up (see user's
+// "structure inside these tabs next"). For now the JTBD grid still
+// renders as the default fallback so the page isn't empty.
 const HERO_TABS = [
-    { id: 'home', label: 'Home' },
-    { id: 'initial-setup', label: 'Initial Setup' },
-    { id: 'feature-sets', label: 'Feature Sets' },
-    { id: 'features', label: 'Features' },
-    { id: 'my-clouds', label: 'My Clouds' },
+    { id: 'agentforce', label: 'Agentforce', iconName: 'agentforce' },
+    { id: 'sales', label: 'Sales', iconName: 'sales' },
+    {
+        id: 'financial-services',
+        label: 'Financial Services',
+        iconName: 'financial-services',
+    },
+    { id: 'healthcare', label: 'Healthcare', iconName: 'healthcare' },
+    { id: 'service', label: 'Service', iconName: 'service' },
 ];
 
 /**
@@ -58,24 +72,17 @@ const OTHER_OPTIONS = [
     { label: 'Popular', value: 'popular' },
 ];
 
-// Hero variant identifiers. Type 1 is the original indigo-gradient
-// hero with the pill edition badge. Type 2 is the new "Hi <name>,
-// Welcome to Salesforce Go!" layout from Figma node 51088-30404 —
-// light surface, emoji ornament, and an inline "Watch a video."
-// link. Type 2 is the default for this rev (New-landing-Create-Feature)
-// since the whole point of the rev is to explore the new landing.
-const HERO_VARIANT_TYPE_1 = 'type1';
-const HERO_VARIANT_TYPE_2 = 'type2';
-
 export default class SalesforceGo extends LightningElement {
     _profile = getProfile();
-    _selectedTab = 'home';
+    // First cloud pill in HERO_TABS. Kept in sync with the tab list so
+    // renaming / reordering the first entry doesn't leave the initial
+    // selection pointing at a stale id.
+    _selectedTab = 'agentforce';
     _toolbarQuery = '';
     _selectedCloud = '';
     _selectedProgress = '';
     _selectedAvailability = '';
     _selectedOther = '';
-    _heroVariant = HERO_VARIANT_TYPE_2;
 
     // Bumped whenever we mutate the in-session feature-state override
     // map (see data/features setFeatureCardState). The section-building
@@ -89,6 +96,11 @@ export default class SalesforceGo extends LightningElement {
     // on every mutation without needing @track.
     builderOpen = false;
     builderEditingId = '';
+
+    // Custom (non-SLDS) actions dropdown in the tab strip — bundles the
+    // demo-only "+ Create" and "Reset" affordances behind one small
+    // trigger. Reactive so open/close re-renders the flyout.
+    menuOpen = false;
 
     // Unsubscribe handle from data/userFeatures — installed on
     // connectedCallback, torn down on disconnectedCallback so we
@@ -104,6 +116,14 @@ export default class SalesforceGo extends LightningElement {
         this._unsubscribeUserFeatures = subscribeUserFeatures(() => {
             this._stateRevision += 1;
         });
+
+        // Close the actions dropdown on any outside click. The trigger
+        // stops propagation on its own click so opening the menu never
+        // reaches this listener and self-closes.
+        this._onDocClick = () => {
+            if (this.menuOpen) this.menuOpen = false;
+        };
+        document.addEventListener('click', this._onDocClick);
     }
 
     disconnectedCallback() {
@@ -111,61 +131,23 @@ export default class SalesforceGo extends LightningElement {
             this._unsubscribeUserFeatures();
             this._unsubscribeUserFeatures = null;
         }
-    }
-
-    get welcomeLine() {
-        return `Welcome ${this._profile.firstName}!`;
-    }
-
-    get profileEdition() {
-        return this._profile.edition;
-    }
-
-    // Hero variant flags. Templates branch on these to render either
-    // the original indigo-gradient hero (Type 1) or the new light
-    // welcome hero from Figma 51088-30404 (Type 2).
-    get isHeroVariantType1() {
-        return this._heroVariant === HERO_VARIANT_TYPE_1;
-    }
-
-    get isHeroVariantType2() {
-        return this._heroVariant === HERO_VARIANT_TYPE_2;
+        if (this._onDocClick) {
+            document.removeEventListener('click', this._onDocClick);
+            this._onDocClick = null;
+        }
     }
 
     // "Hi Jordan, Welcome to Salesforce Go!" — Jordan is the placeholder
-    // in Figma; we source the real first name from the profile so it
-    // stays personalised even after profile edits.
+    // in Figma (node 51088-30404); we source the real first name from
+    // the profile so the header stays personalised even after profile
+    // edits.
     get welcomeGreeting() {
         return `Hi ${this._profile.firstName}, Welcome to Salesforce Go!`;
     }
 
-    // Prototype-only variant switcher class names. Highlights whichever
-    // variant is currently active so designers can eyeball both without
-    // touching the source. Mirrors the styling contract of the tab
-    // buttons (selected + unselected states) for visual consistency.
-    get heroVariantType1ButtonClass() {
-        return this.isHeroVariantType1
-            ? 'sfg-hero__variant-btn sfg-hero__variant-btn_active'
-            : 'sfg-hero__variant-btn';
-    }
-
-    get heroVariantType2ButtonClass() {
-        return this.isHeroVariantType2
-            ? 'sfg-hero__variant-btn sfg-hero__variant-btn_active'
-            : 'sfg-hero__variant-btn';
-    }
-
-    handleHeroVariantType1() {
-        this._heroVariant = HERO_VARIANT_TYPE_1;
-    }
-
-    handleHeroVariantType2() {
-        this._heroVariant = HERO_VARIANT_TYPE_2;
-    }
-
-    // Placeholder handler for the "Watch a video." affordance in the
-    // Type 2 hero. Suppresses the default in-page anchor jump; the
-    // real video destination is TBD from Design.
+    // Placeholder handler for the hero's "Watch a video." affordance.
+    // Suppresses the default in-page anchor jump; the real video
+    // destination is TBD from Design.
     handleWatchVideoClick(event) {
         event.preventDefault();
     }
@@ -217,42 +199,38 @@ export default class SalesforceGo extends LightningElement {
      * count reflects the filtered total.
      */
     get featureSections() {
+        // Agentforce keeps its JTBD grouping (the single surviving group
+        // after filtering is "Agents"). Every real cloud tab collapses to
+        // one flat "Features" section holding all that cloud's cards.
         const groups =
-            this._selectedTab === 'features'
-                ? this._sectionsForFeaturesTab()
-                : this._sectionsForHomeTab();
+            this._selectedTab === 'agentforce'
+                ? this._sectionsForHomeTab()
+                : this._sectionsForCloudTab();
         return this._applyFilters(groups);
     }
 
     /**
      * Initial Setup section — cloud-scoped "start setting up this cloud"
-     * cards (SFGo Component Library node 17032-73862). Rendered only on
-     * the Home tab, above the JTBD feature-card sections, under its own
-     * sfg-section-divider labeled "Initial Setup".
+     * cards (SFGo Component Library node 17032-73862). Rendered at the
+     * top of the body, under its own sfg-section-divider labeled
+     * "Initial Setup".
      *
-     * Filters:
-     *   • Cloud — honors the toolbar cloud combobox. Any other filter
-     *     doesn't apply (Progress / Availability / Other are feature-
-     *     card semantics that don't fit the initial-setup schema).
-     *
-     * Returns null when the section has nothing to show (wrong tab OR
-     * cloud filter matched zero cards) so the template can simply
-     * lwc:if on hasInitialSetupSection without a stale header
-     * flashing above an empty grid.
+     * Scoping: the selected cloud pill in the top tab strip
+     * (`_selectedTab`) is the cloud id. The section shows only the
+     * initial-setup card(s) for that cloud. Returns null when the
+     * selected cloud has no initial-setup record (e.g. Agentforce, or
+     * clouds without a card yet) so the template can lwc:if on
+     * hasInitialSetupSection without a stale header flashing above an
+     * empty grid.
      */
     get initialSetupSection() {
-        // Rendered on two tabs:
-        //   • Home            — teaser row above the JTBD groups.
-        //   • Initial Setup   — the sole section; JTBDs are hidden.
-        if (
-            this._selectedTab !== 'home' &&
-            this._selectedTab !== 'initial-setup'
-        ) {
-            return null;
-        }
-        const cloud = this._selectedCloud;
-        let cards = getInitialSetups();
-        if (cloud) cards = cards.filter((c) => c.cloud === cloud);
+        const tab = this._selectedTab;
+        // Records surface under `tab` when set, otherwise their own
+        // `cloud` (e.g. the Foundations card carries tab:'agentforce'
+        // so it appears on the Agentforce pill).
+        const cards = getInitialSetups().filter(
+            (c) => (c.tab || c.cloud) === tab,
+        );
         if (cards.length === 0) return null;
         return {
             key: 'initial-setup',
@@ -264,10 +242,6 @@ export default class SalesforceGo extends LightningElement {
 
     get hasInitialSetupSection() {
         return !!this.initialSetupSection;
-    }
-
-    get isInitialSetupTab() {
-        return this._selectedTab === 'initial-setup';
     }
 
     /**
@@ -292,25 +266,20 @@ export default class SalesforceGo extends LightningElement {
      * feature-card semantics and don't map onto set cards.
      */
     get featureSetSection() {
-        if (this._selectedTab !== 'feature-sets') return null;
+        // Feature Sets is the third and final section on every real cloud
+        // tab (below Initial Setup + Features). Agentforce has no sets, so
+        // _buildFeatureSetSection returns null there.
+        if (this._selectedTab === 'agentforce') return null;
         return this._buildFeatureSetSection('feature-sets', 'Feature Sets');
     }
 
-    /** Home-tab variant of the Feature Set section — same cards,
-     *  different divider label ("Feature Sets in your Org"). Kept as
-     *  a separate getter so the template can toggle each surface
-     *  independently. */
-    get homeFeatureSetSection() {
-        if (this._selectedTab !== 'home') return null;
-        return this._buildFeatureSetSection(
-            'home-feature-sets',
-            'Feature Sets in your Org',
-        );
-    }
-
     _buildFeatureSetSection(key, label) {
-        const cloud = this._selectedCloud;
-        const sets = cloud ? getFeatureSetsByCloud(cloud) : getFeatureSets();
+        // Feature sets are single-cloud; scope them to the selected
+        // cloud pill. The Agentforce tab has no feature sets of its
+        // own, so it shows none.
+        const tab = this._selectedTab;
+        if (tab === 'agentforce') return null;
+        const sets = getFeatureSetsByCloud(tab);
         if (sets.length === 0) return null;
         // Expand each set into the shape sfg-feature-set-card wants:
         // the raw record plus a `features` preview list resolved
@@ -325,14 +294,6 @@ export default class SalesforceGo extends LightningElement {
 
     get hasFeatureSetSection() {
         return !!this.featureSetSection;
-    }
-
-    get hasHomeFeatureSetSection() {
-        return !!this.homeFeatureSetSection;
-    }
-
-    get isFeatureSetsTab() {
-        return this._selectedTab === 'feature-sets';
     }
 
     /**
@@ -376,41 +337,50 @@ export default class SalesforceGo extends LightningElement {
         }));
     }
 
-    _sectionsForFeaturesTab() {
+    /** Real cloud tabs (Sales, Service, …) render a single flat
+     *  "Features" section holding every card for that cloud. Cloud
+     *  scoping happens in _applyFilters, so we hand it the full list
+     *  and let the filter narrow to the selected pill. */
+    _sectionsForCloudTab() {
         void this._stateRevision;
-        const all = getFeatures();
-        const inProgress = all.filter((f) => f.state === 'in-progress');
-        const owned = all.filter((f) => f.state !== 'in-progress');
         return [
             {
-                key: 'in-progress',
+                key: 'features',
                 id: null,
-                label: 'In Progress',
-                features: inProgress,
-            },
-            {
-                key: 'features-in-org',
-                id: null,
-                label: 'Features in my Org',
-                features: owned,
+                label: 'Features',
+                features: getFeatures(),
             },
         ];
     }
 
     /**
-     * Apply the toolbar filters to each group and drop groups that end
-     * up empty. Cloud + Progress are the only wired filters right now;
-     * Availability + Other are placeholders per Figma (they render but
-     * don't affect the visible cards).
+     * Apply the active cloud-tab scope (+ any progress filter) to each
+     * group and drop groups that end up empty.
+     *
+     * The selected cloud pill (`_selectedTab`) scopes the whole page:
+     *   • Agentforce tab — all agentforce-type features, regardless of
+     *     their underlying cloud (they carry the real cloud on `cloud`
+     *     but belong to the Agentforce family via `type`).
+     *   • Any real cloud tab — that cloud's non-agentforce features
+     *     only, so Agentforce cards stay exclusive to the Agentforce
+     *     tab now that it has its own home.
+     *
+     * Progress is still honored on top of the cloud scope; Availability
+     * + Other remain Figma placeholders (render but don't filter).
      */
     _applyFilters(groups) {
-        const cloud = this._selectedCloud;
+        const tab = this._selectedTab;
+        const isAgentforce = tab === 'agentforce';
         const progress = this._selectedProgress;
         return groups
             .map((group) => {
                 let features = group.features;
-                if (cloud) {
-                    features = features.filter((f) => f.cloud === cloud);
+                if (isAgentforce) {
+                    features = features.filter((f) => f.type === 'agentforce');
+                } else if (tab) {
+                    features = features.filter(
+                        (f) => f.cloud === tab && f.type !== 'agentforce',
+                    );
                 }
                 if (progress) {
                     features = features.filter((f) => f.state === progress);
@@ -433,16 +403,10 @@ export default class SalesforceGo extends LightningElement {
      *  section but matches another still shows something useful and
      *  skips the "no features match" state. */
     get hasAnyContent() {
-        if (this.isFeatureSetsTab) {
-            return this.hasFeatureSetSection;
-        }
-        if (this.isInitialSetupTab) {
-            return this.hasInitialSetupSection;
-        }
         return (
             this.hasInitialSetupSection ||
-            this.hasHomeFeatureSetSection ||
-            this.hasFeatureSections
+            this.hasFeatureSections ||
+            this.hasFeatureSetSection
         );
     }
 
@@ -605,6 +569,31 @@ export default class SalesforceGo extends LightningElement {
      * create mode (empty editing-id → the builder resets its form
      * on hydrate).
      */
+    /** Exposed to the template as a string so aria-expanded reflects
+     *  the current open state. */
+    get menuExpanded() {
+        return String(this.menuOpen);
+    }
+
+    /** Toggle the custom actions dropdown. stopPropagation keeps this
+     *  click from bubbling to the document-level close listener (which
+     *  would otherwise immediately re-close a menu we just opened). */
+    handleMenuToggle(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.menuOpen = !this.menuOpen;
+    }
+
+    handleCreateFromMenu(event) {
+        this.menuOpen = false;
+        this.handleCreateFeatureClick(event);
+    }
+
+    handleResetFromMenu(event) {
+        this.menuOpen = false;
+        this.handleResetClick(event);
+    }
+
     handleCreateFeatureClick(event) {
         event.preventDefault();
         this.builderEditingId = '';

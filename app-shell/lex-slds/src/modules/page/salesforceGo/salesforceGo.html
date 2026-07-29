@@ -3,58 +3,28 @@
         <sfg-setup-nav selected="salesforce-go"></sfg-setup-nav>
 
         <div class="sfg-main">
-            <template lwc:if={isHeroVariantType1}>
-                <header class="sfg-hero">
-                    <div class="sfg-hero__text">
-                        <h1 class="sfg-hero__title">Salesforce Go</h1>
-                        <p class="sfg-hero__sub">
-                            <strong>{welcomeLine}</strong>
-                            Explore and set up features you already own, track their usage, or discover new products.
-                        </p>
-                    </div>
-                    <span class="sfg-hero__badge">{profileEdition}</span>
-                    <!-- Prototype-only variant switcher. Lets designers
-                         toggle between the original hero (Type 1) and
-                         the new Figma 51088-30404 header (Type 2)
-                         without a code change. Not part of the shipping
-                         design. -->
-                    <div class="sfg-hero__variant-switch" role="group" aria-label="Hero variant">
-                        <button type="button"
-                                class={heroVariantType1ButtonClass}
-                                onclick={handleHeroVariantType1}>V1</button>
-                        <button type="button"
-                                class={heroVariantType2ButtonClass}
-                                onclick={handleHeroVariantType2}>V2</button>
-                    </div>
-                </header>
-            </template>
-            <template lwc:else>
-                <!-- SFGo Hero — Type 2 (Figma node 51088-30404).
-                     Light surface, emoji ornament on the far left, big
-                     personalised greeting, subtitle with an inline
-                     "Watch a video." link. Same DOM slot as the Type 1
-                     hero so the surrounding tabs / toolbar layout is
-                     unchanged. -->
-                <header class="sfg-hero sfg-hero_type2">
+            <!-- SFGo Hero (Figma node 51088-30404). Light surface,
+                 emoji ornament on the far left, big personalised
+                 greeting, and a subtitle with an inline
+                 "Watch a video." link. This rev intentionally ships
+                 only this variant — the earlier indigo-gradient hero
+                 was removed here so designers eyeball a single
+                 canonical landing. -->
+            <header class="sfg-hero">
+                <h1 class="sfg-hero__title">
                     <span class="sfg-hero__emoji" aria-hidden="true">🌸</span>
-                    <div class="sfg-hero__text">
-                        <h1 class="sfg-hero__title sfg-hero__title_type2">{welcomeGreeting}</h1>
-                        <p class="sfg-hero__sub sfg-hero__sub_type2">
-                            Go is where you find, activate, and configure features in your Salesforce Org. Search for features, or browse common jobs people do in Salesforce.
-                            <a href="#" class="sfg-hero__video-link" onclick={handleWatchVideoClick}>Watch a video.</a>
-                        </p>
-                    </div>
-                    <div class="sfg-hero__variant-switch" role="group" aria-label="Hero variant">
-                        <button type="button"
-                                class={heroVariantType1ButtonClass}
-                                onclick={handleHeroVariantType1}>V1</button>
-                        <button type="button"
-                                class={heroVariantType2ButtonClass}
-                                onclick={handleHeroVariantType2}>V2</button>
-                    </div>
-                </header>
-            </template>
-            <nav class="sfg-tabs" role="tablist" aria-label="Salesforce Go views">
+                    {welcomeGreeting}
+                </h1>
+                <p class="sfg-hero__sub">
+                    Go is where you find, activate, and configure features in your Salesforce Org. Search for features, or browse common jobs people do in Salesforce.
+                    <a href="#" class="sfg-hero__video-link" onclick={handleWatchVideoClick}>Watch a video.</a>
+                </p>
+            </header>
+            <nav class="sfg-tabs" aria-label="Salesforce Go clouds">
+                <!-- Only the pills scroll horizontally; the actions
+                     dropdown lives outside this clip so its flyout can
+                     overflow the strip without being cut off. -->
+                <div class="sfg-tabs__scroll" role="tablist">
                 <template for:each={heroTabs} for:item="tab">
                     <button key={tab.id}
                             type="button"
@@ -64,9 +34,28 @@
                             aria-selected={tab.ariaSelected}
                             tabindex={tab.tabIndex}
                             onclick={handleTabClick}>
-                        {tab.label}
+                        <sfg-cloud-icon
+                            name={tab.iconName}
+                            size="small"
+                            alternative-text=""
+                            class="sfg-tabs__icon">
+                        </sfg-cloud-icon>
+                        <span class="sfg-tabs__label">{tab.label}</span>
                     </button>
                 </template>
+                <!-- Overflow affordance from Figma 51269-54077. Visually
+                     matches the pill silhouette so it reads as part of
+                     the same strip, but not part of the tablist
+                     (no role="tab") and non-interactive for now — the
+                     "More clouds" flyout is a follow-up. -->
+                <button type="button"
+                        class="sfg-tabs__button sfg-tabs__button_more"
+                        aria-label="More clouds"
+                        aria-haspopup="menu"
+                        disabled>
+                    <span class="sfg-tabs__more-dots" aria-hidden="true">•••</span>
+                </button>
+                </div>
                 <!-- Prototype-only demo affordance. Not part of the
                      tablist semantically (no role="tab"), just visually
                      tucked into the same strip so demoers can quickly
@@ -76,17 +65,32 @@
                      via .sfg-tabs__actions so both hug the right edge
                      of the strip. -->
                 <div class="sfg-tabs__actions">
-                    <button type="button"
-                            class="sfg-tabs__reset sfg-tabs__create"
-                            onclick={handleCreateFeatureClick}
-                            aria-label="Create a new feature">
-                        + Create
-                    </button>
-                    <button type="button"
-                            class="sfg-tabs__reset"
-                            onclick={handleResetClick}>
-                        Reset
-                    </button>
+                    <div class="sfg-menu">
+                        <button type="button"
+                                class="sfg-tabs__reset sfg-menu__trigger"
+                                aria-haspopup="menu"
+                                aria-expanded={menuExpanded}
+                                onclick={handleMenuToggle}>
+                            Actions
+                            <span class="sfg-menu__caret" aria-hidden="true">▾</span>
+                        </button>
+                        <template lwc:if={menuOpen}>
+                            <div class="sfg-menu__list" role="menu">
+                                <button type="button"
+                                        class="sfg-menu__item"
+                                        role="menuitem"
+                                        onclick={handleCreateFromMenu}>
+                                    + Create
+                                </button>
+                                <button type="button"
+                                        class="sfg-menu__item"
+                                        role="menuitem"
+                                        onclick={handleResetFromMenu}>
+                                    Reset
+                                </button>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </nav>
             <div class="sfg-toolbar" role="search">
@@ -114,16 +118,6 @@
                         </div>
                     </template>
                     <div class="sfg-toolbar__combos">
-                        <div class="sfg-toolbar__field">
-                            <lightning-combobox
-                                name="cloud"
-                                label="Cloud"
-                                value={_selectedCloud}
-                                placeholder="Select"
-                                options={cloudOptions}
-                                onchange={handleCloudChange}>
-                            </lightning-combobox>
-                        </div>
                         <template lwc:if={showExtraFilters}>
                             <div class="sfg-toolbar__field">
                                 <lightning-combobox
@@ -171,6 +165,7 @@
                     <template lwc:if={hasInitialSetupSection}>
                         <section class="sfg-section" aria-label="Initial Setup">
                             <sfg-section-divider
+                                type="basic"
                                 label={initialSetupSection.label}
                                 count={initialSetupSection.count}>
                             </sfg-section-divider>
@@ -191,13 +186,47 @@
                         </section>
                     </template>
 
-                    <!-- Feature Sets tab — full-grid variant. Cloud
-                         filter applied. Each card "View All Features"
-                         opens the Feature Set detail page
-                         (/setup/salesforce-go/feature-set/:id). -->
+                    <!-- Features — one flat section per real cloud tab
+                         (every card for that cloud). On the Agentforce
+                         tab this renders the single surviving "Agents"
+                         group instead. -->
+                    <template for:each={featureSections} for:item="group">
+                        <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
+                            <sfg-section-divider
+                                type="basic"
+                                label={group.label}
+                                count={group.count}
+                                section-id={group.id}>
+                            </sfg-section-divider>
+                            <ul class="sfg-cards" role="list">
+                                <template for:each={group.features} for:item="card">
+                                    <li key={card.id} class="sfg-cards__item">
+                                        <sfg-feature-card
+                                            feature-id={card.id}
+                                            state={card.state}
+                                            cloud={card.cloud}
+                                            title={card.title}
+                                            description={card.description}
+                                            progress-items={card.progressItems}
+                                            secondary-buttons={card.secondaryButtons}
+                                            oncta={handleFeatureCta}
+                                            onaction={handleFeatureAction}>
+                                        </sfg-feature-card>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
+                    </template>
+
+                    <!-- Feature Sets — cloud-scoped solution bundles, the
+                         final section on every real cloud tab. Hidden on
+                         Agentforce (no sets) and when the cloud has none.
+                         Each card's "View All Features" opens the Feature
+                         Set detail page (/setup/salesforce-go/feature-set/:id). -->
                     <template lwc:if={hasFeatureSetSection}>
                         <section class="sfg-section" aria-label="Feature Sets">
                             <sfg-section-divider
+                                type="basic"
                                 label={featureSetSection.label}
                                 count={featureSetSection.count}>
                             </sfg-section-divider>
@@ -219,74 +248,6 @@
                                 </template>
                             </ul>
                         </section>
-                    </template>
-
-                    <!-- Feature Sets and Initial Setup tabs each show
-                         only their own cards — skip the JTBD feature
-                         grid so those views stay cleanly focused. -->
-                    <template lwc:if={isFeatureSetsTab}></template>
-                    <template lwc:elseif={isInitialSetupTab}></template>
-                    <template lwc:else>
-                        <template for:each={featureSections} for:item="group">
-                            <section key={group.key} class="sfg-section" aria-labelledby={group.id}>
-                                <sfg-section-divider
-                                    label={group.label}
-                                    count={group.count}
-                                    section-id={group.id}>
-                                </sfg-section-divider>
-                                <ul class="sfg-cards" role="list">
-                                    <template for:each={group.features} for:item="card">
-                                        <li key={card.id} class="sfg-cards__item">
-                                            <sfg-feature-card
-                                                feature-id={card.id}
-                                                state={card.state}
-                                                cloud={card.cloud}
-                                                title={card.title}
-                                                description={card.description}
-                                                progress-items={card.progressItems}
-                                                secondary-buttons={card.secondaryButtons}
-                                                oncta={handleFeatureCta}
-                                                onaction={handleFeatureAction}>
-                                            </sfg-feature-card>
-                                        </li>
-                                    </template>
-                                </ul>
-                            </section>
-
-                            <!-- Interstitial Feature Set row after
-                                 Service & Commerce (see
-                                 salesforceGo.js `showFeatureSetsAfter`).
-                                 Also gated on hasHomeFeatureSetSection
-                                 so a cloud filter that clears the
-                                 sets hides this row too. -->
-                            <template lwc:if={group.showFeatureSetsAfter}>
-                                <template lwc:if={hasHomeFeatureSetSection}>
-                                    <section key={homeFeatureSetSection.key} class="sfg-section" aria-label="Feature Sets in your Org">
-                                        <sfg-section-divider
-                                            label={homeFeatureSetSection.label}
-                                            count={homeFeatureSetSection.count}>
-                                        </sfg-section-divider>
-                                        <ul class="sfg-cards" role="list">
-                                            <template for:each={homeFeatureSetSection.cards} for:item="fscard">
-                                                <li key={fscard.id} class="sfg-cards__item">
-                                                    <sfg-feature-set-card
-                                                        set-id={fscard.id}
-                                                        state={fscard.state}
-                                                        cloud={fscard.cloud}
-                                                        cloud-label={fscard.cloudLabel}
-                                                        title={fscard.title}
-                                                        description={fscard.description}
-                                                        features={fscard.preview}
-                                                        sector={fscard.sector}
-                                                        oncta={handleFeatureSetCta}>
-                                                    </sfg-feature-set-card>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </section>
-                                </template>
-                            </template>
-                        </template>
                     </template>
                 </template>
 

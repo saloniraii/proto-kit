@@ -73,6 +73,10 @@ export default defineConfig({
         // — Vite's default asset handler processes these; LWC has no
         // transformer for them and would otherwise throw LWC1005.
         /\.svg(\?.*)?$/,
+        // Same treatment for raster image assets (e.g. the Agentforce
+        // avatar PNG imported by sfg-cloud-icon with ?url). Without
+        // this, LWC1005 fires the moment a component imports a .png.
+        /\.(png|jpe?g|gif|webp)(\?.*)?$/,
         ...iconTemplateExcludeDirs,
       ],
     }),

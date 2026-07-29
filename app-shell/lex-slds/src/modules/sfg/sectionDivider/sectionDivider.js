@@ -18,14 +18,30 @@ import { linkHref } from '../../../router';
  * @api sectionId : URL slug for the section — used to build the "View All"
  *                  href to /setup/salesforce-go/section/<id>. When omitted
  *                  the "View All" link is not rendered.
+ * @api type      : "customizable" (default) renders the full row with the
+ *                  overflow-menu chevron + optional "View All" link
+ *                  (Figma node 17007-199804). "basic" renders label +
+ *                  bottom border only — no chevron, no "View All"
+ *                  (Figma node 51273-22414 / 17007-199902).
  */
 export default class SectionDivider extends LightningElement {
     @api label = '';
     @api count = 0;
     @api sectionId;
+    @api type = 'customizable';
+
+    get isBasic() {
+        return this.type === 'basic';
+    }
+
+    /** Overflow-menu chevron + "View All" only exist on the
+     *  customizable variant; the basic variant is label + rule only. */
+    get isCustomizable() {
+        return !this.isBasic;
+    }
 
     get hasViewAll() {
-        return !!this.sectionId;
+        return this.isCustomizable && !!this.sectionId;
     }
 
     /** "View All (12)" — parens only when we have a count. */

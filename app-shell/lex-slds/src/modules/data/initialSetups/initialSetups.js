@@ -25,6 +25,13 @@
  *                                  the cloud row on the card, the hero
  *                                  gradient tint, and the illustration
  *                                  variant that renders in the hero.
+ * @property {string} [tab]       — SFGo top-nav cloud pill this card
+ *                                  surfaces under. Defaults to `cloud`.
+ *                                  Set it when a card should appear on a
+ *                                  different tab than its display cloud —
+ *                                  e.g. the Foundations card shows under
+ *                                  the Agentforce tab (tab:'agentforce')
+ *                                  while keeping Foundations branding.
  * @property {string} [title]     — card headline (default: "Initial
  *                                  Cloud Setup"). Left overridable so a
  *                                  future entry can market itself
@@ -426,11 +433,40 @@ export const INITIAL_SETUPS = [
         options: SAMPLE_OPTIONS,
     },
     {
+        id: 'service',
+        cloud: 'service',
+        title: 'Initial Cloud Setup',
+        description: SAMPLE_DESCRIPTION,
+        illustration: 'service',
+        options: SAMPLE_OPTIONS,
+    },
+    {
+        id: 'healthcare',
+        cloud: 'healthcare',
+        title: 'Initial Cloud Setup',
+        description: SAMPLE_DESCRIPTION,
+        illustration: 'healthcare',
+        options: SAMPLE_OPTIONS,
+    },
+    {
         id: 'field-service',
         cloud: 'field-service',
         title: 'Initial Cloud Setup',
         description: SAMPLE_DESCRIPTION,
         illustration: 'field-service',
+        options: SAMPLE_OPTIONS,
+    },
+    {
+        // Foundations is Agentforce's prerequisite setup, so this card
+        // surfaces under the Agentforce tab (via `tab`) while keeping
+        // its Foundations cloud branding (icon + label). See the `tab`
+        // note in the InitialSetup typedef.
+        id: 'foundations',
+        cloud: 'foundations',
+        tab: 'agentforce',
+        title: 'Set up Foundations',
+        description: SAMPLE_DESCRIPTION,
+        illustration: 'foundations',
         options: SAMPLE_OPTIONS,
     },
 ];

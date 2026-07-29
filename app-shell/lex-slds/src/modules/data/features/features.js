@@ -231,7 +231,7 @@ const SAMPLE_RESOURCES = [
 ];
 
 export const SECTIONS = [
-    { id: 'get-started-with-agentforce', label: 'Get Started with Agentforce' },
+    { id: 'get-started-with-agentforce', label: 'Agents' },
     { id: 'set-up-sales', label: 'Set Up Sales' },
     { id: 'service-and-commerce', label: 'Service & Commerce' },
     { id: 'administer-your-org', label: 'Administer Your Org' },
@@ -263,7 +263,7 @@ export const FEATURES = [
         cloud: 'sales',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Sales',
+        title: 'Sales Agent',
         description:
             'Deploy autonomous agents that qualify leads, follow up on opportunities, and log activity so reps focus on selling.',
         state: 'suggested',
@@ -275,7 +275,7 @@ export const FEATURES = [
         cloud: 'service',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Service',
+        title: 'Service Agent',
         description:
             'Let Agentforce handle tier-1 cases end-to-end so your team can focus on the ones that need a human touch.',
         state: 'in-progress',
@@ -287,7 +287,7 @@ export const FEATURES = [
         cloud: 'marketing',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Marketing',
+        title: 'Marketing Agent',
         description:
             'Generate campaign briefs, segment audiences, and draft journeys — all with a marketing-savvy Agentforce copilot.',
         state: 'not-started',
@@ -299,7 +299,7 @@ export const FEATURES = [
         cloud: 'commerce',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Commerce',
+        title: 'Commerce Agent',
         description:
             'Serve every shopper a personalized storefront agent that guides them from discovery to purchase.',
         state: 'upsell',
@@ -311,7 +311,7 @@ export const FEATURES = [
         cloud: 'financial-services',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Financial Services',
+        title: 'Financial Services Agent',
         description:
             'Give advisors a compliance-aware agent that pulls household context, drafts client emails, and files action items.',
         state: 'suggested',
@@ -323,7 +323,7 @@ export const FEATURES = [
         cloud: 'field-service',
         section: 'get-started-with-agentforce',
         type: 'agentforce',
-        title: 'Agentforce for Field Service',
+        title: 'Field Service Agent',
         description:
             'Route the right technician to every job, brief them on-site, and auto-summarize the visit when they leave.',
         state: 'not-started',
@@ -494,6 +494,115 @@ export const FEATURES = [
             { label: 'Assigned 300', value: 300, total: 600 },
             { label: 'Active 300', value: 300, total: 600 },
         ],
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+
+    // --- Service cloud (dummy fill so the Service tab's Features
+    //     section has variety beyond Case Assignment) ---
+    {
+        id: 'omni-channel-routing',
+        cloud: 'service',
+        section: 'service-and-commerce',
+        title: 'Omni-Channel Routing',
+        description: SAMPLE_DESCRIPTION,
+        state: 'in-progress',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'knowledge-base',
+        cloud: 'service',
+        section: 'service-and-commerce',
+        title: 'Knowledge Base',
+        description: SAMPLE_DESCRIPTION,
+        state: 'not-started',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'service-cloud-voice',
+        cloud: 'service',
+        section: 'service-and-commerce',
+        title: 'Service Cloud Voice',
+        description: SAMPLE_DESCRIPTION,
+        state: 'suggested',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+
+    // --- Financial Services cloud (dummy fill — the tab had an
+    //     Initial Setup card but no Features/Feature Sets yet) ---
+    {
+        id: 'fsc-client-onboarding',
+        cloud: 'financial-services',
+        section: 'administer-your-org',
+        title: 'Client Onboarding',
+        description: SAMPLE_DESCRIPTION,
+        state: 'not-started',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'fsc-goal-planning',
+        cloud: 'financial-services',
+        section: 'administer-your-org',
+        title: 'Financial Goal Planning',
+        description: SAMPLE_DESCRIPTION,
+        state: 'in-progress',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'fsc-compliance-tracking',
+        cloud: 'financial-services',
+        section: 'administer-your-org',
+        title: 'Compliance Tracking',
+        description: SAMPLE_DESCRIPTION,
+        state: 'suggested',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'fsc-householding',
+        cloud: 'financial-services',
+        section: 'administer-your-org',
+        title: 'Householding & Relationships',
+        description: SAMPLE_DESCRIPTION,
+        state: 'complete',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+
+    // --- Healthcare cloud (dummy fill — the tab had no cards in any
+    //     of the three sections) ---
+    {
+        id: 'hc-patient-intake',
+        cloud: 'healthcare',
+        section: 'administer-your-org',
+        title: 'Patient Intake',
+        description: SAMPLE_DESCRIPTION,
+        state: 'not-started',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'hc-care-plans',
+        cloud: 'healthcare',
+        section: 'administer-your-org',
+        title: 'Care Plans',
+        description: SAMPLE_DESCRIPTION,
+        state: 'in-progress',
+        optionalLinks: SAMPLE_LINKS,
+        resources: SAMPLE_RESOURCES,
+    },
+    {
+        id: 'hc-utilization-management',
+        cloud: 'healthcare',
+        section: 'administer-your-org',
+        title: 'Utilization Management',
+        description: SAMPLE_DESCRIPTION,
+        state: 'suggested',
         optionalLinks: SAMPLE_LINKS,
         resources: SAMPLE_RESOURCES,
     },
