@@ -196,7 +196,7 @@ export const routes = [
     title: 'Coworker',
     navPage: 'coworker',
     navLabel: 'Coworker',
-    navIcon: 'utility:einstein',
+    navIcon: 'utility:agent_astro',
     navDescription: 'Your AI-powered coworker — ask questions, get context, plan your day.',
   },
 ];
