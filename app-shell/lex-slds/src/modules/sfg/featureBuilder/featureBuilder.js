@@ -131,6 +131,17 @@ export default class FeatureBuilder extends LightningElement {
         }
     }
 
+    /**
+     * Cloud id to pre-select in create mode.  The parent passes the
+     * currently-selected homepage cloud tab so a new feature defaults
+     * to the cloud the user is looking at.  Read lazily at hydrate
+     * time; if it isn't a real cloud option (e.g. the synthetic
+     * "agentforce" tab) the create-mode hydrate falls back to the
+     * first authored cloud.  Never overrides an edited record's own
+     * cloud.
+     */
+    @api defaultCloud = '';
+
     _open = false;
     _editingId = '';
     @track _form = { ...EMPTY_FORM };
@@ -242,13 +253,24 @@ export default class FeatureBuilder extends LightningElement {
 
     _hydrate() {
         if (!this._editingId) {
-            // Create mode — reset to a fresh form.  Default the
-            // cloud to the first authored option so the Cloud
-            // dropdown never renders empty and the section-derivation
-            // downstream has something concrete to key off.
+            // Create mode — reset to a fresh form.  Seed the Cloud
+            // field with the homepage's selected cloud tab
+            // (`defaultCloud`) so the new feature lands under the
+            // cloud the user is currently viewing.  The user can
+            // still change it.  Fall back to the first authored
+            // option when defaultCloud isn't a real cloud (e.g. the
+            // synthetic "agentforce" tab) so the dropdown never
+            // renders empty and section-derivation downstream always
+            // has something concrete to key off.
+            const preferred = this.defaultCloud || '';
+            const isValidCloud = this._cloudOptions.some(
+                (opt) => opt.value === preferred,
+            );
             this._form = {
                 ...EMPTY_FORM,
-                cloud: this._cloudOptions[0]?.value || '',
+                cloud: isValidCloud
+                    ? preferred
+                    : this._cloudOptions[0]?.value || '',
             };
             return;
         }

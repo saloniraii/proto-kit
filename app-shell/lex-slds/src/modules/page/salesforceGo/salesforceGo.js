@@ -594,6 +594,17 @@ export default class SalesforceGo extends LightningElement {
         this.handleResetClick(event);
     }
 
+    /**
+     * Cloud id seeded into the builder's Cloud dropdown when opening
+     * in create mode.  Mirrors the currently-selected cloud tab so a
+     * new feature defaults to the cloud the user is viewing.  The
+     * synthetic "agentforce" tab isn't a real cloud, so pass '' and
+     * let the builder fall back to its first authored cloud.
+     */
+    get builderDefaultCloud() {
+        return this._selectedTab === 'agentforce' ? '' : this._selectedTab;
+    }
+
     handleCreateFeatureClick(event) {
         event.preventDefault();
         this.builderEditingId = '';
