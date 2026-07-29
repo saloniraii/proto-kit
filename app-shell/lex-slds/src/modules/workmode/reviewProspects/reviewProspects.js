@@ -8,7 +8,7 @@ const STATUS_REJECTED = "rejected";
 const SEGMENTS = [
   {
     id: "revops-seriesbc-saas",
-    title: "Revenue Operation leaders consolidating outreach tools",
+    title: "Revenue Operation Leaders Consolidating Outreach Tools",
     description: "9 prospects ready for approval",
     source: "aiq",
     recommendedCadenceKey: "competitor-aware",
@@ -128,7 +128,7 @@ const SEGMENTS = [
   },
   {
     id: "heads-of-sales-hiring",
-    title: "Sales leaders expanding outbound teams for productivity",
+    title: "Sales Leaders Expanding Outbound Teams for Productivity",
     description: "9 prospects ready for approval",
     source: "prospecting",
     refreshedLabel: "Updated 5 H Ago",
@@ -246,7 +246,7 @@ const SEGMENTS = [
   },
   {
     id: "demand-gen-funded",
-    title: "Marketing leaders building pipeline after new funding",
+    title: "Marketing Leaders Building Pipeline After New Funding",
     description:
       "7 prospects ready for approval",
     source: "aiq",
@@ -342,7 +342,7 @@ const SEGMENTS = [
   },
   {
     id: "ops-execs-tool-stack",
-    title: "Operation leaders reducing the number of sales tools",
+    title: "Operation Leaders Reducing the Number of Sales Tools",
     description: "7 prospects ready for approval",
     source: "prospecting",
     refreshedLabel: "Updated Yesterday",
@@ -559,7 +559,7 @@ export default class ReviewProspects extends LightningElement {
     return [
       {
         key: "runs",
-        label: "Active runs",
+        label: "Active Runs",
         value: String(totalRuns)
       },
       {
@@ -571,7 +571,7 @@ export default class ReviewProspects extends LightningElement {
       },
       {
         key: "researched",
-        label: "Researched",
+        label: "Accounts Researched",
         value: String(totalIdentified)
       },
       {
@@ -1501,7 +1501,7 @@ export default class ReviewProspects extends LightningElement {
     // "Enroll" is the honest label.
     if (this.drawerAssignTarget !== "me") return "Enroll";
     const first = this.selectedCadence?.steps?.[0];
-    if (first && first.channel === "Email") return "Enroll and send";
+    if (first && first.channel === "Email") return "Add to Cadence and Start";
     return "Enroll";
   }
 
@@ -1612,8 +1612,8 @@ export default class ReviewProspects extends LightningElement {
     const n = fresh.length;
     const prefix =
       n === 1
-        ? `1 prospect was enrolled and added to `
-        : `${n} prospects were enrolled and added to `;
+        ? `1 prospect was added to "${cadence.name}" cadence. `
+        : `${n} prospects were added to "${cadence.name}" cadence. `;
     this._showToast(prefix);
   }
 
