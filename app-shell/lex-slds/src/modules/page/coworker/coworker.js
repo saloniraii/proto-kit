@@ -432,7 +432,8 @@ export default class Coworker extends LightningElement {
                 role: 'agent',
                 text: 'I\'m Coworker — I\'m here to help you get the most out of Salesforce, at whatever pace works for you.',
                 bubbleClass: 'chat-bubble chat-bubble_agent',
-                id: 'msg-0'
+                id: 'msg-0',
+                showAvatar: true
             };
             this._chatMessages = [msg1];
             this._scrollChatToBottom();
@@ -447,7 +448,8 @@ export default class Coworker extends LightningElement {
                     text: 'Everyone starts somewhere different. How can I help you get started?',
                     bubbleClass: 'chat-bubble chat-bubble_agent',
                     id: 'msg-1',
-                    showFeedback: true
+                    showFeedback: true,
+                    showAvatar: true
                 };
                 this._chatMessages = [...this._chatMessages, msg2];
                 this._scrollChatToBottom();
