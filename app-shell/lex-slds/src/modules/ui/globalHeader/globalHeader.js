@@ -83,4 +83,10 @@ export default class GlobalHeader extends LightningElement {
             composed: true
         }));
     }
+
+    handleAskClick() {
+        // eslint-disable-next-line no-console
+        console.info('[globalHeader] Ask button clicked');
+        // TODO: Implement Ask/Coworker functionality
+    }
 }
