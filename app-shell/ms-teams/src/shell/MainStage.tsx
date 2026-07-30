@@ -26,6 +26,7 @@ import {
 import { ActivityStage } from './ActivityStage'
 import { AppsStage } from './AppsStage'
 import { CalendarStage } from './CalendarStage'
+import { ComplianceAgentStage } from './ComplianceAgentStage'
 import { ChatComposer } from './ChatComposer'
 import { ChatConversationHeader } from './ChatConversationHeader'
 import type { AppNotification } from './notificationPrototype'
@@ -513,6 +514,9 @@ export function MainStage({
   }
   if (nav === 'calendar') {
     return <CalendarStage />
+  }
+  if (nav === 'compliance') {
+    return <ComplianceAgentStage />
   }
   if (nav === 'teams' || nav === 'copilot') {
     return (

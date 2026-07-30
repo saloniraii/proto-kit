@@ -7,6 +7,7 @@ import {
   IconCalendar,
   IconCalls,
   IconChat,
+  IconCompliance,
   IconSalesforce,
   IconCopilot,
   IconFiles,
@@ -48,6 +49,8 @@ function RailIcon({ id, active }: { id: ShellNavId; active: boolean }) {
       return <IconFiles active={active} />
     case 'salesforce':
       return <IconSalesforce active={active} />
+    case 'compliance':
+      return <IconCompliance active={active} />
     case 'moreApps':
       return <IconMore active={active} />
     case 'apps':

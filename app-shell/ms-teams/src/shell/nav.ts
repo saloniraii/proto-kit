@@ -6,6 +6,7 @@ export type ShellNavId =
   | 'calls'
   | 'files'
   | 'salesforce'
+  | 'compliance'
   | 'moreApps'
   | 'apps'
   | 'copilot'
@@ -37,6 +38,13 @@ export const APP_RAIL_ITEMS: NavItem[] = [
   { id: 'teams', label: 'Copilot' },
   { id: 'calls', label: 'Calls' },
   { id: 'salesforce', label: 'Salesforce' },
+  /*
+   * IT Compliance Agent Personal App — sits alongside Salesforce as a
+   * pinned third-party personal-app tab.  The full multi-persona
+   * surface renders inside {@link ComplianceAgentStage} when this row
+   * is selected; no PrimaryRail (parallels Salesforce/apps).
+   */
+  { id: 'compliance', label: 'Compliance' },
   { id: 'moreApps', label: '' },
   { id: 'apps', label: 'Apps' },
 ]

@@ -1498,7 +1498,8 @@ export function TeamsChrome() {
         nav !== 'apps' &&
         nav !== 'teams' &&
         nav !== 'copilot' &&
-        nav !== 'calendar' ? (
+        nav !== 'calendar' &&
+        nav !== 'compliance' ? (
           <PrimaryRail
             nav={nav}
             activeChatId={activeChatId}

@@ -290,6 +290,35 @@ export function IconSalesforce({ active }: { active?: boolean }) {
   )
 }
 
+/**
+ * IT Compliance Agent — shield glyph used by the "Compliance"
+ * personal-app row on the AppRail.  Regular outline when idle;
+ * Fluent 2 "Filled" silhouette (brand purple) when active, matching
+ * the same active-state treatment as the other personal-app rows.
+ */
+export function IconCompliance({ active }: { active?: boolean }) {
+  const c = strokeColor(active)
+  return (
+    <svg className={`size-6 shrink-0 ${c}`} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M12 2 4 5v6c0 5.25 3.5 9.75 8 12 4.5-2.25 8-6.75 8-12V5l-8-3Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+        fill={active ? 'currentColor' : 'none'}
+      />
+      <path
+        d="M8.5 12.2 11 14.7l4.5-5"
+        stroke={active ? 'white' : 'currentColor'}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
+  )
+}
+
 export function IconSearch() {
   return (
     <svg className="size-5 text-teams-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
