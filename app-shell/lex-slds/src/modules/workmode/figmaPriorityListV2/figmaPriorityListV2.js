@@ -726,6 +726,112 @@ const LEADS = [
       }
     ]
   },
+  // ===== CONTACTS / PERSON ACCOUNTS =====
+  // Existing relationships that need outreach for a next action. They have
+  // no propensity score — the badge slot shows "Contact" instead of
+  // High/Med/Low. Sort them between the last Med lead and the first Low lead.
+  {
+    id: "c1",
+    source: "outbound",
+    type: "contact",
+    name: "Isabel Moreno",
+    title: "VP of Operations",
+    company: "Coastline Logistics",
+    score: 76,
+    whyNow: {
+      text: "Renewal conversation opens in 45 days",
+      signalType: "engagement"
+    },
+    actionIcon: "utility:email",
+    actionChannel: "Email",
+    cadence: {
+      name: "Renewal Check-in",
+      step: 1,
+      totalSteps: 3,
+      isLastStep: false,
+      dueInHours: 20
+    },
+    conversation: [],
+    meta: {
+      location: "Long Beach, CA",
+      timezone: "PT",
+      localTime: "9:42 am",
+      industry: "Logistics",
+      companySize: "1–5k",
+      email: "isabel.moreno@coastlinelogistics.com",
+      phone: "+1 (562) 555-0148",
+      linkedin: "linkedin.com/in/isabel-moreno"
+    },
+    signals: []
+  },
+  {
+    id: "c2",
+    source: "outbound",
+    type: "contact",
+    name: "Devin Park",
+    title: "Head of Customer Success",
+    company: "Northlake Software",
+    score: 76,
+    whyNow: {
+      text: "Quarterly business review scheduled next week",
+      signalType: "engagement"
+    },
+    actionIcon: "utility:call",
+    actionChannel: "Call",
+    cadence: {
+      name: "QBR Prep",
+      step: 2,
+      totalSteps: 4,
+      isLastStep: false,
+      dueInHours: 44
+    },
+    conversation: [],
+    meta: {
+      location: "Minneapolis, MN",
+      timezone: "CT",
+      localTime: "11:42 am",
+      industry: "Software",
+      companySize: "500–1k",
+      email: "devin.park@northlakesw.com",
+      phone: "+1 (612) 555-0177",
+      linkedin: "linkedin.com/in/devin-park"
+    },
+    signals: []
+  },
+  {
+    id: "c3",
+    source: "outbound",
+    type: "contact",
+    name: "Harper Cole",
+    title: "CFO",
+    company: "Bright Mesa Health",
+    score: 76,
+    whyNow: {
+      text: "Check-in due — no touchpoint in 60 days",
+      signalType: "engagement"
+    },
+    actionIcon: "utility:socialshare",
+    actionChannel: "LinkedIn",
+    cadence: {
+      name: "Relationship Nurture",
+      step: 1,
+      totalSteps: 2,
+      isLastStep: false,
+      dueInHours: 6
+    },
+    conversation: [],
+    meta: {
+      location: "Santa Fe, NM",
+      timezone: "MT",
+      localTime: "10:42 am",
+      industry: "Healthcare",
+      companySize: "1–5k",
+      email: "harper.cole@brightmesa.com",
+      phone: "+1 (505) 555-0189",
+      linkedin: "linkedin.com/in/harper-cole"
+    },
+    signals: []
+  },
   {
     id: "o5c",
     source: "outbound",
@@ -1126,6 +1232,16 @@ function scoreBand(score) {
   return "neutral";
 }
 
+// Contact/person-account records have no propensity score. They render a
+// neutral placeholder in the badge slot instead of High/Med/Low.
+function getContactBadge() {
+  return {
+    text: "Contact",
+    className: "propensity-badge propensity-badge-contact",
+    leftClassName: "propensity-badge-left propensity-badge-left-contact"
+  };
+}
+
 function getPropensityBadge(score) {
   if (score >= 90) {
     return {
@@ -1493,7 +1609,10 @@ export default class FigmaPriorityListV2 extends LightningElement {
     const enabled = this.enabledKinds;
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
+    const v = Number(this.version);
+    const showContacts = v === 10 || v === 12;
     const list = LEADS.slice()
+      .filter((it) => showContacts || it.type !== "contact")
       .map((it) => ({ ...it, score: computeEffectiveScore(it, enabled) }))
       .filter((it) => !completed[it.id])
       .sort((a, b) => b.score - a.score);
@@ -1807,7 +1926,9 @@ export default class FigmaPriorityListV2 extends LightningElement {
     // prospects would not appear until another tracked field changed.
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
+    const showContacts = v === 10 || v === 12;
     return LEADS.slice()
+      .filter((it) => showContacts || it.type !== "contact")
       .map((it) => {
         let item = { ...it, score: computeEffectiveScore(it, enabled) };
 
@@ -2019,9 +2140,15 @@ export default class FigmaPriorityListV2 extends LightningElement {
               : "source-pill",
           whyNowIcon: this.whyNowIconFor(it.whyNow?.signalType),
           whyNowText: this.plistWhyNowText(it),
-          propensityBadgeText: getPropensityBadge(it.score).text,
-          propensityBadgeClass: getPropensityBadge(it.score).className,
-          propensityBadgeLeftClass: getPropensityBadge(it.score).leftClassName,
+          propensityBadgeText: (it.type === "contact"
+            ? getContactBadge()
+            : getPropensityBadge(it.score)).text,
+          propensityBadgeClass: (it.type === "contact"
+            ? getContactBadge()
+            : getPropensityBadge(it.score)).className,
+          propensityBadgeLeftClass: (it.type === "contact"
+            ? getContactBadge()
+            : getPropensityBadge(it.score)).leftClassName,
           whyNowTextV4: v4
             ? it.cadence
               ? `Step ${it.cadence.step} of ${it.cadence.totalSteps} in ${it.cadence.name}`

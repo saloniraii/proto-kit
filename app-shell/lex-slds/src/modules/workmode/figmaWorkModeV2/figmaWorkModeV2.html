@@ -41,7 +41,31 @@
          (see .v10-with-toggle padding-top in the CSS). Only visible when
          version is 10 or 11 — all other versions keep their original layout
          with no toggle. -->
-    <template lwc:if={isVersion10}>
+    <template lwc:if={isVersion12}>
+      <!-- V12: SLDS-style tabs, top-left aligned inside the shell. Same
+           state model as V10; only the rendering differs. -->
+      <div class="v12-tab-bar" role="tablist" aria-label="Work view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={showReviewProspects}
+          class={v12ReviewTabClass}
+          onclick={handleV10SelectReview}
+        >
+          Prospects
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={showWorkModePanels}
+          class={v12WorkTabClass}
+          onclick={handleV10SelectWork}
+        >
+          Engage
+        </button>
+      </div>
+    </template>
+    <template lwc:elseif={isVersion10}>
       <div class="v10-mode-bar">
         <div class="v10-mode-toggle" role="tablist" aria-label="Work view">
           <button
@@ -51,7 +75,7 @@
             class={v10ReviewPillClass}
             onclick={handleV10SelectReview}
           >
-            Prospecting Mode
+            Prospects
           </button>
           <button
             type="button"
@@ -60,7 +84,7 @@
             class={v10WorkPillClass}
             onclick={handleV10SelectWork}
           >
-            Outreach Mode
+            Engage
           </button>
         </div>
       </div>
@@ -121,22 +145,96 @@
                                 <span class="v8-bubble-sender"
                                   >Before You Reach Out</span
                                 >
+                                <span class="v8-brief-timestamp"
+                                  >{beforeReachOutTimestamp}</span
+                                >
+                                <button
+                                  type="button"
+                                  class="v8-brief-regen-btn"
+                                  title="Regenerate"
+                                  aria-label="Regenerate"
+                                  onclick={handleBeforeReachOutRegen}
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:refresh"
+                                    size="xx-small"
+                                    class="v8-brief-regen-btn__icon"
+                                  ></lightning-icon>
+                                </button>
                               </div>
                             </div>
                           </div>
                           <div class="v8-bubble-content">
-                            <div class="v8-brief-section">
-                              <ul class="v8-why-list">
-                                <template
-                                  for:each={v8WhyPoints}
-                                  for:item="point"
+                            <template lwc:if={beforeReachOutLoading}>
+                              <div class="v8-brief-loading">
+                                <span class="v8-brief-loading__text"
+                                  >Agentforce is working</span
                                 >
-                                  <li key={point.id} class="v8-why-item">
-                                    {point.text}
-                                  </li>
-                                </template>
-                              </ul>
-                            </div>
+                                <span class="v8-brief-loading__sparkles">
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    class="v8-brief-loading__spark v8-brief-loading__spark_1"
+                                  ></lightning-icon>
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    class="v8-brief-loading__spark v8-brief-loading__spark_2"
+                                  ></lightning-icon>
+                                  <lightning-icon
+                                    icon-name="utility:sparkles"
+                                    size="xx-small"
+                                    class="v8-brief-loading__spark v8-brief-loading__spark_3"
+                                  ></lightning-icon>
+                                </span>
+                              </div>
+                            </template>
+                            <template lwc:elseif={beforeReachOutErrored}>
+                              <div class="v8-brief-error" role="alert">
+                                <lightning-icon
+                                  icon-name="utility:error"
+                                  size="x-small"
+                                  class="v8-brief-error__icon"
+                                  alternative-text="Error"
+                                ></lightning-icon>
+                                <div class="v8-brief-error__body">
+                                  <p class="v8-brief-error__title">
+                                    We couldn't generate this brief.
+                                  </p>
+                                  <p class="v8-brief-error__message">
+                                    Agentforce ran into an issue pulling
+                                    context for this lead. Refresh to try
+                                    again.
+                                  </p>
+                                  <button
+                                    type="button"
+                                    class="v8-brief-error__retry"
+                                    onclick={handleBeforeReachOutRegen}
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:refresh"
+                                      size="xx-small"
+                                      class="v8-brief-error__retry-icon"
+                                    ></lightning-icon>
+                                    <span>Refresh</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </template>
+                            <template lwc:else>
+                              <div class="v8-brief-section">
+                                <ul class="v8-why-list">
+                                  <template
+                                    for:each={v8WhyPoints}
+                                    for:item="point"
+                                  >
+                                    <li key={point.id} class="v8-why-item">
+                                      {point.text}
+                                    </li>
+                                  </template>
+                                </ul>
+                              </div>
+                            </template>
                           </div>
                         </div>
                       </template>
@@ -762,10 +860,83 @@
                                   <span class="v8-bubble-sender"
                                     >Before You Reach Out</span
                                   >
+                                  <span class="v8-brief-timestamp"
+                                    >{beforeReachOutTimestamp}</span
+                                  >
+                                  <button
+                                    type="button"
+                                    class="v8-brief-regen-btn"
+                                    title="Regenerate"
+                                    aria-label="Regenerate"
+                                    onclick={handleBeforeReachOutRegen}
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:refresh"
+                                      size="xx-small"
+                                      class="v8-brief-regen-btn__icon"
+                                    ></lightning-icon>
+                                  </button>
                                 </div>
                               </div>
                             </div>
                             <div class="v8-bubble-content">
+                              <template lwc:if={beforeReachOutLoading}>
+                                <div class="v8-brief-loading">
+                                  <span class="v8-brief-loading__text"
+                                    >Agentforce is working</span
+                                  >
+                                  <span class="v8-brief-loading__sparkles">
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                      class="v8-brief-loading__spark v8-brief-loading__spark_1"
+                                    ></lightning-icon>
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                      class="v8-brief-loading__spark v8-brief-loading__spark_2"
+                                    ></lightning-icon>
+                                    <lightning-icon
+                                      icon-name="utility:sparkles"
+                                      size="xx-small"
+                                      class="v8-brief-loading__spark v8-brief-loading__spark_3"
+                                    ></lightning-icon>
+                                  </span>
+                                </div>
+                              </template>
+                              <template lwc:elseif={beforeReachOutErrored}>
+                                <div class="v8-brief-error" role="alert">
+                                  <lightning-icon
+                                    icon-name="utility:warning"
+                                    size="x-small"
+                                    class="v8-brief-error__icon"
+                                    alternative-text="Warning"
+                                  ></lightning-icon>
+                                  <div class="v8-brief-error__body">
+                                    <p class="v8-brief-error__title">
+                                      We couldn't generate this brief.
+                                    </p>
+                                    <p class="v8-brief-error__message">
+                                      Agentforce ran into an issue pulling
+                                      context for this lead. Refresh to try
+                                      again.
+                                    </p>
+                                    <button
+                                      type="button"
+                                      class="v8-brief-error__retry"
+                                      onclick={handleBeforeReachOutRegen}
+                                    >
+                                      <lightning-icon
+                                        icon-name="utility:refresh"
+                                        size="xx-small"
+                                        class="v8-brief-error__retry-icon"
+                                      ></lightning-icon>
+                                      <span>Refresh</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </template>
+                              <template lwc:else>
                               <div class="v8-brief-section">
                                 <ul class="v8-why-list">
                                   <template
@@ -810,6 +981,7 @@
                                     </div>
                                   </template>
                                 </div>
+                              </template>
                               </template>
                             </div>
                           </div>
@@ -2157,46 +2329,48 @@
                             {viewedContact.title} · {viewedContact.company}
                           </p>
                         </div>
-                        <!-- Overflow menu -->
-                        <div class="vd-ctx-contact__menu-wrap">
-                          <button
-                            type="button"
-                            class="vd-ctx-contact__menu-btn"
-                            onclick={handleContactMenuToggle}
-                            aria-label="More actions"
-                          >
-                            <lightning-icon
-                              icon-name="utility:threedots_vertical"
-                              size="x-small"
-                            ></lightning-icon>
-                          </button>
-                          <template lwc:if={contactMenuOpen}>
-                            <div class="vd-ctx-menu-dropdown">
-                              <button
-                                type="button"
-                                class="vd-ctx-menu-item"
-                                onclick={handleFollowContact}
-                              >
-                                <lightning-icon
-                                  icon-name="utility:adduser"
-                                  size="x-small"
-                                ></lightning-icon>
-                                Follow
-                              </button>
-                              <button
-                                type="button"
-                                class="vd-ctx-menu-item"
-                                onclick={handleEditContact}
-                              >
-                                <lightning-icon
-                                  icon-name="utility:edit"
-                                  size="x-small"
-                                ></lightning-icon>
-                                Edit
-                              </button>
-                            </div>
-                          </template>
-                        </div>
+                        <!-- Overflow menu — hidden on V10/V12; kept for V7/8/9. -->
+                        <template lwc:if={showContactOverflowMenu}>
+                          <div class="vd-ctx-contact__menu-wrap">
+                            <button
+                              type="button"
+                              class="vd-ctx-contact__menu-btn"
+                              onclick={handleContactMenuToggle}
+                              aria-label="More actions"
+                            >
+                              <lightning-icon
+                                icon-name="utility:threedots_vertical"
+                                size="x-small"
+                              ></lightning-icon>
+                            </button>
+                            <template lwc:if={contactMenuOpen}>
+                              <div class="vd-ctx-menu-dropdown">
+                                <button
+                                  type="button"
+                                  class="vd-ctx-menu-item"
+                                  onclick={handleFollowContact}
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:adduser"
+                                    size="x-small"
+                                  ></lightning-icon>
+                                  Follow
+                                </button>
+                                <button
+                                  type="button"
+                                  class="vd-ctx-menu-item"
+                                  onclick={handleEditContact}
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:edit"
+                                    size="x-small"
+                                  ></lightning-icon>
+                                  Edit
+                                </button>
+                              </div>
+                            </template>
+                          </div>
+                        </template>
                       </div>
 
                       <!-- Signal · Inbound/Outbound · Step badges -->

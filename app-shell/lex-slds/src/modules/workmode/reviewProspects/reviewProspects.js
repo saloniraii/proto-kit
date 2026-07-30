@@ -5,11 +5,11 @@ const STATUS_PENDING = "pending";
 const STATUS_APPROVED = "approved";
 const STATUS_REJECTED = "rejected";
 
-const SEGMENTS = [
+const SEED_SEGMENTS = [
   {
     id: "revops-seriesbc-saas",
     title: "Revenue Operation Leaders Consolidating Outreach Tools",
-    description: "9 prospects ready for approval",
+    description: "38 prospects ready for approval",
     source: "aiq",
     recommendedCadenceKey: "competitor-aware",
     refreshedLabel: "Updated 2 H Ago",
@@ -129,7 +129,7 @@ const SEGMENTS = [
   {
     id: "heads-of-sales-hiring",
     title: "Sales Leaders Expanding Outbound Teams for Productivity",
-    description: "9 prospects ready for approval",
+    description: "42 prospects ready for approval",
     source: "prospecting",
     refreshedLabel: "Updated 5 H Ago",
     newDelta: 4,
@@ -248,7 +248,7 @@ const SEGMENTS = [
     id: "demand-gen-funded",
     title: "Marketing Leaders Building Pipeline After New Funding",
     description:
-      "7 prospects ready for approval",
+      "35 prospects ready for approval",
     source: "aiq",
     recommendedCadenceKey: "new-funding",
     refreshedLabel: "Updated Yesterday",
@@ -343,7 +343,7 @@ const SEGMENTS = [
   {
     id: "ops-execs-tool-stack",
     title: "Operation Leaders Reducing the Number of Sales Tools",
-    description: "7 prospects ready for approval",
+    description: "31 prospects ready for approval",
     source: "prospecting",
     refreshedLabel: "Updated Yesterday",
     newDelta: 0,
@@ -435,6 +435,70 @@ const SEGMENTS = [
     ]
   }
 ];
+
+// Pad each segment's prospects up to the count shown in its description
+// so the drill-in list matches the "N prospects ready for approval" label.
+// Stubs reuse the seeded rows' shape but with generated names + companies.
+const SEGMENT_TARGET_COUNTS = {
+  "revops-seriesbc-saas": 38,
+  "heads-of-sales-hiring": 42,
+  "demand-gen-funded": 35,
+  "ops-execs-tool-stack": 31
+};
+
+const FIRST_NAMES = [
+  "Alex", "Jordan", "Riley", "Morgan", "Casey", "Sam", "Taylor", "Avery",
+  "Quinn", "Reese", "Rowan", "Skyler", "Emerson", "Hayden", "Blake",
+  "Cameron", "Devon", "Elliot", "Finley", "Harper", "Kai", "Logan",
+  "Micah", "Nolan", "Parker", "Sage", "Shea", "Tatum", "Wren", "Zane"
+];
+const LAST_NAMES = [
+  "Nguyen", "Patel", "Rivera", "Kim", "Sato", "Ahmed", "Silva", "Cohen",
+  "Okafor", "Ramirez", "Chen", "Park", "Lopez", "Bauer", "Ng", "Ito",
+  "Novak", "Delgado", "Ivanov", "Haas", "Suzuki", "Costa", "Sharma",
+  "Yousef", "Ross", "Bianchi", "Yamada", "Torres", "Mendez", "Klein"
+];
+const COMPANIES = [
+  "Nimbus Labs", "Cascade Systems", "Halcyon Data", "Vantage Cloud",
+  "Meridian AI", "Northwind CRM", "Sable Analytics", "Prisma Ops",
+  "Ember Health", "Foundry Retail", "Harbor Signal", "Ironwood Tech",
+  "Juniper Bio", "Kestrel Robotics", "Lyra Media", "Marlin Fintech",
+  "Onyx Security", "Pinecone Devices", "Quartz Insights",
+  "Redwood Payments", "Solstice HR", "Torch Legal", "Umbra Print",
+  "Vela Trading", "Wren Foods", "Ampere Auto", "Bramble Retail",
+  "Cinder Ads", "Delta Ledger", "Everly Home"
+];
+
+function padSegments(segments) {
+  return segments.map((seg) => {
+    const target = SEGMENT_TARGET_COUNTS[seg.id];
+    if (!target || seg.prospects.length >= target) return seg;
+    const template = seg.prospects[0];
+    const needed = target - seg.prospects.length;
+    const stubs = Array.from({ length: needed }, (_, i) => {
+      const first = FIRST_NAMES[(i * 7) % FIRST_NAMES.length];
+      const last = LAST_NAMES[(i * 13) % LAST_NAMES.length];
+      const company = COMPANIES[(i * 5) % COMPANIES.length];
+      const slug = company.toLowerCase().replace(/[^a-z]/g, "");
+      const idx = seg.prospects.length + i;
+      return {
+        id: `${seg.id}-stub-${idx}`,
+        name: `${first} ${last}`,
+        title: template.title,
+        email: `${first.toLowerCase()}.${last.toLowerCase()}@${slug}.com`,
+        phone: template.phone,
+        company,
+        employees: template.employees,
+        industry: template.industry,
+        country: template.country,
+        why: template.why
+      };
+    });
+    return { ...seg, prospects: [...seg.prospects, ...stubs] };
+  });
+}
+
+const SEGMENTS = padSegments(SEED_SEGMENTS);
 
 export default class ReviewProspects extends LightningElement {
   @track selectedId = null;
