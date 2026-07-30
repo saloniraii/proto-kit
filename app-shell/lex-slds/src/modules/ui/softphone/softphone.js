@@ -513,7 +513,21 @@ export default class Softphone extends LightningElement {
         });
 
         this._onDocClick = (e) => {
-            if (!e.target.closest('[data-menu]')) {
+            // Work Mode Version 10 docks ui-softphone/ui-inbox-panel (light DOM)
+            // inside ui-todo-list-strip, which is a regular (shadow DOM) LWC
+            // component. Because this listener sits on `document`, outside the
+            // shadow boundary, LWC's synthetic shadow retargets e.target to the
+            // shadow host whenever the click originated inside that boundary —
+            // so e.target.closest('[data-menu]') can never find the menu's own
+            // [data-menu] ancestor, and a just-opened menu gets closed again in
+            // the same tick. composedPath() exposes the real (un-retargeted)
+            // path through open shadow trees, matching the same pattern
+            // figmaWorkModeV2.js already uses for its own outside-click check.
+            const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+            const insideMenu = path.some(
+                (node) => node && node.nodeType === 1 && typeof node.matches === 'function' && node.matches('[data-menu]'),
+            );
+            if (!insideMenu) {
                 this.statusMenuOpen = false;
                 this.moreMenuOpen = false;
                 this.contextMenuOpen = false;

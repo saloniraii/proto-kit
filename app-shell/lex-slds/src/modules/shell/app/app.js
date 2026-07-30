@@ -394,8 +394,8 @@ export default class App extends LightningElement {
     }
 
     /**
-     * Footer "Phone" button pressed while Work Mode V9 or V10 is active — open/
-     * close the docked softphone/Omni Channel widget directly. Mirrors
+     * Footer "Phone" button pressed while Work Mode V9, V10, or V11 is active —
+     * open/close the docked softphone/Omni Channel widget directly. Mirrors
      * handlePhoneToggle's open/close semantics for the ui-dialer widget.
      */
     handleSoftphoneToggle() {
@@ -412,8 +412,8 @@ export default class App extends LightningElement {
     }
 
     /**
-     * True while V10 is active: the footer's Phone action is replaced entirely
-     * by the left-positioned "Omni Inbox" trigger (see todoListStrip's
+     * True while V10 is active: the footer's Phone action is replaced
+     * entirely by the left-positioned "Omni Inbox" trigger (see todoListStrip's
      * useOmniVariant), styled after srinivas-majji/softphone's omniBar
      * util__phone--bar. V9/every other version keeps the right-side button.
      */
@@ -459,8 +459,8 @@ export default class App extends LightningElement {
      *
      * Work Mode Version 9 pops the softphone widget instead of ui-dialer, via
      * detail.widget = 'softphone'. Version 10 pops the ported Omni Channel
-     * panel (ui-inbox-panel) based on isWorkModeV10Active. Every other
-     * version uses the plain ui-dialer widget.
+     * panel (ui-inbox-panel) based on isWorkModeV10Active.
+     * Every other version uses the plain ui-dialer widget.
      */
     handleDial(event) {
         const { phone, name, widget } = event.detail || {};
