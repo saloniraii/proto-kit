@@ -113,71 +113,123 @@
       <template for:each={displayProducts} for:item="product">
         <div key={product.id} class="slds-col slds-size_1-of-4">
           <article class="slds-card slds-m-bottom_medium product-card">
-            <div class="slds-card__header slds-grid">
-              <header class="slds-media slds-media_center slds-has-flexi-truncate">
+            <div class="slds-card__body slds-card__body_inner">
+              <!-- Product Header -->
+              <div class="slds-media slds-m-bottom_small">
                 <div class="slds-media__figure">
-                  <lightning-icon icon-name={product.icon} size="small"></lightning-icon>
+                  <span class="slds-avatar slds-avatar_medium product-icon">
+                    <lightning-icon icon-name={product.icon} size="small"></lightning-icon>
+                  </span>
                 </div>
                 <div class="slds-media__body">
-                  <h2 class="slds-card__header-title">
-                    <a href="#" class="slds-card__header-link">
-                      <span>{product.name}</span>
-                    </a>
+                  <h2 class="slds-text-heading_small">
+                    <a href="#" class="slds-text-link">{product.name}</a>
                   </h2>
                 </div>
-              </header>
-            </div>
-            <div class="slds-card__body slds-card__body_inner">
+              </div>
+
+              <!-- Pricing -->
               <div class="slds-text-heading_large slds-m-bottom_xx-small">
                 ${product.basePrice}
               </div>
-              <div class="slds-text-body_small slds-m-bottom_small">
+              <div class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
                 per user per month
               </div>
 
-              <template if:true={product.canPurchase}>
-                <div class="slds-box slds-box_x-small slds-theme_success slds-m-bottom_small">
-                  <p class="slds-text-body_small">
-                    <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
-                    Save 25% with code SE20
-                  </p>
-                  <p class="slds-text-body_small">Apply promo in cart. Terms apply.</p>
+              <!-- Promo Badge (conditional) -->
+              <template if:true={product.hasPromo}>
+                <div class="slds-m-bottom_x-small">
+                  <lightning-badge label="Save 20% with code SE20" variant="success" icon-name="utility:info"></lightning-badge>
                 </div>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">
+                  Apply promo in cart. Terms apply.
+                </p>
               </template>
 
+              <!-- Description -->
               <p class="slds-text-body_regular slds-m-bottom_medium">
                 {product.description}
               </p>
 
-              <template if:true={product.canPurchase}>
-                <lightning-input
-                  type="number"
-                  label="Number of Users"
-                  value="2"
-                  min="1"
-                  data-product-id={product.id}>
-                </lightning-input>
+              <!-- Included Capabilities -->
+              <template if:true={product.features}>
+                <div class="slds-m-bottom_small">
+                  <p class="slds-text-body_small slds-text-title slds-m-bottom_x-small">
+                    <strong>Included Capabilities:</strong>
+                  </p>
+                  <ul class="slds-list_dotted slds-text-body_small">
+                    <template for:each={product.visibleFeatures} for:item="feature">
+                      <li key={feature} class="slds-m-bottom_xx-small">
+                        <lightning-icon icon-name="utility:check" size="xx-small" class="slds-m-right_xx-small"></lightning-icon>
+                        {feature}
+                      </li>
+                    </template>
+                  </ul>
+                  <template if:true={product.hasMoreFeatures}>
+                    <a href="#" class="slds-text-body_small" data-product-id={product.id} onclick={handleSeeMore}>
+                      See more...
+                    </a>
+                  </template>
+                </div>
               </template>
-            </div>
-            <footer class="slds-card__footer">
-              <template if:true={product.canPurchase}>
-                <lightning-button
-                  label="Add to Cart"
-                  variant="brand"
-                  class="slds-m-left_x-small"
-                  data-product-id={product.id}
-                  data-quantity="2"
-                  onclick={handleAddToCart}>
-                </lightning-button>
+
+              <!-- Available as part of -->
+              <template if:true={product.editions}>
+                <div class="slds-m-bottom_medium">
+                  <p class="slds-text-body_small slds-text-title slds-m-bottom_xx-small">
+                    <strong>Available as part of:</strong>
+                  </p>
+                  <div class="slds-text-body_small">
+                    <template for:each={product.editions} for:item="edition" for:index="index">
+                      <span key={edition}>
+                        <a href="#" class="slds-text-link">{edition}</a>
+                        <template if:false={index.isLast}>, </template>
+                      </span>
+                    </template>
+                  </div>
+                </div>
               </template>
+
+              <!-- Quantity Controls + Action Button (inline) -->
+              <template if:true={product.canPurchase}>
+                <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center">
+                  <div class="slds-button-group quantity-controls" role="group">
+                    <button class="slds-button slds-button_icon slds-button_icon-border"
+                            data-product-id={product.id}
+                            onclick={handleDecrement}>
+                      <lightning-icon icon-name="utility:dash" size="x-small"></lightning-icon>
+                      <span class="slds-assistive-text">Decrease quantity</span>
+                    </button>
+                    <input type="number"
+                           class="quantity-input"
+                           value="0"
+                           min="0"
+                           data-product-id={product.id}
+                           onchange={handleQuantityChange} />
+                    <button class="slds-button slds-button_icon slds-button_icon-border"
+                            data-product-id={product.id}
+                            onclick={handleIncrement}>
+                      <lightning-icon icon-name="utility:add" size="x-small"></lightning-icon>
+                      <span class="slds-assistive-text">Increase quantity</span>
+                    </button>
+                  </div>
+                  <lightning-button
+                    label="Add to Cart"
+                    variant="neutral"
+                    data-product-id={product.id}
+                    onclick={handleAddToCart}>
+                  </lightning-button>
+                </div>
+              </template>
+
               <template if:true={product.isOwned}>
                 <lightning-button
                   label="Manage"
                   variant="neutral"
-                  class="slds-m-left_x-small">
+                  class="slds-col_bump-left">
                 </lightning-button>
               </template>
-            </footer>
+            </div>
           </article>
         </div>
       </template>

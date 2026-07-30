@@ -53,7 +53,36 @@ export default class Catalog extends LightningElement {
   }
 
   get displayProducts() {
-    return this.selectedTab === 'shop' ? this.availableProducts : this.ownedProducts;
+    const products = this.selectedTab === 'shop' ? this.availableProducts : this.ownedProducts;
+
+    // Enrich products with UI helpers
+    return products.map(product => ({
+      ...product,
+      hasPromo: this.hasPromo(product),
+      visibleFeatures: this.getVisibleFeatures(product),
+      hasMoreFeatures: product.features && product.features.length > 3,
+      editions: this.getFormattedEditions(product)
+    }));
+  }
+
+  hasPromo(product) {
+    // Only certain products have promos - configured here
+    const promoProducts = ['agentforce-analytics', 'sales-engagement'];
+    return promoProducts.includes(product.id);
+  }
+
+  getVisibleFeatures(product) {
+    if (!product.features) return [];
+    // Show first 3 features, rest behind "See more..."
+    return product.features.slice(0, 3);
+  }
+
+  getFormattedEditions(product) {
+    if (!product.editions || product.editions.length === 0) return null;
+    // Format editions with proper capitalization
+    return product.editions.map(e => {
+      return e.charAt(0).toUpperCase() + e.slice(1) + ' Edition';
+    });
   }
 
   get isShopTab() {
@@ -96,15 +125,59 @@ export default class Catalog extends LightningElement {
     this.searchQuery = event.target.value;
   }
 
+  handleIncrement(event) {
+    const productId = event.currentTarget.dataset.productId;
+    const input = this.template.querySelector(`input[data-product-id="${productId}"]`);
+    if (input) {
+      input.value = parseInt(input.value || 0) + 1;
+    }
+  }
+
+  handleDecrement(event) {
+    const productId = event.currentTarget.dataset.productId;
+    const input = this.template.querySelector(`input[data-product-id="${productId}"]`);
+    if (input) {
+      const newValue = Math.max(0, parseInt(input.value || 0) - 1);
+      input.value = newValue;
+    }
+  }
+
+  handleQuantityChange(event) {
+    const value = parseInt(event.target.value);
+    if (isNaN(value) || value < 0) {
+      event.target.value = 0;
+    }
+  }
+
   handleAddToCart(event) {
     const productId = event.currentTarget.dataset.productId;
-    const quantity = parseInt(event.currentTarget.dataset.quantity || 1, 10);
+    const input = this.template.querySelector(`input[data-product-id="${productId}"]`);
+    const quantity = parseInt(input?.value || 0);
+
+    if (quantity === 0) {
+      // Show warning toast
+      this.dispatchEvent(new CustomEvent('showtoast', {
+        detail: {
+          title: 'Warning',
+          message: 'Please select a quantity',
+          variant: 'warning'
+        },
+        bubbles: true,
+        composed: true
+      }));
+      return;
+    }
 
     this.cart.push({
       productId,
       quantity,
       addedAt: new Date()
     });
+
+    // Reset quantity to 0 after adding
+    if (input) {
+      input.value = 0;
+    }
 
     // Show toast notification
     this.dispatchEvent(new CustomEvent('showtoast', {
@@ -116,6 +189,13 @@ export default class Catalog extends LightningElement {
       bubbles: true,
       composed: true
     }));
+  }
+
+  handleSeeMore(event) {
+    event.preventDefault();
+    const productId = event.currentTarget.dataset.productId;
+    // TODO: Expand to show all features
+    console.log('See more features for product:', productId);
   }
 
   handleViewCart() {
