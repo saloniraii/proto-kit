@@ -15,9 +15,11 @@ const DEFAULT_SEGMENTS = [
  *
  * @api title     - card title
  * @api segments  - array of { key, label, value, color? }
+ * @api centered  - centre the ring + legend instead of filling the card width
  */
 export default class DonutCard extends LightningElement {
     @api title = 'Outcome Distribution';
+    @api centered = false;
 
     _segments = DEFAULT_SEGMENTS;
     _initAttempts = 0;
@@ -39,6 +41,10 @@ export default class DonutCard extends LightningElement {
 
     get ariaLabel() {
         return `${this.title} donut chart`;
+    }
+
+    get bodyClass() {
+        return this.centered ? 'donut-card__body donut-card__body_centered' : 'donut-card__body';
     }
 
     get total() {
