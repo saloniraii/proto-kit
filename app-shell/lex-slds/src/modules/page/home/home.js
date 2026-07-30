@@ -133,6 +133,10 @@ export default class Home extends LightningElement {
 
         // Initialize persona from localStorage
         this._access = localStorage.getItem(STORAGE_KEYS.access) || 'admin';
+
+        // V2 dual-nav: listen for nav switches
+        this._handleV2NavSwitchBound = this._handleV2NavSwitch.bind(this);
+        window.addEventListener('v2-nav-switch', this._handleV2NavSwitchBound);
     }
     disconnectedCallback() {
         this._unsub?.();
@@ -140,6 +144,18 @@ export default class Home extends LightningElement {
         window.removeEventListener(IA_MODE_EVENT, this._handleIaModeBound);
         window.removeEventListener(EVENTS.demo1RevealChange, this._handleDemo1RevealBound);
         window.removeEventListener(EVENTS.demo2SetupChange, this._handleDemo2SetupBound);
+        window.removeEventListener('v2-nav-switch', this._handleV2NavSwitchBound);
+    }
+
+    _handleV2NavSwitch(event) {
+        const page = event.detail?.page;
+        const tab = event.detail?.tab;
+        if (page === 'coworker') {
+            this.activeTab = 'coworker';
+        } else if (page === 'home') {
+            // If a specific tab is requested, use that, otherwise default to 'home'
+            this.activeTab = tab || 'home';
+        }
     }
 
     _handleDemo1RevealChange(event) {
@@ -160,6 +176,11 @@ export default class Home extends LightningElement {
     _applyIaModeDefault() {
         if (!this._iaState) {
             this.activeTab = 'home';
+            return;
+        }
+        // V2: default to coworker
+        if (this._iaState.mode === 'v2-inject-coworker') {
+            this.activeTab = this._iaState.defaultNav || 'coworker';
             return;
         }
         this.activeTab = this._iaState.defaultTab || 'getting-started';
@@ -200,6 +221,15 @@ export default class Home extends LightningElement {
     /** Build tab config from IA decision state */
     get _iaModeTabConfig() {
         const s = this._iaState;
+
+        // V2: Home shows Home + Getting Started tabs
+        if (s?.mode === 'v2-inject-coworker' && s?.showHomeTabs) {
+            return [
+                { name: 'home', label: 'Home' },
+                { name: 'getting-started', label: 'Getting Started' },
+            ];
+        }
+
         const defaultTab = s.defaultTab || 'getting-started';
         const defaultLabel = defaultTab === 'coworker' ? 'Coworker' : 'Getting Started';
 
@@ -208,7 +238,8 @@ export default class Home extends LightningElement {
         // Demo 3 is "all focus on Coworker": show only the Coworker tab — no
         // Getting Started sibling, no Home. Every other IA mode keeps the
         // paired sibling tab.
-        if (getActiveDemo() !== '3') {
+        const activeDemo = getActiveDemo();
+        if (activeDemo !== '3') {
             const otherTab = defaultTab === 'coworker' ? 'getting-started' : 'coworker';
             const otherLabel = otherTab === 'coworker' ? 'Coworker' : 'Getting Started';
             items.push({ name: otherTab, label: otherLabel });
@@ -223,6 +254,10 @@ export default class Home extends LightningElement {
 
     /** Page title shown in the sub-tab strip — changes based on app name decision */
     get pageTitle() {
+        // V2: title is always "Home" when viewing Home app
+        if (this._iaState?.mode === 'v2-inject-coworker') {
+            return 'Home';
+        }
         if (this._iaState?.appName === 'coworker') {
             return 'Coworker';
         }
@@ -230,12 +265,20 @@ export default class Home extends LightningElement {
     }
 
     /**
-     * The sub-tab strip is hidden in Demo 3: it's a single-tab "Coworker" app,
-     * so a horizontal nav with just one tab is noise. The coworker content still
-     * renders (showCoworkerTab); only the strip above it is suppressed. Every
-     * other demo/mode keeps the strip (they have ≥2 tabs).
+     * The sub-tab strip visibility:
+     * - V2: hide when viewing Coworker, show when viewing Home
+     * - Demo 3: always hidden (single Coworker app)
+     * - All others: always shown
      */
-    get showSubTabStrip() { return getActiveDemo() !== '3'; }
+    get showSubTabStrip() {
+        // V2: show tabs only when viewing Home app
+        if (this._iaState?.mode === 'v2-inject-coworker') {
+            return this.activeTab === 'home' || this.activeTab === 'getting-started';
+        }
+        // Demo 3: hide tabs (single Coworker app)
+        const activeDemo = getActiveDemo();
+        return activeDemo !== '3';
+    }
 
     get showHomeTab() { return !this._isAskOpen && this.activeTab === 'home'; }
     get showGettingStartedTab() { return !this._isAskOpen && this.activeTab === 'getting-started'; }

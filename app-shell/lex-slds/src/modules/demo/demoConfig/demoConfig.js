@@ -233,16 +233,31 @@ export const DEMO_USER = {
 };
 
 /**
+ * IA-mode payload for V2. Inject Coworker nav at top, show tabs on Home.
+ */
+export const V2_IA_MODE = {
+    mode: 'v2-inject-coworker',
+    defaultNav: 'coworker',
+    injectCoworker: {
+        page: 'coworker',
+        label: 'Coworker',
+        icon: 'utility:sparkles',
+    },
+    showHomeTabs: true,
+};
+
+/**
  * IA-mode payload for Demo 3 ("living in it"). Matches the shape iaOptionsPanel
  * writes: coworker is the default (and only non-Home) tab, the Home tab is
  * hidden, and the app/rail is branded "Coworker". home.js + app.js already react
  * to this via the `ia-mode-change` event, rendering <page-coworker> full-screen
- * and relabeling the rail's Home item to "Coworker" (utility:einstein).
+ * and relabeling the rail's Home item to "Coworker" (utility:sparkles).
  */
 export const COWORKER_IA_MODE = {
     defaultTab: 'coworker',
     showHome: false,
     appName: 'coworker',
+    navIcon: 'utility:sparkles',
 };
 
 // ─── Demo 1 reveal style ──────────────────────────────────────────────────────
@@ -321,6 +336,7 @@ export function resetAllDemoState() {
  *
  *   zero-touch        → nothing enabled; signup will provision.
  *   manual-enablement → nothing enabled; coworker shows "Turn on AI" (admin).
+ *   v2-preview        → exact copy of manual-enablement (V1 Existing) for now.
  *   daily             → AI already on + a named profile + IA-mode so the
  *                       coworker is the full-screen left-nav app.
  *
@@ -342,6 +358,12 @@ export function seedDemo(demoId) {
         // Default to fullscreen setup (Option 1). Panel-only (Option 2) stays
         // available via the in-product toggle.
         setKey(STORAGE_KEYS.demo2Setup, DEMO2_SETUP_DEFAULT);
+    } else if (demoId === 'v2-preview') {
+        // V2: Same as Future but with sparkle icon
+        setKey(STORAGE_KEYS.activeDemo, '2.5');
+        setKey(STORAGE_KEYS.aiEnabled, 'true');
+        setKey(STORAGE_KEYS.userProfile, JSON.stringify(DEMO_USER));
+        setKey(STORAGE_KEYS.iaMode, JSON.stringify(V2_IA_MODE));
     } else if (demoId === 'daily') {
         setKey(STORAGE_KEYS.activeDemo, '3');
         setKey(STORAGE_KEYS.aiEnabled, 'true');
@@ -351,8 +373,14 @@ export function seedDemo(demoId) {
 
     // The shell (app.js) persists across in-app navigation, so it won't re-read
     // localStorage on its own. Fire ia-mode-change to push the new rail/app
-    // branding live: Demo 3 → "Coworker" rail; every other demo → null (reset).
-    const iaDetail = demoId === 'daily' ? COWORKER_IA_MODE : null;
+    // branding live: V2 → "Coworker" with sparkle; Demo 3 → "Coworker" with Einstein;
+    // every other demo → null (reset).
+    let iaDetail = null;
+    if (demoId === 'v2-preview') {
+        iaDetail = V2_IA_MODE;
+    } else if (demoId === 'daily') {
+        iaDetail = COWORKER_IA_MODE;
+    }
     dispatch(EVENTS.iaModeChange, iaDetail);
 }
 

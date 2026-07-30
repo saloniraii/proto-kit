@@ -222,7 +222,17 @@ export default class Coworker extends LightningElement {
     }
 
     get subtitleText() {
+        // V2 mode: show getting started link
+        const activeDemo = getActiveDemo();
+        if (activeDemo === '2.5') {
+            return '';  // Will be replaced with link in template
+        }
         return GREETINGS[this._greetingIndex].subtitle;
+    }
+
+    get showV2Subtitle() {
+        const activeDemo = getActiveDemo();
+        return activeDemo === '2.5';
     }
 
     get placeholderText() {
@@ -678,6 +688,13 @@ export default class Coworker extends LightningElement {
     handleUpgrade() {
         // eslint-disable-next-line no-console
         console.info('[coworker] Upgrade button clicked');
+    }
+
+    handleGettingStartedLink() {
+        // V2: Switch to Home nav and Getting Started tab
+        window.dispatchEvent(new CustomEvent('v2-nav-switch', {
+            detail: { page: 'home', tab: 'getting-started' }
+        }));
     }
 
     // ─── Prototype controls ──────────────────────────────────────────

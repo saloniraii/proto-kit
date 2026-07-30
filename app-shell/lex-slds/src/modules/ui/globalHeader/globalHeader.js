@@ -1,9 +1,14 @@
 import { LightningElement } from 'lwc';
 import { COPY, TIMING, STORAGE_KEYS, EVENTS, getDemo1Reveal, getDemo2Setup, getActiveDemo } from 'demo/demoConfig';
 
+const IA_MODE_KEY = 'proto-kit-ia-mode';
+const IA_MODE_EVENT = 'ia-mode-change';
+
 export default class GlobalHeader extends LightningElement {
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
+    /** IA mode state - used to determine logo */
+    _iaState = null;
 
     /**
      * Demo 1 "on by default" reveal state.
@@ -33,12 +38,34 @@ export default class GlobalHeader extends LightningElement {
         // Listen for AI state changes (for Demo 2 Option 2)
         this._onStateChange = this._handleStateChange.bind(this);
         window.addEventListener(EVENTS.stateChange, this._onStateChange);
+
+        // Listen for IA mode changes (for logo)
+        const saved = localStorage.getItem(IA_MODE_KEY);
+        if (saved) {
+            try { this._iaState = JSON.parse(saved); } catch (e) { /* ignore */ }
+        }
+        this._onIaModeChange = this._handleIaModeChange.bind(this);
+        window.addEventListener(IA_MODE_EVENT, this._onIaModeChange);
     }
 
     disconnectedCallback() {
         window.removeEventListener(EVENTS.provisioningChange, this._onProvisioningChange);
         window.removeEventListener(EVENTS.stateChange, this._onStateChange);
+        window.removeEventListener(IA_MODE_EVENT, this._onIaModeChange);
         this._clearRevealTimers();
+    }
+
+    _handleIaModeChange(event) {
+        this._iaState = event.detail || null;
+    }
+
+    /** Always use standard Salesforce logo */
+    get logoSrc() {
+        return 'images/salesforce.svg';
+    }
+
+    get logoAlt() {
+        return 'Salesforce';
     }
 
     _readProvisioning() {

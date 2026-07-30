@@ -101,6 +101,8 @@ export default class App extends LightningElement {
     isAppLauncherOpen = false;
     /** IA mode state — drives nav rail label/icon overrides. Shape: { defaultTab, showHome, appName } */
     _iaState = null;
+    /** V2 dual-nav: which nav item is currently selected ('coworker' or 'home') */
+    _v2CurrentNav = null;
 
     get componentCtor() {
         if (!this.route) return NotFound;
@@ -118,6 +120,10 @@ export default class App extends LightningElement {
     }
 
     get currentNavPage() {
+        // V2: track which nav item is selected
+        if (this._iaState?.mode === 'v2-inject-coworker' && this._v2CurrentNav) {
+            return this._v2CurrentNav;
+        }
         const name = this.route?.component;
         return name ? (ROUTE_TO_NAV_PAGE[name] ?? 'home') : 'home';
     }
@@ -155,7 +161,8 @@ export default class App extends LightningElement {
         const app = getAppById(this._currentApp) || getAppById(DEFAULT_APP_ID);
         const current = this.currentNavPage;
         const useCoworkerBranding = this._iaState?.appName === 'coworker';
-        return app.pages
+
+        let items = app.pages
             .map((pageId) => NAV_PAGE_TO_ROUTE[pageId])
             .filter(Boolean)
             .map((r) => {
@@ -165,7 +172,8 @@ export default class App extends LightningElement {
                 let icon = r.navIcon;
                 if (useCoworkerBranding && r.navPage === 'home') {
                     label = 'Coworker';
-                    icon = 'utility:einstein';
+                    // Use custom navIcon if provided (V2 uses sparkle), otherwise Einstein
+                    icon = this._iaState?.navIcon || 'utility:einstein';
                 }
                 return {
                     page: r.navPage,
@@ -176,6 +184,21 @@ export default class App extends LightningElement {
                     isCurrent: r.navPage === current,
                 };
             });
+
+        // V2: inject Coworker nav item at the top
+        if (this._iaState?.mode === 'v2-inject-coworker' && this._iaState?.injectCoworker) {
+            const coworkerItem = {
+                page: this._iaState.injectCoworker.page,
+                label: this._iaState.injectCoworker.label,
+                icon: this._iaState.injectCoworker.icon,
+                path: '/',
+                href: linkHref('/'),
+                isCurrent: this._iaState.injectCoworker.page === current,
+            };
+            items = [coworkerItem, ...items];
+        }
+
+        return items;
     }
 
     /**
@@ -254,6 +277,12 @@ export default class App extends LightningElement {
 
     _handleIaModeChange(event) {
         this._iaState = event.detail || null;
+        // V2: initialize to default nav item (coworker)
+        if (this._iaState?.mode === 'v2-inject-coworker') {
+            this._v2CurrentNav = this._iaState.defaultNav || 'coworker';
+        } else {
+            this._v2CurrentNav = null;
+        }
         // seedDemo() fires this on every demo launch, so it's the clean place
         // to reset the persistent shell's panel state. Otherwise a panel left
         // open in a prior demo (e.g. Demo 2's Coworker panel) would still be
@@ -299,6 +328,16 @@ export default class App extends LightningElement {
 
     handleNavNavigate(event) {
         const page = event.detail?.page;
+
+        // V2: clicking Coworker or Home switches view in home.js
+        if (this._iaState?.mode === 'v2-inject-coworker' && (page === 'coworker' || page === 'home')) {
+            this._v2CurrentNav = page;
+            window.dispatchEvent(new CustomEvent('v2-nav-switch', {
+                detail: { page }
+            }));
+            return;
+        }
+
         const path = page ? NAV_PAGE_TO_PATH[page] : '/';
         navigate(path);
     }
