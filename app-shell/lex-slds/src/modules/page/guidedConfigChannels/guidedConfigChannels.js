@@ -2,39 +2,34 @@ import { LightningElement } from 'lwc';
 
 export default class GuidedConfigChannels extends LightningElement {
     connectedCallback() {
-        // Hide all proto-kit chrome when this component loads
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.overflow = 'hidden';
+        // Inject CSS to hide all proto-kit chrome elements
+        const styleId = 'gc-channels-hide-chrome';
 
-        // Hide the shell chrome elements
-        const globalShell = document.querySelector('shell-global-shell');
-        const globalHeader = document.querySelector('ui-global-header');
-        const verticalNav = document.querySelector('chrome-vertical-nav');
-        const themeSwitcher = document.querySelector('shell-theme-switcher');
-        const todoList = document.querySelector('ui-todo-list-strip');
-
-        if (globalShell) globalShell.style.display = 'none';
-        if (globalHeader) globalHeader.style.display = 'none';
-        if (verticalNav) verticalNav.style.display = 'none';
-        if (themeSwitcher) themeSwitcher.style.display = 'none';
-        if (todoList) todoList.style.display = 'none';
+        if (!document.getElementById(styleId)) {
+            const style = document.createElement('style');
+            style.id = styleId;
+            style.textContent = `
+                shell-global-shell,
+                ui-global-header,
+                chrome-vertical-nav,
+                shell-theme-switcher,
+                ui-todo-list-strip {
+                    display: none !important;
+                }
+                body {
+                    overflow: hidden !important;
+                }
+            `;
+            document.head.appendChild(style);
+        }
     }
 
     disconnectedCallback() {
-        // Restore chrome when navigating away
-        document.documentElement.style.overflow = '';
+        // Remove the style when navigating away
+        const style = document.getElementById('gc-channels-hide-chrome');
+        if (style) {
+            style.remove();
+        }
         document.body.style.overflow = '';
-
-        const globalShell = document.querySelector('shell-global-shell');
-        const globalHeader = document.querySelector('ui-global-header');
-        const verticalNav = document.querySelector('chrome-vertical-nav');
-        const themeSwitcher = document.querySelector('shell-theme-switcher');
-        const todoList = document.querySelector('ui-todo-list-strip');
-
-        if (globalShell) globalShell.style.display = '';
-        if (globalHeader) globalHeader.style.display = '';
-        if (verticalNav) verticalNav.style.display = '';
-        if (themeSwitcher) themeSwitcher.style.display = '';
-        if (todoList) todoList.style.display = '';
     }
 }
