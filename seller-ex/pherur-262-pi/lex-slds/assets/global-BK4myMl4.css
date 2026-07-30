@@ -1,0 +1,371 @@
+/*
+ * Global body typography, SLDS 2 standard.
+ * Base font-size is 13px (0.8125rem) and the family resolves through the
+ * SLDS-canonical --slds-g-font-family-base token (system-ui chain). The
+ * Salesforce Sans override that mirrored production LEX has been removed
+ * to follow pure SLDS 2 behavior.
+ *
+ * Known linter suppressions:
+ *   - slds/no-slds-namespace-for-custom-hooks on --slds-g-color-palette-kondo-*:
+ *     real SLDS 2 hooks; linter allowlist is incomplete; production header.css
+ *     uses them with the same TODO (W-16275278).
+ */
+
+/* Pull in the production CSS vendored from core. See coreapp-canonical/_vendor-notes.md. */
+@import './coreapp-canonical/index.css';
+
+:root {
+    /* Production sets this in oneStyleManager / a top-level stylesheet; the
+     * verticalNav and oneHeader components both read it. Define it once at
+     * :root so prototype components resolve it the same way prod does. */
+    --lexVerticalNavBarWidth: 76px;
+
+    /* Header utility-icon hover state production parity (per
+     * core/ui-global-components/components/one/header/header.css). */
+    --lwc-brandHeaderContrastWeakActive: var(--slds-g-color-palette-cloud-blue-50, #0070d2);
+    --lwc-brandHeaderContrastCool: var(--slds-g-color-palette-kondo-40, #5867e8);
+    --lwc-brandHeaderContrastCoolActive: var(--slds-g-color-palette-kondo-30, #4a3eaf);
+
+    /* Vertical-nav rail tile dimensions. Production sets these on a
+     * runtime_sales_easy/verticalNav :host block, but :host inside an
+     * @import'd stylesheet only applies to its own shadow root. Hoist
+     * to :root so the vars propagate through every component that needs
+     * them (chrome-verticalNav, chrome-verticalNavItem). */
+    --appItemSquareSize: 2.25rem;        /* 36px, inner glyph */
+    --appItemSquareBoxSize: 2.75rem;     /* 44px, outer tile incl. 2px border + 2px padding */
+}
+
+/*
+ * Use SLDS 2's own --slds-g-font-family-base (system-ui chain). The token is
+ * defined by the SLDS 2 cosmos / lightning-blue stylesheets at :root; we just
+ * inherit it. No override, pure SLDS 2 standard.
+ */
+html {
+    font-size: 100%;
+    font-family: var(--slds-g-font-family-base);
+}
+
+body {
+    font-size: var(--slds-g-font-size-base, 0.8125rem);
+    line-height: var(--slds-g-font-line-height-base, 1.5);
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+/* Global Header: Action Icons */
+.lightning-button-menu_custom .slds-button__icon {
+    fill: light-dark(var(--slds-g-color-palette-neutral-60), var(--slds-g-color-palette-neutral-40));
+}
+
+.lightning-button-menu_custom:hover .slds-button__icon {
+    fill: light-dark(var(--slds-g-color-palette-neutral-50), var(--slds-g-color-palette-neutral-30));
+}
+
+.lightning-button-menu_custom lightning-primitive-icon:nth-of-type(2) {
+    display: none;
+}
+
+.lightning-button-menu_custom .slds-button:first-child {
+    border-inline-end-width: var(--slds-g-border-width-1, 1px);
+}
+
+.lightning-button-menu_custom .slds-button_icon-container-more {
+    line-height: inherit;
+}
+
+/*
+ * Optimize rail: status filter trigger.
+ *
+ * lightning-button-menu appends a down chevron whenever `icon-name` is set
+ * to anything other than a down arrow, which stretches the trigger into a
+ * two-icon pill. Dropping the chevron leaves a single filter glyph the
+ * button can be a circle around.
+ *
+ * The colours belong here too, not with the component. The blueprint the
+ * menu renders (`slds-button_icon-more`) reads none of the
+ * `--slds-c-button-*` hooks, so setting them on the host does nothing.
+ */
+.wm-rail__filter lightning-primitive-icon:nth-of-type(2) {
+    display: none;
+}
+
+.wm-rail__filter .slds-button {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border-color: var(--slds-g-color-border-base-4, #747474);
+}
+
+.wm-rail__filter .slds-button__icon {
+    fill: currentColor;
+}
+
+/* The menu returns focus to its trigger on close, which is right for the
+ * keyboard but leaves a mouse user staring at a ringed button that reads
+ * as stuck in a selected state. Drop the ring for pointer focus only; the
+ * :focus-visible rule below keeps it for anyone tabbing. */
+.wm-rail__filter .slds-button:focus:not(:focus-visible) {
+    box-shadow: none;
+    outline: none;
+}
+
+/*
+ * Agent-hub header: keep an open agent panel from opening everything else.
+ *
+ * SLDS reveals dropdowns with a descendant selector,
+ * `.slds-dropdown-trigger_click.slds-is-open .slds-dropdown`, and the header
+ * wrapper is that trigger. The Overview date filter sits inside the same
+ * wrapper and renders a `.slds-dropdown` of its own, so opening the agent
+ * panel also unhid the filter's empty dropdown as a bare strip under it.
+ *
+ * Hide any dropdown whose own trigger is closed. The panel itself is exempt:
+ * its trigger is the wrapper, which is the element carrying `slds-is-open`.
+ * Lives here because the leak lands inside `lightning-combobox`'s shadow,
+ * out of reach of the header's scoped CSS.
+ */
+.gah-header.slds-is-open .slds-dropdown-trigger_click:not(.slds-is-open) .slds-dropdown,
+.gah-header.slds-is-open .slds-combobox_container:not(.slds-is-open) .slds-dropdown {
+    display: none;
+}
+
+/*
+ * Page-header pinned-field block tightening. These rules need to reach into
+ * the `lightning-input` shadow DOM, which scoped component CSS cannot do, so
+ * they live here in the global stylesheet.
+ */
+.slds-page-header__detail-block .slds-input {
+    line-height: 1;
+}
+
+.slds-page-header__detail-block .slds-form-element__label {
+    margin-bottom: 0;
+}
+
+/*
+ * Optimize tab feedback-themes table. Top-align cell content because the
+ * Summary column wraps to multiple lines while other columns are short.
+ * Lives globally because lightning-datatable's cells are inside the LBC's
+ * own shadow DOM and can't be reached from optimizeThemesView.css.
+ */
+.optimize-themes-table td,
+.optimize-themes-table th {
+    vertical-align: top;
+}
+
+/*
+ * Hunter Agent pill labels, 8px right padding.
+ * Lives globally because the pill templates render inside the datatable's
+ * shadow DOM and cannot be reached from the Hunter view's scoped CSS.
+ */
+.hunter-table .slds-pill__label {
+    padding-right: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/*
+ * Buyer Engagement datatable header. Draw a 1px bottom divider under the
+ * <lightning-primitive-header-factory> host so the header row separates
+ * cleanly from the body. Uses an inset box-shadow instead of border-bottom
+ * because the factory host is inside the datatable's shadow DOM and this
+ * lets us style it without affecting layout (box-shadow doesn't change the
+ * factory's height). Color matches the outer card border for visual parity.
+ */
+.buyer-table lightning-primitive-header-factory {
+    box-shadow: 0 1px 0 light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    padding-bottom: 3px;
+}
+
+/*
+ * Buyer Engagement datatable header cells. Force the inner spread-grid and
+ * its truncated label to fill the available column width so the sort icon
+ * pins to the right edge and the label truncates cleanly. Lives globally
+ * because the header cell's internal markup is inside lightning-datatable's
+ * shadow DOM.
+ */
+.buyer-table .slds-grid.slds-grid_align-spread {
+    width: 100%;
+}
+
+.buyer-table .slds-grid.slds-grid_align-spread .slds-truncate {
+    width: 100%;
+    flex: 1;
+}
+
+/*
+ * Force the datatable's `slds-truncate` wrapper to fill the full cell
+ * width so the custom cells inside can flex their children to both edges
+ * (Next / Last Outreach put an icon left and a badge or error affordance
+ * right; Name puts the link left and the preview button right). Left at
+ * its default the wrapper is a flex item that shrinks to its content, so
+ * the right-hand child sits next to the text instead of at the edge.
+ *
+ * `th[scope='row']` is not redundant with `td`: the datatable renders the
+ * first column of every row as a row-header cell (`<th role="rowheader"
+ * scope="row">`), so a `td`-only selector silently misses the Name
+ * column. Scoping to `scope='row'` keeps this off the column headers in
+ * the header row, which are `<th scope="col">` and lay out differently.
+ *
+ * Must live in global.css because `slds-truncate` is inside
+ * `lightning-datatable`'s shadow DOM.
+ */
+.lead-nurturing-table td .slds-truncate,
+.lead-nurturing-table th[scope='row'] .slds-truncate,
+.buyer-table td .slds-truncate,
+.buyer-table th[scope='row'] .slds-truncate {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}
+
+/*
+ * Pin the row-number column so the grid can't slide sideways when a KPI
+ * changes the row count.
+ *
+ * Every data column is pinned by its own `initialWidth`, but the row
+ * number column is sized by the datatable itself, from the digit count
+ * of the highest row number: `max(10 * digits + 32, 52)` (see
+ * `lightning/datatable/rowNumber.js`). Records Assigned is the whole
+ * population at 116 rows, so it needs three digits and 62px, while every
+ * narrower KPI needs two and gets 52px. Switching between them therefore
+ * shifted the entire table 10px left or right.
+ *
+ * 62px is the three-digit width, so it holds for any slice of a
+ * population under a thousand rows. Only the header cell needs it: the
+ * body is `table-layout: fixed` and takes its widths from the header row.
+ *
+ * Must live in global.css because the cell is inside
+ * `lightning-datatable`'s shadow DOM, and needs `!important` because the
+ * datatable writes the width as an inline style.
+ */
+.lead-nurturing-table th[data-col-key-value^='0-rowNumber'],
+.buyer-table th[data-col-key-value^='0-rowNumber'] {
+    width: 62px !important;
+}
+
+
+/*
+ * Remove SLDS's default fixed-header container divider. That rule draws a
+ * 1px border-bottom on the ::before pseudo of .slds-table_header-fixed_container
+ * (see the SLDS source), which double-drew with our own header divider on
+ * lightning-primitive-header-factory above. Killing the pseudo's border here
+ * keeps a single clean line between the sticky header and the body.
+ * Must live in global.css because .slds-table_header-fixed_container is
+ * inside the lightning-datatable shadow DOM.
+ */
+.slds-table_header-fixed_container:before,
+.slds-table--header-fixed_container:before {
+    border-bottom: 0;
+}
+
+/*
+ * Outreach Monitor · lightning-datatable container flush.
+ *
+ * The Outreach Monitor's KPI panel wraps its `<lightning-datatable>`
+ * in its own bordered `.om-table-wrap`. SLDS gives the datatable's
+ * internal `.slds-table_header-fixed_container` a 1px border +
+ * 0.25rem radius by default so a bare datatable looks self-
+ * contained; inside the panel that shows through as a nested
+ * outline. Strip border + radius here so the datatable sits flush
+ * against our own wrap.
+ *
+ * Must live in global.css because `.slds-table_header-fixed_container`
+ * is inside the lightning-datatable shadow DOM (see comment on the
+ * `:before` override just above). Both class variants covered so
+ * this survives across SLDS 1 (double-dash) and SLDS 2 (single-
+ * underscore) builds.
+ */
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .slds-table_header-fixed_container,
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .slds-table--header-fixed_container {
+    border: none;
+    border-radius: 0;
+}
+
+/*
+ * Outreach Monitor · lightning-datatable sticky-header cell tint.
+ *
+ * Recolors the fixed-header cells (`<th>` inside `.slds-table_header-fixed
+ * thead`) so the header row picks up the panel's neutral surface tint
+ * instead of the default white. Matches the KPI panel's own light
+ * surface-container-1 background so the datatable's sticky header
+ * feels continuous with the meta row above it.
+ *
+ * Must live in global.css because `.slds-table_header-fixed` is
+ * inside the lightning-datatable shadow DOM. Both class variants
+ * covered to survive across SLDS 1 (double-dash) and SLDS 2
+ * (single-underscore) builds. Selector is scoped to the outreach
+ * panel wrapper so no other datatable in the app is tinted.
+ */
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .dt-outer-container .slds-table_header-fixed thead th,
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .dt-outer-container .slds-table--header-fixed thead th {
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+}
+
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .slds-cell-fixed {
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+/*
+ * Workmode modal sankey hover highlight + dim. These rules live globally
+ * because d3-sankey appends <g>/<rect>/<path> elements at runtime; LWC's
+ * synthetic-shadow CSS scoping tags template elements at compile time, so
+ * dynamic children don't get the scope attribute and scoped selectors miss.
+ * Mirrors wallboard.html's `.sankey-node` / `.sankey-link` rules exactly.
+ */
+.wm-sankey-full .wm-sk-node rect {
+    transition: opacity 0.2s;
+    cursor: pointer;
+}
+.wm-sankey-full .wm-sk-node:hover rect {
+    opacity: 0.85;
+}
+.wm-sankey-full .wm-sk-node text {
+    pointer-events: none;
+}
+.wm-sankey-full .wm-sk-link {
+    transition: stroke-opacity 0.3s, opacity 0.3s;
+}
+
+/* Dimmed = pushed way to the back (matches source: link 0.08 / rect 0.15 / text 0.2) */
+.wm-sankey-full .wm-sk-link.is-dimmed {
+    opacity: 0.08;
+}
+.wm-sankey-full .wm-sk-node.is-dimmed rect {
+    opacity: 0.15;
+}
+.wm-sankey-full .wm-sk-node.is-dimmed text {
+    opacity: 0.2;
+}
+
+/* Highlighted = full opacity + subtle blue drop-shadow glow, same as
+ * `.sankey-node.highlighted rect { filter: drop-shadow(0 0 6px rgba(1,118,211,0.3)) }` */
+.wm-sankey-full .wm-sk-link.is-highlighted {
+    stroke-opacity: 1;
+    opacity: 1;
+}
+.wm-sankey-full .wm-sk-node.is-highlighted rect {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(1, 118, 211, 0.3));
+}
+
+/* ── Compact Sankey (workmode Conversation Outcomes card) ─────────────
+ * Same trace-on-hover behavior as the modal but scoped to the compact
+ * `.wm-sankey` SVG (see ui/workmodeView/workmodeView.js#_renderSankey).
+ * Lives in global.css instead of workmodeView.css because LWC's
+ * per-component stylesheet class-scoping doesn't reach d3-injected
+ * elements. */
+.wm-sankey .wm-sankey__link,
+.wm-sankey .wm-sankey__node rect,
+.wm-sankey .wm-sankey__node text {
+    transition: opacity 120ms ease-out;
+}
+.wm-sankey .wm-sankey__link.is-dimmed,
+.wm-sankey .wm-sankey__node.is-dimmed rect {
+    opacity: 0.18;
+}
+.wm-sankey .wm-sankey__node.is-dimmed text {
+    opacity: 0.35;
+}
+.wm-sankey .wm-sankey__link.is-highlighted,
+.wm-sankey .wm-sankey__node.is-highlighted rect {
+    opacity: 1;
+}
