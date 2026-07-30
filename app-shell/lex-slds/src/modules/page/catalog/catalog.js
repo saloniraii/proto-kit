@@ -125,23 +125,6 @@ export default class Catalog extends LightningElement {
     this.searchQuery = event.target.value;
   }
 
-  handleIncrement(event) {
-    const productId = event.currentTarget.dataset.productId;
-    const input = this.template.querySelector(`input[data-product-id="${productId}"]`);
-    if (input) {
-      input.value = parseInt(input.value || 0) + 1;
-    }
-  }
-
-  handleDecrement(event) {
-    const productId = event.currentTarget.dataset.productId;
-    const input = this.template.querySelector(`input[data-product-id="${productId}"]`);
-    if (input) {
-      const newValue = Math.max(0, parseInt(input.value || 0) - 1);
-      input.value = newValue;
-    }
-  }
-
   handleQuantityChange(event) {
     const value = parseInt(event.target.value);
     if (isNaN(value) || value < 0) {
