@@ -37,7 +37,7 @@
         <!-- Outer container holding tabs/KPIs/data table -->
         <div class="slds-col slds-grid slds-grid_horizontal outerIntelligenceContainer">
             <div class="slds-col slds-grid slds-grid_vertical innerIntelligenceContainer">
-                <div class="mainContainerHeader">
+                <div class="mainContainerHeader tabsHeader">
                     <div class="topSection slds-panel__header no-border slds-shrink-none no-top-radius">
                         <div class="topSectionTabs">
                             <div class="slds-tabs_default">
@@ -89,13 +89,25 @@
                         </div>
                         <!-- Tab-aware controls: Recorded shows search-on-transcript + filter button -->
                         <div class="slds-panel__header-actions highlightPanel">
-                            <template lwc:if={isRecordedActive}>
-                                <div class="recordedControls">
+                            <template lwc:if={isUpcomingActive}>
+                                <div class="upcomingControls">
+                                    <div class="dayRangeField">
+                                        <span class="dayRangeLabel">Next</span>
+                                        <lightning-combobox
+                                            variant="label-hidden"
+                                            label="Day range"
+                                            value={upcomingDayRange}
+                                            options={upcomingDayRangeOptions}
+                                            disabled
+                                            class="dayRangeCombobox"
+                                            onchange={handleUpcomingDayRangeChange}
+                                        ></lightning-combobox>
+                                    </div>
                                     <lightning-input
                                         type="search"
                                         variant="label-hidden"
-                                        label="Search on transcript"
-                                        placeholder="Search on transcript"
+                                        label="Search"
+                                        placeholder="Search"
                                         class="transcriptSearch"
                                         onchange={handleSearchChange}
                                     ></lightning-input>
@@ -110,13 +122,40 @@
                                     ></lightning-button-icon>
                                 </div>
                             </template>
+                            <template lwc:if={isRecordedActive}>
+                                <div class="recordedControls">
+                                    <div class="dayRangeField">
+                                        <span class="dayRangeLabel">Date Range</span>
+                                        <lightning-combobox
+                                            variant="label-hidden"
+                                            label="Date range"
+                                            value={recordedDateRange}
+                                            options={recordedDateRangeOptions}
+                                            class="dayRangeCombobox"
+                                            onchange={handleRecordedDateRangeChange}
+                                        ></lightning-combobox>
+                                    </div>
+                                    <lightning-button-icon
+                                        icon-name="utility:filterList"
+                                        variant="border-filled"
+                                        size="medium"
+                                        alternative-text="Filter"
+                                        title="Filter"
+                                        class="filterButton"
+                                        onclick={handleFilterClick}
+                                    ></lightning-button-icon>
+                                </div>
+                            </template>
                             <template lwc:if={isCollectionsActive}>
                                 <div class="collectionsControls">
-                                    <lightning-button
-                                        label="+ New collection"
-                                        variant="brand-outline"
-                                        onclick={handleNewCollection}
-                                    ></lightning-button>
+                                    <lightning-input
+                                        type="search"
+                                        variant="label-hidden"
+                                        label="Search on transcript"
+                                        placeholder="Search on transcript"
+                                        class="transcriptSearch"
+                                        onchange={handleSearchChange}
+                                    ></lightning-input>
                                     <lightning-button-icon
                                         icon-name="utility:filterList"
                                         variant="border-filled"
@@ -143,15 +182,15 @@
                                 <button
                                     class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
                                     type="button"
-                                    data-kpi="today"
-                                    aria-pressed={isTodayActive}
+                                    data-kpi="all"
+                                    aria-pressed={isAllActive}
                                     onclick={handleKpiClick}
                                 >
-                                    <div class={todayKpiClass}>
+                                    <div class={allKpiClass}>
                                         <div class="slds-grid">
-                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Today's Calls</p>
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">All</p>
                                         </div>
-                                        <p class="slds-text-align_left kpiDisplayText">{todaysCallsCount}</p>
+                                        <p class="slds-text-align_left kpiDisplayText">{allCallsCount}</p>
                                     </div>
                                 </button>
                             </div>
@@ -159,15 +198,15 @@
                                 <button
                                     class="slds-p-around_none slds-var-m-horizontal_x-small slds-m-vertical_none kpiButton"
                                     type="button"
-                                    data-kpi="weekly"
-                                    aria-pressed={isWeeklyActive}
+                                    data-kpi="today"
+                                    aria-pressed={isTodayActive}
                                     onclick={handleKpiClick}
                                 >
-                                    <div class={weeklyKpiClass}>
+                                    <div class={todayKpiClass}>
                                         <div class="slds-grid">
-                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Weekly Calls</p>
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Today</p>
                                         </div>
-                                        <p class="slds-text-align_left kpiDisplayText">{weeklyCallsCount}</p>
+                                        <p class="slds-text-align_left kpiDisplayText">{todaysCallsCount}</p>
                                     </div>
                                 </button>
                             </div>
@@ -181,7 +220,7 @@
                                 >
                                     <div class={attentionKpiClass}>
                                         <div class="slds-grid">
-                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Needs attention</p>
+                                            <p class="slds-text-align_left slds-text-body_small kpiName flexItem">Needs Attention</p>
                                         </div>
                                         <p class="slds-text-align_left kpiDisplayText">{needsAttentionCount}</p>
                                     </div>
@@ -194,6 +233,8 @@
                 <template lwc:if={isUpcomingActive}>
                     <ui-call-library-table
                         rows={visibleCalls}
+                        empty-heading={upcomingEmptyHeading}
+                        empty-body={upcomingEmptyBody}
                         onmappingaction={handleMappingAction}
                     ></ui-call-library-table>
                 </template>
@@ -270,6 +311,7 @@
                             active-collection-id={activeCollectionId}
                             onselect={handleCollectionSelect}
                             onedit={handleCollectionEdit}
+                            onnew={handleNewCollection}
                         ></ui-collection-list>
                         <ui-call-library-table
                             class="collectionsTablePane"

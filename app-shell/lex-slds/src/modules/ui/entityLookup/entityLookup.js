@@ -236,7 +236,13 @@ export default class EntityLookup extends LightningElement {
         const path = event.composedPath ? event.composedPath() : [];
         // Clicks inside the host (trigger/input) or inside the portaled dropdown
         // (now in <body>, so not part of the host's path) must not dismiss.
-        if (path.includes(this)) return;
+        // Test against the component's root element rather than `this`: the very
+        // click that opens the dropdown (focus opens it, then this trailing
+        // click bubbles here) must be recognized as internal, and matching a
+        // concrete shadow node is reliable where the component-instance identity
+        // is not guaranteed to appear in the composed path.
+        const root = this.template.querySelector('.slds-form-element');
+        if (root && path.includes(root)) return;
         if (this._portal && path.includes(this._portal.node)) return;
         this._teardownPortal();
         this._isOpen = false;

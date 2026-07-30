@@ -53,4 +53,8 @@ export default class CollectionList extends LightningElement {
         const id = event.currentTarget.dataset.id;
         this.dispatchEvent(new CustomEvent('edit', { detail: { id } }));
     }
+
+    handleNew() {
+        this.dispatchEvent(new CustomEvent('new'));
+    }
 }

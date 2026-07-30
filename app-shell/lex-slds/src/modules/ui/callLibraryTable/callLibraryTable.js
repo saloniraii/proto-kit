@@ -1,5 +1,6 @@
 import { LightningElement, api, track } from 'lwc';
 import { getContactByName } from 'data/contacts';
+import { assetUrl } from 'data/assetUrl';
 import { linkHref } from '../../../router';
 
 /**
@@ -51,6 +52,12 @@ const LS_PREFIX = 'proto-kit:callLibraryTable:widths:';
 export default class CallLibraryTable extends LightningElement {
     @api rows = [];
     @api mode = 'upcoming';
+
+    /** Empty-state copy. When rows is empty the table swaps its body for an
+     *  illustration + this heading/body. The parent varies the wording by the
+     *  active filter (e.g. "wide open schedule" vs. an all-caught-up message). */
+    @api emptyHeading = 'Nothing here yet';
+    @api emptyBody = '';
 
     /** Per-row toggle state, keyed by row.id. Persists across filter changes
      *  so toggling a row in one KPI view, then switching views and back,
@@ -141,6 +148,20 @@ export default class CallLibraryTable extends LightningElement {
         }
         this._resize = null;
         this._persistWidths();
+    }
+
+    /** No rows to render — show the empty state instead of the table body. */
+    get isEmpty() {
+        return !this.rows || this.rows.length === 0;
+    }
+
+    get hasRows() {
+        return !this.isEmpty;
+    }
+
+    /** Empty-state illustration (flag/mountain/cloud), BASE_URL-resolved. */
+    get emptyIllustrationSrc() {
+        return assetUrl('images/illustrations/CallLibraryEmptyState.svg');
     }
 
     get isUpcomingMode() {

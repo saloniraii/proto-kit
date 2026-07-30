@@ -267,6 +267,7 @@ const UPCOMING_CALLS = [
 const RECORDED_CALLS = [
     {
         id: 'rec-1',
+        daysAgo: 0,
         type: 'video',
         date: '24 May 2026',
         time: '1:30 PM - 2:10 PM',
@@ -286,6 +287,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-2',
+        daysAgo: 1,
         type: 'phone',
         date: '23 April 2026',
         time: '11:45 AM - 12:45 PM',
@@ -305,6 +307,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-3',
+        daysAgo: 3,
         type: 'phone',
         date: '24 May 2026',
         time: '2:00 PM - 2:40 PM',
@@ -324,6 +327,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-4',
+        daysAgo: 9,
         type: 'video',
         date: '6 March 2026',
         time: '1:15 PM - 1:30 PM',
@@ -342,6 +346,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-5',
+        daysAgo: 12,
         type: 'video',
         date: '26 May 2026',
         time: '10:30 AM - 11:15 AM',
@@ -362,6 +367,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-6',
+        daysAgo: 15,
         type: 'phone',
         date: '5 April 2026',
         time: '9:00 AM - 10:15 AM',
@@ -382,6 +388,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-7',
+        daysAgo: 0,
         type: 'phone',
         date: '10 May 2026',
         time: '10:45 AM - 12:15 PM',
@@ -399,6 +406,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-8',
+        daysAgo: 2,
         type: 'video',
         date: '1 January 2026',
         time: '1:00 PM - 1:30 PM',
@@ -417,6 +425,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-9',
+        daysAgo: 5,
         type: 'phone',
         date: '9 April 2026',
         time: '11:15 AM - 11:45 AM',
@@ -437,6 +446,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-10',
+        daysAgo: 10,
         type: 'video',
         date: '3 April 2026',
         time: '1:00 PM - 1:20 PM',
@@ -455,6 +465,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-11',
+        daysAgo: 18,
         type: 'phone',
         date: '14 March 2026',
         time: '9:00 AM - 9:55 AM',
@@ -474,6 +485,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-12',
+        daysAgo: 22,
         type: 'video',
         date: '15 May 2026',
         time: '8:00 AM - 9:00 AM',
@@ -494,6 +506,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-13',
+        daysAgo: 33,
         type: 'video',
         date: '10 April 2026',
         time: '8:00 AM - 8:45 AM',
@@ -512,6 +525,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-14',
+        daysAgo: 40,
         type: 'video',
         date: '8 January 2026',
         time: '9:45 AM - 10:05 AM',
@@ -530,6 +544,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-15',
+        daysAgo: 47,
         type: 'video',
         date: '20 February 2026',
         time: '9:15 AM - 9:30 AM',
@@ -548,6 +563,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-16',
+        daysAgo: 54,
         type: 'video',
         date: '22 March 2026',
         time: '10:30 AM - 11:15 AM',
@@ -566,6 +582,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-17',
+        daysAgo: 0,
         type: 'video',
         date: '1 May 2026',
         time: '10:30 AM - 11:30 AM',
@@ -583,6 +600,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-18',
+        daysAgo: 6,
         type: 'video',
         date: '5 February 2026',
         time: '12:30 PM - 1:00 PM',
@@ -601,6 +619,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-19',
+        daysAgo: 8,
         type: 'video',
         date: '6 May 2026',
         time: '2:15 PM - 2:35 PM',
@@ -621,6 +640,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-20',
+        daysAgo: 14,
         type: 'phone',
         date: '21 March 2026',
         time: '9:30 AM - 10:35 AM',
@@ -640,6 +660,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-21',
+        daysAgo: 20,
         type: 'phone',
         date: '2 March 2026',
         time: '8:15 AM - 8:50 AM',
@@ -657,6 +678,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-22',
+        daysAgo: 27,
         type: 'phone',
         date: '7 April 2026',
         time: '2:15 PM - 2:55 PM',
@@ -674,6 +696,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-23',
+        daysAgo: 31,
         type: 'video',
         date: '15 February 2026',
         time: '3:45 PM - 4:50 PM',
@@ -693,6 +716,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-24',
+        daysAgo: 35,
         type: 'video',
         date: '14 February 2026',
         time: '10:45 AM - 11:45 AM',
@@ -710,6 +734,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-25',
+        daysAgo: 38,
         type: 'video',
         date: '15 May 2026',
         time: '3:30 PM - 4:05 PM',
@@ -730,6 +755,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-26',
+        daysAgo: 42,
         type: 'video',
         date: '11 March 2026',
         time: '11:00 AM - 11:30 AM',
@@ -748,6 +774,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-27',
+        daysAgo: 45,
         type: 'video',
         date: '25 February 2026',
         time: '1:30 PM - 1:55 PM',
@@ -768,6 +795,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-28',
+        daysAgo: 49,
         type: 'video',
         date: '20 April 2026',
         time: '2:00 PM - 2:45 PM',
@@ -786,6 +814,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-29',
+        daysAgo: 52,
         type: 'video',
         date: '9 February 2026',
         time: '8:30 AM - 8:55 AM',
@@ -803,6 +832,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-30',
+        daysAgo: 56,
         type: 'video',
         date: '16 April 2026',
         time: '1:15 PM - 2:20 PM',
@@ -820,6 +850,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-31',
+        daysAgo: 60,
         type: 'video',
         date: '23 February 2026',
         time: '9:15 AM - 9:55 AM',
@@ -837,6 +868,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-32',
+        daysAgo: 63,
         type: 'phone',
         date: '27 February 2026',
         time: '3:15 PM - 3:50 PM',
@@ -856,6 +888,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-33',
+        daysAgo: 67,
         type: 'phone',
         date: '25 April 2026',
         time: '1:15 PM - 2:00 PM',
@@ -875,6 +908,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-34',
+        daysAgo: 70,
         type: 'video',
         date: '25 January 2026',
         time: '8:00 AM - 8:35 AM',
@@ -895,6 +929,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-35',
+        daysAgo: 74,
         type: 'video',
         date: '24 May 2026',
         time: '10:15 AM - 11:15 AM',
@@ -915,6 +950,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-36',
+        daysAgo: 78,
         type: 'video',
         date: '2 March 2026',
         time: '10:45 AM - 11:15 AM',
@@ -932,6 +968,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-37',
+        daysAgo: 82,
         type: 'phone',
         date: '28 March 2026',
         time: '9:00 AM - 9:50 AM',
@@ -951,6 +988,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-38',
+        daysAgo: 86,
         type: 'phone',
         date: '28 March 2026',
         time: '12:00 PM - 1:05 PM',
@@ -970,6 +1008,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-39',
+        daysAgo: 90,
         type: 'video',
         date: '2 March 2026',
         time: '12:30 PM - 12:45 PM',
@@ -989,6 +1028,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-40',
+        daysAgo: 95,
         type: 'video',
         date: '20 March 2026',
         time: '10:00 AM - 11:05 AM',
@@ -1009,6 +1049,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-41',
+        daysAgo: 100,
         type: 'video',
         date: '19 March 2026',
         time: '10:45 AM - 11:20 AM',
@@ -1029,6 +1070,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-42',
+        daysAgo: 105,
         type: 'phone',
         date: '2 January 2026',
         time: '9:30 AM - 10:10 AM',
@@ -1046,6 +1088,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-43',
+        daysAgo: 110,
         type: 'phone',
         date: '21 February 2026',
         time: '8:15 AM - 9:05 AM',
@@ -1066,6 +1109,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-44',
+        daysAgo: 115,
         type: 'video',
         date: '16 April 2026',
         time: '3:45 PM - 4:45 PM',
@@ -1084,6 +1128,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-45',
+        daysAgo: 120,
         type: 'video',
         date: '10 May 2026',
         time: '3:15 PM - 3:30 PM',
@@ -1104,6 +1149,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-46',
+        daysAgo: 128,
         type: 'video',
         date: '2 February 2026',
         time: '3:00 PM - 3:45 PM',
@@ -1124,6 +1170,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-47',
+        daysAgo: 135,
         type: 'phone',
         date: '11 February 2026',
         time: '11:30 AM - 12:00 PM',
@@ -1141,6 +1188,7 @@ const RECORDED_CALLS = [
     },
     {
         id: 'rec-48',
+        daysAgo: 142,
         type: 'video',
         date: '26 March 2026',
         time: '10:15 AM - 11:00 AM',
@@ -1618,8 +1666,28 @@ export function getUpcomingCalls() {
     return UPCOMING_CALLS.map((c) => ({ ...c }));
 }
 
+// Recorded calls carry a machine-readable `daysAgo` (0 = today). We derive the
+// display `date` string from it against the real current date at load time, so
+// the Date Range picklist (Today / Last 7 Days / Last 30 Days) always filters
+// against dates that stay honest no matter when the prototype is opened. The
+// literal `date` strings in the data are ignored here — daysAgo is authoritative.
+const RECORDED_MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+function formatRecordedDate(daysAgo) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - daysAgo);
+    return `${d.getDate()} ${RECORDED_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function getRecordedCalls() {
-    return RECORDED_CALLS.map((c) => ({ ...c }));
+    return RECORDED_CALLS.map((c) => ({
+        ...c,
+        date: typeof c.daysAgo === 'number' ? formatRecordedDate(c.daysAgo) : c.date
+    }));
 }
 
 export function getCollections() {
