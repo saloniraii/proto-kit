@@ -190,4 +190,13 @@ export const routes = [
     navIcon: 'utility:cart',
     navDescription: 'Create storefronts, generate payment links, and manage your sales.',
   },
+  {
+    path: '/guided-config-channels',
+    component: 'page-guidedConfigChannels',
+    title: 'Guided Config Channels',
+    navPage: 'guidedConfigChannels',
+    navLabel: 'Guided Config Channels',
+    navIcon: 'utility:settings',
+    navDescription: 'Guided configuration flow for setting up sales channels.',
+  },
 ];

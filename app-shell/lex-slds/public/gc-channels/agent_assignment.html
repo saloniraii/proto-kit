@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <!-- Auto-detect Salesforce Static Resource hosting and set base href so
+       absolute-style paths (/styles/, /assets/, etc.) resolve correctly. -->
+  <script>
+    (function () {
+      var m = window.location.pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      if (m) {
+        var base = document.createElement('base');
+        base.href = m[1] + '/';
+        document.currentScript.parentNode.insertBefore(base, document.currentScript);
+      }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <!-- Prototype styles -->
+  <link rel="stylesheet" href="styles/proto-bar.css" />
+  <link rel="stylesheet" href="styles/index.css" />
+  <link rel="stylesheet" href="styles/slds2_agentic.css" />
+  <link rel="stylesheet" href="styles/gc.css" />
+  
+  <link rel="stylesheet" href="styles/agent-assignment.css" />
+
+</head>
+<body>
+
+  <!-- ── Prototype switcher bar ── -->
+  <div class="proto-bar">
+    <span class="proto-bar__badge">Prototype</span>
+    <span class="proto-bar__name" id="proto-bar-name">264 + Enhanced Preview</span>
+
+    <!-- Sub-app pills — shown only on MVP pages -->
+    <nav class="proto-bar__pills" id="proto-bar-pills" aria-label="Sub-apps" hidden>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sfgo" onclick="window.location.href='salesforce_go.html'">Salesforce Go</button>
+      <button class="proto-bar__pill proto-bar__pill--active"   id="proto-pill-gc"   onclick="window.location.href=window._protoMvpRoot+'index.html'">Guided Config</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-aa"  onclick="window.location.href='agent_assignment.html'">Agent Assignment</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sms" onclick="window.location.href='sms_demo.html'">SMS Demo</button>
+    </nav>
+
+    <div class="proto-bar__version-wrap">
+      <span class="proto-bar__version-label">Switch version:</span>
+      <div class="proto-bar__select-wrap">
+        <select class="proto-bar__select" id="proto-version-select" onchange="if(this.value) window.location.href=this.value;">
+          <option value="" selected>264 + Enhanced Preview</option>
+          <option value="mvp/">264 MVP Preview</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var isMvp = /\/mvp\//.test(window.location.pathname);
+      // Compute the root of the mvp sub-tree so links always resolve correctly
+      // whether served from /, a Salesforce static-resource path, or git.soma Pages
+      var pathname = window.location.pathname;
+      var sfMatch    = pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      var pagesMatch = pathname.match(/^(\/pages\/[^/]+\/[^/]+)\//);
+      var appRoot = sfMatch ? sfMatch[1] : pagesMatch ? pagesMatch[1] : '';
+      window._protoMvpRoot = window.location.origin + appRoot + '/mvp/';
+      if (isMvp) {
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        var sel = document.getElementById('proto-version-select');
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === 'mvp/') { sel.selectedIndex = i; break; }
+        }
+      }
+      // Highlight Salesforce Go pill for the SFGo page family
+      var isSfGo = /salesforce_go\.html|sms_channel_setup\.html|sms_code_detail\.html/.test(window.location.pathname);
+      if (isSfGo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var sfPill = document.getElementById('proto-pill-sfgo');
+        var gcPill = document.getElementById('proto-pill-gc');
+        sfPill.classList.remove('proto-bar__pill--inactive');
+        sfPill.classList.add('proto-bar__pill--active');
+        gcPill.classList.remove('proto-bar__pill--active');
+        gcPill.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight Agent Assignment pill
+      var isAA = /agent_assignment\.html/.test(window.location.pathname);
+      if (isAA) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var aaPill = document.getElementById('proto-pill-aa');
+        var gcPill2 = document.getElementById('proto-pill-gc');
+        aaPill.classList.remove('proto-bar__pill--inactive');
+        aaPill.classList.add('proto-bar__pill--active');
+        gcPill2.classList.remove('proto-bar__pill--active');
+        gcPill2.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight SMS Demo pill
+      var isSmsDemo = /sms_demo\.html/.test(window.location.pathname);
+      if (isSmsDemo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var smsPill = document.getElementById('proto-pill-sms');
+        var gcPill3 = document.getElementById('proto-pill-gc');
+        smsPill.classList.remove('proto-bar__pill--inactive');
+        smsPill.classList.add('proto-bar__pill--active');
+        gcPill3.classList.remove('proto-bar__pill--active');
+        gcPill3.classList.add('proto-bar__pill--inactive');
+      }
+    })();
+  </script>
+
+  <aside class="app-rail" aria-label="App navigation">
+    
+    
+    <div class="app-rail__item" title="Home">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#home"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Home</span>
+    </div>
+    
+    <div class="app-rail__item" title="Contacts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#contact"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Contacts</span>
+    </div>
+    
+    <div class="app-rail__item" title="Accounts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#account"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Accounts</span>
+    </div>
+    
+    <div class="app-rail__item" title="Sales">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#sales_channel"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Sales</span>
+    </div>
+    
+    <div class="app-rail__item" title="Marketing">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#campaign"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Marketing</span>
+    </div>
+    
+    <div class="app-rail__item" title="Service">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#service_report"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Service</span>
+    </div>
+    
+    <div class="app-rail__item" title="Commerce">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#shopping_bag"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Commerce</span>
+    </div>
+    
+    <div class="app-rail__item" title="Gen Canvas">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#agent_astro"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Gen Canvas</span>
+    </div>
+    
+    <div class="app-rail__item" title="More">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#more"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">More</span>
+    </div>
+    
+    
+  </aside>
+
+  <header class="slds-global-header_container">
+      <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Navigation</a>
+      <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Main Content</a>
+      <div class="slds-global-header slds-grid slds-grid_align-spread">
+        <div class="slds-global-header__item">
+          <div class="slds-global-header__logo">
+            <img src="assets/images/logo-noname.svg" style= "width: 12.5rem;height: 2.5rem;background-size: contain;background-repeat: no-repeat;background-position: left center;"alt="Salesforce Logo" />
+          </div>
+        </div>
+        
+<div class="slds-global-header__item slds-global-header__item_search">
+  <div class="aa-search-wrap">
+    <div class="aa-search-field">
+      <svg aria-hidden="true">
+        <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#search"></use>
+      </svg>
+      <input type="search" placeholder="Search or ask anything..." aria-label="Search or ask anything" />
+    </div>
+    <button type="button" class="aa-ask-btn">
+      <span class="aa-ask-btn__sparkle">✦</span>
+      Ask
+    </button>
+  </div>
+</div>
+
+        <div class="slds-global-header__item">
+          <ul class="slds-global-actions">
+            <li class="slds-global-actions__item">
+              <div class="slds-global-actions__favorites slds-dropdown-trigger slds-dropdown-trigger_click">
+                <div class="slds-button-group">
+                  <button class="slds-button slds-button_icon slds-global-actions__favorites-action slds-button_icon slds-button_icon-border slds-button_icon-small" aria-pressed="false" title="Toggle Favorites">
+                    <svg class="slds-button__icon" aria-hidden="true">
+                      <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#favorite"></use>
+                    </svg>
+                    <span class="slds-assistive-text">Toggle Favorite</span>
+                  </button>
+                  <button class="slds-button slds-button_icon slds-global-actions__favorites-more slds-button_icon slds-button_icon-border slds-button_icon-small" title="View Favorites">
+                    <svg class="slds-button__icon" aria-hidden="true" style="height:12px;width:12px;">
+                      <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use>
+                    </svg>
+                    <span class="slds-assistive-text">View Favorites</span>
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__task slds-global-actions__item-action" aria-haspopup="true" title="Global Actions">
+                  <svg class="slds-button__icon" aria-hidden="true" style="fill:white;">
+                    <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#add"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Global Actions</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__help slds-global-actions__item-action" aria-haspopup="true" title="Help and Training">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#question"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Help and Training</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__setup slds-global-actions__item-action" aria-haspopup="true" title="Setup">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#setup"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Setup</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__notifications slds-global-actions__item-action" title="no new notifications" aria-live="assertive" aria-atomic="true">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#notification"></use>
+                  </svg>
+                  <span class="slds-assistive-text">no new notifications</span>
+                </button>
+                <span aria-hidden="true" class="slds-notification-badge">0</span>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-global-actions__avatar slds-global-actions__item-action" title="person name" aria-haspopup="true">
+                  <span class="slds-avatar slds-avatar_circle slds-avatar_medium">
+                    <img alt="Person name" src="assets/images/avatar2.jpg" title="User avatar" />
+                  </span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+
+
+ 
+  <div class="app-header-placeholder"></div>
+
+
+  <div style="height: 16rem;">
+      <div class="slds-context-bar" style="padding-left: 0px;">
+        <div class="slds-context-bar__primary">
+          <div class="slds-context-bar__item slds-context-bar__dropdown-trigger slds-dropdown-trigger slds-dropdown-trigger_click slds-no-hover">
+            <div class="slds-context-bar__icon-action">
+              <button class="slds-button slds-icon-waffle_container slds-context-bar__button" title="Description of the icon when needed">
+                <span class="slds-icon-waffle">
+                  <span class="slds-r1"></span>
+                  <span class="slds-r2"></span>
+                  <span class="slds-r3"></span>
+                  <span class="slds-r4"></span>
+                  <span class="slds-r5"></span>
+                  <span class="slds-r6"></span>
+                  <span class="slds-r7"></span>
+                  <span class="slds-r8"></span>
+                  <span class="slds-r9"></span>
+                </span>
+                <span class="slds-assistive-text">Open App Launcher</span>
+              </button>
+            </div>
+            <span class="slds-context-bar__label-action slds-context-bar__app-name">
+              <span class="slds-truncate" title="Sales">Sales</span>
+            </span>
+          </div>
+        </div>
+        <nav class="slds-context-bar__secondary" role="navigation">
+          
+<ul class="aa-context-nav">
+  <li><a href="javascript:void(0);">Home</a></li>
+  <li class="aa-nav--active"><a href="javascript:void(0);">Leads <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Contacts <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Opportunities <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Accounts <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Account Plans <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Forecasts</a></li>
+  <li><a href="javascript:void(0);">Tableau Insights</a></li>
+  <li><a href="javascript:void(0);">Agentforce SDR</a></li>
+  <li><a href="javascript:void(0);">Quotes <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Tasks <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Files <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">Notes <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+  <li><a href="javascript:void(0);">More <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg></a></li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  <main class="app-wrapper slds-template_default">
+    
+<div class="aa-record-page">
+
+  <!-- ── Record header ──────────────────────────────────────────────────── -->
+  <div class="aa-record-header">
+    <div class="aa-record-header__top">
+      <div class="aa-record-header__left">
+        <p class="aa-record-type">Lead</p>
+        <div class="aa-record-title">
+          <span class="aa-record-star" aria-hidden="true">
+            <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9 1l2.47 5.01L17 6.91l-4 3.89.94 5.49L9 13.77l-4.94 2.52L5 10.8 1 6.91l5.53-.9L9 1z" fill="white"/>
+            </svg>
+          </span>
+          <h1 class="aa-record-name">Alex Miller</h1>
+        </div>
+      </div>
+      <div class="aa-record-actions">
+        <button type="button" class="slds-button slds-button_neutral">+ Follow</button>
+        <div class="slds-button-group" role="group">
+          <button type="button" class="slds-button slds-button_neutral">Edit</button>
+          <button type="button" class="slds-button slds-button_neutral">Add to Cadence</button>
+          <button type="button" class="slds-button slds-button_neutral" onclick="aaOpenModal()">Assign to Agent</button>
+          <button type="button" class="slds-button slds-button_icon slds-button_icon-border-filled" aria-label="More actions">
+            <svg class="slds-button__icon" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#down"></use></svg>
+            <span class="slds-assistive-text">More actions</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="aa-record-compact">
+      <div class="aa-record-compact__field">
+        <span class="aa-record-compact__label">Company</span>
+        <span class="aa-record-compact__value">Acme</span>
+      </div>
+      <div class="aa-record-compact__field">
+        <span class="aa-record-compact__label">Title</span>
+        <span class="aa-record-compact__value">VP of Sales Operations</span>
+      </div>
+      <div class="aa-record-compact__field">
+        <span class="aa-record-compact__label">Phone</span>
+        <span class="aa-record-compact__value">&nbsp;</span>
+      </div>
+      <div class="aa-record-compact__field">
+        <span class="aa-record-compact__label">Email</span>
+        <span class="aa-record-compact__value">&nbsp;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Status path ────────────────────────────────────────────────────── -->
+  <div class="aa-status-path">
+    <button type="button" class="aa-status-path__toggle" aria-label="Expand path">
+      <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#left"></use></svg>
+    </button>
+    <div class="aa-status-stages">
+      <div class="aa-stage aa-stage--active">New</div>
+      <div class="aa-stage">Working</div>
+      <div class="aa-stage">Qualified</div>
+      <div class="aa-stage">Converted</div>
+    </div>
+    <button type="button" class="slds-button slds-button_brand">
+      <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
+        <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+      </svg>
+      Mark Status as Complete
+    </button>
+  </div>
+
+  <!-- ── Content area ───────────────────────────────────────────────────── -->
+  <div class="aa-content">
+
+    <!-- Left / main column -->
+    <div class="aa-main-col">
+      <div class="aa-tabs">
+        <button type="button" class="aa-tab aa-tab--active">Details</button>
+        <button type="button" class="aa-tab">Related</button>
+      </div>
+
+      <div class="aa-main-col__body">
+        <div class="aa-fields-grid">
+
+          <div class="aa-field">
+            <p class="aa-field__label">Name</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value">Alex Miller</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Name">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Lead Owner</p>
+            <div class="aa-field__value-row">
+              <div class="aa-field__lead-owner" id="aa-lead-owner-wrap">
+                <div class="aa-field__owner-avatar" id="aa-lead-owner-avatar">ZP</div>
+                <span class="aa-field__value aa-field__value--link" id="aa-lead-owner-name">Ziggy PM</span>
+              </div>
+              <button type="button" class="aa-field__edit" aria-label="Edit Lead Owner">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Title</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value">VP of Sales Operations</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Title">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Phone</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Phone">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Company</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value">Acme</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Company">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Email</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Email">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Allow Agents To Call</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__checkbox" aria-label="Unchecked"></span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Allow Agents To Call">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Email Opt Out</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__checkbox" aria-label="Unchecked"></span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Email Opt Out">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Convert Leads Recipe Rank</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Convert Leads Recipe Rank">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /aa-fields-grid -->
+
+        <!-- Segmentation section -->
+        <div class="aa-section-header">
+          <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevrondown"></use></svg>
+          <h3>Segmentation</h3>
+        </div>
+
+        <div class="aa-fields-grid">
+
+          <div class="aa-field">
+            <p class="aa-field__label">Lead Source</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Lead Source">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Annual Revenue</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">Industry</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+              <button type="button" class="aa-field__edit" aria-label="Edit Industry">
+                <svg aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#edit"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="aa-field">
+            <p class="aa-field__label">No. of Employees</p>
+            <div class="aa-field__value-row">
+              <span class="aa-field__value aa-field__value--empty">—</span>
+            </div>
+          </div>
+
+        </div><!-- /aa-fields-grid -->
+      </div>
+    </div><!-- /aa-main-col -->
+
+    <!-- Right / side column -->
+    <div class="aa-side-col">
+
+      <!-- Duplicate warning -->
+      <div class="aa-duplicate-warning">
+        <div class="aa-duplicate-warning__icon" aria-hidden="true">
+          <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1L13 12H1L7 1z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M7 5v3.5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="7" cy="10" r="0.75" fill="white"/>
+          </svg>
+        </div>
+        <span>We found no potential duplicates of this Lead.</span>
+      </div>
+
+      <!-- Agentforce Insights card -->
+      <div class="aa-insights-card">
+        <div class="aa-insights-card__header">
+          <div class="aa-insights-card__title-row">
+            <span class="aa-insights-icon" aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 2l1.5 3.5L14 7l-3.5 1.5L9 12l-1.5-3.5L4 7l3.5-1.5L9 2z" fill="#0176d3"/>
+                <path d="M14 12l.75 1.75L16.5 14l-1.75.75L14 16.5l-.75-1.75L11.5 14l1.75-.75L14 12z" fill="#0176d3" opacity="0.6"/>
+              </svg>
+            </span>
+            <h3 class="aa-insights-card__title">Agentforce Insights</h3>
+          </div>
+          <button type="button" class="aa-insights-card__info" aria-label="More info">
+            <svg viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M5 2.5v.5M5 4.5v3" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="aa-insights-card__disclaimer">This tool uses generative AI. Review responses to ensure they&#8217;re accurate, valid, and harmless before you use them.</p>
+
+        <div class="aa-insights-illus" aria-hidden="true">
+          <div class="aa-illus-circle">
+            <div class="aa-illus-doc">
+              <div class="aa-illus-doc__bar aa-illus-doc__bar--wide"></div>
+              <div class="aa-illus-doc__bar aa-illus-doc__bar--med"></div>
+              <div class="aa-illus-doc__bar aa-illus-doc__bar--short"></div>
+              <div class="aa-illus-doc__bar aa-illus-doc__bar--wide"></div>
+              <div class="aa-illus-doc__bar aa-illus-doc__bar--med"></div>
+            </div>
+            <span class="aa-illus-spark aa-illus-spark--tr">
+              <svg viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2L5 0z" fill="#14D2B8"/>
+              </svg>
+            </span>
+            <span class="aa-illus-spark aa-illus-spark--bl">
+              <svg viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2L5 0z" fill="#14D2B8"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+
+        <p class="aa-insights-prompt">Start with a prompt</p>
+
+        <button type="button" class="aa-insights-cta">
+          Get Lead Qualification Result
+          <span class="aa-cta-sparkle">✦</span>
+        </button>
+      </div>
+
+    </div><!-- /aa-side-col -->
+  </div><!-- /aa-content -->
+
+</div><!-- /aa-record-page -->
+
+<!-- ── Assign to Agent modal ─────────────────────────────────────────────── -->
+<div id="aa-modal" aria-hidden="true" style="display:none">
+
+  <div role="dialog" tabindex="-1" aria-labelledby="aa-modal-title" aria-modal="true"
+       class="slds-modal aa-modal">
+    <div class="slds-modal__container">
+
+      <!-- Header — close button is positioned absolute relative to this header -->
+      <header class="slds-modal__header aa-modal__header">
+        <button type="button" class="aa-modal__close-btn" aria-label="Close" onclick="aaCloseModal()">
+          <svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="#066afe"/>
+          </svg>
+        </button>
+        <h2 id="aa-modal-title" class="slds-modal__title aa-modal__title">Assign to Agent</h2>
+      </header>
+
+      <!-- Body -->
+      <div class="slds-modal__content slds-p-around_medium" id="aa-modal-content">
+
+        <p class="slds-m-bottom_medium" style="font-size:0.875rem;color:#444;line-height:1.5;">
+          1 lead has been selected. Choose which agent you want to assign these records to. When you choose an agent, you can review its settings.
+        </p>
+
+        <!-- Two-column dropdowns -->
+        <div class="slds-grid slds-gutters slds-m-bottom_large">
+          <div class="slds-col slds-size_1-of-2">
+            <div class="slds-form-element">
+              <label class="slds-form-element__label" for="aa-select-agent">
+                <abbr class="slds-required" title="required">*</abbr> Agent
+              </label>
+              <div class="slds-form-element__control">
+                <div class="slds-select_container">
+                  <select class="slds-select" id="aa-select-agent">
+                    <option value="jarvis">Buyer Engagement Agent</option>
+                    <option value="">Select...</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="slds-col slds-size_1-of-2">
+            <div class="slds-form-element">
+              <label class="slds-form-element__label" for="aa-select-channel">
+                <abbr class="slds-required" title="required">*</abbr> Outbound Channel
+              </label>
+              <div class="slds-form-element__control">
+                <div class="slds-select_container">
+                  <select class="slds-select" id="aa-select-channel">
+                    <option value="">Select...</option>
+                    <option value="sms">SMS</option>
+                    <option value="email">Email</option>
+                    <option value="voice">Voice</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="slds-m-vertical_medium" style="border:none;border-top:1px solid #e5e5e5;" />
+
+        <!-- Agent details -->
+        <dl class="aa-modal-details">
+          <div class="aa-modal-details__row">
+            <dt>Agent Type</dt>
+            <dd>Buyer Engagement Agent</dd>
+          </div>
+          <div class="aa-modal-details__row">
+            <dt>Language</dt>
+            <dd>English</dd>
+          </div>
+          <div class="aa-modal-details__row">
+            <dt>Tone</dt>
+            <dd>Casual</dd>
+          </div>
+          <div class="aa-modal-details__row">
+            <dt>Require Manual Approval</dt>
+            <dd>No</dd>
+          </div>
+          <div class="aa-modal-details__row aa-modal-details__row--multiline">
+            <dt>Qualification<br>Engagement Rules</dt>
+            <dd>
+              Active<br>
+              <span class="aa-modal-details__sub">Number of attempts: 5</span><br>
+              <span class="aa-modal-details__sub">Interval between attempts: 1 day</span><br>
+              <span class="aa-modal-details__sub">Outreach hours: All hours</span>
+            </dd>
+          </div>
+        </dl>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="slds-modal__footer aa-modal__footer">
+        <button type="button" class="slds-button slds-button_neutral" onclick="aaCloseModal()">Cancel</button>
+        <button type="button" class="slds-button slds-button_brand" onclick="aaAssign()">Assign</button>
+      </footer>
+
+    </div>
+  </div>
+
+  <div class="slds-backdrop aa-modal__backdrop" onclick="aaCloseModal()"></div>
+</div>
+
+
+<script>
+  // Agent name map — keyed by select option value
+  var aaAgents = {
+    'jarvis': { name: 'Buyer Engagement Agent', initials: 'BE' }
+  };
+
+  function aaOpenModal() {
+    var wrap = document.getElementById('aa-modal');
+    wrap.style.display = '';
+    wrap.setAttribute('aria-hidden', 'false');
+    wrap.querySelector('.slds-modal').classList.add('slds-fade-in-open');
+    wrap.querySelector('.aa-modal__backdrop').classList.add('slds-backdrop_open');
+    document.body.classList.add('slds-scroll-lock');
+  }
+
+  function aaCloseModal() {
+    var wrap = document.getElementById('aa-modal');
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.querySelector('.slds-modal').classList.remove('slds-fade-in-open');
+    wrap.querySelector('.aa-modal__backdrop').classList.remove('slds-backdrop_open');
+    document.body.classList.remove('slds-scroll-lock');
+    wrap.style.display = 'none';
+  }
+
+  function aaAssign() {
+    var sel = document.getElementById('aa-select-agent');
+    var agent = aaAgents[sel.value];
+    if (agent) {
+      document.getElementById('aa-lead-owner-name').textContent = agent.name;
+      document.getElementById('aa-lead-owner-avatar').textContent = agent.initials;
+    }
+    aaCloseModal();
+  }
+</script>
+
+
+
+  </main>
+  <script src="scripts/data/accounts.js"></script>
+  <script src="scripts/data/prospects.js"></script>
+  <script src="scripts/app.js"></script>
+  <script src="scripts/action-footer-unsaved.js"></script>
+  <script src="scripts/vendor/svg4everybody.min.js"></script>
+  <script>svg4everybody();</script>
+  
+<script>
+  // Agent name map — keyed by select option value
+  var aaAgents = {
+    'jarvis': { name: 'Buyer Engagement Agent', initials: 'BE' }
+  };
+
+  function aaOpenModal() {
+    var wrap = document.getElementById('aa-modal');
+    wrap.style.display = '';
+    wrap.setAttribute('aria-hidden', 'false');
+    wrap.querySelector('.slds-modal').classList.add('slds-fade-in-open');
+    wrap.querySelector('.aa-modal__backdrop').classList.add('slds-backdrop_open');
+    document.body.classList.add('slds-scroll-lock');
+  }
+
+  function aaCloseModal() {
+    var wrap = document.getElementById('aa-modal');
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.querySelector('.slds-modal').classList.remove('slds-fade-in-open');
+    wrap.querySelector('.aa-modal__backdrop').classList.remove('slds-backdrop_open');
+    document.body.classList.remove('slds-scroll-lock');
+    wrap.style.display = 'none';
+  }
+
+  function aaAssign() {
+    var sel = document.getElementById('aa-select-agent');
+    var agent = aaAgents[sel.value];
+    if (agent) {
+      document.getElementById('aa-lead-owner-name').textContent = agent.name;
+      document.getElementById('aa-lead-owner-avatar').textContent = agent.initials;
+    }
+    aaCloseModal();
+  }
+</script>
+
+  <script>
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var el = document.querySelector('.layout-container');
+        if (el) el.classList.add('is-ready');
+      });
+    });
+  </script>
+</body>
+</html>

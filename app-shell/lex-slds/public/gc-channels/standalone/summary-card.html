@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account Research Summary Card — Standalone</title>
+
+  <!-- SLDS (assumed already in host project — included here for standalone testing) -->
+  <link rel="stylesheet" href="styles/gc.css" />
+  <link rel="stylesheet" href="assets/styles/salesforce-lightning-design-system.css" />
+  <link rel="stylesheet" href="styles/slds2_agentic.css" />
+
+  <style>
+    body {
+      margin: 2rem;
+      background: var(--slds-g-color-surface-1, #f4f6f9);
+    }
+    #summary-card-root {
+      max-width: 420px;
+    }
+
+    /* Result Card */
+    .result-card {
+      width: 100%;
+      background-color: #FFFFFF;
+      border: 1px solid var(--slds-g-color-border-1, #C9C9C9);
+      border-radius: var(--slds-g-radius-border-3, 12px);
+      padding: 1rem;
+    }
+    .result-card__title {
+      display: flex;
+      color: var(--slds-g-color-on-surface-3);
+      align-items: center;
+      font-size: var(--slds-g-font-scale-1, 14px);
+      font-weight: 590;
+      margin-bottom: 0.75em;
+      justify-content: space-between;
+    }
+    .result-card__list {
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5em;
+    }
+    .result-card__bullet {
+      display: block;
+      position: relative;
+      padding-left: 18px;
+      line-height: 1.5;
+    }
+    .result-card__status-icon {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      width: 10px;
+      height: 10px;
+    }
+    .result-card__bullet-text {
+      display: inline;
+    }
+    .result-card__section_title {
+      font-size: var(--slds-g-font-scale-neg-1);
+      color: var(--slds-g-color-on-surface-2);
+      font-style: normal;
+      font-weight: 590;
+    }
+
+    /* Source Badge */
+    .source {
+      display: inline-flex;
+      vertical-align: middle;
+      align-items: center;
+      border-radius: 999px;
+      padding: 3px 6px 3px 3px;
+      background-color: var(--slds-g-color-surface-2);
+      border: none;
+      font-size: 10px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .source:hover,
+    .result-card__bullet:hover .source {
+      background-color: var(--slds-g-color-brand-base-95);
+    }
+
+    /* Tool Mention Badge (inside popovers) */
+    .tool-mention {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border-radius: 999px;
+      border: 1px solid;
+      padding: .125rem;
+      font-size: var(--slds-g-font-scale-neg-1, 12px);
+      color: var(--slds-g-color-on-surface-2);
+      font-weight: 400;
+      vertical-align: middle;
+      cursor: default;
+      user-select: none;
+      position: relative;
+    }
+    .tool-mention .tool-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .tool-mention .tool-icon svg {
+      width: 100%;
+      height: 100%;
+    }
+    .tool-mention .tool-label {
+      line-height: 1.2;
+    }
+    .tool-mention .tool-label:last-child {
+      padding-right: 0.25rem;
+    }
+    .tool-mention[data-color] {
+      background-color: var(--slds-g-color-neutral-base-95, #F3F3F3);
+      border-color: var(--slds-g-color-neutral-base-90, #E5E5E5);
+    }
+    .icon-container {
+      padding: 0px;
+      background-color: var(--slds-g-color-brand-base-60);
+    }
+
+    /* Source Popover */
+    .source-popover {
+      position: fixed;
+      z-index: 100;
+      width: 20rem;
+      padding: 12px;
+      background: white;
+      border: 1px solid var(--slds-g-color-border-1, #c9c9c9);
+      border-radius: var(--slds-g-radius-border-2);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+      transform: translateY(-4px);
+    }
+    .source-popover.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .source-popover::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: var(--arrow-left, 50%);
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top: none;
+      border-bottom-color: white;
+      z-index: 1;
+    }
+    .source-popover::after {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: var(--arrow-left, 50%);
+      transform: translateX(-50%);
+      border: 7px solid transparent;
+      border-top: none;
+      border-bottom-color: var(--slds-g-color-border-1,#c9c9c9);
+    }
+    .source-popover__header {
+      display: flex;
+      align-items: center;
+      margin-bottom: .75rem;
+      outline: none;
+      line-height: 1.6;
+      justify-content: space-between;
+    }
+    .source-popover__header svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    .source-popover__body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .source-popover__title {
+      font-weight: 590;
+      color: var(--slds-g-color-on-surface-2);
+      font-size: var(--slds-g-font-size-base, 13px);
+    }
+    .source-popover__field {
+      font-weight: 400;
+      color: var(--slds-g-color-on-surface-1);
+      font-size: var(--slds-g-font-size-base, 13px);
+    }
+    .source-popover__value-reg {
+      font-weight: 400;
+      color: var(--slds-g-color-on-surface-2);
+      font-size: var(--slds-g-font-size-base, 13px);
+    }
+    .source-popover__value-bold {
+      font-weight: 590;
+      color: var(--slds-g-color-on-surface-2);
+      font-size: var(--slds-g-font-size-base, 13px);
+    }
+    .source-popover .evidence_container {
+      width: 100%;
+      background-color: var(--slds-g-color-surface-2);
+      border-radius: var(--slds-g-radius-border-2);
+      padding: 10px 12px;
+    }
+    .source-popover .tool-label {
+      font-size: 12px;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="summary-card-root"></div>
+
+  <script>
+(function () {
+  "use strict";
+
+  var ACCOUNT = {
+    name: "Acme Corporation",
+    industry: "Technology",
+    research: {
+      bdrTeamSize: 25,
+      bdrSource: { label: "ZoomInfo" },
+      bdrEvidence: {
+        tool: "Research ZoomInfo",
+        search: "The # of BDR/SDR job titles within company",
+        result: "25",
+      },
+      soc2: true,
+      soc2Source: { label: "Security Page" },
+      soc2Evidence: {
+        tool: "Website Research",
+        title: "Acme Corp is now SOC2 compliant",
+        url: "acme.com/security",
+        snippet: "Acme Corp, a leading provider of enterprise workflow solutions, today announced that it has successfully achieved Service Organization Control (SOC) 2 Type II compliance.",
+      },
+      demandbaseScore: "High",
+      demandbaseSource: { label: "Demandbase" },
+      demandbaseEvidence: {
+        tool: "Lookup CRM",
+        recordName: "Acme Corporation",
+        fields: [
+          { label: "Owner", value: "Freddy Krueger" },
+          { label: "Demandbase Score", value: "High" },
+          { label: "Industry", value: "Technology" },
+        ],
+      },
+      pastOpp: {
+        count: 1, monthsAgo: 9,
+        oppSource: { label: "Salesforce" },
+        oppEvidence: {
+          tool: "Lookup CRM",
+          recordName: "Acme Corp - Enterprise",
+          fields: [
+            { label: "Stage", value: "Closed Lost" },
+            { label: "Close date", value: "Jun 2025" },
+            { label: "Amount", value: "$180,000" },
+          ],
+        },
+        calls: 3, contact: "Bob Smith",
+        callSentiment: "Bob Smith was interested but timing was not right",
+        callSource: { label: "Gong" },
+        callEvidence: {
+          tool: "Analyze Past Conversations",
+          conversations: [
+            { title: "Re: Pricing", contact: "Bob Smith", date: "Mar 2, 2025", quote: '"...Your platform looks very promising, but we do not have the budget available to explore new tools right now. Reach out back in Q4 when our financial cycle has reset..."' },
+            { title: "Re: Follow Up", contact: "Bob Smith", date: "Feb 14, 2025", quote: '"...We had a good discussion about your product. The team liked the demo but timing isn\'t right..."' },
+          ],
+        },
+        emails: 2,
+        emailSentiment: "they were looking to replace their current vendor",
+        emailSource: { label: "Gmail" },
+        emailEvidence: {
+          tool: "Analyze Past Conversations",
+          conversations: [
+            { title: "Re: Vendor Evaluation", contact: "Bob Smith", date: "Apr 10, 2025", quote: '"...We are currently happy with our existing vendor and I don\'t see a compelling reason to switch platforms at this time..."' },
+            { title: "Re: Docusign Quote", contact: "Amanda Perez", date: "Mar 2, 2025", quote: '"...We are currently happy with our existing vendor and I don\'t see a compelling reason to switch platforms at this time..."' },
+          ],
+        },
+      },
+      signals: [
+        { text: "Acme Corporation announced a $40M Series C funding round led by Sequoia Capital", source: { label: "Tech Crunch" }, evidence: { tool: "Check For Signals", search: "Funding or investment activity for company", result: "$40M Series C from Sequoia Capital" } },
+        { text: "New VP of Engineering hired — previously led platform team at Stripe", source: { label: "ZoomInfo" }, evidence: { tool: "Check For Signals", search: "For any Hiring Trends within company", result: "New VP of Engineering — previously led platform team at Stripe" } },
+      ],
+    },
+  };
+
+  var SOURCE_ICON_PATH = "/assets/images/source_icons/";
+  var SOURCE_ICON_MAP = {
+    ZoomInfo: { href: SOURCE_ICON_PATH + "source_zoominfo.svg" },
+    Demandbase: { href: SOURCE_ICON_PATH + "source_demandbase.svg" },
+    "6sense": { href: SOURCE_ICON_PATH + "source_6sense.svg" },
+    Gong: { href: SOURCE_ICON_PATH + "source_gong.svg" },
+    Gmail: { href: SOURCE_ICON_PATH + "source_gmail.svg" },
+    Slack: { href: SOURCE_ICON_PATH + "source_slack.svg" },
+    Salesforce: { href: SOURCE_ICON_PATH + "source_salesforce.svg" },
+    "Security Page": { href: SOURCE_ICON_PATH + "source_web.svg" },
+    "Tech Crunch": { href: SOURCE_ICON_PATH + "source_web.svg" },
+  };
+
+  function getSourceIconConfig(label) {
+    return SOURCE_ICON_MAP[label] || { href: SOURCE_ICON_PATH + "source_web.svg" };
+  }
+
+  function esc(text) {
+    var div = document.createElement("div");
+    div.textContent = text || "";
+    return div.innerHTML;
+  }
+
+  var TOOL_COLORS = {
+    "Research ZoomInfo": "color1",
+    "Website Research": "color2",
+    "Lookup CRM": "color3",
+    "Check For Signals": "color4",
+    "Analyze Past Conversations": "color5",
+  };
+
+  var SPARKLE_SVG = '<svg class="slds-icon slds-icon-text-default" style="fill:#FFF" aria-hidden="true"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="assets/icons/utility-sprite/svg/symbols.svg#sparkle"></use></svg>';
+
+  function buildToolBadgeHtml(toolName) {
+    var color = TOOL_COLORS[toolName] || "color1";
+    return '<span class="tool-mention" data-color="' + color + '" contenteditable="false"><span class="slds-icon_container slds-icon_container_circle icon-container"><span class="tool-icon">' + SPARKLE_SVG + '</span></span><span class="tool-label">' + esc(toolName) + "</span></span>";
+  }
+
+  function buildQueryPopoverHtml(ev) {
+    return '<div class="source-popover__header"><p class="source-popover__title">Evidence</p>' + buildToolBadgeHtml(ev.tool) + '</div><div class="source-popover__body"><div class="evidence_container"><div class="source-popover__title slds-m-bottom_x-small">Query</div><dl class="slds-dl_horizontal"><dt class="slds-dl_horizontal__label source-popover__field">Search:</dt><dd class="slds-dl_horizontal__detail source-popover__value-reg">' + esc(ev.search) + '</dd><dt class="slds-dl_horizontal__label source-popover__field">Result:</dt><dd class="slds-dl_horizontal__detail source-popover__value-bold">' + esc(ev.result) + "</dd></dl></div></div>";
+  }
+
+  function buildCrmRecordPopoverHtml(ev) {
+    var fieldsHtml = (ev.fields || []).map(function (f) {
+      return '<dt class="slds-dl_inline__label source-popover__field">' + esc(f.label) + ':</dt><dd class="slds-dl_inline__detail source-popover__value-bold">' + esc(f.value) + "</dd>";
+    }).join("");
+    return '<div class="source-popover__header"><p class="source-popover__title">Evidence</p>' + buildToolBadgeHtml(ev.tool) + '</div><div class="source-popover__body"><div class="evidence_container"><div class="source-popover__title slds-m-bottom_x-small"><a>' + esc(ev.recordName) + '</a></div><dl class="slds-dl_inline">' + fieldsHtml + "</dl></div></div>";
+  }
+
+  function buildWebResearchPopoverHtml(ev) {
+    return '<div class="source-popover__header"><p class="source-popover__title">Evidence</p>' + buildToolBadgeHtml(ev.tool) + '</div><div class="source-popover__body"><div class="evidence_container"><div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small"><div class="slds-grid slds-grid_vertical"><div class="source-popover__value-bold slds-truncate"><a>' + esc(ev.title) + '</a></div><div class="source-popover__value-reg slds-truncate"><a>' + esc(ev.url) + '</a></div></div></div><div class="source-popover__field slds-line-clamp_small">' + esc(ev.snippet) + "</div></div></div>";
+  }
+
+  function buildConversationPopoverHtml(ev) {
+    var convsHtml = (ev.conversations || []).map(function (c) {
+      return '<div class="evidence_container"><div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small"><div class="slds-grid slds-grid_vertical"><div class="source-popover__value-bold slds-truncate"><a>' + esc(c.title) + '</a></div><div class="source-popover__value-reg slds-truncate"><a>' + esc(c.contact) + "</a></div></div>" + (c.date ? '<div class="source-popover__field slds-truncate">' + esc(c.date) + "</div>" : "") + '</div><div class="source-popover__field slds-line-clamp_small">' + esc(c.quote) + "</div></div>";
+    }).join("");
+    return '<div class="source-popover__header"><p class="source-popover__title">Evidence</p>' + buildToolBadgeHtml(ev.tool) + '</div><div class="source-popover__body">' + convsHtml + "</div>";
+  }
+
+  function buildPopoverByTool(evidence) {
+    if (!evidence || !evidence.tool) return "";
+    switch (evidence.tool) {
+      case "Research ZoomInfo":
+      case "Check For Signals":
+        return buildQueryPopoverHtml(evidence);
+      case "Lookup CRM":
+        return buildCrmRecordPopoverHtml(evidence);
+      case "Website Research":
+        return buildWebResearchPopoverHtml(evidence);
+      case "Analyze Past Conversations":
+        return buildConversationPopoverHtml(evidence);
+      default:
+        return buildQueryPopoverHtml(evidence);
+    }
+  }
+
+  function createBulletStatusIcon() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.classList.add("slds-icon", "slds-icon_xx-small", "result-card__status-icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.fill = "var(--slds-g-color-on-surface-3)";
+    var use = document.createElementNS(ns, "use");
+    use.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "/assets/icons/utility-sprite/svg/symbols.svg#check");
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function createSourceBadge(source, evidence) {
+    if (!source || !source.label) return null;
+    var iconCfg = getSourceIconConfig(source.label);
+    var ns = "http://www.w3.org/2000/svg";
+    var badge = document.createElement("span");
+    badge.className = "slds-badge slds-badge_lightest source";
+    var badgeIcon = document.createElement("span");
+    badgeIcon.className = "slds-badge__icon slds-badge__icon_left";
+    var iconContainer = document.createElement("span");
+    iconContainer.className = "slds-icon_container";
+    iconContainer.title = source.label;
+    var svg = document.createElementNS(ns, "svg");
+    svg.classList.add("slds-icon", "slds-icon_xx-small");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS(ns, "use");
+    use.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", iconCfg.href);
+    svg.appendChild(use);
+    iconContainer.appendChild(svg);
+    badgeIcon.appendChild(iconContainer);
+    badge.appendChild(badgeIcon);
+    badge.appendChild(document.createTextNode(source.label));
+    if (evidence) badge._evidence = evidence;
+    return badge;
+  }
+
+  function createBulletWithBadge(text, source, evidence) {
+    var li = document.createElement("li");
+    li.className = "result-card__bullet";
+    li.appendChild(createBulletStatusIcon());
+    var textSpan = document.createElement("span");
+    textSpan.className = "result-card__bullet-text";
+    textSpan.textContent = text;
+    li.appendChild(textSpan);
+    var badge = createSourceBadge(source, evidence);
+    if (badge) li.appendChild(badge);
+    return li;
+  }
+
+  function createResultCard(account) {
+    var card = document.createElement("div");
+    card.className = "result-card";
+    var title = document.createElement("div");
+    title.className = "result-card__title";
+    title.appendChild(document.createTextNode("Summary"));
+    var qualBadge = document.createElement("span");
+    qualBadge.className = "slds-badge slds-theme_success";
+    qualBadge.textContent = "Qualified";
+    title.appendChild(qualBadge);
+    var body = document.createElement("div");
+    body.className = "result-card__body";
+    var r = account.research;
+
+    var reqTitle = document.createElement("div");
+    reqTitle.className = "result-card__section_title";
+    reqTitle.textContent = "Requirements";
+    body.appendChild(reqTitle);
+    var reqList = document.createElement("ul");
+    reqList.className = "result-card__list slds-p-vertical_x-small";
+    reqList.appendChild(createBulletWithBadge("BDR team size is " + r.bdrTeamSize, r.bdrSource, r.bdrEvidence));
+    reqList.appendChild(createBulletWithBadge("Has SOC 2 certificate", r.soc2Source, r.soc2Evidence));
+    body.appendChild(reqList);
+
+    var nthTitle = document.createElement("div");
+    nthTitle.className = "result-card__section_title";
+    nthTitle.textContent = "Nice-to-haves";
+    body.appendChild(nthTitle);
+    var nthList = document.createElement("ul");
+    nthList.className = "result-card__list slds-p-vertical_x-small";
+    nthList.appendChild(createBulletWithBadge("Demandbase score is " + r.demandbaseScore, r.demandbaseSource, r.demandbaseEvidence));
+    var opp = r.pastOpp;
+    nthList.appendChild(createBulletWithBadge("There " + (opp.count === 1 ? "is" : "are") + " " + opp.count + " closed-lost opp" + (opp.count > 1 ? "s" : "") + " from " + opp.monthsAgo + " months ago", opp.oppSource, opp.oppEvidence));
+    nthList.appendChild(createBulletWithBadge("Based on " + opp.calls + " call" + (opp.calls !== 1 ? "s" : "") + ", " + opp.callSentiment, opp.callSource, opp.callEvidence));
+    nthList.appendChild(createBulletWithBadge("Based on " + opp.emails + " email" + (opp.emails !== 1 ? "s" : "") + ", " + opp.emailSentiment, opp.emailSource, opp.emailEvidence));
+    r.signals.forEach(function (signal) {
+      nthList.appendChild(createBulletWithBadge(signal.text, signal.source, signal.evidence));
+    });
+    body.appendChild(nthList);
+
+    card.appendChild(title);
+    card.appendChild(body);
+    return card;
+  }
+
+  var sourcePopover = document.createElement("div");
+  sourcePopover.className = "source-popover";
+  document.body.appendChild(sourcePopover);
+  var spHideTimeout;
+
+  function showSourcePopover(badge) {
+    var evidence = badge._evidence;
+    if (!evidence) return;
+    clearTimeout(spHideTimeout);
+    sourcePopover.innerHTML = buildPopoverByTool(evidence);
+    sourcePopover.style.left = "0";
+    sourcePopover.style.top = "0";
+    sourcePopover.classList.add("is-visible");
+    var popRect = sourcePopover.getBoundingClientRect();
+    var badgeRect = badge.getBoundingClientRect();
+    var badgeCenterX = badgeRect.left + badgeRect.width / 2;
+    var left = badgeCenterX - popRect.width / 2;
+    var viewportW = window.innerWidth;
+    left = Math.max(4, Math.min(left, viewportW - popRect.width - 4));
+    var top = badgeRect.bottom + 6;
+    sourcePopover.style.left = left + "px";
+    sourcePopover.style.top = top + "px";
+    sourcePopover.style.setProperty("--arrow-left", badgeCenterX - left + "px");
+  }
+
+  function hideSourcePopover() {
+    spHideTimeout = setTimeout(function () {
+      sourcePopover.classList.remove("is-visible");
+    }, 300);
+  }
+
+  sourcePopover.addEventListener("mouseenter", function () { clearTimeout(spHideTimeout); });
+  sourcePopover.addEventListener("mouseleave", function () { sourcePopover.classList.remove("is-visible"); });
+
+  var container = document.getElementById("summary-card-root");
+  if (container) {
+    container.appendChild(createResultCard(ACCOUNT));
+    container.addEventListener("mouseenter", function (e) {
+      var badge = e.target.closest(".source");
+      if (badge && badge._evidence) showSourcePopover(badge);
+    }, true);
+    container.addEventListener("mouseleave", function (e) {
+      var badge = e.target.closest(".source");
+      if (badge) hideSourcePopover();
+    }, true);
+  }
+})();
+  </script>
+</body>
+</html>
