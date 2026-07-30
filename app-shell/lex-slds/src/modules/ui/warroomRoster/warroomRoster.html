@@ -1,15 +1,27 @@
 <template>
     <div class="warroom-roster">
-        <header class="warroom-roster__header">
-            <lightning-button
-                variant="base"
-                label="Back to conversations"
+        <!--
+            Same panel header as the leads feed, so the rail does not appear
+            to change shape when the two swap. Back is a chevron ahead of the
+            metro name rather than a labelled link on a line of its own, and
+            the live count rides in the badge the feed puts in the same spot.
+        -->
+        <header class="slds-panel__header warroom-roster__header">
+            <lightning-button-icon
+                class="warroom-roster__back"
+                icon-name="utility:chevronleft"
+                size="small"
+                variant="container"
+                alternative-text={backLabel}
+                title={backLabel}
                 onclick={handleBack}>
-            </lightning-button>
-            <div class="warroom-roster__heading">
-                <h3 class="warroom-roster__title">{metroLabel}</h3>
-                <p class="warroom-roster__summary">{summary}</p>
-            </div>
+            </lightning-button-icon>
+            <h2
+                class="slds-panel__header-title slds-text-heading_small slds-truncate warroom-roster__title"
+                title={metroLabel}>{metroLabel}</h2>
+            <template if:true={hasLive}>
+                <span class="slds-badge slds-theme_success warroom-roster__live-count">{liveLabel}</span>
+            </template>
         </header>
 
         <p class="warroom-roster__count">{countLabel}</p>
@@ -23,21 +35,19 @@
                     data-id={row.id}
                     onclick={handleRowClick}
                 >
-                    <span class={row.toneClass}></span>
-
-                    <span class="warroom-roster__body">
-                        <span class="warroom-roster__identity">
-                            <span class="warroom-roster__name">{row.name}</span>
-                            <span class="warroom-roster__type">{row.typeLabel}</span>
-                            <template if:true={row.live}>
-                                <span class="warroom-roster__live">Live</span>
-                            </template>
-                        </span>
-                        <span class="warroom-roster__subtitle">{row.subtitle}</span>
-                        <span class="warroom-roster__reason">{row.reason}</span>
+                    <!-- Same anatomy as the Leads feed: identity and elapsed
+                         time first, then the existing account and signal
+                         context. -->
+                    <span class="warroom-roster__meta">
+                        <span class="warroom-roster__name">{row.name}</span>
+                        <template if:true={row.live}>
+                            <span class="slds-badge slds-theme_success warroom-roster__chip">Live</span>
+                        </template>
+                        <span class="warroom-roster__age">{row.age}</span>
                     </span>
 
-                    <span class="warroom-roster__value">{row.value}</span>
+                    <span class="warroom-roster__subtitle">{row.subtitle}</span>
+                    <span class="warroom-roster__reason">{row.reason}</span>
                 </button>
             </template>
         </div>

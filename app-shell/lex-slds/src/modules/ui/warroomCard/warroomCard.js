@@ -124,19 +124,20 @@ export default class WarroomCard extends LightningElement {
     /**
      * Back returns to wherever the spotlight was opened from. A metro
      * holding one record has no roster to return to, so that case goes
-     * all the way back to the Conversations panel.
+     * all the way back to the Leads panel.
      */
     get spotlightBackLabel() {
         const metro = this.spotlight?.metro;
         const siblings = metro ? this._recordsIn(metro) : [];
         return siblings.length > 1
             ? `Back to ${siblings[0].metroLabel}`
-            : 'Back to conversations';
+            : 'Back to leads';
     }
 
     /**
-     * The Conversations panel needs the person's name, which the raw
-     * events do not carry.
+     * The Leads panel needs the person's name and whether they are in a live
+     * conversation, neither of which the raw events carry. Live is the same
+     * flag the metro roster badges its rows with.
      */
     get feedEvents() {
         return this._events.map((event) => {
@@ -144,7 +145,8 @@ export default class WarroomCard extends LightningElement {
             return {
                 ...event,
                 recordName: record ? record.name : null,
-                recordOrg: record ? record.org : null
+                recordOrg: record ? record.org : null,
+                recordLive: record ? Boolean(record.live) : false
             };
         });
     }

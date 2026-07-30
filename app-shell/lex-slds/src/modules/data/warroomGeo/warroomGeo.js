@@ -22,11 +22,11 @@ const HEIGHT = 400;
 const statesFc = feature(usTopo, usTopo.objects.states);
 const nationFc = feature(usTopo, usTopo.objects.nation);
 
-// The extent insets the land from the viewBox edges. This is load
-// bearing twice over: the legend sits along the bottom without covering
-// land, and the map's svg scales to cover its column and crops the
-// overflow, so the inset is the headroom that crop eats into. Tighten it
-// and a wide column starts clipping the northern border.
+// The extent insets the land from the viewBox edges, so the legend sits
+// along the bottom without covering land and the coasts keep clear of the
+// frame. The svg fits the whole viewBox inside its column rather than
+// cropping to cover it, so this inset is drawn space now, not headroom
+// against a crop.
 const projection = geoAlbersUsa().fitExtent(
     [
         [24, 32],

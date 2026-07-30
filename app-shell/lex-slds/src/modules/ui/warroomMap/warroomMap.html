@@ -1,8 +1,6 @@
 <template>
     <div class="warroom-map">
         <div class="warroom-map__top">
-            <p class="warroom-map__eyebrow">Outbound activity, continental US</p>
-
             <div class="warroom-map__zoom">
                 <lightning-button-icon
                     icon-name="utility:zoomin"
@@ -38,7 +36,7 @@
         <svg
             class="warroom-map__svg"
             viewBox="0 0 640 400"
-            preserveAspectRatio="xMidYMid slice"
+            preserveAspectRatio="xMidYMid meet"
             role="img"
             aria-label={mapLabel}
             focusable="false"
@@ -223,20 +221,31 @@
                                             </g>
                                         </template>
 
-                                        <template for:each={card.strip} for:item="segment">
-                                            <rect
-                                                key={segment.key}
-                                                class={segment.segmentClass}
-                                                x={segment.x}
-                                                y="20.6"
-                                                width={segment.width}
-                                                height="1.4"
-                                            ></rect>
+                                        <template if:true={showCardStrip}>
+                                            <template for:each={card.strip} for:item="segment">
+                                                <rect
+                                                    key={segment.key}
+                                                    class={segment.segmentClass}
+                                                    x={segment.x}
+                                                    y="20.3"
+                                                    width={segment.width}
+                                                    height="1.2"
+                                                ></rect>
+                                            </template>
                                         </template>
 
                                         <template if:true={card.live}>
                                             <circle class="warroom-map__card-live" cx="21.6" cy="2.5" r="0.8"></circle>
                                         </template>
+
+                                        <!-- Border last, on the same geometry
+                                             as the body. A stroke straddles
+                                             its path, so drawn with the fill
+                                             it would lose its inner half to
+                                             the header tint painted over it,
+                                             which is most of the border on
+                                             hover where the stroke thickens. -->
+                                        <path class="warroom-map__card-outline" d={cardBodyPath}></path>
                                     </g>
                                 </template>
                             </g>
@@ -300,19 +309,30 @@
             </template>
         </div>
 
-        <ul class="warroom-map__legend">
-            <template for:each={legend} for:item="item">
-                <li key={item.id} class="warroom-map__legend-item">
-                    <span class={item.swatchClass}></span>
-                    <span class="warroom-map__legend-label">{item.label}</span>
+        <div class="warroom-map__legend">
+            <ul class="warroom-map__legend-keys">
+                <template for:each={legend} for:item="item">
+                    <li key={item.id} class="warroom-map__legend-item">
+                        <span class={item.swatchClass}></span>
+                        <span class="warroom-map__legend-label">{item.label}</span>
+                    </li>
+                </template>
+                <!-- Last, and off the temperature scale on purpose. This key
+                     is the pulse, which the map draws for a conversation
+                     going on right now whatever the record's tone. -->
+                <li class="warroom-map__legend-item">
+                    <span
+                        class="warroom-map__legend-swatch warroom-map__legend-swatch_live"
+                    ></span>
+                    <span class="warroom-map__legend-label">Active</span>
                 </li>
+            </ul>
+            <template if:true={showLegendNote}>
+                <p class="warroom-map__legend-note">
+                    Scroll to zoom in on a sample of them, and keep going to
+                    read them.
+                </p>
             </template>
-            <li class="warroom-map__legend-item">
-                <span class="warroom-map__legend-note">
-                    Bubble size is conversations in the metro. Scroll to zoom in on a
-                    sample of them, and keep going to read them.
-                </span>
-            </li>
-        </ul>
+        </div>
     </div>
 </template>

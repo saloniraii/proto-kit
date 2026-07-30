@@ -1,6 +1,8 @@
 import { LightningElement, api } from 'lwc';
 import { TONE_ORDER } from 'data/warroom';
 
+const ROSTER_AGES = ['3s', '12s', '34s', '47s', '1m', '2m', '3m', '5m'];
+
 /**
  * ui-warroom-roster. The panel between a metro bubble and one person's
  * spotlight.
@@ -24,6 +26,9 @@ function compareRecords(a, b) {
 
 export default class WarroomRoster extends LightningElement {
     rows = [];
+    // The feed this panel covers is the Leads panel, and the chevron is
+    // the only thing carrying that, so it says where it goes.
+    backLabel = 'Back to leads';
 
     _records = [];
 
@@ -50,22 +55,26 @@ export default class WarroomRoster extends LightningElement {
         return `Showing ${count} of ${this.metroVolume.toLocaleString()} conversations`;
     }
 
-    get summary() {
-        const live = this.rows.filter((row) => row.live).length;
-        return live
-            ? `${live} in a live conversation right now`
-            : 'No live conversations, cadences running on schedule';
+    get liveCount() {
+        return this.rows.filter((row) => row.live).length;
+    }
+
+    // Sits in the header badge, where the leads feed puts its own live
+    // count. Absent rather than zeroed when nothing is running, which reads
+    // as quiet on its own and saves a badge that says nothing.
+    get hasLive() {
+        return this.liveCount > 0;
+    }
+
+    get liveLabel() {
+        return `${this.liveCount} live`;
     }
 
     _buildRows() {
-        this.rows = [...this._records].sort(compareRecords).map((record) => ({
+        this.rows = [...this._records].sort(compareRecords).map((record, index) => ({
             ...record,
-            toneClass: `warroom-roster__tone warroom-roster__tone_${record.tone}`,
+            age: ROSTER_AGES[index % ROSTER_AGES.length],
             subtitle: record.org ? `${record.org} · ${record.title}` : record.title,
-            // Why the record is here and what has come up on it. Two
-            // rosters of the same size read very differently once you can
-            // see that one is all HubSpot imports and the other is all
-            // pricing questions.
             reason: [record.sourceLabel, ...(record.signalLabels || [])].join(' · ')
         }));
     }

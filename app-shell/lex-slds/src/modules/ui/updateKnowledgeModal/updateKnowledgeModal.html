@@ -1,0 +1,102 @@
+<template>
+    <lightning-modal-header label={label}>
+    </lightning-modal-header>
+
+    <lightning-modal-body>
+        <div class="ukm">
+            <!-- What the agent found on its own, before the reviewer adds
+                 anything. Scoped notification rather than a plain
+                 paragraph: this is the system reporting, not body copy. -->
+            <div
+                role="status"
+                class="slds-scoped-notification slds-media slds-media_center slds-scoped-notification_light">
+                <div class="slds-media__figure">
+                    <lightning-icon
+                        icon-name="utility:info"
+                        size="small"
+                        alternative-text="Information">
+                    </lightning-icon>
+                </div>
+                <div class="slds-media__body">
+                    <p class="slds-text-body_small">
+                        Agentforce found <strong>{matchCountLabel}</strong> from connected
+                        sources that match the current signal. Review and upload to the
+                        knowledge base.
+                    </p>
+                </div>
+            </div>
+
+            <template lwc:if={hasDocuments}>
+                <ul class="ukm-docs" role="list">
+                    <template for:each={documentRows} for:item="doc">
+                        <li key={doc.key} class="ukm-doc slds-media slds-media_center">
+                            <div class="slds-media__figure">
+                                <lightning-icon
+                                    icon-name={doc.iconName}
+                                    size="small"
+                                    alternative-text={doc.iconAlt}>
+                                </lightning-icon>
+                            </div>
+                            <div class="slds-media__body">
+                                <a class="ukm-doc__name" href="javascript:void(0);">{doc.name}</a>
+                                <p class="ukm-doc__meta">{doc.metaLabel}</p>
+                            </div>
+                            <div class="ukm-doc__actions">
+                                <span class={doc.badgeClass}>{doc.statusLabel}</span>
+                                <lightning-button-icon
+                                    icon-name="utility:delete"
+                                    variant="border-filled"
+                                    size="small"
+                                    alternative-text="Remove document"
+                                    title="Remove"
+                                    data-key={doc.key}
+                                    onclick={handleRemoveDocument}>
+                                </lightning-button-icon>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+
+            <!-- Every match can be removed, so the list can empty out. Says
+                 so rather than leaving a gap above the file picker. -->
+            <template lwc:else>
+                <p class="ukm-empty slds-text-body_small">
+                    Nothing queued. Add a file below to upload it to the knowledge base.
+                </p>
+            </template>
+
+            <div class="ukm-drop">
+                <lightning-icon
+                    icon-name="utility:upload"
+                    size="small"
+                    alternative-text=""
+                    class="ukm-drop__icon">
+                </lightning-icon>
+                <lightning-input
+                    type="file"
+                    name="knowledge-files"
+                    label="Add files to the knowledge base"
+                    variant="label-hidden"
+                    multiple
+                    onchange={handleFilesSelected}>
+                </lightning-input>
+            </div>
+        </div>
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button
+            label="Cancel"
+            variant="neutral"
+            onclick={handleCancel}>
+        </lightning-button>
+        <lightning-button
+            label="Upload to Knowledge Base"
+            variant="brand"
+            disabled={hasNoDocuments}
+            onclick={handleUpload}
+            class="slds-m-left_small">
+        </lightning-button>
+    </lightning-modal-footer>
+</template>

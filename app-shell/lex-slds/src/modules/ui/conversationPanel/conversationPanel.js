@@ -234,6 +234,18 @@ function _hashName(name) {
     return Math.abs(h);
 }
 
+// Same score bands the review modal themes its badge with, so the pill
+// reads the same in the panel as it does in the full modal.
+function _scoreBadgeClass(score) {
+    const theme =
+        score < 50
+            ? 'slds-theme_error'
+            : score < 70
+              ? 'slds-theme_warning'
+              : 'slds-theme_success';
+    return `slds-badge ${theme} cp-conv-card__score`;
+}
+
 function _initialsFor(name) {
     const parts = String(name || '')
         .trim()
@@ -423,12 +435,13 @@ export default class ConversationPanel extends LightningElement {
             isEmail,
             typeLabel: c.typeLabel,
             scoreLabel: `${c.score}%`,
+            scoreBadgeClass: _scoreBadgeClass(c.score),
             typeIconName: isEmail
                 ? 'utility:email'
-                : 'standard:messaging_conversation',
+                : 'standard:agent_astro',
             typeIconClass: isEmail
                 ? 'cp-conv-card__type-icon cp-conv-card__type-icon_email'
-                : 'cp-conv-card__type-icon cp-conv-card__type-icon_chat',
+                : 'cp-conv-card__type-icon cp-conv-card__type-icon_agent',
 
             // Chat shape
             turns: (c.turns || []).map((t, i) => {

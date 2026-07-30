@@ -308,14 +308,9 @@
 }
 
 /* Scroll container for the whole Overview tab. It holds the warroom card
- * and the Overview card as siblings, so both scroll together instead of
- * the Overview card framing a scroll region of its own.
- *
- * Because this wrapper breaks the `>` relationship, the Overview card no
- * longer picks up `.cc-tabs .slds-tabs_default__content > .slds-card`
- * (same situation as `.cc-optimize-outer-card` above). That is what we
- * want here: the card sizes to its content and this wrapper does the
- * clipping, rather than the card filling the panel and clipping itself. */
+ * and the Overview content as siblings, so both scroll together instead of
+ * the Overview framing a scroll region of its own. The Overview content
+ * sizes to itself and this wrapper does the clipping. */
 .cc-overview-scroll {
     display: flex;
     flex-direction: column;
@@ -333,27 +328,30 @@
 }
 
 .cc-overview-scroll > ui-warroom-card,
-.cc-overview-scroll > .slds-card {
+.cc-overview-scroll > .cc-overview {
     scroll-snap-align: start;
     /* One flick moves one panel. Without this a hard trackpad throw from
      * inside the Overview card sails past the warroom entirely. */
     scroll-snap-stop: always;
 }
 
-/* The warroom is exactly one panel tall, so the whole card is on screen
- * without scrolling and never spills past the fold. The Overview card
- * below it therefore starts where the warroom ends. `flex-shrink: 0`
- * keeps the sibling below from squeezing it. */
+/* The warroom is a panel tall less 44px, so the whole card is on screen
+ * without scrolling and never spills past the fold, and the shortfall leaves
+ * the top edge of the Overview card showing as a hint that there is more
+ * below. `flex-shrink: 0` keeps that sibling from squeezing it. */
 .cc-overview-scroll > ui-warroom-card {
     flex: 0 0 auto;
-    height: 100%;
+    height: calc(100% - 44px);
 }
 
+/* No surface of its own: no card wrapper, no background, no border, no
+ * padding. Everything inside carries its own boundary, so a second frame
+ * around the lot was a box inside a box. The gap is all that is left. */
 .cc-overview {
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-4, 1rem);
-    padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    padding-inline: 0;
 }
 
 .cc-overview__section-header {
@@ -468,6 +466,8 @@
     min-width: 14rem;
 }
 
+/* KPI stack, funnel and health donut. The funnel keeps the widest track
+ * because its stage labels sit inside the bars. */
 .cc-overview__engagement-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
@@ -511,13 +511,68 @@
     min-width: 0;
 }
 
-/* Agent Influenced Outcomes wrapper: stacks its two children (section
- * header, KPI outcomes grid) with a consistent gap. flex-direction:
- * column is what activates the gap between the block-level children. */
+/* Agent Influenced Outcomes wrapper: stacks its two children on the same
+ * framed surface used by the Optimize workmode container. */
 .cc-agent-influenced-outcomes {
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    border-radius: 20px;
+}
+
+/* Fix Effectiveness follows the category Sankey. Its metric stack reuses
+ * the email KPI cards, while the verdict reuses the Email Health donut. */
+.cc-fix-effectiveness {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    border-radius: 20px;
+}
+
+/* Section headings carry a top margin so they space themselves off the
+ * section above when they sit loose in the tab. Inside a framed section the
+ * frame's own padding already does that, so the margin would stack on top of
+ * it and push the heading away from the top edge. */
+.cc-agent-influenced-outcomes > .cc-overview__section-header,
+.cc-campaign-performance > .cc-overview__section-header,
+.cc-agent-engagement-trends > .cc-overview__section-header,
+.cc-fix-effectiveness > .cc-overview__section-header {
+    margin-top: 0;
+}
+
+.cc-fix-effectiveness__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    align-items: stretch;
+}
+
+/* Row height is content-driven: the analysis checklist is the tallest of
+ * the three, and the KPI stack and donut stretch to meet it. Pinning a
+ * height here (it was 24rem) left dead space under all three. */
+.cc-fix-effectiveness__metrics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    min-height: 0;
+}
+
+.cc-fix-effectiveness__metrics ui-chart-metric-card {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.cc-fix-effectiveness__visual {
+    display: block;
+    min-height: 0;
 }
 
 /* Campaign Performance wrapper: stacks its three children (section
@@ -528,6 +583,24 @@
     display: flex;
     flex-direction: column;
     gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    border-radius: 20px;
+}
+
+/* Keeps the Engagement Trends heading, channel picker and charts on one
+ * framed surface, matching the other Overview sections. */
+.cc-agent-engagement-trends {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    border: var(--slds-g-sizing-border-1, 1px) solid
+        light-dark(rgb(201, 201, 201), rgb(68, 68, 68));
+    border-radius: 20px;
 }
 
 .cc-campaign-table {
@@ -586,6 +659,15 @@
     }
     .cc-overview__engagement-grid {
         grid-template-columns: 1fr;
+    }
+    .cc-fix-effectiveness__grid {
+        grid-template-columns: 1fr;
+    }
+    .cc-fix-effectiveness__metrics {
+        min-height: 0;
+    }
+    .cc-fix-effectiveness__visual {
+        height: 24rem;
     }
     /* Inline height set by JS only makes sense in multi-column layout.
        In single-column the cards stack naturally, so give charts a

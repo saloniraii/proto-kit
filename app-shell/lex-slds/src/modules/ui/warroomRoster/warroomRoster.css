@@ -1,11 +1,12 @@
 /* ---------------------------------------------------------------------------
    Warroom metro roster
 
-   Shares the signals feed's structure so the panel does not appear to
-   change shape when it swaps. Tint backgrounds are explicit light-dark()
-   pairs rather than SLDS `accent-container-*` tokens: those resolve to
-   the solid brand blue in this build, which is a fill for a button, not
-   a wash behind text.
+   Type, spacing, header and row anatomy are the leads feed's
+   (`warroomSignals.css`), because the two take turns in the same rail and
+   any difference between them reads as the panel changing shape rather
+   than changing contents. Anything not listed there is listed here for the
+   same reason it is there: name carries the row, the line under it is a
+   step quieter, and the origin line is quieter again.
    --------------------------------------------------------------------------- */
 
 :host {
@@ -21,42 +22,46 @@
     overflow: hidden;
 }
 
-/* Back sits on its own line above the metro name. Beside it, the two fight
-   for a rail this narrow and the link wraps mid-label. */
+/* Keep all three controls on one row at every rail width: back, metro, then
+   the live count pinned to the right. The explicit grid prevents the SLDS
+   panel header blueprint from wrapping its children. */
 .warroom-roster__header {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--slds-g-sizing-1, 0.125rem);
-    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
-    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
 }
 
-.warroom-roster__heading {
-    min-width: 0;
+.warroom-roster__back {
+    flex-shrink: 0;
 }
 
 .warroom-roster__title {
     margin: 0;
-    color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    font-size: var(--slds-g-font-scale-1, 0.875rem);
-    font-weight: var(--slds-g-font-weight-7, 700);
-}
-
-.warroom-roster__summary {
-    margin: 0.125rem 0 0;
+    min-width: 0;
+    overflow: hidden;
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
+    font-weight: var(--slds-g-font-weight-4, 400);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
+/* Shape, type and teal come from the badge blueprint. All this adds is
+   holding its width beside a long metro name. */
+.warroom-roster__live-count {
+    justify-self: end;
+    flex-shrink: 0;
+}
+
+/* Which of the two numbers the list is showing, because the bubble that got
+   you here was labelled with the other one. Quiet caption weight: the rows
+   below it are the content. */
 .warroom-roster__count {
     margin: 0;
-    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-1, 0.25rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-1, 0.25rem);
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
-    font-weight: var(--slds-g-font-weight-7, 700);
-    letter-spacing: 0.03125rem;
-    text-transform: uppercase;
+    font-size: 0.6875rem;
 }
 
 .warroom-roster__list {
@@ -68,12 +73,12 @@
 
 .warroom-roster__row {
     display: flex;
-    align-items: center;
-    gap: var(--slds-g-spacing-2, 0.5rem);
+    flex-direction: column;
+    gap: var(--slds-g-sizing-2, 0.25rem);
     width: 100%;
-    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
     border: none;
-    border-bottom: 1px solid light-dark(rgb(238, 238, 238), rgb(51, 51, 51));
+    border-bottom: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
     background: transparent;
     font: inherit;
     text-align: left;
@@ -85,96 +90,66 @@
 }
 
 .warroom-roster__row:focus-visible {
-    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
-    outline-offset: -2px;
+    outline: var(--slds-g-sizing-1, 0.125rem) solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: calc(-1 * var(--slds-g-sizing-1, 0.125rem));
 }
 
-.warroom-roster__tone {
-    flex-shrink: 0;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: var(--slds-g-radius-border-circle, 50%);
-    background: currentColor;
-}
-
-.warroom-roster__tone_hot {
-    color: var(--slds-g-color-error-1, #b60554);
-}
-
-.warroom-roster__tone_active {
-    color: var(--slds-g-color-accent-2, #0250d9);
-}
-
-.warroom-roster__tone_warm {
-    color: var(--slds-g-color-warning-1, #8c4b02);
-}
-
-.warroom-roster__tone_cold {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-}
-
-.warroom-roster__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.0625rem;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.warroom-roster__identity {
+/* One line from the name to the elapsed time. The name truncates before
+   the live badge or time can be pushed off the right edge. */
+.warroom-roster__meta {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: var(--slds-g-spacing-1, 0.25rem);
 }
 
+/* The one piece of emphasis in the row, and the only part of it that
+   truncates. */
 .warroom-roster__name {
+    min-width: 0;
+    overflow: hidden;
     color: var(--slds-g-color-on-surface-2, #2e2e2e);
-    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-size: 0.8125rem;
     font-weight: var(--slds-g-font-weight-6, 600);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.warroom-roster__type {
-    padding: 0.0625rem 0.25rem;
-    border-radius: var(--slds-g-radius-border-1, 0.125rem);
-    background: var(--slds-g-color-surface-container-3, #ececec);
+/* Record type and live flag use the badge blueprint, taken in to sit beside
+   a 13px name without becoming the strongest things on the line. */
+.warroom-roster__chip {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 var(--slds-g-spacing-1, 0.25rem);
+    font-size: 0.6875rem;
+    line-height: 1.45;
+}
+
+/* Elapsed time closes the row, hard right, like the Leads feed. */
+.warroom-roster__age {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding-inline-start: var(--slds-g-spacing-1, 0.25rem);
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.5625rem;
-    font-weight: var(--slds-g-font-weight-6, 600);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.warroom-roster__live {
-    padding: 0.0625rem 0.25rem;
-    border-radius: var(--slds-g-radius-border-1, 0.125rem);
-    background: var(--slds-g-color-success-container-1, #acf3e4);
-    color: var(--slds-g-color-on-success-1, #056764);
-    font-size: 0.5625rem;
-    font-weight: var(--slds-g-font-weight-6, 600);
-}
-
+/* Account and role sit below the identity row. */
 .warroom-roster__subtitle {
     overflow: hidden;
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: 0.8125rem;
+    line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* Origin and topics, one step quieter than the org and title above it.
-   Truncates rather than wraps: the panel is narrow, and the full text is
-   laid out properly in the spotlight behind the row. */
+/* Origin and signal topics close the row. */
 .warroom-roster__reason {
     overflow: hidden;
-    color: var(--slds-g-color-on-surface-3, #747474);
-    font-size: 0.625rem;
+    color: var(--slds-g-color-on-surface-3, #03234d);
+    font-size: 0.6875rem;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.warroom-roster__value {
-    flex-shrink: 0;
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
-    font-weight: var(--slds-g-font-weight-6, 600);
-    font-variant-numeric: tabular-nums;
 }

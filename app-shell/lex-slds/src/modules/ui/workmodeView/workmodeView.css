@@ -3,6 +3,14 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
+    /* Before/after pair for the whole pane. Trend bars, ticks, legend dots
+     * and the Featured Mentions before/after quotes all read from these, and
+     * ui-fix-trend-chart resolves the same two properties off its host so
+     * the Chart.js lines cannot drift from the bars above them. Note
+     * electric-blue-55 is not defined in this SLDS build, so it lands on the
+     * #2a7efe fallback. */
+    --wm-trend-before-color: var(--slds-g-color-palette-electric-blue-55, #2a7efe);
+    --wm-trend-after-color: var(--slds-g-color-palette-purple-50, #9050e9);
 }
 
 /* Three-column grid: left rail, main, right rail. Widths mirror the source
@@ -43,6 +51,7 @@
 .wm-rail {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     /* Span both grid rows so the rail is one uninterrupted scrollable
      * region running the full height of the workmode surface (the detail
      * header sits in row 1 to the rail's right). */
@@ -76,8 +85,15 @@
     min-width: 0;
 }
 
+/* Round icon trigger, level with the search input beside it.
+ *
+ * Its shape lives in global.css: the SLDS button styling hooks are not
+ * wired up by the `slds-button_icon-more` blueprint lightning-button-menu
+ * renders, so the only way to reach them is an unscoped rule against the
+ * component's shadow tree. */
 .wm-rail__filter {
     flex: 0 0 auto;
+    align-self: center;
 }
 
 /* Caption under the search input — "Displaying N of M signals · X dismissed".
@@ -91,7 +107,17 @@
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
+.wm-rail__empty {
+    margin: 0;
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
 .wm-signal-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -371,6 +397,431 @@
     font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
     line-height: 1.4;
+}
+
+/* Fixed signals: green check in place of the record-update glyph, and
+ * the verdict pill riding beside the title. */
+.wm-detail-header__icon_fixed {
+    --sds-c-icon-sizing-width: 1.5rem;
+    --sds-c-icon-sizing-height: 1.5rem;
+}
+/* The hook has to sit on the lightning-icon itself, not the wrapper:
+ * the component reads it off its own host. */
+.wm-fix-check {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-40, #056764);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-detail-header__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-fix-verdict {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem var(--slds-g-spacing-2, 0.5rem);
+    border-radius: var(--slds-g-radius-border-1, 0.25rem);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.125rem;
+    white-space: nowrap;
+}
+.wm-fix-verdict_good {
+    background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-fix-verdict_bad {
+    background-color: var(--slds-g-color-palette-pink-95, #fde7ed);
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+
+/* ── Fix Tracker ──────────────────────────────────────────────────────
+ * The whole middle column for a fixed signal: the before/after volume
+ * strip, the signal-rate chart with the ship-date marker, then what was
+ * applied and the log.
+ */
+.wm-fix {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+/* Before/after volume strip. Same two-column shell and hairline as the
+ * arrivals card an active signal shows in this slot, so the fixed view
+ * opens at the same weight rather than starting on stat tiles. */
+.wm-trend-card {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+.wm-trend {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    flex: 1 1 50%;
+    min-width: 0;
+}
+.wm-trend:first-child {
+    padding-right: var(--slds-g-spacing-4, 1rem);
+    border-right: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+.wm-trend:last-child {
+    padding-left: var(--slds-g-spacing-4, 1rem);
+}
+
+.wm-trend__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-trend__label {
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    white-space: nowrap;
+}
+/* Before on the left, after on the right, sitting over the ends of the
+ * bar segment each one owns. */
+.wm-trend__values {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-trend__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+}
+.wm-trend__tick {
+    width: 0.1875rem;
+    height: 1.125rem;
+    border-radius: 999px;
+    background-color: var(--wm-trend-before-color);
+    flex: 0 0 auto;
+}
+/* Before and after are categories here, not judgements. The deltas carry
+ * the good/bad reading and the verdict tile below carries the overall
+ * call, so a regressed cluster does not end up with a red bar sitting
+ * next to a green delta. */
+.wm-trend__tick_after {
+    background-color: var(--wm-trend-after-color);
+}
+.wm-trend__value {
+    font-size: var(--slds-g-font-scale-4, 1.5rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+/* Fewer signals is the good direction, so a fall reads green on both
+ * halves and a climb reads red, whichever window it belongs to. */
+.wm-trend__delta {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    white-space: nowrap;
+}
+.wm-trend__delta_good {
+    color: var(--slds-g-color-palette-teal-30, #056764);
+}
+/* A climb is hidden rather than shown in red. On a fixed cluster the
+ * verdict tile below already carries that call, and a red percentage
+ * beside the window figures read as a second, competing verdict. */
+.wm-trend__delta_bad {
+    display: none;
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+
+/* One continuous bar split in two, not two pills with a notch between
+   them: the segments butt together and stay square, so the split reads
+   as a share of the same measure. */
+.wm-trend__bar {
+    display: flex;
+    width: 100%;
+    height: 0.5rem;
+}
+.wm-trend__bar-seg {
+    display: block;
+    height: 100%;
+}
+.wm-trend__bar-seg_before {
+    background-color: var(--wm-trend-before-color);
+    border-radius: 12px 0 0 12px;
+}
+.wm-trend__bar-seg_after {
+    background-color: var(--wm-trend-after-color);
+    border-radius: 0 12px 12px 0;
+}
+
+.wm-trend__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+.wm-trend__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    white-space: nowrap;
+}
+.wm-trend__dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background-color: var(--wm-trend-before-color);
+}
+.wm-trend__dot_after {
+    background-color: var(--wm-trend-after-color);
+}
+
+.wm-fix-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-fix-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+}
+.wm-fix-stat__label {
+    font-size: var(--slds-g-font-scale-neg-2, 0.6875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.wm-fix-stat__value {
+    display: flex;
+    align-items: baseline;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    font-size: var(--slds-g-font-scale-4, 1.5rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    font-variant-numeric: tabular-nums;
+}
+.wm-fix-stat__value_good {
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-fix-stat__value_bad {
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+.wm-fix-stat__unit {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+/* Direction of the window-over-window change. Tone follows the arrow,
+ * not the verdict: a signal can average lower than before the fix while
+ * still climbing back, and the two are allowed to disagree. */
+.wm-fix-stat__delta {
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+.wm-fix-stat__delta_good {
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+.wm-fix-stat__delta_bad {
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+
+/* Chrome mirrors ui-chart-metric-card: white surface, boundary hairline,
+ * container radius, 1rem padding, label above the plot. */
+.wm-fix-chart-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: var(--slds-s-container-radius-border, 0.75rem);
+}
+.wm-fix-chart-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-fix-chart-card__label {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: var(--slds-g-font-line-height-3, 1.375);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+/* Plot area. Chart.js owns everything inside, including both axes, so the
+ * wrapper only fixes the height the canvas measures against. */
+.wm-fix-chart {
+    height: 11.25rem;
+    /* Stretch to the card edges the way the Overview chart cards do. */
+    margin-left: calc(-1 * var(--slds-g-spacing-3, 0.75rem));
+    margin-right: calc(-1 * var(--slds-g-spacing-3, 0.75rem));
+}
+.wm-fix-chart__legend {
+    display: flex;
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+
+.wm-fix-note {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.45;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+/* Right rail for a fixed signal. The cluster header borrows
+ * `.wm-actions__top` wholesale; only the stepper slot differs.
+ *
+ * Two equal tracks rather than flex, so the destructive button cannot
+ * grow wider than the safe one just because its label is longer.
+ */
+/* Footer for the fixed rail. `margin-top: auto` drops it to the bottom
+ * when the log is short, and sticky keeps it in reach once the log is long
+ * enough to scroll the rail. */
+.wm-actions__footer {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background-color: var(--slds-g-color-surface-1, #ffffff);
+    border-top: var(--slds-g-sizing-border-1, 1px) solid
+        var(--slds-g-color-border-base-1, #d8dde6);
+}
+
+/* Keep the action pair at its intrinsic width and align it to the right
+ * edge of the fixed-state footer. */
+.wm-fix-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    width: 100%;
+}
+.wm-fix-actions__button {
+    width: fit-content;
+    white-space: nowrap;
+}
+
+/* ── Fix log ──────────────────────────────────────────────────────────
+ * The trail of what was done to the cluster. Entries reuse
+ * `.wm-action-card` so a step already taken reads as the same object as
+ * a step still on offer for an active signal, just in past tense.
+ */
+.wm-fix-history {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-fix-history__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-fix-history__title {
+    margin: 0;
+    font-size: var(--slds-g-font-scale-1, 0.875rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #181818);
+}
+.wm-fix-history__meta {
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    color: var(--slds-g-color-on-surface-1, #706e6b);
+    white-space: nowrap;
+}
+.wm-fix-history__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-fix-history__card {
+    /* Tighter than the action cards on an active signal: this is a
+     * record of what happened, not a call to do something. */
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+.wm-fix-history__card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.wm-fix-history__date {
+    flex-shrink: 0;
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    color: var(--slds-g-color-on-surface-1, #706e6b);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.wm-fix-history__by {
+    display: flex;
+    align-items: center;
+    margin-top: var(--slds-g-spacing-1, 0.25rem);
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    color: var(--slds-g-color-palette-teal-40, #056764);
+}
+
+.wm-fix-history__related {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    margin-top: var(--slds-g-spacing-1, 0.25rem);
+    padding-top: var(--slds-g-spacing-2, 0.5rem);
+    border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+}
+.wm-fix-history__related-label {
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--slds-g-color-on-surface-1, #706e6b);
+}
+.wm-fix-history__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+.wm-fix-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem var(--slds-g-spacing-2, 0.5rem);
+    border: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
+    border-radius: 999px;
+    background: none;
+    font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
+    line-height: 1.125rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+/* Only signals still in the catalog are clickable. Retired ones render
+ * as the same chip without the affordance. */
+.wm-fix-chip_live {
+    cursor: pointer;
+    color: var(--slds-g-color-accent-2, #0250d9);
+    border-color: var(--slds-g-color-accent-2, #0250d9);
+}
+.wm-fix-chip_live:hover {
+    background-color: var(--slds-g-color-palette-cloud-blue-95, #eef4ff);
+}
+.wm-fix-chip_live:focus-visible {
+    outline: 2px solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: 1px;
 }
 
 /* ── Arrivals summary card ────────────────────────────────────────────
@@ -1538,6 +1989,46 @@
     line-height: 1.55;
 }
 
+/* Before/after pair on a fixed cluster. Two columns so the flagged phrase
+ * and its replacement read against each other. auto-fit drops them to one
+ * column once a quote would get narrower than 15rem. */
+.wm-conv__ba {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--slds-g-spacing-4, 1rem);
+}
+.wm-conv__ba-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-width: 0;
+}
+.wm-conv__ba-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+.wm-conv__ba-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background-color: var(--wm-trend-before-color);
+}
+.wm-conv__ba-dot_after {
+    background-color: var(--wm-trend-after-color);
+}
+.wm-conv__preview_before {
+    border-left-color: var(--wm-trend-before-color);
+}
+.wm-conv__preview_after {
+    border-left-color: var(--wm-trend-after-color);
+}
+
 /* Pager (lives in the card header). Mirrors the
  * reviewConversationsModal `.rcm-log__pager` pattern: a single inline
  * cluster of `[<  N of M  >]` (bare chevron icon-buttons with the
@@ -1657,6 +2148,17 @@
     flex-direction: column;
     gap: var(--slds-g-spacing-2, 0.5rem);
 }
+/* Same wash, drained of colour. The violet marks a signal that still wants
+ * attention, so a fixed cluster gets the neutral version of it. Both stops
+ * are themed tokens rather than the literal rgba the violet gradient ends
+ * on, which is what keeps the fade from turning pale over a dark surface. */
+.wm-actions__top_fixed {
+    background: linear-gradient(
+        0deg,
+        var(--slds-g-color-surface-container-2, #f3f3f3) 0%,
+        var(--slds-g-color-surface-1, #ffffff) 100%
+    );
+}
 .wm-actions__title {
     font-size: var(--slds-g-font-scale-2, 1rem);
     font-weight: var(--slds-g-font-weight-6, 600);
@@ -1669,15 +2171,65 @@
     line-height: 1.5;
 }
 
-.wm-actions-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Outcome line under the problem description on a fixed cluster. Reads as
+ * a status rather than more prose, so it carries the tone colour and an
+ * icon: a check when the fix held, a warning when it did not. */
+/* Title and outcome share a line, so the date reads as a status on the
+   heading rather than a third line of body copy. */
+.wm-actions__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.wm-actions__fixed-on {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    margin: 0;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-palette-teal-30, #056764);
+}
+.wm-actions__fixed-on_bad {
+    color: var(--slds-g-color-palette-pink-40, #b60554);
+}
+/* currentColor does not reach the icon's own shadow root, so the tint has
+ * to be named on both custom-property namespaces the same way the
+ * detail-header check does it. */
+.wm-actions__fixed-on-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-30, #056764);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-palette-teal-30, #056764);
+    flex: 0 0 auto;
+}
+.wm-actions__fixed-on_bad .wm-actions__fixed-on-icon {
+    --sds-c-icon-color-foreground-default: var(--slds-g-color-palette-pink-40, #b60554);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-palette-pink-40, #b60554);
+}
+
+/* Each tile is only as wide as its own content, and the row spreads
+ * them edge to edge. Equal columns would pad the short tiles with dead
+ * space and leave the group looking left-weighted. */
+.wm-actions-kpis {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
     padding-bottom: var(--slds-g-spacing-3, 0.75rem);
+}
+.wm-actions-kpi {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: fit-content;
 }
 .wm-actions-kpi__row {
     display: flex;
     align-items: baseline;
+    justify-content: center;
     gap: 0.25rem;
 }
 .wm-actions-kpi__current {
@@ -1693,6 +2245,9 @@
     font-weight: var(--slds-g-font-weight-6, 600);
     color: var(--slds-g-color-success-1, #0b6f69);
     line-height: 1.2;
+}
+.wm-actions-kpis_bad .wm-actions-kpi__projected {
+    color: var(--slds-g-color-palette-pink-40, #b60554);
 }
 .wm-actions-kpi__label {
     font-size: var(--slds-g-font-scale-neg-2, 0.625rem);
@@ -1712,6 +2267,11 @@
 .wm-actions__meta-priority {
     color: var(--slds-g-color-palette-pink-40, #b60554);
     font-weight: var(--slds-g-font-weight-6, 600);
+}
+/* A fixed cluster that is still improving needs no one, so it should not
+ * wear the same alarm colour as an active signal's priority. */
+.wm-actions__meta-priority_calm {
+    color: var(--slds-g-color-palette-teal-30, #056764);
 }
 
 .wm-action-cards {

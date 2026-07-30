@@ -74,11 +74,17 @@ const LEAD_COLUMNS = [
 const LEAD_SEARCH_FIELDS = ['name', 'company', 'title', 'status', 'owner'];
 
 const SEARCH_FIELDS = ['name', 'accountName', 'stage', 'owner'];
+// Keep every id the global header can select in here, or the title falls
+// back to Buyer Engagement and downstream surfaces (the Optimize tune
+// modal, for one) name the wrong agent.
 const AGENT_TITLES = {
+    'all-agents': 'All Agents',
     'buyer-engagement-agent': 'Buyer Engagement Agent',
     'hunter-agent': 'Hunter Agent',
     'pipeline-management-agent': 'Pipeline Management Agent',
-    'lead-nurturing-agent': 'Lead Nurturing Agent'
+    'lead-nurturing-agent': 'Lead Nurturing Agent',
+    'prospecting-agent': 'Autopilot AE',
+    'deal-management-agent': 'Deal Management Agent'
 };
 
 const VISUAL_PICKER_OPTIONS = [
@@ -142,9 +148,28 @@ const ENGAGEMENT_CHANNEL_OPTIONS = [
     { label: 'SMS', value: 'sms' }
 ];
 
+/**
+ * Writing checks behind the Conversations Analysis card in the Overview
+ * engagement row. `pass` is the share of that channel's conversations
+ * that cleared the check; the card averages them into the score ring and
+ * derives each row's rating from its own share, so nothing is authored
+ * twice. Checks are channel-specific because what counts as a good
+ * opener on a voice call is not what counts on SMS.
+ */
 const CHANNEL_DATA = {
     web: {
         label: 'Web',
+        analysis: {
+            title: 'Web Conversations Analysis',
+            scored: 22100,
+            criteria: [
+                { key: 'opener', label: 'Opener', pass: 81, detail: 'The pounce opens on what the visitor was reading. Misses are on repeat visitors who get the first-time greeting.' },
+                { key: 'personalization', label: 'Personalization', pass: 74, detail: 'Known visitors get named and routed. Anonymous sessions stay generic, which is most of the gap.' },
+                { key: 'cta', label: 'Call to Action', pass: 88, detail: 'Almost every session ends on a booking link or a handoff.' },
+                { key: 'tone', label: 'Tone', pass: 86, detail: 'Reads as helpful rather than salesy. Steady across the week.' },
+                { key: 'clarity', label: 'Clarity', pass: 62, detail: 'Answers run long. Visitors abandon before the third paragraph lands.' }
+            ]
+        },
         kpis: [
             { key: 'sessions', label: 'Sessions Initiated', value: '22.1k', changePercent: '+7.9%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'mbr', label: 'Meeting Booking Rate', value: '26.8%', changePercent: '+1.6%', changeDirection: 'up', changeNote: 'vs last week' }
@@ -167,6 +192,17 @@ const CHANNEL_DATA = {
     },
     email: {
         label: 'Email',
+        analysis: {
+            title: 'Email Conversations Analysis',
+            scored: 18600,
+            criteria: [
+                { key: 'opener', label: 'Opener', pass: 64, detail: 'Two thirds open on a reference the reader recognises. The rest still lead with the product.' },
+                { key: 'personalization', label: 'Personalization', pass: 88, detail: 'Nearly all cite something specific to the account: a role, a recent post, or a peer in the segment.' },
+                { key: 'cta', label: 'Call to Action', pass: 86, detail: 'A single, dated ask in almost every message. The failures stack two asks in one paragraph.' },
+                { key: 'tone', label: 'Tone', pass: 80, detail: 'Reads as a colleague rather than a vendor. Slips are usually over-familiar rather than stiff.' },
+                { key: 'clarity', label: 'Clarity', pass: 42, detail: 'The weak point. Link-heavy messages bury the ask below three lines of context.' }
+            ]
+        },
         // Default KPI set (below 266.9.0). Renders as a horizontal
         // 4-tile row across the Overview engagement section when the
         // funnel + donut charts are hidden. Values match the 266.7.0
@@ -209,6 +245,17 @@ const CHANNEL_DATA = {
     },
     'inbound-voice': {
         label: 'Inbound Voice',
+        analysis: {
+            title: 'Inbound Voice Conversations Analysis',
+            scored: 14400,
+            criteria: [
+                { key: 'opener', label: 'Opener', pass: 92, detail: 'The greeting names the company and the agent within the first four seconds, on nearly every call.' },
+                { key: 'personalization', label: 'Personalization', pass: 57, detail: 'Callers who match a known record get context. Unmatched numbers get the generic script.' },
+                { key: 'cta', label: 'Call to Action', pass: 79, detail: 'Most calls close on a booked slot or a warm transfer. The rest end without a next step.' },
+                { key: 'tone', label: 'Tone', pass: 84, detail: 'Pace and warmth hold up. Slips cluster in the first hour of the day.' },
+                { key: 'clarity', label: 'Clarity', pass: 68, detail: 'Agents talk over the caller when confirming details, which is where most confusion starts.' }
+            ]
+        },
         kpis: [
             { key: 'received', label: 'Total Calls Received', value: '14.4k', changePercent: '+6.3%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'mbr', label: 'Meeting Booking Rate', value: '21.0%', changePercent: '+1.1%', changeDirection: 'up', changeNote: 'vs last week' }
@@ -234,6 +281,17 @@ const CHANNEL_DATA = {
     },
     'outbound-voice': {
         label: 'Outbound Voice',
+        analysis: {
+            title: 'Outbound Voice Conversations Analysis',
+            scored: 16200,
+            criteria: [
+                { key: 'opener', label: 'Opener', pass: 48, detail: 'The weak point. Most calls open with the pitch instead of a reason the person should stay on the line.' },
+                { key: 'personalization', label: 'Personalization', pass: 71, detail: 'Territory and role land correctly. Recent account activity rarely makes it into the opening minute.' },
+                { key: 'cta', label: 'Call to Action', pass: 83, detail: 'When a call gets past the opener it almost always ends on a dated ask.' },
+                { key: 'tone', label: 'Tone', pass: 77, detail: 'Steady, though a quarter push harder than the persona guidance allows.' },
+                { key: 'clarity', label: 'Clarity', pass: 80, detail: 'Short calls, clear asks. Length was never the problem on this channel.' }
+            ]
+        },
         kpis: [
             { key: 'made', label: 'Total Calls Made', value: '16.2k', changePercent: '+5.4%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'mbr', label: 'Meeting Booking Rate', value: '19.0%', changePercent: '+0.9%', changeDirection: 'up', changeNote: 'vs last week' }
@@ -257,6 +315,17 @@ const CHANNEL_DATA = {
     },
     sms: {
         label: 'SMS',
+        analysis: {
+            title: 'SMS Conversations Analysis',
+            scored: 12800,
+            criteria: [
+                { key: 'opener', label: 'Opener', pass: 87, detail: 'The character limit does the work here. Almost every message opens on the point.' },
+                { key: 'personalization', label: 'Personalization', pass: 53, detail: 'Little room for it. Most messages get no further than the first name.' },
+                { key: 'cta', label: 'Call to Action', pass: 94, detail: 'One link, one ask. The strongest check on any channel.' },
+                { key: 'tone', label: 'Tone', pass: 72, detail: 'Brevity reads as curt in about a quarter of threads.' },
+                { key: 'clarity', label: 'Clarity', pass: 91, detail: 'Short by construction, and it shows.' }
+            ]
+        },
         kpis: [
             { key: 'sent', label: 'Total SMS Sent', value: '12.8k', changePercent: '+9.6%', changeDirection: 'up', changeNote: 'vs last week' },
             { key: 'mbr', label: 'Meeting Booking Rate', value: '27.0%', changePercent: '+1.4%', changeDirection: 'up', changeNote: 'vs last week' }
@@ -426,6 +495,12 @@ export default class SalesCommandCenter extends LightningElement {
   meetingsBookedKTrend = [98000, 84000, 94000, 78000, 86300];
   meetingsBookedLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
 
+  // Same day-over-day shape as the two cards beside it, trending net-up to
+  // the current-day value on the card (42.6k). Daily deltas:
+  // +5k, -2.5k, +6.5k, -2.4k.
+  webinarRegistrationsKTrend = [36000, 41000, 38500, 45000, 42600];
+  webinarRegistrationsLabels = ['13 Jul', '14 Jul', '15 Jul', '16 Jul', '17 Jul'];
+
   // Raw record counts (not K-units). chart-metric-card's `chart-y-format="k"`
   // callback divides values by 1000 to render the axis label, so raw
   // numbers here yield a "200k" top tick (Chart.js rounds max 172000 up
@@ -444,6 +519,23 @@ export default class SalesCommandCenter extends LightningElement {
   closedWonTrend = [1.3, 1.4, 1.4, 1.5, 1.6, 1.7, 1.7, 1.8];
   leadConversionTrend = [8.4, 9.1, 9.9, 10.5, 11.1, 11.6, 12.0, 12.4];
   monthlyTrendLabels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7', 'Wk 8'];
+
+  // One improving cluster and one regressed cluster. A zero-valued neutral
+  // segment stays in the legend so all three verdict states remain visible.
+  fixVerdictSegments = [
+      { key: 'improving', label: 'Improving', value: 1, color: '#0b827c' },
+      { key: 'no-change', label: 'No change', value: 0, color: '#747474' },
+      { key: 'regressed', label: 'Regressed', value: 1, color: '#b60554' }
+  ];
+
+  /** Recommendations card is parked. Flip to true to bring it back. */
+  showAgenticCard = false;
+
+  /**
+   * The Overview card's own page header is parked. Flip to true to bring it
+   * back.
+   */
+  showOverviewPageHeader = false;
 
   overviewRecommendations = [
       {
@@ -592,7 +684,7 @@ export default class SalesCommandCenter extends LightningElement {
   }
 
   // Optimize tab body: the prospect approval queue replaces the signal
-  // workspace only for Prospecting Agent with the Logs source selected.
+  // workspace only for Autopilot AE with the Logs source selected.
   get showProspectApprovalTable() {
       return this.isProspectingAgentActive && this.optimizeSource === 'logs';
   }
@@ -995,6 +1087,18 @@ export default class SalesCommandCenter extends LightningElement {
       return this.currentChannel.health.segments;
   }
 
+  get fixAnalysisTitle() {
+      return CHANNEL_DATA.email.analysis.title;
+  }
+
+  get fixAnalysisScored() {
+      return CHANNEL_DATA.email.analysis.scored;
+  }
+
+  get fixAnalysisCriteria() {
+      return CHANNEL_DATA.email.analysis.criteria;
+  }
+
   get currentChannelSubtitle() {
       return `${this.currentChannel.label} funnel performance and outcome breakdown`;
   }
@@ -1154,11 +1258,18 @@ export default class SalesCommandCenter extends LightningElement {
   _applyEngagementChartHeight() {
       const stack = this._observedStack;
       if (!stack) return;
-      const height = stack.getBoundingClientRect().height;
-      if (!height) return;
+      // The KPI stack sets the row height. Push that measurement onto the
+      // funnel and donut so all three columns stay flush as channels change.
+      stack.style.minHeight = '';
+      const natural = stack.getBoundingClientRect().height;
+      if (!natural) return;
+      const height = `${natural}px`;
+      // Guarded because the stack is under a ResizeObserver that calls
+      // back into here.
+      if (stack.style.minHeight !== height) stack.style.minHeight = height;
       const chartHosts = this.template.querySelectorAll('.cc-overview__engagement-chart');
       chartHosts.forEach((host) => {
-          host.style.height = `${height}px`;
+          if (host.style.height !== height) host.style.height = height;
       });
   }
 

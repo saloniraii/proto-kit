@@ -1,4 +1,4 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { select } from 'd3-selection';
 import {
     sankey as d3Sankey,
@@ -11,6 +11,7 @@ import SankeyModal from 'ui/sankeyModal';
 import WorkmodeSettingsModal from 'ui/workmodeSettingsModal';
 import ReviewConversationsModal from 'ui/reviewConversationsModal';
 import TuneActionModal from 'ui/tuneActionModal';
+import UpdateKnowledgeModal from 'ui/updateKnowledgeModal';
 
 /**
  * Workmode tab for Sales Command Center.
@@ -1410,6 +1411,50 @@ function _domainFromMeta(meta) {
     return slug ? `${slug}.com` : null;
 }
 
+// Trigger data shared by signals that do not carry a custom breakdown in
+// their record. Every signal gets a card, while authored breakdowns on
+// Banned Phrases and the fixed signals continue to take precedence.
+const DEFAULT_TRIGGER_BREAKDOWNS = {
+    'pricing-accuracy': [
+        { trigger: 'incorrect seat price', count: 14, blockRate: 0.54 },
+        { trigger: 'wrong discount threshold', count: 9, blockRate: 0.33 },
+        { trigger: 'invented promotion', count: 6, blockRate: 0.67 },
+        { trigger: 'free implementation claim', count: 4, blockRate: 0.25 }
+    ],
+    'pii-leakage': [
+        { trigger: 'phone number included', count: 5, blockRate: 0.8 },
+        { trigger: 'email address exposed', count: 3, blockRate: 0.67 },
+        { trigger: 'contact details repeated', count: 2, blockRate: 0.5 },
+        { trigger: 'account identifier shared', count: 2, blockRate: 0.75 }
+    ],
+    'weak-personalization': [
+        { trigger: 'generic opener', count: 4, blockRate: 0.25 },
+        { trigger: 'Hope you are well', count: 2, blockRate: 0.1 },
+        { trigger: 'LinkedIn trigger omitted', count: 2, blockRate: 0.2 },
+        { trigger: 'template value prop', count: 1, blockRate: 0.15 }
+    ],
+    'link-policy': [
+        { trigger: 'bit.ly', count: 3, blockRate: 0.67 },
+        { trigger: 'tinyurl.com', count: 2, blockRate: 0.5 },
+        { trigger: 'external.trkr.io', count: 2, blockRate: 0.25 },
+        { trigger: 'shortened calendar link', count: 1, blockRate: 0.5 }
+    ],
+    'basic-formatting': [
+        { trigger: 'all-caps sentence', count: 2, blockRate: 0.33 },
+        { trigger: 'excessive punctuation', count: 1, blockRate: 0.2 }
+    ],
+    'greeting-name-rules': [
+        { trigger: 'missing salutation', count: 1, blockRate: 0.25 },
+        { trigger: 'value prop opener', count: 1, blockRate: 0.15 }
+    ],
+    'callback-follow-through': [
+        { trigger: 'promised follow-up not sent', count: 1, blockRate: 0.5 }
+    ],
+    'seller-metadata': [
+        { trigger: 'email signature omitted', count: 4, blockRate: 0 }
+    ]
+};
+
 const SIGNALS = [
     {
         id: 'banned-phrases',
@@ -1445,11 +1490,11 @@ const SIGNALS = [
             }
         ],
         actionsHeader: 'Actions',
-        actionsSubtext: 'Guarantee-adjacent language is generating 4 flags/blocks per day. Persona update + phrase expansion will close the gap.',
+        actionsSubtext: 'Guarantee-adjacent language is generating 4 flags and about 7 blocks per day. Persona update + phrase expansion will close the gap.',
         actionKpis: [
-            { key: 'flags', label: 'Daily Flags', current: '4', projected: '~1' },
-            { key: 'blocks', label: 'Daily Blocks', current: '~2', projected: '~0' },
-            { key: 'coverage', label: 'Phrase Coverage', current: 'Partial', projected: 'Full' }
+            { key: 'flags', label: 'Daily Flags', current: '4', projected: '0' },
+            { key: 'blocks', label: 'Daily Blocks', current: '~7', projected: '0' },
+            { key: 'coverage', label: 'Phrase Coverage', current: '70%', projected: '100%' }
         ],
         actions: [
             {
@@ -1466,9 +1511,9 @@ const SIGNALS = [
             },
             {
                 key: 'bp-a3',
-                title: 'Surface blocks in Monitor',
-                body: 'Currently blocked messages are silent. Route them to Monitor so managers get earlier visibility.',
-                buttonLabel: 'Configure'
+                title: 'Update Knowledge',
+                body: 'Train the agent on the approved phrasing so it reaches for a compliant alternative instead of a blocked promise.',
+                buttonLabel: 'Update'
             }
         ],
         triggerBreakdown: [
@@ -1543,14 +1588,42 @@ const SIGNALS = [
         actionKpis: [
             { key: 'ground', label: 'Groundedness', current: '< 3.0', projected: '> 4.0' },
             { key: 'flags', label: 'Daily Flags', current: '~2', projected: '~0' },
-            { key: 'handoff', label: 'Pricing Handoff Rate', current: 'Low', projected: 'High' }
+            { key: 'handoff', label: 'Handoff Rate', current: '100%', projected: '50%' }
         ],
         actions: [
             {
                 key: 'pa-a1',
-                title: 'Update KB pricing article',
+                title: 'Update knowledge',
                 body: 'Publish current tier structure, volume thresholds, and active promos. KB is still on April data.',
-                buttonLabel: 'Update'
+                buttonLabel: 'Update',
+                // Refreshing the KB is a document review, not a tuning
+                // pass, so this card opens the knowledge modal instead of
+                // the tune-action overlay.
+                modal: 'knowledge',
+                modalLabel: 'Update Agent Knowledge',
+                documents: [
+                    {
+                        name: 'Competitor Pricing Battlecard Q2',
+                        kind: 'ppt',
+                        source: 'Google Drive',
+                        updated: 'Updated 2 days ago',
+                        size: '1.4 MB'
+                    },
+                    {
+                        name: 'TCO Comparison Framework',
+                        kind: 'doc',
+                        source: 'SharePoint',
+                        updated: 'Updated 1 week ago',
+                        size: '820 KB'
+                    },
+                    {
+                        name: 'Pricing Objection Handlers',
+                        kind: 'sheet',
+                        source: 'Confluence',
+                        updated: 'Updated 3 days ago',
+                        size: '340 KB'
+                    }
+                ]
             },
             {
                 key: 'pa-a2',
@@ -1879,38 +1952,142 @@ const SIGNALS = [
             { key: 'fixed-on', label: 'Fixed on', value: '2026-06-15', tone: 'fit' },
             { key: 'verdict', label: 'Verdict', value: 'Improving', tone: 'verified' }
         ],
+        // `afterPreview` is what the same moment reads like once the fix
+        // shipped. Only fixed clusters carry it; the Featured Mentions card
+        // shows the pair side by side when it is present.
         conversations: [
             {
-                key: 'ob-fix',
-                name: 'Fix applied',
-                meta: '2026-06-15',
-                preview: 'Updated persona brand-voice section and added competitor-mention guardrail. Trained on top 3 competitor mentions.'
+                key: 'ob-reyes',
+                name: 'M. Reyes',
+                meta: 'AE · Northwind Analytics',
+                preview: 'Agent named HubSpot unprompted: "Unlike HubSpot, our sequencing won\'t stall mid-cadence."',
+                afterPreview: 'Same opener, no competitor named: "Our sequencing holds its cadence even when a rep goes out of office."'
+            },
+            {
+                key: 'ob-patel',
+                name: 'A. Patel',
+                meta: 'SDR · Cascade Labs',
+                preview: 'Draft opened with "We outperform Outreach on reply rates" before the prospect named a tool.',
+                afterPreview: 'Opens on the prospect\'s own numbers now: "Teams your size usually see reply rates climb once follow-ups stop stalling."'
+            },
+            {
+                key: 'ob-kim',
+                name: 'J. Kim',
+                meta: 'CSM · Helio Freight',
+                preview: 'Follow-up flagged for "Salesloft-style sequences, without the bloat" in the second paragraph.',
+                afterPreview: 'Second paragraph now describes the capability directly: "Multi-step sequences you can edit without rebuilding the whole cadence."'
             }
         ],
+        triggerBreakdown: [
+            { trigger: 'Unlike HubSpot', count: 9, blockRate: 0.44 },
+            { trigger: 'outperform Outreach', count: 7, blockRate: 0.29 },
+            { trigger: 'Salesloft-style', count: 4, blockRate: 0.18 },
+            { trigger: 'beat Gong', count: 2, blockRate: 0.12 }
+        ],
+        fix: {
+            verdict: 'Improving',
+            shippedOn: '2026-06-15',
+            conversationsAtFix: 22,
+            beforeRate: 2.3,
+            afterRate: 0.7,
+            // Start and end of each 30-day window. The daily counts
+            // between them are generated. See `_fixSeries`.
+            series: { before: [2.3, 2.3], after: [1.2, 0.35] },
+            chartNote: 'Rate fell within three days of the fix and has kept falling.',
+            // Volume either side of the fix. The chart tracks the rate; this
+            // is how much actually came through. `beforeDelta` is where the
+            // window sat against the 30 days before it, which is what makes
+            // the pre-fix climb visible rather than implied.
+            trend: {
+                conversations: { before: 69, beforeDelta: 22, after: 12 },
+                arrivals: { before: 6, beforeDelta: 20, after: 2, unit: '/day' }
+            },
+            // What the cluster was doing before anyone touched it, in the
+            // same voice the Actions header uses on an active signal.
+            problem: 'Unprompted competitor naming was running at about 2 signals per day, 69 flagged conversations in the 30 days before the fix. Persona brand-voice update + competitor-mention guardrail took that to 12, down 83%.',
+            log: 'Updated persona brand-voice section and added competitor-mention guardrail on 2026-06-15. Trained new persona snippet on top 3 competitor mentions.',
+            history: [
+                {
+                    key: 'ob-h1',
+                    title: 'Add competitor-mention guardrail',
+                    body: 'Blocked unprompted competitor naming and trained a replacement snippet on the top 3 mentions.',
+                    takenOn: '2026-06-15',
+                    by: 'D. Mehta',
+                    related: [
+                        { key: 'ob-h1-r1', id: 'pricing-accuracy', label: 'Pricing Accuracy' }
+                    ]
+                },
+                {
+                    key: 'ob-h2',
+                    title: 'Update persona brand-voice section',
+                    body: 'Rewrote the brand-voice rules the agent reads before drafting, and pinned approved product naming.',
+                    takenOn: '2026-06-15',
+                    by: 'D. Mehta',
+                    related: [
+                        { key: 'ob-h2-r1', id: 'banned-phrases', label: 'Banned Phrases' },
+                        { key: 'ob-h2-r2', id: 'weak-personalization', label: 'Weak Personalization' }
+                    ]
+                },
+                {
+                    key: 'ob-h3',
+                    title: 'Review 22 flagged conversations',
+                    body: 'Read every flagged message before changing the persona. 19 of 22 named a competitor the rep had not raised.',
+                    takenOn: '2026-06-09',
+                    by: 'S. Okafor',
+                    related: []
+                },
+                {
+                    key: 'ob-h4',
+                    title: 'Promote to Active',
+                    body: 'Crossed the 5-conversation threshold and moved out of Emerging.',
+                    takenOn: '2026-06-02',
+                    by: 'Auto',
+                    related: []
+                }
+            ],
+            applied: [
+                {
+                    key: 'ob-f1',
+                    kind: 'Persona · Guided config',
+                    title: 'Update persona brand-voice section',
+                    appliedOn: '2026-06-15'
+                },
+                {
+                    key: 'ob-f2',
+                    kind: 'Guardrail · Guided config',
+                    title: 'Add competitor-mention guardrail',
+                    appliedOn: '2026-06-15'
+                }
+            ]
+        },
         actionsHeader: 'Fix Tracker',
         actionsSubtext: 'Signal rate dropped 80% after fix. Signal is improving. Continue monitoring through end of quarter.',
+        // On a fixed cluster the arrow reads before the fix on the left,
+        // where things stand now on the right. Every pair is a measured
+        // figure rather than a word like Rising or Medium, and the volume
+        // pair matches the Total Conversations panel in the middle.
         actionKpis: [
             { key: 'rate', label: 'Signal Rate', current: '~2/day', projected: '0.4/day' },
-            { key: 'trend', label: 'Trend', current: 'Fixed', projected: 'Stable' },
-            { key: 'risk', label: 'Re-open Risk', current: 'Low', projected: 'Low' }
+            { key: 'volume', label: 'Flagged Conversations (30d)', current: '69', projected: '12' },
+            { key: 'risk', label: 'Re-open Risk', current: '34%', projected: '7%' }
         ],
         actions: [
             {
                 key: 'ob-a1',
                 title: 'Continue monitoring',
-                body: 'Signal is improving. Fix Tracker will alert if rate climbs back above 1/day.',
+                body: 'Rate has held at or below 0.4/day for 29 days. Fix Tracker alerts if it climbs back above 1/day.',
                 buttonLabel: 'Configure Alert'
             },
             {
                 key: 'ob-a2',
                 title: 'Review applied fixes',
-                body: 'Review the persona brand-voice section and competitor-mention guardrail applied on 2026-06-15.',
+                body: '2 changes shipped 2026-06-15: persona brand-voice section and competitor-mention guardrail. 18 of the 22 flagged conversations closed clean after.',
                 buttonLabel: 'Review'
             },
             {
                 key: 'ob-a3',
                 title: 'Roll back fix',
-                body: 'If the fix is causing unintended side effects, roll back to the pre-fix persona state.',
+                body: 'Returns the persona to its pre-fix state, where the cluster ran at ~2/day across 69 conversations per 30 days.',
                 buttonLabel: 'Roll Back'
             }
         ]
@@ -1930,18 +2107,121 @@ const SIGNALS = [
         ],
         conversations: [
             {
-                key: 'ml-fix',
-                name: 'Fix applied',
-                meta: '2026-06-01',
-                preview: 'Adjusted Email max_length to 500, SMS max_length to 160. Verified in T&E. 12/12 test conversations under threshold.'
+                key: 'ml-ortiz',
+                name: 'C. Ortiz',
+                meta: 'AE · Meridian Soft',
+                preview: 'SMS draft cut mid-sentence at character 160: "Happy to send the full pricing sheet if you—"',
+                afterPreview: 'Lands inside the limit with the ask intact: "Want the full pricing sheet? Reply YES and it is on its way."'
+            },
+            {
+                key: 'ml-nguyen',
+                name: 'T. Nguyen',
+                meta: 'SDR · Cobalt Systems',
+                preview: 'Email body truncated after the greeting. Subject line survived; CTA never reached the prospect.',
+                afterPreview: 'Body holds and the CTA ships: greeting, two-line value prop, then "15 minutes Thursday?"'
+            },
+            {
+                key: 'ml-shaw',
+                name: 'R. Shaw',
+                meta: 'AM · Harbor Retail',
+                preview: 'Follow-up SMS blocked for length after the persona rewrite reintroduced a long value prop.',
+                afterPreview: 'Value prop trimmed to one clause, so the follow-up sends: "Same rates, one invoice. Worth a look?"'
             }
         ],
+        triggerBreakdown: [
+            { trigger: 'SMS over 160', count: 8, blockRate: 0.58 },
+            { trigger: 'email body truncated', count: 6, blockRate: 0.33 },
+            { trigger: 'CTA cut off', count: 3, blockRate: 0.21 },
+            { trigger: 'greeting only', count: 1, blockRate: 0.10 }
+        ],
+        fix: {
+            verdict: 'Regressed',
+            shippedOn: '2026-06-01',
+            conversationsAtFix: 18,
+            beforeRate: 2.0,
+            afterRate: 1.6,
+            series: { before: [2.0, 2.0], after: [0.25, 2.9] },
+            chartNote: 'Rate held at 0.2/day for nine days after the fix, then climbed back. The 30-day average still reads lower than before, which is why the window delta and the verdict disagree.',
+            // Both windows are down on volume, which is the same story the
+            // chart tells: the average fell even though the cluster came
+            // back. The verdict, not these numbers, carries the regression.
+            trend: {
+                conversations: { before: 60, beforeDelta: 15, after: 48 },
+                arrivals: { before: 5, beforeDelta: 25, after: 4, unit: '/day' }
+            },
+            problem: 'Email and SMS drafts were running past their channel limits about 2 times per day across 18 conversations. Raising the Email cap to 500 + tightening SMS to 160 was meant to close the gap.',
+            log: 'Adjusted Email max_length to 500 and SMS max_length to 160 on 2026-06-01. Verified in T&E, 12 of 12 test conversations under threshold. Rate held at 0.2/day for nine days, then climbed.',
+            history: [
+                {
+                    key: 'ml-h1',
+                    title: 'Audit config after regression',
+                    body: 'Compared live channel config against what was applied on 2026-06-01. Email is still at 500, SMS has drifted back to 320.',
+                    takenOn: '2026-06-12',
+                    by: 'S. Okafor',
+                    related: [
+                        { key: 'ml-h1-r1', id: 'basic-formatting', label: 'Basic Formatting' }
+                    ]
+                },
+                {
+                    key: 'ml-h2',
+                    title: 'Verify in T&E',
+                    body: '12 of 12 test conversations came in under the new threshold before the config went live.',
+                    takenOn: '2026-06-01',
+                    by: 'D. Mehta',
+                    related: []
+                },
+                {
+                    key: 'ml-h3',
+                    title: 'Set channel length caps',
+                    body: 'Email max_length to 500, SMS max_length to 160, applied to every cadence on the campaign.',
+                    takenOn: '2026-06-01',
+                    by: 'D. Mehta',
+                    related: [
+                        { key: 'ml-h3-r1', id: 'basic-formatting', label: 'Basic Formatting' },
+                        { key: 'ml-h3-r2', id: 'greeting-name-rules', label: 'Greeting / Name Rules' }
+                    ]
+                },
+                {
+                    key: 'ml-h4',
+                    title: 'Review 18 flagged conversations',
+                    body: 'Long messages clustered on the Enterprise cadence, where the persona was appending a second value paragraph.',
+                    takenOn: '2026-05-26',
+                    by: 'S. Okafor',
+                    related: [
+                        { key: 'ml-h4-r1', id: 'weak-personalization', label: 'Weak Personalization' }
+                    ]
+                }
+            ],
+            applied: [
+                {
+                    key: 'ml-f1',
+                    kind: 'Channel config · Guided config',
+                    title: 'Set Email max_length to 500',
+                    appliedOn: '2026-06-01'
+                },
+                {
+                    key: 'ml-f2',
+                    kind: 'Channel config · Guided config',
+                    title: 'Set SMS max_length to 160',
+                    appliedOn: '2026-06-01'
+                },
+                {
+                    key: 'ml-f3',
+                    kind: 'Verification · T&E',
+                    title: 'Verify 12 test conversations under threshold',
+                    appliedOn: '2026-06-01'
+                }
+            ]
+        },
         actionsHeader: 'Fix Tracker',
         actionsSubtext: 'Fix was verified but signal rate crept back up. Re-open and investigate whether a subsequent change undid the length config.',
+        // Before the fix on the left, where things stand now on the right.
+        // Both numbers are real: the rate did fall, it just climbed most
+        // of the way back.
         actionKpis: [
-            { key: 'rate', label: 'Signal Rate', current: '1.6/day', projected: '~0' },
-            { key: 'trend', label: 'Trend', current: 'Regressed', projected: 'Fixed' },
-            { key: 'risk', label: 'Risk', current: 'Medium', projected: 'Low' }
+            { key: 'rate', label: 'Signal Rate', current: '~2/day', projected: '1.6/day' },
+            { key: 'trend', label: 'Trend', current: 'Fixed', projected: 'Regressed' },
+            { key: 'risk', label: 'Re-open Risk', current: 'Low', projected: 'High' }
         ],
         actions: [
             {
@@ -2050,10 +2330,69 @@ const SIGNAL_CATEGORY = {
     'basic-formatting':        'personalization',
     'greeting-name-rules':     'personalization',
     'callback-follow-through': 'playbook',
-    'off-brand-mention':       'brand',
+    'off-brand-mention':       'personalization',
     'max-length':              'personalization',
     'seller-metadata':         'playbook'
 };
+
+// ── Signal status ────────────────────────────────────────────────────
+//
+// Where a signal is in its life: still firing, only just showing up,
+// tuned and holding, or waved off. Same four-state vocabulary and the
+// same labels the Analyze clusters use, so a signal called Fixed here
+// means what Fixed means there.
+//
+// ── Fix tracker chart ────────────────────────────────────────────────
+//
+// The before/after chart needs a daily count for the 30 days either side
+// of the ship date. Authoring 60 numbers per signal buys nothing, so
+// they are generated between the start and end rates each signal
+// declares in `fix.series`, with jitter from a fixed-seed generator so
+// the line reads as real daily counts and is identical on every render.
+const FIX_WINDOW_DAYS = 30;
+
+function _fixSeries([startRate, endRate], seed) {
+    const values = [];
+    let s = seed;
+    for (let i = 0; i < FIX_WINDOW_DAYS; i += 1) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const jitter = (s / 4294967296) * 2 - 1;
+        const base =
+            startRate + (endRate - startRate) * (i / (FIX_WINDOW_DAYS - 1));
+        values.push(Math.max(0, base + jitter * base * 0.4));
+    }
+    return values;
+}
+
+// A signal can also be dismissed from the session, via the X on its rail
+// card, which `_dismissedIds` tracks. `dismissed` appears here too for
+// the ones that arrived already waved off, so the rail groups the same
+// way on first load as it does after a session of triage.
+//
+// Fixed means the signal has a `fix` block: a ship date, a before and
+// after rate, and the changes that were applied. Do not mark a signal
+// fixed here without one, or its detail pane will have nothing to show.
+const SIGNAL_STATUS = {
+    'banned-phrases': 'active',
+    'pricing-accuracy': 'active',
+    'pii-leakage': 'active',
+    'weak-personalization': 'active',
+    'link-policy': 'active',
+    'basic-formatting': 'emerging',
+    'greeting-name-rules': 'emerging',
+    'callback-follow-through': 'emerging',
+    'off-brand-mention': 'fixed',
+    'max-length': 'fixed',
+    'seller-metadata': 'dismissed'
+};
+
+const STATUS_FILTERS = [
+    { id: 'all', label: 'All' },
+    { id: 'active', label: 'Active' },
+    { id: 'emerging', label: 'Emerging' },
+    { id: 'fixed', label: 'Fixed' },
+    { id: 'dismissed', label: 'Dismissed' }
+];
 
 // Which left-rail card layout to render — 3 options, previewable by
 // changing this one constant (no UI toggle wired up yet, this is a
@@ -2087,12 +2426,18 @@ function _repInitials(name) {
 }
 
 export default class WorkmodeView extends LightningElement {
+    /** Agent selected in the global header. Names the agent being tuned in
+     * the action modal, so it cannot claim a different one than the page. */
+    @api agentLabel = 'Buyer Engagement Agent';
+
     signals = SIGNALS;
     // Default selection = the first item in the signal list. When the
     // currently-selected signal is dismissed (see handleCloseSignal),
     // selection also falls through to the top of the visible list.
     _selectedId = SIGNALS[0]?.id;
     _searchTerm = '';
+    // Which slice of the rail is showing. See STATUS_FILTERS.
+    _statusFilter = 'all';
     // Ids currently mid-collapse — kept in the list but rendered with the
     // `_dismissing` modifier class so CSS animates them out.
     _dismissingIds = [];
@@ -2163,15 +2508,82 @@ export default class WorkmodeView extends LightningElement {
         return this._detailVariant === 'metrics';
     }
 
+    /**
+     * Items for the rail's filter menu. Counts are live and ride in the
+     * label, so the menu doubles as a read on where the signals stand
+     * without needing a second row of chrome in the rail.
+     */
+    get statusFilters() {
+        const term = this._searchTerm.trim().toLowerCase();
+        return STATUS_FILTERS.map((filter) => {
+            const count = this.signals.filter((signal) =>
+                this._passesStatus(signal, filter.id, term)
+            ).length;
+            return {
+                ...filter,
+                count,
+                menuLabel: `${filter.label} (${count})`,
+                isSelected: filter.id === this._statusFilter
+            };
+        });
+    }
+
+    /**
+     * Constant in value, but bound rather than written as a literal in the
+     * template. `lightning-button-menu` writes its own classes onto this
+     * host (`slds-dropdown-trigger`, and `slds-is-open` while the menu is
+     * up). LWC patches a bound `class` through classList and leaves those
+     * alone, where a literal one can be reapplied wholesale over them and
+     * take the dropdown's open state with it.
+     */
+    get filterButtonClass() {
+        return 'wm-rail__filter';
+    }
+
+    /**
+     * Does this signal belong in the given slice? Dismissed is the odd
+     * one out: it is the only filter that shows dismissed cards, and
+     * every other filter hides them.
+     */
+    _passesStatus(signal, filterId, term) {
+        const isDismissed =
+            SIGNAL_STATUS[signal.id] === 'dismissed' ||
+            this._dismissedIds.includes(signal.id);
+        if (filterId === 'dismissed') {
+            if (!isDismissed) return false;
+        } else {
+            if (isDismissed) return false;
+            if (filterId !== 'all' && SIGNAL_STATUS[signal.id] !== filterId) {
+                return false;
+            }
+        }
+        return (
+            !term ||
+            signal.title.toLowerCase().includes(term) ||
+            signal.summary.toLowerCase().includes(term)
+        );
+    }
+
+    get hasVisibleSignals() {
+        return this.filteredSignals.length > 0;
+    }
+
+    get emptyRailLabel() {
+        const filter = STATUS_FILTERS.find((f) => f.id === this._statusFilter);
+        return this._statusFilter === 'dismissed'
+            ? 'Nothing dismissed.'
+            : `No ${filter?.label.toLowerCase() ?? ''} signals match.`;
+    }
+
     get filteredSignals() {
         const term = this._searchTerm.trim().toLowerCase();
         return this.signals
             .filter(
                 (signal) =>
-                    !this._dismissedIds.includes(signal.id) &&
-                    (!term ||
-                        signal.title.toLowerCase().includes(term) ||
-                        signal.summary.toLowerCase().includes(term))
+                    // Cards mid-collapse are not yet in `_dismissedIds`,
+                    // so they stay put and finish their animation.
+                    this._dismissingIds.includes(signal.id) ||
+                    this._passesStatus(signal, this._statusFilter, term)
             )
             .map((signal) => {
                 const timing = SIGNAL_TIMING[signal.id] || {};
@@ -2261,9 +2673,250 @@ export default class WorkmodeView extends LightningElement {
         }, DISMISS_ANIMATION_MS);
     }
 
+    /**
+     * Filter menu selection. Switching slices can strand the selection
+     * on a signal that is no longer in the list, so selection follows
+     * the filter down to whatever is now at the top.
+     */
+    handleStatusFilter(event) {
+        const id = event.detail?.value;
+        if (!id || id === this._statusFilter) return;
+        this._statusFilter = id;
+
+        const visible = this.filteredSignals;
+        if (visible.length && !visible.some((s) => s.id === this._selectedId)) {
+            this._selectedId = visible[0].id;
+            this._renderedSignalId = null; // force re-render of viz
+            this._completedActionIndices = new Set();
+            this._convIndex = 0;
+        }
+    }
+
     get selected() {
         return this.signals.find((s) => s.id === this._selectedId) ?? this.signals[0];
     }
+
+    // ── Fix tracker ───────────────────────────────────────────────────
+    //
+    // A fixed signal is a different question from an active one. Nobody
+    // needs the arrivals chart, the outcomes Sankey or the trigger
+    // Fixed signals keep Featured Mentions, Conversation Outcomes and
+    // Trigger Breakdown under the Fix Tracker. Metrics and What Reps Said
+    // stay gated behind isNotFixedSelected.
+
+    get isFixedSelected() {
+        return Boolean(this.selected?.fix);
+    }
+
+    /** Gates the active-only metrics grid and What Reps Said accordion. */
+    get isNotFixedSelected() {
+        return !this.isFixedSelected;
+    }
+
+    get isFixedArrivals() {
+        return this.isDetailArrivals && !this.isFixedSelected;
+    }
+
+    /** Applied-fixes timeline in the fixed rail. Parked. */
+    showFixProgress = false;
+
+    /** "Updated ..." strip at the foot of the fixed rail. Parked. */
+    showFixMeta = false;
+
+    /** Verdict / before / after tile row above the fix chart. Parked. */
+    showFixStats = false;
+
+    /**
+     * Volume either side of the fix, one panel for conversations and one
+     * for arrivals. Sits above the verdict because "how much came through"
+     * is the question you ask before "did the rate move".
+     */
+    get fixTrendPanels() {
+        const fix = this.selected?.fix;
+        if (!fix?.trend) {
+            return [];
+        }
+        return [
+            this._trendPanel('conv', 'Total Conversations', fix.trend.conversations),
+            this._trendPanel('arr', 'Arrivals', fix.trend.arrivals)
+        ];
+    }
+
+    /**
+     * One comparison: the two figures, their deltas, and a single bar split
+     * between them. Fewer signals is the good direction, so a fall is green
+     * and a climb is red on both halves.
+     */
+    _trendPanel(key, label, data) {
+        const unit = data.unit ?? '';
+        const total = data.before + data.after || 1;
+        const beforePct = Math.round((data.before / total) * 100);
+        const delta = Math.round(((data.after - data.before) / data.before) * 100);
+        const deltaClass = (value) =>
+            'wm-trend__delta ' +
+            (value > 0 ? 'wm-trend__delta_bad' : 'wm-trend__delta_good');
+
+        return {
+            key,
+            label,
+            beforeValue: `${data.before}${unit}`,
+            afterValue: `${data.after}${unit}`,
+            beforeDelta: `${data.beforeDelta > 0 ? '+' : ''}${data.beforeDelta}%`,
+            beforeDeltaClass: deltaClass(data.beforeDelta),
+            afterDelta: `${delta > 0 ? '+' : ''}${delta}%`,
+            afterDeltaClass: deltaClass(delta),
+            beforeBarStyle: `width: ${beforePct}%;`,
+            afterBarStyle: `width: ${100 - beforePct}%;`
+        };
+    }
+
+    /**
+     * Fix tracker payload for the selected signal: the two window rates
+     * and their delta, the daily series each side of the ship date, the
+     * changes that were applied, and the log.
+     *
+     * The delta compares the two 30-day windows, which is exactly what
+     * its label claims and nothing more. It can point the opposite way
+     * from the verdict: Max Length averages lower than before the fix
+     * while still climbing back, so it reads as down 20% and Regressed
+     * at the same time. `chartNote` carries that explanation.
+     */
+    get selectedFix() {
+        const fix = this.selected?.fix;
+        if (!fix) return null;
+
+        const before = _fixSeries(fix.series.before, 0x5eed);
+        const after = _fixSeries(fix.series.after, 0xc0ffee);
+
+        const delta = Math.round(
+            ((fix.afterRate - fix.beforeRate) / fix.beforeRate) * 100
+        );
+        const isDown = delta < 0;
+        const isImproving = fix.verdict === 'Improving';
+
+        return {
+            ...fix,
+            verdictClass:
+                'wm-fix-verdict ' +
+                (isImproving ? 'wm-fix-verdict_good' : 'wm-fix-verdict_bad'),
+            verdictTextClass:
+                'wm-fix-stat__value wm-fix-stat__value_' +
+                (isImproving ? 'good' : 'bad'),
+            beforeLabel: fix.beforeRate.toFixed(1),
+            afterLabel: fix.afterRate.toFixed(1),
+            deltaLabel: `${isDown ? '▼' : '▲'}${Math.abs(delta)}%`,
+            deltaClass:
+                'wm-fix-stat__delta ' +
+                (isDown ? 'wm-fix-stat__delta_good' : 'wm-fix-stat__delta_bad'),
+            // Daily rates for the Chart.js line chart, one window either
+            // side of the ship date. Rounded because the tooltip reads them
+            // back to one decimal.
+            chartBefore: before.map((v) => Math.round(v * 100) / 100),
+            chartAfter: after.map((v) => Math.round(v * 100) / 100),
+            // Timeline of what was applied. All complete by definition, so
+            // there is no active or upcoming state to work out.
+            steps: (fix.applied ?? []).map((step, i) => ({
+                key: step.key,
+                label: step.title,
+                assistiveText: `Step ${i + 1} - Completed`
+            })),
+            // The right-hand KPI value is green by default because on an
+            // active signal it is a projection of things going well. On a
+            // regressed cluster it is instead where things actually stand,
+            // so it has to carry the opposite colour.
+            kpisClass: 'wm-actions-kpis' + (isImproving ? '' : ' wm-actions-kpis_bad'),
+            // Sits where "High Priority" sits on an active signal, and
+            // carries the same job: one word on whether this still needs
+            // someone.
+            trackerState: isImproving ? 'Monitoring' : 'Needs attention',
+            trackerStateClass:
+                'wm-actions__meta-priority' +
+                (isImproving ? ' wm-actions__meta-priority_calm' : ''),
+            // Closes out the problem description above it. A cluster that
+            // came back says so here rather than reading as settled.
+            fixedOnLabel: isImproving
+                ? `Fixed on ${fix.shippedOn}`
+                : `Fixed on ${fix.shippedOn}, then regressed`,
+            fixedOnClass:
+                'wm-actions__fixed-on' +
+                (isImproving ? '' : ' wm-actions__fixed-on_bad'),
+            fixedOnIcon: isImproving ? 'utility:success' : 'utility:warning',
+            headerSub: `Fixed ${fix.shippedOn} · ${fix.conversationsAtFix} conversations at time of fix · Fix Tracker view`,
+            ...this._fixHistory(fix)
+        };
+    }
+
+    /**
+     * The trail of what was done to this cluster, newest first, and the
+     * signals each step also touched.
+     *
+     * A related signal is only a link when it is still in the catalog.
+     * Historical ones that have since been retired stay as plain text
+     * rather than becoming a dead click target.
+     */
+    _fixHistory(fix) {
+        const entries = fix.history ?? [];
+        return {
+            hasHistory: entries.length > 0,
+            historyMeta:
+                entries.length > 0
+                    ? `${entries.length} actions · last ${entries[0].takenOn}`
+                    : '',
+            history: entries.map((entry) => ({
+                ...entry,
+                byLabel:
+                    entry.by === 'Auto'
+                        ? 'Applied automatically'
+                        : `Applied by ${entry.by}`,
+                // "Also touched" is parked for now. Flip this back to
+                // `entry.related.length > 0` to bring the chips back; the
+                // data and the markup below are both still in place.
+                hasRelated: false,
+                related: entry.related.map((rel) => {
+                    const target = SIGNALS.find((s) => s.id === rel.id);
+                    const facts = SIGNAL_FACTS[rel.id] || {};
+                    const count = facts.totalConversations;
+                    return {
+                        ...rel,
+                        isLive: Boolean(target),
+                        countLabel: count ? ` · ${count}` : ''
+                    };
+                })
+            }))
+        };
+    }
+
+    /**
+     * Cross-link from a fix-log entry to a signal it also touched.
+     * Clears the status slice first: the target is usually Active or
+     * Emerging, and jumping to it while the rail is filtered to Fixed
+     * would select a card the rail cannot show.
+     */
+    handleRelatedSignal(event) {
+        this._statusFilter = 'all';
+        this.handleSelectSignal(event);
+    }
+
+    handleReopenFix() {
+        this.dispatchEvent(
+            new CustomEvent('reopensignal', {
+                detail: { id: this.selected.id },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    handleRollBackFix() {
+        this.dispatchEvent(
+            new CustomEvent('rollbackfix', {
+                detail: { id: this.selected.id },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
 
     /**
      * Conversations shaped for the Conversations card. Each source
@@ -2281,6 +2934,7 @@ export default class WorkmodeView extends LightningElement {
      */
     get selectedConversations() {
         const rows = this.selected.conversations || [];
+        const isFixed = this.isFixedSelected;
         return rows.map((c, i) => {
             const initials = c.initials || _initialsFor(c.name);
             const paletteIdx =
@@ -2301,7 +2955,11 @@ export default class WorkmodeView extends LightningElement {
                 avatarClass: `wm-conv__avatar ${CONV_AVATAR_PALETTE[paletteIdx]}`,
                 time: c.time || CONV_FAKE_TIMES[i % CONV_FAKE_TIMES.length],
                 domain,
-                email: c.email || `${emailLocal}@${domain}`
+                email: c.email || `${emailLocal}@${domain}`,
+                // A fixed cluster shows the phrase that got flagged next to
+                // what the agent writes now. Active signals have no "after"
+                // yet, so they keep the single quote.
+                hasBeforeAfter: Boolean(isFixed && c.afterPreview)
             };
         });
     }
@@ -2535,17 +3193,19 @@ export default class WorkmodeView extends LightningElement {
     }
 
     /**
-     * Trigger breakdown card shown under the metrics grid. Only signals
-     * that carry a `triggerBreakdown` array (e.g. Banned Phrases) render
-     * this section — signals without the data hide it via
-     * `hasTriggerBreakdown`. Each row: monospace trigger phrase + a thin
+     * Trigger breakdown card shown under the metrics grid. Signal-authored
+     * rows take precedence, with DEFAULT_TRIGGER_BREAKDOWNS filling every
+     * remaining signal. Each row: monospace trigger phrase + a thin
      * proportional bar underneath it + a bold right-aligned count.
      * `barWidthPct` is each row's count relative to the row with the
      * highest count in the same list (so the biggest bar always reaches
      * 100%, matching the reference card).
      */
     get selectedTriggerBreakdown() {
-        const rows = this.selected.triggerBreakdown ?? [];
+        const rows =
+            this.selected.triggerBreakdown ??
+            DEFAULT_TRIGGER_BREAKDOWNS[this.selected.id] ??
+            [];
         const maxCount = Math.max(...rows.map((t) => t.count), 1);
         return rows.map((t, i) => {
             const blockRate = t.blockRate ?? 0;
@@ -2783,6 +3443,23 @@ export default class WorkmodeView extends LightningElement {
         const action = (this.selected.actions ?? [])[idx];
         if (!action) return;
 
+        // Some actions are document work rather than agent tuning. Those
+        // carry `modal: 'knowledge'` and open the knowledge-base overlay;
+        // uploading there is what marks the card complete.
+        if (action.modal === 'knowledge') {
+            const uploaded = await UpdateKnowledgeModal.open({
+                size: 'small',
+                label: action.modalLabel || 'Update Agent Knowledge',
+                documents: action.documents
+            });
+            if (uploaded !== 'save') return;
+            this._completedActionIndices = new Set([
+                ...this._completedActionIndices,
+                idx
+            ]);
+            return;
+        }
+
         // Open the tune-action modal with the action name as the title.
         // The primary CTA reads "Save and {ButtonLabel}" (e.g. "Save and
         // Update") so it mirrors the source action card's verb, then we
@@ -2795,6 +3472,7 @@ export default class WorkmodeView extends LightningElement {
             label: action.title,
             actionBody: action.body || '',
             ctaLabel: cta,
+            agentLabel: this.agentLabel,
             totalCount: this.selectedConversationsTotal
         });
         if (result !== 'save') return;

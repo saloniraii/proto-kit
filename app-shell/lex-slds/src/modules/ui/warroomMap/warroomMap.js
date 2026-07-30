@@ -82,10 +82,14 @@ function compactCount(value) {
 const CARD_W = 24;
 const CARD_H = 22;
 const CARD_GAP = 1.5;
-// Rounded top corners only, so the tone strip sits flush across the
-// bottom edge instead of poking past a radius. Identical for every card
-// because each sits in its own translated group.
-const CARD_BODY_PATH = 'M0,2 A2,2 0 0 1 2,0 L22,0 A2,2 0 0 1 24,2 L24,22 L0,22 Z';
+// All four corners rounded, which is what SLDS 2 asks of a container. At
+// the zoom where the detail layer finishes fading in, 2 units lands near
+// 0.625rem, between `--slds-g-radius-border-2` and `-3`. The tone strip
+// is inset rather than full-bleed so it has nothing to do with the
+// bottom radius. Identical for every card because each sits in its own
+// translated group.
+const CARD_BODY_PATH =
+    'M0,2 A2,2 0 0 1 2,0 L22,0 A2,2 0 0 1 24,2 L24,20 A2,2 0 0 1 22,22 L2,22 A2,2 0 0 1 0,20 Z';
 const CARD_HEADER_PATH = 'M0,2 A2,2 0 0 1 2,0 L22,0 A2,2 0 0 1 24,2 L24,5 L0,5 Z';
 const CARD_PAD = 1.7;
 const CARD_INNER_W = CARD_W - CARD_PAD * 2;
@@ -164,23 +168,26 @@ const CULL_MARGIN = 0.25;
 const atCardSize = (size) => size / CARD_WORLD_SCALE;
 
 const MIN_ZOOM = 1;
-// Far enough in to read a conversation and no further. Without a ceiling
-// the top of the range goes on enlarging two cards until they fill the
-// frame, which reads as magnifying a card rather than travelling into
-// the map.
-const MAX_ZOOM = atCardSize(4);
+// Far enough in for body copy to land around the normal 13px reading size,
+// and no further. Four card-sizes left the preview copy near 10px on a
+// typical Overview frame, which was technically present but not legible.
+const MAX_ZOOM = atCardSize(5);
 const ZOOM_STEP = 1.45;
+// The quiet gap that ends a scroll gesture. A trackpad flick arrives as a
+// burst a frame or two apart and keeps coming while momentum decays, so
+// anything above a few frames reads as the same gesture. Used by the
+// detent the map holds at either end of the zoom range: see handleWheel.
+const WHEEL_GESTURE_GAP = 220;
 // Bubbles hold until the first, are fully cards by the second.
 const CARD_ZOOM_START = atCardSize(1.05);
 const CARD_ZOOM_FULL = atCardSize(1.6);
 // Past this the cards take the clicks and the bubbles stop taking them.
 const CARD_HANDOVER = 0.5;
 // The card body starts as placeholder bars and becomes the actual
-// conversation, across the stretch where the body type grows through
-// roughly 7px on screen, below which the words would be there but
-// unreadable.
-const DETAIL_ZOOM_START = atCardSize(2.2);
-const DETAIL_ZOOM_FULL = atCardSize(3.5);
+// conversation only once the body type is large enough to read. Keeping
+// the skeleton longer avoids showing faint 7px copy midway through zoom.
+const DETAIL_ZOOM_START = atCardSize(3);
+const DETAIL_ZOOM_FULL = atCardSize(4.2);
 // The bars and the conversation hand off inside that window rather than
 // cross-fading through it. Fading both at the same rate left them near half
 // opacity together through the middle, which read as text printed over
@@ -275,11 +282,15 @@ function toneSplit(record) {
     ];
 }
 
-/** The same split, laid out as the card's full-width footer strip. */
+/**
+ * The same split, laid out as the card's footer strip. Inset to the
+ * card's own padding rather than run full-bleed, so it reads as a measure
+ * inside the container and stays clear of the rounded bottom corners.
+ */
 function footerStrip(record) {
-    let x = 0;
+    let x = CARD_PAD;
     return toneSplit(record).map((block) => {
-        const width = (CARD_W * block.pct) / 100;
+        const width = (CARD_INNER_W * block.pct) / 100;
         const segment = {
             key: block.tone,
             x: Number(x.toFixed(2)),
@@ -570,6 +581,14 @@ export default class WarroomMap extends LightningElement {
     cardHeaderPath = CARD_HEADER_PATH;
     cardIconTransform = CARD_ICON_TRANSFORM;
     channelLabelX = CHANNEL_LABEL_X;
+    // The tone-mix strip along the bottom of a card. Parked: the hover
+    // popover already breaks the mix out, and the header tint carries the
+    // tone on the card itself. `footerStrip` still runs, so flipping this
+    // back is all it takes.
+    showCardStrip = false;
+    // The scroll-to-zoom hint under the legend keys. Parked: flip it back
+    // on if the gesture needs advertising again.
+    showLegendNote = false;
     // Constant, and deliberately so. See CARD_WORLD_SCALE.
     clusterTransform = `scale(${CARD_WORLD_SCALE})`;
 
@@ -607,6 +626,10 @@ export default class WarroomMap extends LightningElement {
     _dragX = 0;
     _dragY = 0;
     _dragScale = 1;
+    // Wheel gesture bookkeeping for the end-of-range detent. See
+    // handleWheel.
+    _lastWheelAt = 0;
+    _zoomDetent = false;
 
     @api
     get records() {
@@ -1070,15 +1093,23 @@ export default class WarroomMap extends LightningElement {
     }
 
     /**
-     * Pointer position in viewBox units. The svg fills its column and
-     * crops rather than letterboxing, so the scale comes off whichever
-     * axis is tighter and one axis is offset by the overflow it hides.
+     * The svg's own scale, matching `preserveAspectRatio="xMidYMid meet"`:
+     * the drawing is fitted inside the box, so the looser axis is the one
+     * that ends up with a gutter.
+     */
+    _fitScale(rect) {
+        return Math.min(rect.width / US_GEO.width, rect.height / US_GEO.height) || 1;
+    }
+
+    /**
+     * Pointer position in viewBox units. The drawing is centered in the
+     * box, so the gutter on the looser axis comes off the pointer before
+     * the scale does.
      */
     _toViewBox(event) {
         const svg = this.template.querySelector('.warroom-map__svg');
         const rect = svg.getBoundingClientRect();
-        const scale =
-            Math.max(rect.width / US_GEO.width, rect.height / US_GEO.height) || 1;
+        const scale = this._fitScale(rect);
         const offsetX = (rect.width - US_GEO.width * scale) / 2;
         const offsetY = (rect.height - US_GEO.height * scale) / 2;
         return {
@@ -1097,6 +1128,12 @@ export default class WarroomMap extends LightningElement {
         // trackpad flick and went negative past it.
         const next = this._zoom * Math.exp(-delta * 0.0016);
 
+        // Same time origin as the event's own stamp, so the two are
+        // interchangeable when a synthetic event arrives without one.
+        const now = event.timeStamp || performance.now();
+        const sameGesture = now - this._lastWheelAt < WHEEL_GESTURE_GAP;
+        this._lastWheelAt = now;
+
         // At either end of the range the map has nothing left to do with
         // the wheel, so it lets the event through and the page scrolls
         // instead. Swallowing every scroll made the card a dead end: the
@@ -1105,12 +1142,26 @@ export default class WarroomMap extends LightningElement {
             (this._zoom <= MIN_ZOOM && next <= MIN_ZOOM) ||
             (this._zoom >= MAX_ZOOM && next >= MAX_ZOOM);
         if (spent) {
+            // A detent at the end of the range. The flick that zooms the
+            // map back out arrives as a burst that outlives the zoom, and
+            // handing the rest of it to the page meant one gesture zoomed
+            // out and kept going into the Overview, past the reset view
+            // nobody got to see. The remainder of that gesture is dropped
+            // and the page moves on the next one.
+            if (this._zoomDetent && sameGesture) {
+                event.preventDefault();
+                return;
+            }
+            this._zoomDetent = false;
             return;
         }
 
         event.preventDefault();
         const point = this._toViewBox(event);
         this._zoomAbout(point.x, point.y, next);
+        // Armed by the tick that lands on the end of the range, so the
+        // detent only holds a gesture that spent itself zooming.
+        this._zoomDetent = this._zoom <= MIN_ZOOM || this._zoom >= MAX_ZOOM;
     }
 
     handleZoomIn() {
@@ -1138,7 +1189,7 @@ export default class WarroomMap extends LightningElement {
         // Measured once per drag. Reading it per move forced a layout on
         // every pointer event.
         const svg = this.template.querySelector('.warroom-map__svg');
-        this._dragScale = svg.getBoundingClientRect().width / US_GEO.width || 1;
+        this._dragScale = this._fitScale(svg.getBoundingClientRect());
     }
 
     handleMouseMove(event) {

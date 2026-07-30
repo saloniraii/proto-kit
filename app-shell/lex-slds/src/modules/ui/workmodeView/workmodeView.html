@@ -13,16 +13,31 @@
                         onchange={handleSearchInput}
                         oninput={handleSearchInput}>
                     </lightning-input>
-                    <button
-                        class="slds-button slds-button_icon slds-button_icon-border wm-rail__filter"
-                        type="button"
-                        title="Filter signals">
-                        <lightning-icon
-                            icon-name="utility:filterList"
-                            size="x-small"
-                            alternative-text="Filter">
-                        </lightning-icon>
-                    </button>
+                    <!-- Status filter. Which slice of the rail is showing:
+                         All, Active, Emerging, Fixed or Dismissed. Lives
+                         in the menu rather than on a chip row so the rail
+                         spends its width on signal cards. The applied
+                         slice is carried by the check beside the menu
+                         item, so the button itself stays in its resting
+                         state whatever is selected. -->
+                    <lightning-button-menu
+                        class={filterButtonClass}
+                        icon-name="utility:filterList"
+                        icon-size="x-small"
+                        variant="border"
+                        menu-alignment="right"
+                        alternative-text="Filter signals by status"
+                        title="Filter signals by status"
+                        onselect={handleStatusFilter}>
+                        <template for:each={statusFilters} for:item="filter">
+                            <lightning-menu-item
+                                key={filter.id}
+                                value={filter.id}
+                                label={filter.menuLabel}
+                                checked={filter.isSelected}>
+                            </lightning-menu-item>
+                        </template>
+                    </lightning-button-menu>
                 </div>
                 <!-- Meta caption under the search: how many cards are visible
                      vs. total, and how many have been dismissed this session.
@@ -31,6 +46,7 @@
                 <p class="wm-rail__filter-meta">{filterMetaLabel}</p>
             </div>
 
+            <template lwc:if={hasVisibleSignals}>
             <ul class="wm-signal-list" role="list">
                 <template for:each={filteredSignals} for:item="signal">
                     <li key={signal.id} class={signal.itemWrapperClass}>
@@ -106,6 +122,10 @@
                     </li>
                 </template>
             </ul>
+            </template>
+            <template lwc:else>
+                <p class="wm-rail__empty">{emptyRailLabel}</p>
+            </template>
         </aside>
 
         <!-- Detail header — lifted out of .wm-main so it can span both the
@@ -113,25 +133,155 @@
              of the .wm grid). Placement is driven by CSS grid-column /
              grid-row on .wm-detail-header. -->
         <header class="wm-detail-header">
-            <span class="wm-detail-header__icon">
-                <lightning-icon
-                    icon-name="standard:record_update"
-                    size="medium"
-                    alternative-text="">
-                </lightning-icon>
-            </span>
-            <div class="wm-detail-header__text">
-                <h2 class="wm-detail-header__title">{selected.title}</h2>
-                <p class="wm-detail-header__sub">{selected.subtitle}</p>
-            </div>
+            <!-- Fixed signals get a check instead of the record-update
+                 glyph, so the state is legible before you read a word. -->
+            <template lwc:if={isFixedSelected}>
+                <span class="wm-detail-header__icon wm-detail-header__icon_fixed">
+                    <lightning-icon
+                        class="wm-fix-check"
+                        icon-name="utility:success"
+                        size="small"
+                        alternative-text="Fixed">
+                    </lightning-icon>
+                </span>
+                <div class="wm-detail-header__text">
+                    <div class="wm-detail-header__title-row">
+                        <h2 class="wm-detail-header__title">{selected.title}</h2>
+                        <span class={selectedFix.verdictClass}>{selectedFix.verdict}</span>
+                    </div>
+                    <p class="wm-detail-header__sub">{selectedFix.headerSub}</p>
+                </div>
+            </template>
+            <template lwc:else>
+                <span class="wm-detail-header__icon">
+                    <lightning-icon
+                        icon-name="standard:record_update"
+                        size="medium"
+                        alternative-text="">
+                    </lightning-icon>
+                </span>
+                <div class="wm-detail-header__text">
+                    <h2 class="wm-detail-header__title">{selected.title}</h2>
+                    <p class="wm-detail-header__sub">{selected.subtitle}</p>
+                </div>
+            </template>
         </header>
 
         <!-- Middle — signal detail -->
         <main class="wm-main">
+            <!-- Fix Tracker. Sits above Featured Mentions / Outcomes /
+                 Triggers for a fixed signal. Arrivals still hide; those
+                 three cards stay so the reader can still see what the
+                 cluster looked like when it was live. -->
+            <template lwc:if={isFixedSelected}>
+            <div class="wm-fix">
+                <!-- Volume either side of the fix, laid out like the
+                     arrivals strip an active signal shows in this slot.
+                     The chart further down tracks the rate; this pair
+                     says how much actually came through in each window. -->
+                <section class="wm-trend-card">
+                    <template for:each={fixTrendPanels} for:item="panel">
+                        <div key={panel.key} class="wm-trend">
+                            <div class="wm-trend__head">
+                                <span class="wm-trend__label">{panel.label}</span>
+                            </div>
+                            <div class="wm-trend__values">
+                                <span class="wm-trend__group">
+                                    <span class="wm-trend__tick" aria-hidden="true"></span>
+                                    <span class="wm-trend__value">{panel.beforeValue}</span>
+                                    <span class={panel.beforeDeltaClass}>{panel.beforeDelta}</span>
+                                </span>
+                                <span class="wm-trend__group">
+                                    <span class="wm-trend__tick wm-trend__tick_after" aria-hidden="true"></span>
+                                    <span class="wm-trend__value">{panel.afterValue}</span>
+                                    <span class={panel.afterDeltaClass}>{panel.afterDelta}</span>
+                                </span>
+                            </div>
+                            <div class="wm-trend__bar">
+                                <span
+                                    class="wm-trend__bar-seg wm-trend__bar-seg_before"
+                                    style={panel.beforeBarStyle}></span>
+                                <span
+                                    class="wm-trend__bar-seg wm-trend__bar-seg_after"
+                                    style={panel.afterBarStyle}></span>
+                            </div>
+                            <div class="wm-trend__legend">
+                                <span class="wm-trend__legend-item">
+                                    <span class="wm-trend__dot" aria-hidden="true"></span>
+                                    Before fix
+                                </span>
+                                <span class="wm-trend__legend-item">
+                                    <span class="wm-trend__dot wm-trend__dot_after" aria-hidden="true"></span>
+                                    After fix
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </section>
+
+                <!-- Parked: the verdict and the two window rates. The trend
+                     pair above already reports both windows and the chart
+                     below plots them, so this tile row repeated the panel.
+                     Flip showFixStats to bring it back. -->
+                <template lwc:if={showFixStats}>
+                    <div class="wm-fix-stats">
+                        <div class="wm-fix-stat">
+                            <span class="wm-fix-stat__label">Verdict</span>
+                            <span class={selectedFix.verdictTextClass}>{selectedFix.verdict}</span>
+                        </div>
+                        <div class="wm-fix-stat">
+                            <span class="wm-fix-stat__label">30d before fix</span>
+                            <span class="wm-fix-stat__value">
+                                {selectedFix.beforeLabel}
+                                <span class="wm-fix-stat__unit">signals/day</span>
+                            </span>
+                        </div>
+                        <div class="wm-fix-stat">
+                            <span class="wm-fix-stat__label">30d after fix</span>
+                            <span class="wm-fix-stat__value">
+                                {selectedFix.afterLabel}
+                                <span class={selectedFix.deltaClass}>{selectedFix.deltaLabel}</span>
+                            </span>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Same chrome and header typography as the Chart.js
+                     metric cards in Overview (ui-chart-metric-card), so a
+                     reader crossing tabs sees one kind of chart card. -->
+                <section class="slds-card slds-card_boundary wm-fix-chart-card">
+                    <header class="wm-fix-chart-card__header">
+                        <p class="wm-fix-chart-card__label">Signal trend</p>
+                    </header>
+                    <div class="wm-fix-chart">
+                        <ui-fix-trend-chart
+                            before-series={selectedFix.chartBefore}
+                            after-series={selectedFix.chartAfter}
+                            shipped-on={selectedFix.shippedOn}
+                            y-unit="/day"
+                            y-max="8">
+                        </ui-fix-trend-chart>
+                    </div>
+                    <div class="wm-fix-chart__legend">
+                        <span class="wm-trend__legend-item">
+                            <span class="wm-trend__dot" aria-hidden="true"></span>
+                            Before fix
+                        </span>
+                        <span class="wm-trend__legend-item">
+                            <span class="wm-trend__dot wm-trend__dot_after" aria-hidden="true"></span>
+                            After fix
+                        </span>
+                    </div>
+                </section>
+
+                <p class="wm-fix-note">{selectedFix.chartNote}</p>
+            </div>
+            </template>
+
             <!-- Arrivals summary — 3-column strip: big conversation-count
                  callout, an arrivals-per-day bar chart, and a channel-mix
                  segmented bar + legend. See selectedArrivalsSummary. -->
-            <template lwc:if={isDetailArrivals}>
+            <template lwc:if={isFixedArrivals}>
             <section class="wm-arrivals-card">
                 <!-- Left: total conversations + channel-mix bar + legend -->
                 <div class="wm-arrivals-card__left">
@@ -184,13 +334,12 @@
             </section>
             </template>
 
-            <!-- Conversations carousel — first row is a full-width
-                 "Featured Mention" hero card (rep coaching quote) when
-                 one exists for the selected signal, followed by the
-                 usual grid of per-conversation cards. Sits directly
-                 below the Arrivals summary so reps see actual
-                 conversation examples before the analytical breakdown
-                 cards. -->
+            <!-- Featured Mentions, Conversation Outcomes and Trigger
+                 Breakdown stay on for fixed signals too. The Fix Tracker
+                 above answers whether the fix worked; these three still
+                 show the conversations and phrases that got it there.
+                 Metrics and What Reps Said stay active-only. -->
+
             <!-- Conversations card — single conversation on-view at a
                  time with a bottom pagination bar to page through the
                  sample set. "View all N" opens the full review modal. -->
@@ -240,7 +389,30 @@
                                 <a class="wm-conv__email" href="javascript:void(0)">{currentConversation.email}</a>
                             </div> -->
                         </header>
-                        <blockquote class="wm-conv__preview">{currentConversation.preview}</blockquote>
+                        <!-- Fixed cluster: the flagged phrase and its
+                             replacement, in the same before/after colors the
+                             Fix Tracker trend bars use. -->
+                        <template lwc:if={currentConversation.hasBeforeAfter}>
+                            <div class="wm-conv__ba">
+                                <div class="wm-conv__ba-side">
+                                    <span class="wm-conv__ba-label">
+                                        <span class="wm-conv__ba-dot" aria-hidden="true"></span>
+                                        Before fix
+                                    </span>
+                                    <blockquote class="wm-conv__preview wm-conv__preview_before">{currentConversation.preview}</blockquote>
+                                </div>
+                                <div class="wm-conv__ba-side">
+                                    <span class="wm-conv__ba-label">
+                                        <span class="wm-conv__ba-dot wm-conv__ba-dot_after" aria-hidden="true"></span>
+                                        After fix
+                                    </span>
+                                    <blockquote class="wm-conv__preview wm-conv__preview_after">{currentConversation.afterPreview}</blockquote>
+                                </div>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <blockquote class="wm-conv__preview">{currentConversation.preview}</blockquote>
+                        </template>
                     </article>
                     <footer class="wm-conv-footer">
                         <a class="wm-card__view-all" href="javascript:void(0)" onclick={handleViewAllConversations}>{selectedConversationsViewAllLabel}</a>
@@ -248,6 +420,10 @@
                 </div>
             </section>
 
+            <!-- Metrics and What Reps Said stay on active signals only.
+                 A fixed cluster already carries its before/after story in
+                 the Fix Tracker above. -->
+            <template lwc:if={isNotFixedSelected}>
             <!-- Metrics grid -->
             <template lwc:if={isDetailMetrics}>
             <div class="wm-metrics-grid">
@@ -330,6 +506,8 @@
                     </template>
                 </section>
             </template>
+            </template>
+            <!-- /isNotFixedSelected: metrics + reps -->
 
             <!-- Conversation Outcomes viz -->
             <section class="wm-card wm-viz-card wm-outcomes-card">
@@ -521,6 +699,150 @@
 
         <!-- Right rail — actions -->
         <aside class="wm-actions">
+            <!-- A fixed signal has two decisions left, not a work queue:
+                 put it back in rotation, or undo what was applied. The
+                 projected-impact KPIs and the mitigation stepper below
+                 are for signals still being worked. -->
+            <template lwc:if={isFixedSelected}>
+            <!-- Same shell as the Actions header on an active signal:
+                 title, one line of context, the KPI row, then the meta
+                 strip. The one swap is the stepper, because a fixed
+                 cluster has no sequence left to work through. -->
+            <header class="wm-actions__top wm-actions__top_fixed">
+                <div class="wm-actions__title-row">
+                    <div class="wm-actions__title">Actions</div>
+                    <p class={selectedFix.fixedOnClass}>
+                        <lightning-icon
+                            icon-name={selectedFix.fixedOnIcon}
+                            size="xx-small"
+                            alternative-text=""
+                            class="wm-actions__fixed-on-icon">
+                        </lightning-icon>
+                        {selectedFix.fixedOnLabel}
+                    </p>
+                </div>
+                <p class="wm-actions__body-text">{selectedFix.problem}</p>
+
+                <div class={selectedFix.kpisClass}>
+                    <template for:each={selected.actionKpis} for:item="kpi">
+                        <div key={kpi.key} class="wm-actions-kpi">
+                            <div class="wm-actions-kpi__row">
+                                <span class="wm-actions-kpi__current">{kpi.current}</span>
+                                <span class="wm-actions-kpi__arrow" aria-hidden="true">→</span>
+                                <span class="wm-actions-kpi__projected">{kpi.projected}</span>
+                            </div>
+                            <div class="wm-actions-kpi__label">{kpi.label}</div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Timeline is parked. Every step is already behind us on a
+                     fixed cluster, so a full track said little the fix log
+                     below does not. Flip showFixProgress to restore it. -->
+                <template lwc:if={showFixProgress}>
+                    <nav
+                        class="navigation-steps-container wb-mitigating-steps wm-actions-progress"
+                        aria-label="Applied fixes"
+                        style="--step-progress-scale: 1;">
+                        <template for:each={selectedFix.steps} for:item="step">
+                            <div key={step.key} class="step-item step-item--completed">
+                                <span class="step-indicator">
+                                    <span class="wm-step-ring wm-step-ring_complete">
+                                        <lightning-icon
+                                            icon-name="utility:check"
+                                            size="xx-small"
+                                            alternative-text=""
+                                            class="wm-progress-check">
+                                        </lightning-icon>
+                                    </span>
+                                    <span class="slds-assistive-text">{step.assistiveText}</span>
+                                </span>
+                                <span class="step-label">{step.label}</span>
+                            </div>
+                        </template>
+                    </nav>
+                </template>
+
+                <!-- Meta strip is parked too. The date now sits on the title
+                     row, which is the timing a reader wants here. -->
+                <template lwc:if={showFixMeta}>
+                    <div class="wm-actions__meta">
+                        <span class="wm-actions__meta-time">Updated 1 hour ago</span>
+                        <span class={selectedFix.trackerStateClass}>{selectedFix.trackerState}</span>
+                    </div>
+                </template>
+            </header>
+
+            <!-- Fix log as a trail rather than a paragraph: what was
+                 done, when, by whom, and which other signals the same
+                 step touched. Newest first. -->
+            <template lwc:if={selectedFix.hasHistory}>
+            <section class="wm-fix-history">
+                <header class="wm-fix-history__head">
+                    <h2 class="wm-fix-history__title">Fix log</h2>
+                    <span class="wm-fix-history__meta">{selectedFix.historyMeta}</span>
+                </header>
+                <ol class="wm-fix-history__list" role="list">
+                    <template for:each={selectedFix.history} for:item="entry">
+                        <li key={entry.key} class="wm-action-card wm-fix-history__card">
+                            <div class="wm-fix-history__card-head">
+                                <span class="wm-action-card__title">{entry.title}</span>
+                                <span class="wm-fix-history__date">{entry.takenOn}</span>
+                            </div>
+                            <div class="wm-action-card__body">{entry.body}</div>
+                            <div class="wm-fix-history__by">
+                                <lightning-icon
+                                    class="wm-action-card__btn-icon"
+                                    icon-name="utility:success"
+                                    size="xx-small"
+                                    alternative-text="">
+                                </lightning-icon>
+                                {entry.byLabel}
+                            </div>
+                            <template lwc:if={entry.hasRelated}>
+                                <div class="wm-fix-history__related">
+                                    <span class="wm-fix-history__related-label">Also touched</span>
+                                    <span class="wm-fix-history__chips">
+                                        <template for:each={entry.related} for:item="rel">
+                                            <template lwc:if={rel.isLive}>
+                                                <button
+                                                    key={rel.key}
+                                                    type="button"
+                                                    class="wm-fix-chip wm-fix-chip_live"
+                                                    data-id={rel.id}
+                                                    onclick={handleRelatedSignal}>{rel.label}{rel.countLabel}</button>
+                                            </template>
+                                            <template lwc:else>
+                                                <span key={rel.key} class="wm-fix-chip">{rel.label}</span>
+                                            </template>
+                                        </template>
+                                    </span>
+                                </div>
+                            </template>
+                        </li>
+                    </template>
+                </ol>
+            </section>
+            </template>
+
+            <!-- Two decisions rather than a next step: put the cluster back
+                 in rotation, or undo what was applied. They sit in a footer
+                 so they stay reachable while the fix log scrolls. -->
+            <footer class="wm-actions__footer">
+                <div class="wm-fix-actions">
+                    <button
+                        type="button"
+                        class="slds-button slds-button_neutral wm-fix-actions__button"
+                        onclick={handleReopenFix}>Re-open</button>
+                    <button
+                        type="button"
+                        class="slds-button slds-button_destructive wm-fix-actions__button"
+                        onclick={handleRollBackFix}>Roll back fix</button>
+                </div>
+            </footer>
+            </template>
+
+            <template lwc:if={isNotFixedSelected}>
             <header class="wm-actions__top">
                 <div class="wm-actions__title">{selected.actionsHeader}</div>
                 <p class="wm-actions__body-text">{selected.actionsSubtext}</p>
@@ -639,6 +961,8 @@
                     </article>
                 </template>
             </div>
+            </template>
+            <!-- /isNotFixedSelected -->
 
         </aside>
     </section>

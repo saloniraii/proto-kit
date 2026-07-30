@@ -73,6 +73,63 @@ body {
 }
 
 /*
+ * Optimize rail: status filter trigger.
+ *
+ * lightning-button-menu appends a down chevron whenever `icon-name` is set
+ * to anything other than a down arrow, which stretches the trigger into a
+ * two-icon pill. Dropping the chevron leaves a single filter glyph the
+ * button can be a circle around.
+ *
+ * The colours belong here too, not with the component. The blueprint the
+ * menu renders (`slds-button_icon-more`) reads none of the
+ * `--slds-c-button-*` hooks, so setting them on the host does nothing.
+ */
+.wm-rail__filter lightning-primitive-icon:nth-of-type(2) {
+    display: none;
+}
+
+.wm-rail__filter .slds-button {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    color: var(--slds-g-color-on-surface-2, #181818);
+    border-color: var(--slds-g-color-border-base-4, #747474);
+}
+
+.wm-rail__filter .slds-button__icon {
+    fill: currentColor;
+}
+
+/* The menu returns focus to its trigger on close, which is right for the
+ * keyboard but leaves a mouse user staring at a ringed button that reads
+ * as stuck in a selected state. Drop the ring for pointer focus only; the
+ * :focus-visible rule below keeps it for anyone tabbing. */
+.wm-rail__filter .slds-button:focus:not(:focus-visible) {
+    box-shadow: none;
+    outline: none;
+}
+
+/*
+ * Agent-hub header: keep an open agent panel from opening everything else.
+ *
+ * SLDS reveals dropdowns with a descendant selector,
+ * `.slds-dropdown-trigger_click.slds-is-open .slds-dropdown`, and the header
+ * wrapper is that trigger. The Overview date filter sits inside the same
+ * wrapper and renders a `.slds-dropdown` of its own, so opening the agent
+ * panel also unhid the filter's empty dropdown as a bare strip under it.
+ *
+ * Hide any dropdown whose own trigger is closed. The panel itself is exempt:
+ * its trigger is the wrapper, which is the element carrying `slds-is-open`.
+ * Lives here because the leak lands inside `lightning-combobox`'s shadow,
+ * out of reach of the header's scoped CSS.
+ */
+.gah-header.slds-is-open .slds-dropdown-trigger_click:not(.slds-is-open) .slds-dropdown,
+.gah-header.slds-is-open .slds-combobox_container:not(.slds-is-open) .slds-dropdown {
+    display: none;
+}
+
+/*
  * Page-header pinned-field block tightening. These rules need to reach into
  * the `lightning-input` shadow DOM, which scoped component CSS cannot do, so
  * they live here in the global stylesheet.

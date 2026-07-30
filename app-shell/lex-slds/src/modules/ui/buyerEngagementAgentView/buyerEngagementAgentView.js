@@ -1586,20 +1586,75 @@ const ADDITIONAL_BUYER_NAMES = [
     'Zara Ibrahim', 'Noah Andersen'
 ];
 
+// Four of these rows' statuses are a bucket in their own right, and the
+// stamp `assignMonitorSegments` hands out is index-based, so on its own it
+// will drop an Error row into Active Outreach. These claim their rows.
+//
+// Blocked goes to Needs Review, alongside Flagged and Escalated. All three
+// are a live conversation waiting on a person, which is what Active
+// Outreach means here, and a send the guardrail stopped is the plainest
+// case of one. It is the opposite of a completed outreach: nothing went
+// out, so there is no outcome to record.
+const STATUS_SEGMENT = {
+    Error: { kpiId: 'incomplete-outreach', subKpiId: 'errors' },
+    Blocked: { kpiId: 'active-outreach', subKpiId: 'needs-review' },
+    Flagged: { kpiId: 'active-outreach', subKpiId: 'flagged' },
+    Escalated: { kpiId: 'active-outreach', subKpiId: 'escalated' }
+};
+
+const CLAIMED_SUBKPIS = new Set(
+    Object.values(STATUS_SEGMENT).map((segment) => segment.subKpiId)
+);
+
+// The pills left over once the statuses above have taken theirs, per KPI.
+// Four of five statuses now claim a pill, so what remains is thin and has
+// to be shared out rather than pooled on one pill, or a pill lands on a
+// one-row table under a five-figure count.
+const OPEN_SUBKPIS = new Map(
+    BUYER_MONITOR_KPIS.filter((kpi) => kpi.share > 0).map((kpi) => [
+        kpi.id,
+        kpi.subKpis.map((sub) => sub.id).filter((id) => !CLAIMED_SUBKPIS.has(id))
+    ])
+);
+
+// Reconcile the index-based stamp with the status the row already shows, so
+// no pill contradicts its own rows: Active Outreach holds no errors, and
+// Blocked / Flagged / Escalated / Errors hold nothing but their own status.
+// Everything else keeps the KPI it was stamped with, which is what sizes
+// the buckets, and is dealt round-robin across that KPI's open pills.
+function alignSegmentsToStatus(rows) {
+    const cursor = new Map();
+    return rows.map((row) => {
+        const claimed = STATUS_SEGMENT[row.statusLabel];
+        if (claimed) {
+            return { ...row, ...claimed };
+        }
+        const open = OPEN_SUBKPIS.get(row.kpiId);
+        if (!open || !open.length) {
+            return row;
+        }
+        const nth = cursor.get(row.kpiId) ?? 0;
+        cursor.set(row.kpiId, nth + 1);
+        return { ...row, subKpiId: open[nth % open.length] };
+    });
+}
+
 // Stamped with Monitor KPI / sub-KPI buckets so the table drills down
 // from Records Assigned the same way every other agent's table does.
 // Stamped from the buyer catalog specifically: its pills (Flagged,
 // Escalated, Webinar Registration) do not exist in the default one.
-const BUYER_ROWS = assignMonitorSegments(
-    [
-        ...ROWS,
-        ...ADDITIONAL_BUYER_NAMES.map((name, index) => ({
-            ...ROWS[ROWS.length - ADDITIONAL_BUYER_NAMES.length + index],
-            id: `be-${String(ROWS.length + index + 1).padStart(3, '0')}`,
-            name
-        }))
-    ],
-    BUYER_MONITOR_KPIS
+const BUYER_ROWS = alignSegmentsToStatus(
+    assignMonitorSegments(
+        [
+            ...ROWS,
+            ...ADDITIONAL_BUYER_NAMES.map((name, index) => ({
+                ...ROWS[ROWS.length - ADDITIONAL_BUYER_NAMES.length + index],
+                id: `be-${String(ROWS.length + index + 1).padStart(3, '0')}`,
+                name
+            }))
+        ],
+        BUYER_MONITOR_KPIS
+    )
 );
 
 export default class BuyerEngagementAgentView extends LightningElement {

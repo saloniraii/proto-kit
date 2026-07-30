@@ -70,17 +70,54 @@
             </div>
 
             <div class="gah-header__controls" aria-label="View controls">
+                <!-- Agent deployment scope is shared by all three views.
+                     Keeping it outside the view branches preserves the
+                     selection while moving between Overview, Monitor and
+                     Optimize. -->
+                <lightning-combobox
+                    class={agentScopeClass}
+                    name="agent-scope"
+                    label="Agent"
+                    variant="label-hidden"
+                    value={agentScope}
+                    options={agentScopeOptions}
+                    onchange={handleAgentScopeChange}>
+                </lightning-combobox>
                 <template lwc:if={isOptimizeView}>
-                    <lightning-radio-group
-                        class="gah-optimize-source"
-                        name="optimize-source"
-                        label="Optimize source"
-                        variant="label-hidden"
-                        type="button"
-                        options={optimizeSourceOptions}
-                        value={optimizeSource}
-                        onchange={handleOptimizeSourceChange}>
-                    </lightning-radio-group>
+                    <!-- Optimize reads AI Signals only for now, so the
+                         source switcher is parked. The branch stays so
+                         Optimize does not fall through to the Monitor
+                         controls in the lwc:else below. -->
+                    <template lwc:if={showOptimizeSource}>
+                        <lightning-radio-group
+                            class="gah-optimize-source"
+                            name="optimize-source"
+                            label="Optimize source"
+                            variant="label-hidden"
+                            type="button"
+                            options={optimizeSourceOptions}
+                            value={optimizeSource}
+                            onchange={handleOptimizeSourceChange}>
+                        </lightning-radio-group>
+                    </template>
+                    <!-- Settings for the Optimize workspace. The one item
+                         hands off to Guided Config, which is where the
+                         personas and guardrails a fix writes to are
+                         actually edited. -->
+                    <lightning-button-menu
+                        class="gah-optimize-settings"
+                        icon-name="utility:settings"
+                        icon-size="medium"
+                        variant="border-filled"
+                        menu-alignment="right"
+                        alternative-text="Optimize settings"
+                        title="Settings"
+                        onselect={handleOptimizeSettingsSelect}>
+                        <lightning-menu-item
+                            label="Customize in Guided Config"
+                            value="guided-config">
+                        </lightning-menu-item>
+                    </lightning-button-menu>
                 </template>
                 <template lwc:elseif={isOverviewView}>
                     <!-- Overview reports on the whole book of business
@@ -97,13 +134,58 @@
                         options={dateRangeOptions}
                         onchange={handleDateRangeChange}>
                     </lightning-combobox>
-                    <lightning-button-group class="gah-report">
-                        <lightning-button label="Generate Report" variant="neutral"></lightning-button>
-                        <lightning-button-menu
-                            alternative-text="Report options"
+                    <!-- Parked: Generate Report as a labelled button. It now
+                         sits in the overflow menu beside it, which keeps the
+                         header the same shape on Overview as on Monitor.
+                         Flip showOverviewReport to bring the button back. -->
+                    <template lwc:if={showOverviewReport}>
+                        <lightning-button-group class="gah-report">
+                            <lightning-button label="Generate Report" variant="neutral"></lightning-button>
+                            <lightning-button-menu
+                                alternative-text="Report options"
+                                variant="border-filled"
+                                icon-size="medium"
+                                menu-alignment="right">
+                                <lightning-menu-item label="Export as CSV" value="csv"></lightning-menu-item>
+                                <lightning-menu-item label="Export as PDF" value="pdf"></lightning-menu-item>
+                                <lightning-menu-item label="Schedule report" value="schedule"></lightning-menu-item>
+                            </lightning-button-menu>
+                        </lightning-button-group>
+                    </template>
+
+                    <!-- Filter and settings, same pair and same order as
+                         Monitor, then an overflow menu in place of
+                         Monitor's refresh. Reporting lives in the menu:
+                         these are actions on the view, and one of them
+                         being twice the width of the rest made it read as
+                         the point of the header. -->
+                    <lightning-button-group class="gah-overview-actions">
+                        <lightning-button-icon
+                            icon-name="utility:filterList"
                             variant="border-filled"
+                            alternative-text="Filters"
+                            title="Filters"
+                            onclick={handleFilterClick}>
+                        </lightning-button-icon>
+                        <lightning-button-icon
+                            icon-name="utility:settings"
+                            variant="border-filled"
+                            alternative-text="Settings"
+                            title="Settings">
+                        </lightning-button-icon>
+                        <lightning-button-menu
+                            icon-name="utility:down"
                             icon-size="medium"
-                            menu-alignment="right">
+                            variant="border-filled"
+                            menu-alignment="right"
+                            alternative-text="More actions"
+                            title="More actions"
+                            onselect={handleOverviewActionSelect}>
+                            <lightning-menu-item
+                                label="Generate Report"
+                                value="generate-report">
+                            </lightning-menu-item>
+                            <lightning-menu-divider></lightning-menu-divider>
                             <lightning-menu-item label="Export as CSV" value="csv"></lightning-menu-item>
                             <lightning-menu-item label="Export as PDF" value="pdf"></lightning-menu-item>
                             <lightning-menu-item label="Schedule report" value="schedule"></lightning-menu-item>

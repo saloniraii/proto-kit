@@ -3,8 +3,9 @@
         <header class="warroom-spotlight__header">
             <div class="warroom-spotlight__identity">
                 <h3 class="warroom-spotlight__name" title={spotlight.name}>{spotlight.name}</h3>
-                <p class="warroom-spotlight__meta">{identityRole}</p>
-                <p class="warroom-spotlight__meta">{identityMeta}</p>
+                <template if:true={spotlight.org}>
+                    <p class="warroom-spotlight__company" title={spotlight.org}>{spotlight.org}</p>
+                </template>
             </div>
             <lightning-button-icon
                 icon-name="utility:close"
@@ -160,38 +161,132 @@
         </template>
 
         <template if:true={isAgentActivityActive}>
-            <div class="warroom-spotlight__body">
-                <section class="warroom-spotlight__section">
-                    <h4 class="warroom-spotlight__section-title">Active agents</h4>
-                    <ul class="warroom-spotlight__agents">
-                        <template for:each={agents} for:item="agent">
-                            <li key={agent.id} class="warroom-spotlight__agent">
-                                <span class={agent.dotClass}></span>
-                                <span class="warroom-spotlight__agent-body">
-                                    <span class="warroom-spotlight__agent-name">
-                                        {agent.name}
-                                        <template if:true={agent.stalled}>
-                                            <span class="warroom-spotlight__badge">Stalled</span>
-                                        </template>
+            <div class="warroom-spotlight__body warroom-spotlight__body_agent">
+                <!-- Parked so the tab lands straight on the thread. See
+                     showActiveAgents. -->
+                <template if:true={showActiveAgents}>
+                    <section class="warroom-spotlight__section">
+                        <h4 class="warroom-spotlight__section-title">Active agents</h4>
+                        <ul class="warroom-spotlight__agents">
+                            <template for:each={agents} for:item="agent">
+                                <li key={agent.id} class="warroom-spotlight__agent">
+                                    <span class={agent.dotClass}></span>
+                                    <span class="warroom-spotlight__agent-body">
+                                        <span class="warroom-spotlight__agent-name">
+                                            {agent.name}
+                                            <template if:true={agent.stalled}>
+                                                <span class="warroom-spotlight__badge">Stalled</span>
+                                            </template>
+                                        </span>
+                                        <span class="warroom-spotlight__agent-status">{agent.status}</span>
                                     </span>
-                                    <span class="warroom-spotlight__agent-status">{agent.status}</span>
-                                </span>
-                                <span class="warroom-spotlight__age">{agent.age}</span>
-                            </li>
-                        </template>
-                    </ul>
-                </section>
+                                    <span class="warroom-spotlight__age">{agent.age}</span>
+                                </li>
+                            </template>
+                        </ul>
+                    </section>
+                </template>
 
-                <section class="warroom-spotlight__section">
-                    <h4 class="warroom-spotlight__section-title">Live conversation</h4>
-                    <p class="warroom-spotlight__conversation-meta">
-                        {spotlight.conversation.channel} · {spotlight.conversation.author} · {spotlight.conversation.status}
-                    </p>
-                    <div class="warroom-spotlight__message">
-                        <p class="warroom-spotlight__message-to">{spotlight.conversation.to}</p>
-                        <p class="warroom-spotlight__message-body">{spotlight.conversation.body}</p>
+                <!--
+                    The thread lives in a card that takes whatever height the
+                    tab has left and scrolls inside itself, so the identity,
+                    attributes and tabs above it never move as turns land.
+                -->
+                <article class="slds-card slds-card_boundary warroom-spotlight__conv">
+                    <div class="warroom-spotlight__conv-head">
+                        <lightning-icon
+                            icon-name="standard:live_chat"
+                            size="small"
+                            alternative-text=""
+                            class="warroom-spotlight__conv-icon">
+                        </lightning-icon>
+                        <h4 class="warroom-spotlight__conv-title">Conversation</h4>
+                        <template if:true={hasTranscript}>
+                            <span class="warroom-spotlight__live">Live</span>
+                        </template>
                     </div>
-                </section>
+
+                    <div class="warroom-spotlight__conv-body">
+                        <!-- The thread replays turn by turn rather than
+                             arriving whole, so the panel shows the exchange
+                             happening rather than a log of one that did. -->
+                        <template if:true={hasTranscript}>
+                            <div class={threadClass}>
+                                <template for:each={visibleTurns} for:item="turn">
+                                    <div key={turn.key} class={turn.rowClass} data-turn="1">
+                                        <!-- Both sides of this thread are
+                                             machine work being reviewed, not
+                                             people chatting, so there is no
+                                             face to put on a turn. See
+                                             showTurnAvatars. -->
+                                        <template if:true={showTurnAvatars}>
+                                            <span class="warroom-spotlight__avatar" aria-hidden="true">
+                                                <template if:true={turn.isAgent}>
+                                                    <lightning-icon
+                                                        icon-name="standard:bot"
+                                                        size="xx-small"
+                                                        alternative-text="Agent">
+                                                    </lightning-icon>
+                                                </template>
+                                                <template if:false={turn.isAgent}>
+                                                    <lightning-icon
+                                                        icon-name="standard:user"
+                                                        size="xx-small"
+                                                        alternative-text="Prospect">
+                                                    </lightning-icon>
+                                                </template>
+                                            </span>
+                                        </template>
+                                        <span class="warroom-spotlight__turn-col">
+                                            <span class={turn.bubbleClass}>
+                                                <span class="warroom-spotlight__bubble-text">{turn.text}</span>
+                                                <template if:true={turn.hasOptions}>
+                                                    <span class="warroom-spotlight__options">
+                                                        <template for:each={turn.options} for:item="option">
+                                                            <span key={option.key} class="warroom-spotlight__option">
+                                                                <span class="warroom-spotlight__option-name">{option.name}:</span>&nbsp;{option.text}
+                                                            </span>
+                                                        </template>
+                                                    </span>
+                                                </template>
+                                                <template if:true={turn.sources}>
+                                                    <span class="warroom-spotlight__sources">Sources:&nbsp;<a
+                                                            class="warroom-spotlight__source-link"
+                                                            href="javascript:void(0);">{turn.sources}</a></span>
+                                                </template>
+                                            </span>
+                                            <span class="warroom-spotlight__byline">{turn.byline}</span>
+                                        </span>
+                                    </div>
+                                </template>
+
+                                <template if:true={isTyping}>
+                                    <div class={typingClass}>
+                                        <template if:true={showTurnAvatars}>
+                                            <span class="warroom-spotlight__avatar" aria-hidden="true"></span>
+                                        </template>
+                                        <span class="warroom-spotlight__turn-col">
+                                            <span class="warroom-spotlight__typing" aria-label="Composing a reply">
+                                                <span class="warroom-spotlight__dot"></span>
+                                                <span class="warroom-spotlight__dot"></span>
+                                                <span class="warroom-spotlight__dot"></span>
+                                            </span>
+                                        </span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Records with no outbound running have no thread to
+                             replay, so the standing note stands in for it. -->
+                        <template if:false={hasTranscript}>
+                            <div class="warroom-spotlight__message">
+                                <p class="warroom-spotlight__message-to">{spotlight.conversation.to}</p>
+                                <p class="warroom-spotlight__message-body">{spotlight.conversation.body}</p>
+                            </div>
+                        </template>
+                    </div>
+                </article>
             </div>
         </template>
     </div>

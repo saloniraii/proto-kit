@@ -1,7 +1,7 @@
 import { LightningElement, api } from 'lwc';
 
 /**
- * ui-warroom-spotlight. Replaces the Conversations panel once a person
+ * ui-warroom-spotlight. Replaces the Leads panel once a person
  * is selected, whether from that panel directly or from a metro's roster.
  *
  * The source prototype's panel was read-only, with a single back control.
@@ -37,14 +37,61 @@ function badgeClass(theme) {
     return `slds-badge ${theme || 'slds-badge_lightest'} wsp-badge`;
 }
 
+const AGENT_LABEL = 'Agentforce Agent';
+
+/** Clock time on a turn's byline, matching the transcript in Monitor. */
+function clockLabel(ms) {
+    return new Date(ms).toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+}
+
+/**
+ * How long the typing indicator sits before a turn lands. Scaled by the
+ * length of what is about to appear, so a one-line acknowledgement does
+ * not take as long to arrive as a two-option answer. The person is given
+ * a longer floor than the agent, since a human is doing the typing.
+ */
+function thinkMs(turn) {
+    const weight = turn.text.length + (turn.options || []).length * 60;
+    return turn.isAgent
+        ? Math.min(380 + weight * 7, 1400)
+        : Math.min(560 + weight * 9, 1900);
+}
+
+/** Pause after a turn lands before the next speaker starts. */
+const TURN_GAP_MS = 900;
+/** Keep the completed exchange visible briefly before the live loop restarts. */
+const LOOP_PAUSE_MS = 2600;
+
 export default class WarroomSpotlight extends LightningElement {
     segments = [];
-    activeTab = 'overview';
+    activeTab = 'agent';
+    /** "Active agents" is parked. Flip to true to bring the roster back. */
+    showActiveAgents = false;
+    /**
+     * Turns carry no avatar. The thread is an agent's outbound and the reply
+     * it drew, read as agent work rather than as a chat between two people,
+     * and dropping the column gives the bubbles the width back. Flip to true
+     * to put the bot and person marks back on each turn.
+     */
+    showTurnAvatars = false;
 
     /** Worded by the parent: back to the panel, or back to a metro. */
-    @api backLabel = 'Back to conversations';
+    @api backLabel = 'Back to leads';
 
     _spotlight = null;
+
+    // Transcript playback. `turns` is the whole thread, `shownCount` is how
+    // much of it has landed so far, and `typingClass` is set while the next
+    // speaker is composing.
+    turns = [];
+    shownCount = 0;
+    typingClass = '';
+    _timers = [];
+    _scrolledTo = -1;
 
     @api
     get spotlight() {
@@ -53,12 +100,43 @@ export default class WarroomSpotlight extends LightningElement {
     set spotlight(value) {
         const changed = value?.recordId !== this._spotlight?.recordId;
         this._spotlight = value || null;
-        // Escalating rewrites the spotlight in place, and dropping the
-        // reader back to Overview mid-action would hide the result.
+        // Escalating rewrites the spotlight in place, and snapping the
+        // reader back to the default tab mid-action would hide the result.
         if (changed) {
-            this.activeTab = 'overview';
+            this.activeTab = 'agent';
+            this._resetTranscript();
         }
         this._buildSegments();
+        this._buildTranscript();
+        // The panel now opens on Agent Activity, so no tab click starts
+        // the replay. Kick it off from here instead.
+        if (changed && this.isAgentActivityActive) {
+            this._playTranscript();
+        }
+    }
+
+    disconnectedCallback() {
+        this._clearTimers();
+    }
+
+    /**
+     * Keeps the newest turn in view as the thread plays. Guarded on the
+     * count so this only runs when something actually landed, not on every
+     * unrelated rerender of the panel.
+     */
+    renderedCallback() {
+        if (this._scrolledTo === this.shownCount) {
+            return;
+        }
+        this._scrolledTo = this.shownCount;
+        if (!this.shownCount) {
+            return;
+        }
+        const rows = this.template.querySelectorAll('[data-turn]');
+        const last = rows[rows.length - 1];
+        if (last) {
+            last.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     // --- Attributes ------------------------------------------------------
@@ -127,10 +205,128 @@ export default class WarroomSpotlight extends LightningElement {
 
     handleTabOverview() {
         this.activeTab = 'overview';
+        this._clearTimers();
     }
 
     handleTabAgent() {
         this.activeTab = 'agent';
+        this._playTranscript();
+    }
+
+    // --- Transcript ------------------------------------------------------
+
+    get hasTranscript() {
+        return this.turns.length > 0;
+    }
+
+    get visibleTurns() {
+        return this.turns.slice(0, this.shownCount);
+    }
+
+    get isTyping() {
+        return Boolean(this.typingClass);
+    }
+
+    /** Drops the avatar column out of the turn grid when it is parked. */
+    get threadClass() {
+        return this.showTurnAvatars
+            ? 'warroom-spotlight__thread'
+            : 'warroom-spotlight__thread warroom-spotlight__thread_bare';
+    }
+
+    /**
+     * Dates the thread backwards from now, so the last turn always reads as
+     * having just happened however long the panel has been open. Authored
+     * gaps carry the spacing between turns.
+     */
+    _buildTranscript() {
+        const raw = this._spotlight?.transcript || [];
+        if (!raw.length) {
+            this.turns = [];
+            return;
+        }
+        const them = this._spotlight.name;
+        const spanSec = raw.reduce((sum, turn) => sum + turn.gap, 0);
+        const startedAt = Date.now() - spanSec * 1000;
+        let elapsed = 0;
+
+        this.turns = raw.map((turn, index) => {
+            elapsed += turn.gap;
+            const isAgent = turn.who === 'agent';
+            const isLast = index === raw.length - 1;
+            return {
+                key: `turn-${index}`,
+                isAgent,
+                text: turn.text,
+                options: turn.options || [],
+                hasOptions: Boolean(turn.options && turn.options.length),
+                sources: turn.sources || null,
+                // The closing turn reports how fast it came back instead of
+                // repeating the byline, which is the number a reviewer is
+                // actually looking for on a handoff.
+                byline:
+                    isLast && turn.ms
+                        ? `Responded in ${turn.ms} ms`
+                        : `${isAgent ? AGENT_LABEL : them} · ${clockLabel(
+                              startedAt + elapsed * 1000
+                          )}`,
+                rowClass: `warroom-spotlight__turn warroom-spotlight__turn_${turn.who}`,
+                bubbleClass: `warroom-spotlight__bubble warroom-spotlight__bubble_${turn.who}`
+            };
+        });
+    }
+
+    /**
+     * Starts with one visible message, then lands each remaining turn after
+     * a typing pause. The exchange stays live by restarting after a short
+     * hold on the completed thread.
+     */
+    _playTranscript() {
+        this._resetTranscript();
+        if (!this.turns.length) {
+            return;
+        }
+
+        this.shownCount = 1;
+        let at = TURN_GAP_MS;
+        this.turns.slice(1).forEach((turn, offset) => {
+            const index = offset + 1;
+            this._timers.push(
+                setTimeout(() => {
+                    this.typingClass = turn.rowClass;
+                }, at)
+            );
+            at += thinkMs(turn);
+            this._timers.push(
+                setTimeout(() => {
+                    this.typingClass = '';
+                    this.shownCount = index + 1;
+                }, at)
+            );
+            at += TURN_GAP_MS;
+        });
+
+        if (this.turns.length > 1) {
+            this._timers.push(
+                setTimeout(() => {
+                    if (this.isAgentActivityActive) {
+                        this._playTranscript();
+                    }
+                }, at + LOOP_PAUSE_MS)
+            );
+        }
+    }
+
+    _resetTranscript() {
+        this._clearTimers();
+        this.shownCount = 0;
+        this._scrolledTo = -1;
+    }
+
+    _clearTimers() {
+        this._timers.forEach(clearTimeout);
+        this._timers = [];
+        this.typingClass = '';
     }
 
     // --- Content ---------------------------------------------------------
@@ -147,22 +343,6 @@ export default class WarroomSpotlight extends LightningElement {
             ...row,
             kindClass: `warroom-spotlight__activity-dot warroom-spotlight__activity-dot_${row.kind}`
         }));
-    }
-
-    /** Person accounts have no employer, so the title stands alone. */
-    get identityRole() {
-        if (!this._spotlight) {
-            return '';
-        }
-        const { org, title } = this._spotlight;
-        return org ? `${org} · ${title}` : title;
-    }
-
-    get identityMeta() {
-        if (!this._spotlight) {
-            return '';
-        }
-        return `${this._spotlight.city} · ${this._spotlight.value} open`;
     }
 
     get escalateLabel() {

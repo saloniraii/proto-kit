@@ -310,11 +310,18 @@ export const CHANNELS = {
     }
 };
 
+/**
+ * One word each. What the tones mean is in the `tone` note above.
+ *
+ * Three keys, not four. The legend reads as a temperature scale, and
+ * `active` sat in the middle of it describing a different thing. The map's
+ * own Active key is the pulse, and it is keyed off `live` rather than
+ * tone, so it lives in the template beside these.
+ */
 export const TONE_LEGEND = [
-    { id: 'hot', label: 'Hot, deal in flight' },
-    { id: 'active', label: 'Active, cadence firing' },
-    { id: 'warm', label: 'Warm, early cadence' },
-    { id: 'cold', label: 'Cold, not enrolled' }
+    { id: 'hot', label: 'Hot' },
+    { id: 'warm', label: 'Warm' },
+    { id: 'cold', label: 'Cold' }
 ];
 
 /** Hottest first. Used to break ties when a metro has no clear majority. */
@@ -526,6 +533,16 @@ const SIGNAL_EVENTS = [
  *
  * Agent tone: info is working normally, danger needs attention, success
  * has finished its part.
+ *
+ * `transcript` is the live thread the Agent Activity tab replays. A turn is:
+ *   who     'them' (the person) or 'agent'
+ *   gap     seconds since the previous turn, used to date the thread
+ *           backwards from now so the last line always reads as just now
+ *   text    the message
+ *   options optional list of named choices, rendered as a bolded name and
+ *           a line of detail, for answers that offer more than one thing
+ *   sources optional citation the agent grounded its answer in
+ *   ms      optional response time, shown in place of the byline
  */
 const SPOTLIGHT_BODIES = {
     recovery: {
@@ -568,7 +585,43 @@ const SPOTLIGHT_BODIES = {
             status: 'in Coach review',
             direction: 'outbound',
             body: 'Hi {first},\n\nSaw your recent post on legal AI in HRIS. That is the exact stack change I have been talking through with peers at Notion and Coinbase.\n\nWe missed our Tuesday check-in, my mistake, and I would love to reset. Would Thursday at 10am PT work for a 20-minute reset on the pilot?'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'Sorry I missed the call on Tuesday. Things got away from me.'
+            },
+            {
+                who: 'agent',
+                gap: 41,
+                text: 'No problem at all. Everything is where we left it. You were working out whether the HRIS connector could handle your contractor population.',
+                ms: 612
+            },
+            {
+                who: 'them',
+                gap: 55,
+                text: 'That is the one. Contractors sit on a separate payroll for us. Does that break it?'
+            },
+            {
+                who: 'agent',
+                gap: 38,
+                text: 'No. Contractors sync as their own worker type, so they stay out of headcount reporting but still flow into access reviews.',
+                sources: 'HRIS Connector Reference',
+                ms: 704
+            },
+            {
+                who: 'them',
+                gap: 62,
+                text: 'Good. Can we pick this back up Thursday?'
+            },
+            {
+                who: 'agent',
+                gap: 29,
+                text: 'Thursday at 10am PT is open. Invite sent, with a one-page recap so you do not have to reread the thread.',
+                ms: 588
+            }
+        ]
     },
 
     fastTrack: {
@@ -596,7 +649,55 @@ const SPOTLIGHT_BODIES = {
             status: 'scheduled to send',
             direction: 'outbound',
             body: 'Hi {first},\n\nLocked in for Thursday at 11am ET. I will bring the migration timeline you asked about plus the two reference customers in your segment.\n\nIf anyone else on your side should join, send me their address and I will add them.'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'Thursday at 11 works. Who is joining from your side?'
+            },
+            {
+                who: 'agent',
+                gap: 33,
+                text: 'Your account executive, plus a solutions engineer if you want the migration walked through live rather than on slides.',
+                ms: 549
+            },
+            {
+                who: 'them',
+                gap: 48,
+                text: 'Bring the engineer. Can you send the reference customers beforehand?'
+            },
+            {
+                who: 'agent',
+                gap: 36,
+                text: 'Two that match you closely:',
+                options: [
+                    {
+                        key: 'ref-1',
+                        name: 'Brightline Logistics',
+                        text: '1,400 seats, migrated off the same stack in nine weeks.'
+                    },
+                    {
+                        key: 'ref-2',
+                        name: 'Halcyon Retail Group',
+                        text: '900 seats, multi-entity, kept their existing approval rules.'
+                    }
+                ],
+                sources: 'Customer Reference Library',
+                ms: 821
+            },
+            {
+                who: 'them',
+                gap: 51,
+                text: 'Perfect. Send both.'
+            },
+            {
+                who: 'agent',
+                gap: 24,
+                text: 'On their way, and the prep brief is with your account executive now.',
+                ms: 470
+            }
+        ]
     },
 
     champion: {
@@ -624,7 +725,43 @@ const SPOTLIGHT_BODIES = {
             status: 'draft',
             direction: 'outbound',
             body: 'Hi {first},\n\nYour team forwarded our note on consolidating spend controls. Rather than repeat what they already have, here is the one number that matters for your quarter: the average customer in your segment closes the month 4 days faster.\n\nWorth 20 minutes?'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'I forwarded your note to our CFO. She will want the numbers, not the pitch.'
+            },
+            {
+                who: 'agent',
+                gap: 37,
+                text: 'Understood. The one number for her quarter: teams at your headcount close the month four days faster after consolidating spend controls.',
+                ms: 645
+            },
+            {
+                who: 'them',
+                gap: 44,
+                text: 'Where does four days come from?'
+            },
+            {
+                who: 'agent',
+                gap: 31,
+                text: 'Median across 40 customers between 800 and 2,000 seats, measured two quarters after rollout. The spread is two to seven days.',
+                sources: 'Segment Benchmark Report, Q2',
+                ms: 758
+            },
+            {
+                who: 'them',
+                gap: 58,
+                text: 'Send it over, I will add it to her Monday packet.'
+            },
+            {
+                who: 'agent',
+                gap: 26,
+                text: 'Sent to her directly with you copied, and the methodology page is included so nobody has to take the number on faith.',
+                ms: 533
+            }
+        ]
     },
 
     objection: {
@@ -652,7 +789,42 @@ const SPOTLIGHT_BODIES = {
             status: 'received',
             direction: 'inbound',
             body: 'Thanks for the follow up. Not right now, we are mid-way through an ERP migration and cannot look at anything new until it lands. Try me again after the new year.'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'Thanks for the follow up. Not right now.'
+            },
+            {
+                who: 'agent',
+                gap: 29,
+                text: 'Understood. Can I ask what is in front of it, so I know when it is worth coming back?',
+                ms: 498
+            },
+            {
+                who: 'them',
+                gap: 66,
+                text: 'We are mid-way through an ERP migration. Nothing new until it lands.'
+            },
+            {
+                who: 'agent',
+                gap: 34,
+                text: 'That is the right order anyway. The integration reads from the new ERP, so building it now would mean building it twice.',
+                ms: 671
+            },
+            {
+                who: 'them',
+                gap: 47,
+                text: 'Appreciated. Try me after the new year.'
+            },
+            {
+                who: 'agent',
+                gap: 22,
+                text: 'Everything is paused. One check-in in the new year, nothing before it.',
+                ms: 442
+            }
+        ]
     },
 
     pricing: {
@@ -680,7 +852,56 @@ const SPOTLIGHT_BODIES = {
             status: 'draft',
             direction: 'outbound',
             body: 'Hi {first},\n\nAt 200 seats you land in the tier that includes the approval workflows, so the number is per seat per year with the platform fee already inside it. I have put the full schedule in the attachment rather than quote one line out of context.\n\nHappy to walk through what changes at 350 seats if that is closer to where you are heading.'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'What does the 200-seat tier run?'
+            },
+            {
+                who: 'agent',
+                gap: 35,
+                text: 'At 200 seats you are in the tier that includes approval workflows. It is priced per seat per year with the platform fee already inside it, so there is no second line item.',
+                sources: 'Pricing Schedule, FY26',
+                ms: 694
+            },
+            {
+                who: 'them',
+                gap: 52,
+                text: 'Do we have a better option if we grow past 300?'
+            },
+            {
+                who: 'agent',
+                gap: 40,
+                text: 'Yes, two options cover that:',
+                options: [
+                    {
+                        key: 'growth-350',
+                        name: 'Growth 350',
+                        text: 'Per-seat price drops 12% and adds multi-entity approvals.'
+                    },
+                    {
+                        key: 'enterprise-500',
+                        name: 'Enterprise 500',
+                        text: 'Flat platform rate, unlimited entities, dedicated review queue.'
+                    }
+                ],
+                sources: 'Pricing Schedule, FY26',
+                ms: 903
+            },
+            {
+                who: 'them',
+                gap: 61,
+                text: 'How does that compare with Northwind Flow, which costs less on similar specs?'
+            },
+            {
+                who: 'agent',
+                gap: 18,
+                text: 'Most certainly, we would be glad to help with this. A seller will join now who can put the two side by side properly.',
+                ms: 829
+            }
+        ]
     },
 
     competitor: {
@@ -708,7 +929,44 @@ const SPOTLIGHT_BODIES = {
             status: 'in Coach review',
             direction: 'outbound',
             body: 'Hi {first},\n\nGood to know you are looking at both. Rather than send a feature grid, here are the two places teams your size tell us the difference shows up: approval routing across entities, and how long a mid-quarter policy change takes to land.\n\nIf it helps, I can put you with a customer who ran the same comparison last year.'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'We are evaluating one other vendor alongside you.'
+            },
+            {
+                who: 'agent',
+                gap: 31,
+                text: 'Good to know. Rather than a feature grid, here are the two places teams your size tell us the difference actually shows up:',
+                options: [
+                    {
+                        key: 'routing',
+                        name: 'Approval routing',
+                        text: 'Ours routes on entity rules. Theirs needs a rule written per entity.'
+                    },
+                    {
+                        key: 'policy',
+                        name: 'Mid-quarter policy changes',
+                        text: 'Ours land the same day. Theirs queue to the next sync window.'
+                    }
+                ],
+                sources: 'Competitive Brief, Northwind Flow',
+                ms: 867
+            },
+            {
+                who: 'them',
+                gap: 57,
+                text: 'Their quote came in noticeably lower than yours.'
+            },
+            {
+                who: 'agent',
+                gap: 20,
+                text: 'I would rather not guess at their number. A seller will join now who can put the two quotes side by side properly.',
+                ms: 774
+            }
+        ]
     },
 
     security: {
@@ -735,7 +993,44 @@ const SPOTLIGHT_BODIES = {
             status: 'sent',
             direction: 'outbound',
             body: 'Hi {first},\n\nTrust pack attached, including the current SOC 2 Type II and the sub-processor list. The data residency answer your reviewer flagged is on page four.\n\nIf they would rather work from their own questionnaire, send it over and I will turn it around inside two business days.'
-        }
+        },
+        transcript: [
+            {
+                who: 'them',
+                gap: 0,
+                text: 'Our IT reviewer needs the SOC 2 before this goes any further.'
+            },
+            {
+                who: 'agent',
+                gap: 28,
+                text: 'Trust pack sent, including the current SOC 2 Type II and the full sub-processor list.',
+                sources: 'Trust Center',
+                ms: 583
+            },
+            {
+                who: 'them',
+                gap: 49,
+                text: 'They also flagged data residency.'
+            },
+            {
+                who: 'agent',
+                gap: 33,
+                text: 'Page four covers it. Data stays in the region you pick at provisioning and does not leave it, including for backups.',
+                sources: 'Trust Center',
+                ms: 716
+            },
+            {
+                who: 'them',
+                gap: 54,
+                text: 'And if they would rather use their own questionnaire?'
+            },
+            {
+                who: 'agent',
+                gap: 21,
+                text: 'Send it over. Turnaround is two business days, and I will flag anything that needs a human answer rather than leave it blank.',
+                ms: 502
+            }
+        ]
     },
 
     coldStart: {
@@ -760,7 +1055,9 @@ const SPOTLIGHT_BODIES = {
             status: 'not sent',
             direction: 'none',
             body: 'No outbound is running for this record. Enrollment is blocked until the ICP score clears 80 or a seller requests an override.'
-        }
+        },
+        // Nothing to replay. No outbound is running, so there is no thread.
+        transcript: []
     }
 };
 
@@ -992,6 +1289,32 @@ export function getSpotlightForRecord(id) {
             status: talking.status,
             to,
             body: talking.body.replace('{first}', first)
-        }
+        },
+        transcript: (body.transcript || []).map((turn) => ({
+            ...turn,
+            text: turn.text.replace('{first}', first),
+            options: turn.options ? turn.options.map((o) => ({ ...o })) : null
+        }))
     };
+}
+
+/*
+   Editing this file reloads the page instead of hot-swapping the module.
+
+   Everything below the fixtures is derived once at module scope, and the
+   Warroom components read those derivations when they construct. A hot
+   swap replaces the module without reconstructing the components, which
+   leaves the page holding values from a module body that no longer
+   exists.
+
+   `invalidate()` is the usual way to ask for this, but it only bubbles
+   until it finds an ancestor that accepts, and every LWC component that
+   imports these fixtures accepts its own updates. So the reload has to
+   be explicit. It costs the map's zoom and the panel's open record, and
+   buys a page that always matches the file.
+*/
+if (import.meta.hot) {
+    import.meta.hot.accept(() => {
+        window.location.reload();
+    });
 }

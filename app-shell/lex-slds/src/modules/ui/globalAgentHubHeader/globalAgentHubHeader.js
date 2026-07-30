@@ -54,7 +54,7 @@ const DEFAULT_AGENTS = [
     },
     {
         id: 'prospecting-agent',
-        label: 'Prospecting Agent',
+        label: 'Autopilot AE',
         subLabel: 'New Prospects Identified',
         metric: '80',
         delta: '+17%',
@@ -96,6 +96,26 @@ const DEFAULT_DATE_RANGE_OPTIONS = [
     { label: 'Last 90 days', value: '90d' }
 ];
 
+// The named deployments of whichever agent is selected in the title
+// dropdown. An org runs the same agent several times over with different
+// audiences and playbooks, so a number that mixes them together answers
+// nothing: "did the webinar follow-up work" and "is EMEA mid-market
+// converting" are separate questions asked of the same agent. Named by
+// the audience each one works rather than by template or region alone,
+// because that is how the people who set them up talk about them.
+const DEFAULT_AGENT_SCOPE_OPTIONS = [
+    { label: 'All Agents', value: 'all' },
+    { label: 'Webinar Follow-up', value: 'webinar-followup' },
+    { label: 'Trial Signups', value: 'trial-signups' },
+    { label: 'Demo Requests', value: 'demo-requests' },
+    { label: 'EMEA Mid-Market', value: 'emea-mid-market' },
+    { label: 'AMER Enterprise', value: 'amer-enterprise' },
+    { label: 'APAC Commercial', value: 'apac-commercial' },
+    { label: 'Renewal Expansion', value: 'renewal-expansion' },
+    { label: 'Partner Referrals', value: 'partner-referrals' },
+    { label: 'Dormant Pipeline', value: 'dormant-pipeline' }
+];
+
 export default class GlobalAgentHubHeader extends LightningElement {
     /** Small text above the trigger title (title-case). */
     @api eyebrow = 'Global Agent Hub · Command Center';
@@ -112,6 +132,8 @@ export default class GlobalAgentHubHeader extends LightningElement {
     _optimizeSource = 'ai-signals';
     _dateRange = '7d';
     _dateRangeOptions = DEFAULT_DATE_RANGE_OPTIONS;
+    _agentScope = 'all';
+    _agentScopeOptions = DEFAULT_AGENT_SCOPE_OPTIONS;
 
     get metricScopeLabel() {
         return this._selectedObject === 'leads'
@@ -120,8 +142,8 @@ export default class GlobalAgentHubHeader extends LightningElement {
     }
 
     /**
-     * Optimize swaps the metric-scope + settings controls for an
-     * AI Signals / Logs source switcher.
+     * Optimize drops Monitor's metric-scope, filter and refresh controls and
+     * keeps a settings menu of its own.
      */
     get isOptimizeView() {
         return this._selectedViewId === 'optimize';
@@ -146,6 +168,14 @@ export default class GlobalAgentHubHeader extends LightningElement {
     get showMetricScope() {
         return this._selectedId !== 'buyer-engagement-agent';
     }
+
+    // Parks the AI Signals / Logs switcher. `_optimizeSource` stays on
+    // 'ai-signals', so consumers keep getting the signal workspace.
+    showOptimizeSource = false;
+
+    // Parks Overview's labelled Generate Report button. Reporting is still
+    // reachable from the overflow menu in the action group.
+    showOverviewReport = false;
 
     get optimizeSourceOptions() {
         return OPTIMIZE_SOURCE_OPTIONS;
@@ -174,6 +204,41 @@ export default class GlobalAgentHubHeader extends LightningElement {
         if (Array.isArray(value) && value.length) {
             this._dateRangeOptions = value;
         }
+    }
+
+    /** Which deployment of the selected agent the Overview is reading. */
+    @api
+    get agentScope() {
+        return this._agentScope;
+    }
+    set agentScope(value) {
+        if (typeof value === 'string' && value) {
+            this._agentScope = value;
+        }
+    }
+
+    @api
+    get agentScopeOptions() {
+        const allLabel =
+            this._selectedId === 'lead-nurturing-agent'
+                ? 'All Lead Nurturing Agents'
+                : this._selectedId === 'buyer-engagement-agent'
+                  ? 'All Buyer Agents'
+                  : 'All Agents';
+        return this._agentScopeOptions.map((option) =>
+            option.value === 'all' ? { ...option, label: allLabel } : option
+        );
+    }
+    set agentScopeOptions(value) {
+        if (Array.isArray(value) && value.length) {
+            this._agentScopeOptions = value;
+        }
+    }
+
+    get agentScopeClass() {
+        return this._selectedId === 'lead-nurturing-agent'
+            ? 'gah-agent-scope gah-agent-scope_wide'
+            : 'gah-agent-scope';
     }
 
     /** Which object scope is selected (contacts | leads). */
@@ -478,6 +543,58 @@ export default class GlobalAgentHubHeader extends LightningElement {
         this._dateRange = value;
         this.dispatchEvent(
             new CustomEvent('daterangechange', {
+                detail: { value },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    handleAgentScopeChange(event) {
+        // lightning-combobox's own change event is composed and would
+        // otherwise surface alongside `agentscopechange`.
+        event.stopPropagation();
+        const value = event.detail?.value;
+        if (!value || value === this._agentScope) return;
+        this._agentScope = value;
+        const option = this.agentScopeOptions.find((o) => o.value === value);
+        this.dispatchEvent(
+            new CustomEvent('agentscopechange', {
+                detail: { value, option },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    /**
+     * Overview's overflow menu: Generate Report and the export items that
+     * used to sit beside it. Reports the pick rather than acting on it,
+     * since generating and exporting are the consumer's to run.
+     */
+    handleOverviewActionSelect(event) {
+        event.stopPropagation();
+        const value = event.detail?.value;
+        if (!value) return;
+        this.dispatchEvent(
+            new CustomEvent('overviewactionselect', {
+                detail: { value },
+                bubbles: true,
+                composed: true
+            })
+        );
+    }
+
+    /**
+     * Optimize's settings menu. Reports which item was picked rather than
+     * acting on it, since where Guided Config opens is the consumer's call.
+     */
+    handleOptimizeSettingsSelect(event) {
+        event.stopPropagation();
+        const value = event.detail?.value;
+        if (!value) return;
+        this.dispatchEvent(
+            new CustomEvent('optimizesettingsselect', {
                 detail: { value },
                 bubbles: true,
                 composed: true

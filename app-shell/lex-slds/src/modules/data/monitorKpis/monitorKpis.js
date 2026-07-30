@@ -32,9 +32,6 @@
 export const RECORDS_ASSIGNED_KPI_ID = 'records-assigned';
 export const BUYER_AGENT_ID = 'buyer-engagement-agent';
 
-const QUALIFIED_WARNING =
-    "We can't show data because you don't have access to the required fields. Ask your Salesforce admin for help.";
-
 export const MONITOR_KPIS = [
     {
         id: RECORDS_ASSIGNED_KPI_ID,
@@ -74,10 +71,9 @@ export const MONITOR_KPIS = [
                 id: 'total-qualified',
                 apiName: 'RecordsQualified',
                 label: 'Total Qualified',
-                hasWarning: true,
-                warningText: QUALIFIED_WARNING
+                count: '40'
             },
-            { id: 'replied', apiName: 'Replied', label: 'Replied', count: '78' },
+            { id: 'replied', apiName: 'Replied', label: 'Replied', count: '38' },
             { id: 'no-response', apiName: 'NoResponse', label: 'No Response', count: '54' },
             { id: 'canceled', apiName: 'Canceled', label: 'Canceled', count: '12' },
             { id: 'opted-out', apiName: 'OptedOut', label: 'Opted Out', count: '24' }
@@ -97,7 +93,7 @@ export const MONITOR_KPIS = [
 ];
 
 /**
- * Buyer Engagement's catalog. Three differences from the default, all of
+ * Buyer Engagement's catalog. Four differences from the default, most of
  * them because a buyer is qualified mid-conversation rather than at the
  * end of one:
  *
@@ -107,6 +103,8 @@ export const MONITOR_KPIS = [
  *   - Active Outreach also slices out Flagged and Escalated, the two
  *     states a live buyer conversation lands in when it needs a human.
  *     Both already exist as row statuses on the buyer table.
+ *   - Active Outreach does not offer Pending Outreach. Note this leaves the
+ *     remaining pills short of the KPI total, unlike the other buckets.
  *   - Completed Outreach trades Replied for Webinar Registration. A reply
  *     is not an outcome on this agent, it is just the conversation
  *     continuing, and a registration is the outcome the agent drives to.
@@ -130,14 +128,12 @@ export const BUYER_MONITOR_KPIS = [
         share: 7,
         subKpis: [
             { id: 'in-progress', apiName: 'InProgress', label: 'In Progress', count: '6,240' },
-            { id: 'pending-outreach', apiName: 'PendingOutreach', label: 'Pending Outreach', count: '8,110' },
             { id: 'needs-review', apiName: 'NeedsReview', label: 'Needs Review', count: '1,980' },
             {
                 id: 'total-qualified',
                 apiName: 'RecordsQualified',
                 label: 'Total Qualified',
-                hasWarning: true,
-                warningText: QUALIFIED_WARNING
+                count: '4,180'
             },
             { id: 'flagged', apiName: 'Flagged', label: 'Flagged', count: '1,460' },
             { id: 'escalated', apiName: 'Escalated', label: 'Escalated', count: '720' }
@@ -180,8 +176,9 @@ export function getMonitorKpis(agentId) {
 }
 
 // Default selection: Active Outreach with Pending Outreach selected so
-// the Next Outreach priority-badge treatment is visible on load. Both ids
-// exist in every catalog.
+// the Next Outreach priority-badge treatment is visible on load. Buyer
+// Engagement does not offer the Pending Outreach pill, so _adoptCatalog
+// drops the sub-selection there and the KPI opens unfiltered.
 export const DEFAULT_KPI_ID = 'active-outreach';
 export const DEFAULT_SUBKPI_ID = 'pending-outreach';
 

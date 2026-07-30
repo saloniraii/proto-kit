@@ -9,9 +9,9 @@
 
    A note on tokens, because the names are not intuitive in SLDS 2: the
    `*-container-*` colors are backgrounds, so a bubble needs the foreground
-   pair instead (`error-1`, `accent-2`, `warning-1`). Text uses
-   `on-surface-2` for primary and `on-surface-1` for muted;
-   `on-surface-3` is a navy accent, not a gray.
+   pair instead (`error-1`, `warning-1`). Text uses `on-surface-2` for
+   primary and `on-surface-1` for muted; `on-surface-3` is a navy accent,
+   not a gray.
    --------------------------------------------------------------------------- */
 
 :host {
@@ -24,15 +24,28 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    /* No padding here. The map runs to the edges of its column, and the
-       only inset row carries its own. */
+    padding: 0;
     box-sizing: border-box;
+
+    /*
+       Cold is the one tone with no semantic SLDS token behind it. Hot rides
+       on error-1 and warm on warning-1, but "nobody has opened this yet"
+       is not a status the system names, so it gets an alias here and every
+       cold rule reads from it. Six places carry this tone, and they cannot
+       be allowed to drift apart.
+
+       Neutral used to be the obvious pick and is now the one colour it
+       cannot be: grey belongs to the active tone, which is what the
+       pulsing Active key in the legend points at. Muted azure instead. It
+       reads cold, and it leaves teal to the live badge.
+    */
+    --warroom-tone-cold: var(--slds-g-color-palette-cloud-blue-40, #05628a);
 }
 
-/* Label left, zoom controls right, floating over the map so the map keeps
-   the full height of its column. The bar spans the width but lets the
-   pointer through, or it would swallow wheel zoom and drag pan along the
-   whole top edge; only the buttons take the pointer back. */
+/* Zoom controls right, floating over the map so the map keeps the full
+   height of its column. The bar spans the width but lets the pointer
+   through, or it would swallow wheel zoom and drag pan along the whole top
+   edge; only the buttons take the pointer back. */
 .warroom-map__top {
     position: absolute;
     z-index: 2;
@@ -41,27 +54,20 @@
     right: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--slds-g-spacing-3, 0.75rem);
     box-sizing: border-box;
     padding: var(--slds-g-spacing-3, 0.75rem);
     pointer-events: none;
 }
 
-.warroom-map__eyebrow {
-    margin: 0;
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
-    font-weight: var(--slds-g-font-weight-7, 700);
-    letter-spacing: 0.0625rem;
-    text-transform: uppercase;
-}
-
-/* Fills the whole column, both axes. The column is wider than the 640x400
-   viewBox ratio, so `slice` on the svg scales the drawing to cover and
-   crops the overflow rather than parking dead margins down the sides. The
-   projection is fitted with enough inset that the crop takes padding, not
-   land. `_toViewBox` mirrors this fit so pointer math stays true. */
+/* Takes the height its column has left after the block padding, and the
+   drawing is fitted inside it: `meet` scales the 640x400 viewBox to
+   whichever axis is tighter, so the whole country is on screen at every
+   window height. It cost the earlier `slice`, which covered the column
+   and cropped the overflow, but a short window cropped the northern
+   border and the southern tip off the map. `_fitScale` mirrors this fit so
+   pointer and drag math stay true. */
 .warroom-map__svg {
     display: block;
     flex: 1 1 auto;
@@ -202,7 +208,7 @@
 }
 
 .warroom-map__bubble_active {
-    color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
 .warroom-map__bubble_warm {
@@ -210,7 +216,7 @@
 }
 
 .warroom-map__bubble_cold {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    color: var(--warroom-tone-cold);
 }
 
 /* --- Record cards -------------------------------------------------------- */
@@ -218,7 +224,13 @@
 /*
    Card geometry is in viewBox units, so cards grow with the map and a
    layout that clears at one zoom clears at every zoom. Tone reaches the
-   header and the accent bar through `currentColor`, same as the bubbles.
+   header type, the accent bar, and the bubbles through `currentColor`.
+
+   Each tone carries two values: the tone colour itself, and the tinted
+   surface its header sits on. SLDS 2 keeps full-strength colour for
+   actionable and brand emphasis, so status on a surface is a tint with
+   the tone colour reading as type on top of it, rather than a saturated
+   band with knocked-out white caps.
 */
 .warroom-map__card {
     cursor: pointer;
@@ -226,34 +238,50 @@
 
 .warroom-map__card_hot {
     color: var(--slds-g-color-error-1, #b60554);
+    --warroom-card-header: var(--slds-g-color-palette-pink-95, #fef0f3);
 }
 
 .warroom-map__card_active {
-    color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    --warroom-card-header: var(--slds-g-color-surface-container-2, #f3f3f3);
 }
 
 .warroom-map__card_warm {
     color: var(--slds-g-color-warning-1, #8c4b02);
+    --warroom-card-header: var(--slds-g-color-palette-orange-95, #fff1ea);
 }
 
 .warroom-map__card_cold {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    color: var(--warroom-tone-cold);
+    --warroom-card-header: var(--slds-g-color-palette-cloud-blue-95, #eaf5fe);
 }
 
 .warroom-map__card-body {
     fill: var(--slds-g-color-surface-container-1, #fff);
-    stroke: light-dark(rgb(225, 225, 225), rgb(64, 64, 64));
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
 }
 
-.warroom-map__card:hover .warroom-map__card-body {
-    stroke: var(--slds-g-color-on-surface-2, #2e2e2e);
+/* The card's border, drawn as the last thing in the group so it sits over
+   the header tint instead of under it. Nothing to hit-test: the body fill
+   below already covers the whole card for hover. */
+.warroom-map__card-outline {
+    fill: none;
+    stroke: var(--slds-g-color-border-1, #c9c9c9);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+/* Hover picks up the card's own tone rather than ringing it in near-black,
+   which read as heavy against a field of hairline-bordered white cards.
+   The tone is already on the header tint and the type, so the outline
+   reads as the same card lighting up. */
+.warroom-map__card:hover .warroom-map__card-outline {
+    stroke: currentColor;
     stroke-width: 1.5;
 }
 
 .warroom-map__card-header {
-    fill: currentColor;
+    fill: var(--warroom-card-header, var(--slds-g-color-surface-container-2, #f3f3f3));
 }
 
 /*
@@ -270,13 +298,15 @@
 .warroom-map__card-detail {
     opacity: var(--warroom-detail-opacity);
     pointer-events: none;
+    text-rendering: geometricPrecision;
 }
 
 /* Stand-ins for the conversation, shown while the card is still small
-   enough that real type would be illegible. */
+   enough that real type would be illegible. A container surface rather
+   than a washed-out text colour, so the bars read as empty slots and
+   follow the theme instead of an opacity. */
 .warroom-map__card-bar {
-    fill: var(--slds-g-color-on-surface-1, #5c5c5c);
-    opacity: 0.32;
+    fill: var(--slds-g-color-surface-container-3, #e5e5e5);
 }
 
 /*
@@ -286,33 +316,37 @@
    where the detail layer finishes fading in.
 */
 /* The glyph is drawn scaled down, so the stroke is pre-divided by that
-   scale to land back at the weight it was drawn for. */
+   scale to land back at the weight it was drawn for. Tone-coloured now
+   that it sits on a tint rather than on a saturated fill. */
 .warroom-map__card-icon {
     fill: none;
-    stroke: light-dark(#fff, #0d0d0d);
+    stroke: currentColor;
     stroke-width: 0.55;
     stroke-linejoin: round;
     stroke-linecap: round;
 }
 
+/* Sentence case, which is what SLDS 2 sets micro labels in. It also
+   means the label is measured at the width it actually paints: the data
+   is already sentence case, so uppercasing it in CSS was widening every
+   label past what the layout was sized for. */
 .warroom-map__card-channel {
-    fill: light-dark(#fff, #0d0d0d);
+    fill: currentColor;
     font-size: 1.6px;
-    font-weight: var(--slds-g-font-weight-7, 700);
-    letter-spacing: 0.12px;
-    text-transform: uppercase;
+    font-weight: var(--slds-g-font-weight-6, 600);
 }
 
+/* Semibold title over regular body, rather than bold over semibold. */
 .warroom-map__card-name {
     fill: var(--slds-g-color-on-surface-2, #2e2e2e);
     font-size: 1.8px;
-    font-weight: var(--slds-g-font-weight-7, 700);
+    font-weight: var(--slds-g-font-weight-6, 600);
 }
 
 .warroom-map__card-subject {
     fill: var(--slds-g-color-on-surface-2, #2e2e2e);
     font-size: 1.55px;
-    font-weight: var(--slds-g-font-weight-6, 600);
+    font-weight: var(--slds-g-font-weight-4, 400);
 }
 
 .warroom-map__card-preview {
@@ -340,26 +374,27 @@
     font-size: 1.3px;
 }
 
+/* The out bubble is filled with the tone colour, so its type takes the
+   surface colour: white over a dark tone in light mode, and dark over the
+   light tone the same token resolves to in dark mode. */
 .warroom-map__card-bubble-text_out {
-    fill: light-dark(#fff, #0d0d0d);
+    fill: var(--slds-g-color-surface-1, #fff);
     font-weight: var(--slds-g-font-weight-6, 600);
 }
 
 /* Who is talking, in the tone color, in its own gutter so the two turns
-   of a call transcript line up under each other. */
+   of a call transcript line up under each other. Sentence case for the
+   same reason as the channel label. */
 .warroom-map__card-speaker {
     fill: currentColor;
     font-size: 1.15px;
-    font-weight: var(--slds-g-font-weight-7, 700);
-    letter-spacing: 0.06px;
-    text-transform: uppercase;
+    font-weight: var(--slds-g-font-weight-6, 600);
 }
 
 /* The footer carries the same tone split the hover popover expands on,
    so a card's mix is legible without hovering it. */
 .warroom-map__card-strip {
     fill: currentColor;
-    opacity: 0.85;
 }
 
 .warroom-map__card-strip_hot {
@@ -367,7 +402,7 @@
 }
 
 .warroom-map__card-strip_active {
-    color: var(--slds-g-color-accent-2, #0250d9);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
 .warroom-map__card-strip_warm {
@@ -375,11 +410,13 @@
 }
 
 .warroom-map__card-strip_cold {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    color: var(--warroom-tone-cold);
 }
 
+/* Tone-coloured on the tinted header, same as the channel label it sits
+   opposite. */
 .warroom-map__card-live {
-    fill: light-dark(#fff, #0d0d0d);
+    fill: currentColor;
 }
 
 /* --- Hover popover -------------------------------------------------------- */
@@ -451,7 +488,7 @@
 }
 
 .warroom-map__tt-thread_active {
-    --warroom-tt-agent: var(--slds-g-color-accent-2, #0250d9);
+    --warroom-tt-agent: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
 .warroom-map__tt-thread_warm {
@@ -459,7 +496,7 @@
 }
 
 .warroom-map__tt-thread_cold {
-    --warroom-tt-agent: var(--slds-g-color-on-surface-1, #5c5c5c);
+    --warroom-tt-agent: var(--warroom-tone-cold);
 }
 
 .warroom-map__tt-row {
@@ -576,8 +613,8 @@
 }
 
 .warroom-map__tt-badge_active {
-    background: light-dark(rgb(237, 244, 255), rgb(28, 43, 69));
-    color: var(--slds-g-color-accent-2, #0250d9);
+    background: var(--slds-g-color-surface-container-3, #ececec);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
 .warroom-map__tt-badge_warm {
@@ -586,8 +623,8 @@
 }
 
 .warroom-map__tt-badge_cold {
-    background: var(--slds-g-color-surface-container-3, #ececec);
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    background: var(--slds-g-color-palette-cloud-blue-95, #eaf6fd);
+    color: var(--warroom-tone-cold);
 }
 
 .warroom-map__tt-badge_live {
@@ -653,17 +690,36 @@
 
 /* --- Legend -------------------------------------------------------------- */
 
+/* The legend floats over the map rather than taking a row of its own, so
+   the map keeps the full height of its column. Nothing in here is
+   interactive, and a solid pill sitting on the map would otherwise
+   swallow wheel zoom and drag pan wherever it overlaps. */
 .warroom-map__legend {
     position: absolute;
+    z-index: 2;
     left: var(--slds-g-spacing-4, 1rem);
     bottom: var(--slds-g-spacing-3, 0.75rem);
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    pointer-events: none;
+}
+
+/* The keys ride in their own surface. Read against land, water and cards
+   in turn, bare swatches lost their footing, and the pill gives them one
+   wherever the map has been panned to. */
+.warroom-map__legend-keys {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-5, 1.25rem);
+    gap: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-4, 1rem);
     margin: 0;
-    padding: 0;
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-4, 1rem);
     list-style: none;
+    border-radius: var(--slds-g-radius-border-pill, 15rem);
+    background: var(--slds-g-color-surface-container-1, #fff);
+    box-shadow: var(--slds-g-shadow-2, 0 0.1875rem 0.3125rem rgba(0, 0, 0, 0.16));
 }
 
 .warroom-map__legend-item {
@@ -684,24 +740,72 @@
     color: var(--slds-g-color-error-1, #b60554);
 }
 
-.warroom-map__legend-swatch_active {
-    color: var(--slds-g-color-accent-2, #0250d9);
-}
-
 .warroom-map__legend-swatch_warm {
     color: var(--slds-g-color-warning-1, #8c4b02);
 }
 
 .warroom-map__legend-swatch_cold {
+    color: var(--warroom-tone-cold);
+}
+
+/*
+   The live key. Neutral rather than tone-coloured, because a conversation
+   in progress is a state any tone can be in, and a colour here would
+   claim it belongs to one of them.
+
+   The ring rides on a pseudo-element so the dot itself holds still, and it
+   grows out of the dot the same way the ring on a live metro grows out of
+   its bubble. Both run at the same 2.4s, so the legend and the map beat
+   together.
+*/
+.warroom-map__legend-swatch_live {
+    position: relative;
+    /* Room for the ring at full stretch, so it never grazes the label. */
+    margin-inline-end: 0.125rem;
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
 
+.warroom-map__legend-swatch_live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid currentColor;
+    border-radius: inherit;
+    animation: warroom-legend-pulse 2.4s linear infinite;
+}
+
+@keyframes warroom-legend-pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.55;
+    }
+    to {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .warroom-map__legend-swatch_live::after {
+        animation: none;
+        transform: scale(1.9);
+        opacity: 0.35;
+    }
+}
+
+/* On a surface of its own the label can carry full contrast, where before
+   it was held back to sit quietly on the map. */
 .warroom-map__legend-label {
-    color: var(--slds-g-color-on-surface-1, #5c5c5c);
-    font-size: 0.625rem;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: 0.75rem;
 }
 
+/* The hint stays outside the pill and on the map, one step down from the
+   keys. Capped so it wraps into a block instead of running off across the
+   coast. */
 .warroom-map__legend-note {
+    max-width: 20rem;
+    margin: 0;
     color: var(--slds-g-color-on-surface-1, #5c5c5c);
     font-size: 0.625rem;
     font-style: italic;

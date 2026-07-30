@@ -24,11 +24,13 @@ import LightningModal from 'lightning/modal';
  * highlight) so the delta reads at a glance.
  */
 
+// The agent contexts the global header can select, so the field names the
+// same agent the page is scoped to rather than an unrelated rep persona.
 const AGENT_OPTIONS = [
-    { label: 'East Coast SDR',     value: 'east_coast_sdr' },
-    { label: 'West Coast SDR',     value: 'west_coast_sdr' },
-    { label: 'Enterprise BDR',     value: 'enterprise_bdr' },
-    { label: 'Renewals Rep',       value: 'renewals_rep' }
+    { label: 'Buyer Engagement Agent',  value: 'buyer-engagement-agent' },
+    { label: 'Lead Nurturing Agent',    value: 'lead-nurturing-agent' },
+    { label: 'Autopilot AE',            value: 'prospecting-agent' },
+    { label: 'Deal Management Agent',   value: 'deal-management-agent' }
 ];
 const TONE_OPTIONS = [
     { label: 'Casual',      value: 'casual' },
@@ -227,10 +229,12 @@ export default class TuneActionModal extends LightningModal {
         'Improve the agent\'s email quality by providing more information.';
     @api actionBody = '';
     @api ctaLabel = 'Save and Update';
+    /** Agent selected in the global header, e.g. 'Buyer Engagement Agent'. */
+    @api agentLabel = '';
     @api totalCount = 47;
 
     // ── Form state ─────────────────────────────────────────────────
-    _agent = 'east_coast_sdr';
+    _agent = AGENT_OPTIONS[0].value;
     _tone = 'casual';
     _instructions = '';
     _applyToAll = true;
@@ -254,9 +258,18 @@ export default class TuneActionModal extends LightningModal {
         this._instructions =
             this.actionBody ||
             'Include descriptions of our best selling products and solutions and try to schedule a meeting to go through our newest demo.';
+        const match = AGENT_OPTIONS.find((o) => o.label === this.agentLabel);
+        if (match) this._agent = match.value;
+        else if (this.agentLabel) this._agent = this.agentLabel;
     }
 
-    get agentOptions()   { return AGENT_OPTIONS; }
+    /** Known agents, plus whatever the header passed if it is not one of
+     * them (an "All Agents" scope, or an agent added later). */
+    get agentOptions() {
+        const known = AGENT_OPTIONS.some((o) => o.label === this.agentLabel);
+        if (!this.agentLabel || known) return AGENT_OPTIONS;
+        return [{ label: this.agentLabel, value: this.agentLabel }, ...AGENT_OPTIONS];
+    }
     get toneOptions()    { return TONE_OPTIONS; }
     get segmentOptions() { return SEGMENT_OPTIONS; }
 
