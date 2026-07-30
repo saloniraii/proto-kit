@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+# Block .env files from being committed. Hard stop on top of .gitignore
+# (which can be bypassed with `git add -f`). Bypass this hook with
+# `git commit --no-verify` only in genuine emergencies.
+
+offenders=$(git diff --cached --name-only --diff-filter=ACMR | awk -F/ '
+  {
+    base = $NF
+    if (base == ".env" || (base ~ /^\.env\..+/ && base != ".env.example")) {
+      print
+    }
+  }
+')
+
+if [ -n "$offenders" ]; then
+  red=$(printf '\033[31m')
+  bold=$(printf '\033[1m')
+  reset=$(printf '\033[0m')
+
+  printf '%s%s✗ Refused to commit: staged files contain a .env secret file%s\n' "$red" "$bold" "$reset"
+  printf '%s\n' "$offenders" | sed 's/^/   - /'
+  printf '\n'
+  printf 'These files almost certainly contain API keys / credentials and must not\n'
+  printf 'be committed. Unstage them with:\n'
+  printf '\n'
+  printf '   git restore --staged %s\n' "$(printf '%s' "$offenders" | tr '\n' ' ')"
+  printf '\n'
+  printf 'If you have a genuine reason to commit (e.g. you are editing\n'
+  printf '.env.example and Git thinks it changed), re-run with --no-verify.\n'
+  exit 1
+fi
