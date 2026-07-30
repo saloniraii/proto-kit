@@ -531,11 +531,11 @@ export default class SalesCommandCenter extends LightningElement {
   /** Recommendations card is parked. Flip to true to bring it back. */
   showAgenticCard = false;
 
-  /**
-   * The Overview card's own page header is parked. Flip to true to bring it
-   * back.
-   */
-  showOverviewPageHeader = false;
+  /** Flip to false to park the Overview card's own page header. */
+  showOverviewPageHeader = true;
+
+  /** Warroom hero is parked. Flip to true to bring it back. */
+  showWarroomCard = false;
 
   overviewRecommendations = [
       {
@@ -655,12 +655,16 @@ export default class SalesCommandCenter extends LightningElement {
       return this.isBuyerEngagementAgentActive || this.isHunterAgentActive || this.isLeadNurturingAgentActive;
   }
 
-  // Feature flag: keep legacy Monitor markup (agent picker + agent-
-  // specific data views + shell-panel overlay) hidden behind a
-  // template so the Monitor tab renders only the new
-  // <ui-outreach-monitor>. Flip to true to restore the old view.
+  // Buyer Engagement stays on the original Monitor markup (page header
+  // with agent picker + visual-picker KPIs + its data table). Every other
+  // agent gets the newer <ui-outreach-monitor> chrome. The two are
+  // mutually exclusive, so exactly one renders while Monitor is active.
   get showLegacyMonitor() {
-      return false;
+      return this.isMonitorActive && this.isBuyerEngagementAgentActive;
+  }
+
+  get showOutreachMonitor() {
+      return this.isMonitorActive && !this.isBuyerEngagementAgentActive;
   }
 
   get isBuyerEngagementAgentActive() {

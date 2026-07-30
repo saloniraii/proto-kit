@@ -1,6 +1,16 @@
 import { LightningElement } from 'lwc';
 
 export default class GlobalHeader extends LightningElement {
+    /**
+     * A bare relative src resolves against the current route, so on a nested
+     * path like /sales/sales-command-center it asks for
+     * /sales/images/... and the SPA fallback answers with index.html. A
+     * root-absolute src fixes dev but breaks the preview build, which is
+     * served from an unknown sub-path. BASE_URL is '/' in dev and './' under
+     * `vite build`, so it is correct in both.
+     */
+    logoUrl = `${import.meta.env.BASE_URL}images/salesforce.svg`;
+
     /** Reactive flag for the Global Actions popover anchored to the + icon. */
     _globalActionsOpen = false;
 

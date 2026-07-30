@@ -105,13 +105,12 @@
                          inside it, so the two read as separate surfaces. The
                          wrapper owns the scroll for both. -->
                     <div class="cc-overview-scroll">
-                    <ui-warroom-card></ui-warroom-card>
+                    <template lwc:if={showWarroomCard}>
+                        <ui-warroom-card></ui-warroom-card>
+                    </template>
                     <div class="cc-overview">
                         <!--
-                            Parked: the global header above already names the
-                            agent and the view, so this repeated it. Flip
-                            showOverviewPageHeader to bring it back. Actions
-                            for this tab live in
+                            Actions for this tab live in
                             <ui-global-agent-hub-header>, which renders
                             them only while Overview is the active view.
                         -->
@@ -698,7 +697,7 @@
                     </template>
                     </div>
                 </div>
-                <div id="monitor-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab" if:true={isMonitorActive}>
+                <div id="monitor-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab" if:true={showOutreachMonitor}>
                     <!-- Relative surface so shell-panel (inline-overlay)
                          anchors over the full Monitor when the
                          name-preview button opens the detail panel. -->
@@ -770,43 +769,32 @@
                         </ui-outreach-monitor>
                     </div>
                 </div>
-                <!-- Legacy monitor markup (agent picker + visual KPIs +
-                     agent-specific data views + shell-panel overlay). Kept
-                     in-tree for now behind an always-false template so we
-                     can restore quickly if needed. -->
+                <!-- Original monitor markup (agent picker + visual KPIs +
+                     agent-specific data views + shell-panel overlay). Buyer
+                     Engagement renders this instead of
+                     <ui-outreach-monitor>; see showLegacyMonitor. -->
                 <template lwc:if={showLegacyMonitor}>
+                    <div id="monitor-panel-buyer" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab">
                     <div class="slds-card">
                         <!-- Header Section -->
                         <div class="slds-card__header slds-has-bottom-magnet">
                             <ui-page-header
                                 variant="object-home"
-                                icon-name="standard:agent_astro"
+                                icon-name="standard:work_queue"
                                 object-label=""
-                                title={currentAgentTitle}
+                                title="In-Progress Work"
+                                description="An overview of all in-progress work items being handled"
                                 buyer-mode={isBuyerEngagementAgentActive}
-                                enable-agent-picker
-                                show-visual-picker={showKpis}
-                                visual-picker-options={visualPickerOptions}
-                                visual-picker-value={selectedVisualPicker}
                                 style="--slds-s-pageheader-color-background: transparent; --page-header-first-row-padding-bottom: var(--slds-g-spacing-3, 0.75rem);"
                                 meta-text={metaText}
                                 onsearch={handleSearchFromHeader}
-                                onchange={handleAgentChange}
                                 onfilter={handleOpenFilterOverlay}>
-                                <lightning-button-icon
-                                    slot="switcher"
-                                    icon-name="utility:down"
-                                    variant="bare"
-                                    size="small"
-                                    alternative-text="Switch list view"
-                                    title="Switch list view">
-                                </lightning-button-icon>
                                 <div slot="actions">
                                     <div class="slds-page-header__controls">
                                         <template lwc:if={isBuyerEngagementAgentActive}>
                                             <div class="slds-page-header__control">
                                                 <lightning-button-group>
-                                                    <lightning-button label="Reassign" variant="neutral"></lightning-button>
+                                                    <lightning-button label="Reassign All Work" variant="neutral"></lightning-button>
                                                     <lightning-button-menu
                                                         alternative-text="Reassign options"
                                                         variant="border-filled"
@@ -911,8 +899,11 @@
                             <div class="cc-monitor-row">
                                 <div class="cc-monitor-main">
                                     <template if:true={isBuyerEngagementAgentActive}>
+                                        <!-- No status-filter: the visual-picker
+                                             KPIs that drove it are gone, so the
+                                             table would otherwise stay pinned to
+                                             its default status with no way out. -->
                                         <ui-buyer-engagement-agent-view
-                                            status-filter={selectedVisualPicker}
                                             applied-filters={appliedFilters}
                                             onpreview={handleOpenDetailOverlay}>
                                         </ui-buyer-engagement-agent-view>
@@ -980,6 +971,7 @@
                                 <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
                             </template>
                         </shell-panel>
+                    </div>
                     </div>
                 </template>
                 <div id="workmode-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="workmode-tab" if:true={isWorkmodeActive} data-ux-version="266.9.0">
