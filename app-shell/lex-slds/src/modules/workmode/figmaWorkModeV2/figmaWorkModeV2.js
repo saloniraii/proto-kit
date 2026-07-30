@@ -1449,6 +1449,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 12;
   }
 
+  // Introduced by the Orion auto-dial commit but never actually defined —
+  // downstream getters (isV10Email, isV10LinkedIn, isV10Sms, etc.) rely on
+  // this to gate the native-embed composers. Without it, all V10 composer
+  // variants silently fell back to the generic LWC Tone version. V12 is a
+  // V10-behavior twin (only chrome differs), so it counts here too.
+  get isVersion10Or11() {
+    const v = Number(this.version);
+    return v === 10 || v === 11 || v === 12;
+  }
+
   get isVersion11() {
     return Number(this.version) === 11;
   }
