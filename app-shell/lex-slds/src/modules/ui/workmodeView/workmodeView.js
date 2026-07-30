@@ -1635,7 +1635,10 @@ const SIGNALS = [
                 key: 'pa-a3',
                 title: 'Flag for rep review',
                 body: 'Route all conversations with Groundedness < 3.0 to rep review queue in Monitor.',
-                buttonLabel: 'Route'
+                buttonLabel: 'Flag',
+                // Routing to the review queue is one switch, so there is
+                // nothing to tune in a modal first.
+                modal: 'none'
             }
         ]
     },
@@ -3442,6 +3445,16 @@ export default class WorkmodeView extends LightningElement {
 
         const action = (this.selected.actions ?? [])[idx];
         if (!action) return;
+
+        // Actions that are a single switch rather than a tuning decision
+        // carry `modal: 'none'` and complete on click.
+        if (action.modal === 'none') {
+            this._completedActionIndices = new Set([
+                ...this._completedActionIndices,
+                idx
+            ]);
+            return;
+        }
 
         // Some actions are document work rather than agent tuning. Those
         // carry `modal: 'knowledge'` and open the knowledge-base overlay;

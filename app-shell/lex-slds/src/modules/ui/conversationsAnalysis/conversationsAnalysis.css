@@ -54,7 +54,7 @@
 .ca-ring__track {
     stroke: var(--slds-g-color-palette-teal-95, #d8f8f6);
 }
-/* teal-50 is the green the Verdict Split donut gives Improving, so the two
+/* teal-50 is the green the Fix Outcome Split donut gives Improving, so the two
  * cards in the Fix Effectiveness row do not read as two shades of good.
  * (success-1 resolves to the darker teal-40 and would not match.) */
 .ca-ring__arc {
@@ -74,16 +74,34 @@
 }
 
 /* Check list. Takes the leftover height and scrolls, so expanding a row
- * never pushes the card past the height the engagement row gives it. */
+ * never pushes the card past the height the engagement row gives it.
+ *
+ * Full-bleed: the list pulls out past the card's padding so the divider
+ * lines reach both edges, and each row pads its own content back in line
+ * with the title above. */
 .ca-checks {
     list-style: none;
-    margin: var(--slds-g-spacing-2, 0.5rem) 0 0;
+    display: flex;
+    flex-direction: column;
+    margin: var(--slds-g-spacing-2, 0.5rem) calc(-1 * var(--slds-g-spacing-4, 1rem)) 0;
     padding: 0;
-    flex: 1 1 auto;
+    /* 0 basis, not auto: the list still grows into the leftover space, but it
+     * contributes nothing to the card's intrinsic height, so expanding a check
+     * scrolls the list instead of pushing the whole Fix Effectiveness row
+     * taller. */
+    flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
 }
+/* Checks divide the list height evenly so the rows reach the bottom of the
+ * card instead of leaving a gap under the last one. A 0 basis is what makes
+ * the shares equal; fit-content is the floor, so an expanded check keeps
+ * room for its detail and the list scrolls rather than crushing it. */
 .ca-check {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: fit-content;
     border-top: 1px solid var(--slds-g-color-border-base-1, #d8dde6);
 }
 .ca-check__row {
@@ -91,7 +109,9 @@
     align-items: center;
     gap: var(--slds-g-spacing-2, 0.5rem);
     width: 100%;
-    padding: 0.375rem 0;
+    /* Fills its check, which keeps the label centred in the taller row. */
+    flex: 1 1 auto;
+    padding: 0.375rem var(--slds-g-spacing-4, 1rem);
     background: none;
     border: none;
     cursor: pointer;
@@ -117,8 +137,11 @@
 .ca-check__row:hover .ca-check__label {
     color: var(--slds-g-color-accent-2, #0250d9);
 }
+/* Left inset is the row's own padding plus the chevron column, so the
+ * detail text starts under the check label. */
 .ca-check__detail {
-    padding: 0 0 var(--slds-g-spacing-2, 0.5rem) 1.25rem;
+    padding: 0 var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-2, 0.5rem)
+        calc(var(--slds-g-spacing-4, 1rem) + 1.25rem);
 }
 .ca-check__pass {
     margin: 0;
@@ -149,9 +172,11 @@
     background-color: var(--slds-g-color-palette-teal-95, #d8f8f6);
     color: var(--slds-g-color-palette-teal-40, #056764);
 }
+/* Warning yellow, not the hot orange it used to be: orange sat close
+ * enough to the Poor pink that a middling check read as a failing one. */
 .ca-rating_moderate {
-    background-color: var(--slds-g-color-palette-hot-orange-90, #fde3d9);
-    color: var(--slds-g-color-palette-hot-orange-40, #b34600);
+    background-color: var(--slds-g-color-palette-yellow-95, #fef7d5);
+    color: var(--slds-g-color-palette-yellow-40, #71531c);
 }
 .ca-rating_poor {
     background-color: var(--slds-g-color-palette-pink-95, #fde7ed);

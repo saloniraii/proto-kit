@@ -520,12 +520,13 @@ export default class SalesCommandCenter extends LightningElement {
   leadConversionTrend = [8.4, 9.1, 9.9, 10.5, 11.1, 11.6, 12.0, 12.4];
   monthlyTrendLabels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7', 'Wk 8'];
 
-  // One improving cluster and one regressed cluster. A zero-valued neutral
-  // segment stays in the legend so all three verdict states remain visible.
+  // Both fixed clusters improving, nothing regressed. The zero-valued
+  // segments stay in the legend so all three outcomes remain visible, and
+  // the total matches the "Across 2 fixed clusters" count beside it.
   fixVerdictSegments = [
-      { key: 'improving', label: 'Improving', value: 1, color: '#0b827c' },
+      { key: 'improving', label: 'Improving', value: 2, color: '#0b827c' },
       { key: 'no-change', label: 'No change', value: 0, color: '#747474' },
-      { key: 'regressed', label: 'Regressed', value: 1, color: '#b60554' }
+      { key: 'regressed', label: 'Regressed', value: 0, color: '#b60554' }
   ];
 
   /** Recommendations card is parked. Flip to true to bring it back. */
