@@ -36,10 +36,10 @@
         </template>
       </div>
     </div>
-    <!-- V10-ONLY: Review Prospects / Work Mode toggle. Rendered as a
+    <!-- V10 + V11: Review Prospects / Outreach Mode toggle. Rendered as a
          horizontal bar that sits above the columns and pushes them down
          (see .v10-with-toggle padding-top in the CSS). Only visible when
-         version === 10 — all other versions keep their original layout
+         version is 10 or 11 — all other versions keep their original layout
          with no toggle. -->
     <template lwc:if={isVersion12}>
       <!-- V12: SLDS-style tabs, top-left aligned inside the shell. Same
@@ -92,24 +92,26 @@
     <template lwc:if={showReviewProspects}>
       <workmode-review-prospects class="v10-review-prospects"></workmode-review-prospects>
     </template>
-    <template lwc:if={showWorkModePanels}>
-    <div class="priority-col">
-      <template lwc:if={showQueueStrip}>
-        <workmode-figma-queue-strip-v2 class="queue-strip"></workmode-figma-queue-strip-v2>
-      </template>
-      <template lwc:if={isVersion6}>
-        <workmode-figma-priority-list-v6
-          version={version}
-          onpriorityselect={handlePrioritySelect}
-        ></workmode-figma-priority-list-v6>
-      </template>
-      <template lwc:else>
-        <workmode-figma-priority-list-v2
-          version={version}
-          onpriorityselect={handlePrioritySelect}
-        ></workmode-figma-priority-list-v2>
-      </template>
-    </div>
+    <template lwc:elseif={showWorkModePanels}>
+    <template lwc:if={showPriorityColumn}>
+      <div class="priority-col">
+        <template lwc:if={showQueueStrip}>
+          <workmode-figma-queue-strip-v2 class="queue-strip"></workmode-figma-queue-strip-v2>
+        </template>
+        <template lwc:if={isVersion6}>
+          <workmode-figma-priority-list-v6
+            version={version}
+            onpriorityselect={handlePrioritySelect}
+          ></workmode-figma-priority-list-v6>
+        </template>
+        <template lwc:else>
+          <workmode-figma-priority-list-v2
+            version={version}
+            onpriorityselect={handlePrioritySelect}
+          ></workmode-figma-priority-list-v2>
+        </template>
+      </div>
+    </template>
     <div class="work-mode-main">
       <template lwc:if={hasSelection}>
         <!-- Version 7: VoiceDialer UI (center + right panels) -->
@@ -253,7 +255,7 @@
                                 Live Transcription
                               </span>
                             </template>
-                            <template lwc:if={aiNotesActive}>
+                            <template lwc:if={showAiAutofillTag}>
                               <span class="vd-ai-notes-badge">
                                 <lightning-icon
                                   icon-name="utility:sparkles"
@@ -368,112 +370,35 @@
                             </template>
                           </template>
                           <template lwc:elseif={isVersion10}>
+                            <!-- V10: plain live transcript feed — no
+                                 pregame/"Opening Line" suggestion card and
+                                 no inline suggestion cards, just transcript
+                                 lines revealed as the call happens (see
+                                 visibleCallFeedItems, which already filters
+                                 those item types out). -->
                             <template
                               for:each={visibleCallFeedItems}
                               for:item="item"
                             >
                               <div key={item.id} class={item.wrapperClass}>
-                                <template lwc:if={item.isPregame}>
-                                  <div class="vd-inline-pregame__header">
-                                    <lightning-icon
-                                      icon-name="utility:sparkles"
-                                      size="xx-small"
-                                      alternative-text="Opening Line"
-                                      class="vd-inline-pregame__icon"
-                                    ></lightning-icon>
-                                    <span class="vd-inline-pregame__label"
-                                      >Opening Line</span
-                                    >
-                                  </div>
-                                  <template lwc:if={item.whyNow}>
-                                    <p class="vd-inline-pregame__why">
-                                      {item.whyNow}
-                                    </p>
-                                  </template>
-                                  <p class="vd-inline-pregame__body">
-                                    {item.body}
-                                  </p>
-                                </template>
-                                <template lwc:if={item.isTranscript}>
-                                  <div class="vd-transcript__bubble">
-                                    <span class="vd-transcript__text"
-                                      >{item.text}</span
-                                    >
-                                  </div>
-                                  <div class="vd-transcript__meta">
-                                    <span class="vd-transcript__speaker"
-                                      >{item.speaker}</span
-                                    >
-                                    <span
-                                      class="vd-transcript__dot"
-                                      aria-hidden="true"
-                                      >·</span
-                                    >
-                                    <span class="vd-transcript__time"
-                                      >{item.time}</span
-                                    >
-                                  </div>
-                                </template>
-                                <template lwc:if={item.isSuggestion}>
-                                  <div
-                                    class="vd-inline-suggestion__header vd-inline-suggestion__header_centered"
+                                <div class="vd-transcript__bubble">
+                                  <span class="vd-transcript__text"
+                                    >{item.text}</span
                                   >
-                                    <lightning-icon
-                                      icon-name="utility:sparkles"
-                                      size="xx-small"
-                                      alternative-text="AI suggestion"
-                                      class="vd-inline-suggestion__icon"
-                                    ></lightning-icon>
-                                    <span class="vd-inline-suggestion__label"
-                                      >Suggested reply</span
-                                    >
-                                    <span class="vd-inline-suggestion__trigger"
-                                      >{item.title}</span
-                                    >
-                                  </div>
-                                  <p class="vd-inline-suggestion__body">
-                                    {item.body}
-                                  </p>
-                                  <div class="vd-inline-suggestion__actions">
-                                    <button
-                                      type="button"
-                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_up"
-                                      data-id={item.suggestionId}
-                                      onclick={handleUseCallSuggestion}
-                                      title="Great suggestion"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:like"
-                                        size="xx-small"
-                                        alternative-text="Great suggestion"
-                                        class="vd-inline-suggestion__thumb-icon"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="vd-inline-suggestion__thumb vd-inline-suggestion__thumb_down"
-                                      data-id={item.suggestionId}
-                                      onclick={handleDismissCallSuggestion}
-                                      title="Not helpful"
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:dislike"
-                                        size="xx-small"
-                                        alternative-text="Not helpful"
-                                        class="vd-inline-suggestion__thumb-icon"
-                                      ></lightning-icon>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="vd-inline-suggestion__dismiss"
-                                      data-id={item.suggestionId}
-                                      onclick={handleDismissCallSuggestion}
-                                      title="Dismiss"
-                                    >
-                                      Dismiss
-                                    </button>
-                                  </div>
-                                </template>
+                                </div>
+                                <div class="vd-transcript__meta">
+                                  <span class="vd-transcript__speaker"
+                                    >{item.speaker}</span
+                                  >
+                                  <span
+                                    class="vd-transcript__dot"
+                                    aria-hidden="true"
+                                    >·</span
+                                  >
+                                  <span class="vd-transcript__time"
+                                    >{item.time}</span
+                                  >
+                                </div>
                               </div>
                             </template>
                           </template>
@@ -589,10 +514,8 @@
                           </template>
                         </div>
 
-                        <!-- Notes input + Call Result: V7/8/9 only. V10 auto-pops
-                             the docked dialer widget instead, which owns call
-                             history/disposition — keeping this panel to just
-                             the header + transcript for that version. -->
+                        <!-- Notes input + Call Result: shown for all call-lead
+                             versions (V7/8/9/10). -->
                         <template lwc:if={showCallOutcomeUi}>
                           <!-- Notes input -->
                           <div class="vd-conversation-card__notes">
@@ -696,21 +619,6 @@
                                 ></lightning-button>
                               </div>
                             </div>
-                          </div>
-                        </template>
-
-                        <!-- V10: the Notes/Call Result panel above is hidden
-                             (the docked dialer owns disposition logging
-                             instead) — but the card still needs a footer so
-                             the rep can advance to the next lead. -->
-                        <template lwc:if={showSimpleNextLeadFooter}>
-                          <div class="vd-conversation-card__footer">
-                            <lightning-button
-                              label="Next Lead"
-                              variant="brand"
-                              icon-name="utility:forward"
-                              onclick={handleNextLead}
-                            ></lightning-button>
                           </div>
                         </template>
                       </div>

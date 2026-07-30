@@ -1,4 +1,5 @@
 import { LightningElement, track } from "lwc";
+import { dial, end, getCall, subscribe } from "../../../store/callStore";
 
 // Version: 2026-07-09b - Flow Composer with Cohesive Scenario
 const HIDE_HEADER_STYLE_ID = "figma-work-mode-v2-hide-header";
@@ -325,14 +326,23 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   /** Reveals the call transcript one line at a time, on a randomized delay,
    * to feel like a live call happening in real time rather than a static
-   * transcript dump. Stops once every non-suggestion line is shown. V7/V10
-   * reveal callConversationFeed; V9 reveals its own ported voice-dialer-v2
-   * chat transcript (v8v9CallFeedItems) instead. */
+   * transcript dump. Stops once every non-suggestion line is shown. V7
+   * reveals callConversationFeed; V10 reveals its own per-lead transcript
+   * (v10CallTranscript, e.g. Orion Chiu's fuller scripted scenario); V9
+   * reveals its own ported voice-dialer-v2 chat transcript
+   * (v8v9CallFeedItems) instead. */
   _startCallTranscriptReveal() {
     this._clearCallReveal();
-    const timeline = this.isVersion9
-      ? this.v8v9CallFeedItems
-      : this.callConversationFeed.filter((item) => !item.isSuggestion);
+    let timeline;
+    if (this.isVersion9) {
+      timeline = this.v8v9CallFeedItems;
+    } else if (this.isVersion10) {
+      timeline = this.v10CallTranscript;
+    } else {
+      timeline = this.callConversationFeed.filter(
+        (item) => !item.isSuggestion && !item.isPregame
+      );
+    }
     const revealNext = () => {
       if (this._revealedCallItemCount >= timeline.length) {
         this._callRevealTimeoutId = null;
@@ -489,7 +499,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (isSelected) {
       classes.push("vd-disposition-pill_selected");
     }
-    if (aiRecommended && !isSelected) {
+    // V10: the "Meeting Booked" result pill matches the other, plain result
+    // pills — no agentic/AI-recommended glow-ring treatment. V7/V8/V9 keep
+    // their existing look unchanged.
+    if (aiRecommended && !isSelected && !this.isVersion10) {
       classes.push("vd-disposition-pill_ai-recommended");
     }
 
@@ -673,7 +686,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // V10: Email composer must match the native Lightning email action layout
   // (eng constraint) — reflowed toolbar, no Tone/Refine, icon row in footer.
   get isV10Email() {
-    return this.isVersion10 && this.isObEmail;
+    return this.isVersion10Or11 && this.isObEmail;
   }
 
   get isObLinkedIn() {
@@ -685,14 +698,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // embed it inside WM's chrome. Same underlying constraint as Email, just a
   // different native surface. No Tone/Refine can live inside it.
   get isV10LinkedIn() {
-    return this.isVersion10 && this.isObLinkedIn;
+    return this.isVersion10Or11 && this.isObLinkedIn;
   }
 
   // V10: true whenever the active composer is one of the "native embed"
   // channels (Email or LinkedIn) that WM doesn't control internally, vs.
   // SMS/Flow which are still fully WM-owned composers.
   get isV10Sms() {
-    return this.isVersion10 && this.isObSms;
+    return this.isVersion10Or11 && this.isObSms;
   }
 
   get showSmsTone() {
@@ -1012,13 +1025,70 @@ export default class FigmaWorkModeV2 extends LightningElement {
    * their full history via conversationFeedItems directly.
    */
   get visibleCallFeedItems() {
-    const feed = this.callConversationFeed.filter(
-      (item) => !item.isSuggestion
-    );
+    // V10's Conversation panel is a plain live transcript feed — no
+    // pregame/"Opening Line" suggestion card and no inline suggestion
+    // cards, just transcript lines revealed as the call happens.
     if (!this.isCallLive) {
-      return feed.filter((item) => item.isPregame);
+      return [];
     }
-    return feed.slice(0, this._revealedCallItemCount);
+    return this.v10CallTranscript.slice(0, this._revealedCallItemCount);
+  }
+
+  /**
+   * V10's live-call transcript, keyed by lead name — lets specific leads
+   * (e.g. Orion Chiu) get a fuller, scenario-specific back-and-forth instead
+   * of the generic 2-line default. Falls back to the shared
+   * callConversationFeed transcript lines (minus the pregame/suggestion
+   * cards V10 doesn't show) for any lead without a dedicated script, so V7
+   * — which reads callConversationFeed directly and unfiltered via
+   * conversationFeedItems — is completely unaffected by this.
+   */
+  get v10CallTranscript() {
+    const name = this.selection?.name;
+    if (name === "Orion Chiu") {
+      return [
+        {
+          id: "orion-t1",
+          wrapperClass: "vd-transcript-wrapper vd-transcript-wrapper_seller",
+          speaker: "You",
+          text: "Hi Orion, this is Alex from Salesforce — thanks for hopping on. I saw Kenton announced the capex reprioritization yesterday, so I'll keep this quick.",
+          time: "0:03"
+        },
+        {
+          id: "orion-t2",
+          wrapperClass:
+            "vd-transcript-wrapper vd-transcript-wrapper_prospect",
+          speaker: "Orion Chiu",
+          text: "No problem — yeah, it's been a whirlwind here. Everyone's scrambling to re-run our scenarios with the new numbers.",
+          time: "0:11"
+        },
+        {
+          id: "orion-t3",
+          wrapperClass: "vd-transcript-wrapper vd-transcript-wrapper_seller",
+          speaker: "You",
+          text: "That's exactly why I reached out. A few other energy finance teams leaned on real-time scenario modeling during similar shifts — figured the timing might be relevant.",
+          time: "0:19"
+        },
+        {
+          id: "orion-t4",
+          wrapperClass:
+            "vd-transcript-wrapper vd-transcript-wrapper_prospect",
+          speaker: "Orion Chiu",
+          text: "Definitely relevant. Right now we're stitching together spreadsheets across three teams and it's slow — my CFO wants updated numbers by Friday.",
+          time: "0:29"
+        },
+        {
+          id: "orion-t5",
+          wrapperClass: "vd-transcript-wrapper vd-transcript-wrapper_seller",
+          speaker: "You",
+          text: "Friday's tight, but doable. Can I grab 20 minutes next week to walk through how we'd model this, so you're not starting from scratch next time?",
+          time: "0:41"
+        }
+      ];
+    }
+    return this.callConversationFeed.filter(
+      (item) => !item.isSuggestion && !item.isPregame
+    );
   }
 
   // ===== V8/V9 Call-Lead Conversation Panel (mock-matched layout) =====
@@ -1106,10 +1176,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // back from their own Call button — listen for the window-level events
     // they fire instead, so pressing Call *inside the dialer* is what flips
     // the Conversation panel into its live/transcript state.
-    // V7/V8/V10 use ui-dialer (dialer.js), which fires "vddialercallstart"
-    // the instant Call is pressed (call goes straight to "ringing").
+    // V7/V8 use ui-dialer (dialer.js), which fires "vddialercallstart" the
+    // instant Call is pressed (call goes straight to "ringing"). V10 uses the
+    // ported ui-softphone/ui-inbox-panel instead, backed by callStore — its
+    // dial() also fires "vddialercallstart" (see store/callStore.js) so this
+    // same bridge works for both.
     this._dialerCallStartHandler = () => {
-      if (this.isVersion9) return; // V9 waits for softphonecallconnected below
+      console.log("[WorkMode] vddialercallstart fired - isVersion9:", this.isVersion9, "isVersion10Or11:", this.isVersion10);
+      // V9 waits for softphonecallconnected, V10/V11 use callStore subscription
+      if (this.isVersion9 || this.isVersion10) return;
+      console.log("[WorkMode] Setting isCallLive = true, starting transcript reveal");
       this.isCallLive = true;
       this._revealedCallItemCount = 1;
       this._startCallTranscriptReveal();
@@ -1130,6 +1206,25 @@ export default class FigmaWorkModeV2 extends LightningElement {
       "softphonecallconnected",
       this._softphoneConnectedHandler
     );
+
+    // V10/V11: Subscribe to callStore to detect when outbound call connects
+    // (connecting: false) so we can start the transcript reveal at the right
+    // moment, after the "Connecting..." animation finishes.
+    this._callStoreUnsubscribe = subscribe((callState) => {
+      if (!this.isVersion10) return;
+      // Only start transcript when an outbound call transitions from connecting to connected
+      if (
+        callState.phase === 'active' &&
+        callState.direction === 'outbound' &&
+        callState.connecting === false &&
+        !this.isCallLive
+      ) {
+        console.log("[WorkMode] Call connected, starting transcript reveal");
+        this.isCallLive = true;
+        this._revealedCallItemCount = 1;
+        this._startCallTranscriptReveal();
+      }
+    });
 
     // V10 Review Prospects -> Live Priority List bridge.
     // If the priority list isn't mounted yet (e.g. user is on Review
@@ -1204,6 +1299,9 @@ export default class FigmaWorkModeV2 extends LightningElement {
         this._softphoneConnectedHandler
       );
     }
+    if (this._callStoreUnsubscribe) {
+      this._callStoreUnsubscribe();
+    }
     if (this._reviewEnrollHandler) {
       window.removeEventListener(
         "reviewprospects:enroll",
@@ -1223,7 +1321,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // footer Phone button reappears rather than staying hidden forever.
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
-        detail: { version: null, isVersion9: false }
+        detail: { version: null, isVersion9: false, isVersion10: false }
       })
     );
   }
@@ -1351,6 +1449,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 12;
   }
 
+  get isVersion11() {
+    return Number(this.version) === 11;
+  }
+
+
   get isVersion8Or9() {
     return this.isVersion8 || this.isVersion9 || this.isVersion10;
   }
@@ -1363,7 +1466,12 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // to fill the full width, with the welcome card sitting above it, instead
   // of showing the priority list alongside the "Today's Queue" dashboard.
   get isHomeExpanded() {
-    return this.isVersion10 && !this.hasSelection;
+    return this.isVersion10Or11 && !this.hasSelection;
+  }
+
+  // All versions show the priority column (V1-11)
+  get showPriorityColumn() {
+    return true;
   }
 
   get isVersion7Or8() {
@@ -1371,19 +1479,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return v === 7 || v === 8 || v === 9 || v === 10 || v === 12;
   }
 
-  // V10's call-lead view auto-pops the docked dialer widget instead of
-  // running the notes/outcome-logger flow inline in the center panel — the
-  // dialer + call history own that job now. V7/8/9 keep the original
-  // Notes textarea + Call Result disposition/auto-submit UI untouched.
+  // Notes textarea + Call Result disposition/auto-submit UI for call leads.
+  // V10 previously hid this panel (the docked dialer auto-pops instead, see
+  // requestDial) and showed a bare "Next Lead" button in its place — but the
+  // dialer only pre-fills the number, it never logs an outcome, so V10 leads
+  // had no way to record a disposition. Restored for all call-lead versions
+  // (V7/8/9/10) to match V9.
   get showCallOutcomeUi() {
-    return !this.isVersion10;
-  }
-
-  // V10 only: simplified footer with just the Next Lead action, since the
-  // Notes/Call Result panel above (showCallOutcomeUi) is hidden for this
-  // version — the card still needs a way to advance to the next lead.
-  get showSimpleNextLeadFooter() {
-    return this.isVersion10 && this.isCallAction;
+    return true;
   }
 
   // "Live Transcription" badge in the Conversation card header. V10 ties
@@ -1397,6 +1500,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
       return this.isCallAction && this.isCallLive;
     }
     return this.isV8V9CallLead;
+  }
+
+  // "AI Autofill On" tag in the Conversation card header. V10's Conversation
+  // panel is a plain live transcript feed with no AI autofill treatment;
+  // V7/V8/V9 keep the badge unchanged.
+  get showAiAutofillTag() {
+    return this.aiNotesActive && !this.isVersion10;
   }
 
   // ===== V8: Conversation Feed Data =====
@@ -2896,9 +3006,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
    * once puts two competing dialer entry points on screen simultaneously.
    */
   _announceVersionChange() {
+    console.log('[WorkMode] _announceVersionChange - version:', this.version,
+                'isV9:', this.isVersion9,
+                'isV10:', this.isVersion10);
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
-        detail: { version: this.version, isVersion9: this.isVersion9 }
+        detail: {
+          version: this.version,
+          isVersion9: this.isVersion9,
+          isVersion10: this.isVersion10
+        }
       })
     );
   }
@@ -2950,17 +3067,29 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.prefillAiContent();
     }
 
-    // V9/V10: Auto-pop the docked dialer for phone/call leads, pre-filled
-    // with the lead's real number/name. User still presses Call — this
-    // only surfaces the widget so they don't have to hunt for the utility
-    // bar. Deliberately does NOT set isCallLive: the Conversation panel
-    // should still show only the Opening Line/empty chat transcript until
-    // the rep actually presses Call inside the dialer widget (see the
-    // vddialercallstart/softphonecallconnected listeners wired up in
-    // connectedCallback). V9 pops the ported voice-dialer-v2 softphone
-    // widget; V10 keeps the existing lighter ui-dialer widget.
+    // V9/V10/V11: Auto-pop the docked dialer for phone/call leads, pre-filled
+    // with the lead's real number/name, and automatically start the call.
+    // V9 pops the ported voice-dialer-v2 softphone widget; V10/V11 use the
+    // Omni Channel panel (ui-inbox-panel + ui-softphone backed by callStore).
     if ((this.isVersion9 || this.isVersion10) && this.isCallAction) {
       this.requestDial(this.viewedContactPhone, this.selection?.name);
+      // V10/V11: Auto-dial after a short delay to let the Omni panel open
+      if (this.isVersion10) {
+        console.log("[WorkMode] Scheduling auto-dial for:", this.selection?.name, this.viewedContactPhone);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+          console.log("[WorkMode] Executing auto-dial via callStore.dial()");
+          // End any existing call first (in case of stale state from previous test)
+          const existingCall = getCall();
+          if (existingCall && existingCall.phase) {
+            console.log("[WorkMode] Ending existing call in phase:", existingCall.phase);
+            end();
+          }
+          // Trigger the call via callStore's dial() function, which will
+          // fire vddialercallstart and start the transcript reveal
+          dial(this.viewedContactPhone, this.selection?.name);
+        }, 300);
+      }
     }
   }
 
@@ -3013,7 +3142,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get showWorkModePanels() {
-    // V1-9 always show work-mode panels. V10 shows them only when the
+    // V1-9 always show work-mode panels. V10 and V11 show them only when the
     // toggle is on "work".
     return !this.isVersion10 || this.v10Mode === "work";
   }
@@ -3255,18 +3384,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   handleNextLead() {
     console.log("Next lead");
 
-    // V10 call leads use the simplified footer (showSimpleNextLeadFooter) —
-    // the auto-submit countdown banner below belongs to the Notes/Call
-    // Result panel, which is hidden for V10 (the docked dialer owns
-    // disposition logging instead). Without that panel there's nothing to
-    // show a countdown in, so advance immediately: remove this lead from
-    // the priority list and move on to the next one.
-    if (this.isVersion10 && this.isCallAction) {
-      this._advanceToNextLead();
-      return;
-    }
-
-    // For CALL leads (V7-9): Start countdown when clicking Next (after logging disposition)
+    // For CALL leads (V7-10): Start countdown when clicking Next (after logging disposition)
     if (this.isCallAction && !this._showAutoSubmitBanner) {
       this._startAutoSubmitCountdown();
       return; // Let countdown complete or user cancel

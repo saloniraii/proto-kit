@@ -1,0 +1,135 @@
+<template lwc:render-mode="light">
+    <div class="cs-modal" role="dialog" aria-modal="true" aria-label="Settings">
+        <div class="cs-modal__backdrop" onclick={handleClose}></div>
+        <div class="cs-modal__dialog" onclick={stop}>
+            <header class="cs-modal__head">
+                <button class="cs-backbtn" title="Back" aria-label="Back" onclick={handleClose}>
+                    <lightning-icon icon-name="utility:back" size="xx-small"></lightning-icon>
+                    <span>Back</span>
+                </button>
+            </header>
+
+            <nav class="cs-tabs" role="tablist">
+                <button class={settingsTabClass} data-tab="settings" role="tab" aria-selected={isSettings} onclick={handleTab}>Settings</button>
+                <button class={callerIdTabClass} data-tab="callerid" role="tab" aria-selected={isCallerId} onclick={handleTab}>Caller ID</button>
+            </nav>
+
+            <div class="cs-body">
+                <!-- Caller ID -->
+                <template lwc:if={isCallerId}>
+                    <p class="cs-hint">Claim numbers to use them as your caller ID.</p>
+                    <div class="cs-filters">
+                        <div class="cs-filter">
+                            <label class="cs-filter__label" for="cs-country">Country code</label>
+                            <select id="cs-country" class="cs-select" value={cidCountryFilter} onchange={handleCidCountryFilter}>
+                                <option value="">All</option>
+                                <template for:each={cidCountryOptions} for:item="c">
+                                    <option key={c.value} value={c.value}>{c.label}</option>
+                                </template>
+                            </select>
+                        </div>
+                        <div class="cs-filter">
+                            <label class="cs-filter__label" for="cs-area">Area code</label>
+                            <select id="cs-area" class="cs-select" value={cidAreaFilter} onchange={handleCidAreaFilter}>
+                                <option value="">All</option>
+                                <template for:each={cidAreaOptions} for:item="a">
+                                    <option key={a.value} value={a.value}>{a.label}</option>
+                                </template>
+                            </select>
+                        </div>
+                    </div>
+                    <template lwc:if={hasCallerNumberRows}>
+                        <ul class="cs-list">
+                            <template for:each={callerNumberRows} for:item="n">
+                                <li key={n.number} class="cs-row">
+                                    <div class="cs-row__info">
+                                        <span class="cs-row__label">{n.number}</span>
+                                        <span class="cs-row__hint">{n.label} &middot; <span class={n.statusClass}>{n.statusLabel}</span></span>
+                                    </div>
+                                    <button class={n.btnClass} data-number={n.number} onclick={handleToggleClaim}>{n.btnLabel}</button>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <p class="cs-empty">No numbers match these filters.</p>
+                    </template>
+                </template>
+
+                <!-- Settings (browser + audio / device) -->
+                <template lwc:if={isSettings}>
+                    <p class="cs-hint">Browser settings</p>
+                    <ul class="cs-list">
+                        <li class="cs-row">
+                            <div class="cs-row__info">
+                                <span class="cs-row__label">Show new work notification in the browser.</span>
+                                <span class="cs-row__hint">Get a desktop alert when new work is routed to you</span>
+                            </div>
+                            <button class={browserNotifySwitchClass} role="switch" aria-checked={browserNotify} onclick={handleToggleBrowserNotify} title="Show new work notification in the browser">
+                                <span class="cs-switch__knob" aria-hidden="true"></span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <p class="cs-hint">Region</p>
+                    <div class="cs-field">
+                        <label class="cs-field__label" for="cs-region">Data center region</label>
+                        <select id="cs-region" class="cs-select" value={region} onchange={handleRegionChange} disabled>
+                            <template for:each={regionOptions} for:item="r">
+                                <option key={r.value} value={r.value}>{r.label}</option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <p class="cs-hint">Audio connection</p>
+                    <button class="cs-testbtn" onclick={handleTestAudioConn}>
+                        <lightning-icon icon-name="utility:call" size="xx-small"></lightning-icon>
+                        <span>Test your audio connection</span>
+                    </button>
+                    <div class={audioConnClass}>
+                        <lightning-icon icon-name={audioConnIcon} size="xx-small"></lightning-icon>
+                        <span>{audioConnLabel}</span>
+                    </div>
+
+                    <p class="cs-hint">Sound</p>
+                    <div class="cs-field">
+                        <label class="cs-field__label" for="cs-output">Output device</label>
+                        <select id="cs-output" class="cs-select" value={outputDeviceId} onchange={handleOutputDeviceChange}>
+                            <template for:each={outputDeviceRows} for:item="d">
+                                <option key={d.id} value={d.id}>{d.label}</option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="cs-field">
+                        <label class="cs-field__label" for="cs-input">Input device</label>
+                        <select id="cs-input" class="cs-select" value={inputDeviceId} onchange={handleInputDeviceChange}>
+                            <template for:each={inputDeviceRows} for:item="d">
+                                <option key={d.id} value={d.id}>{d.label}</option>
+                            </template>
+                        </select>
+                    </div>
+                    <button class={micTestBtnClass} onclick={handleToggleMicTest}>
+                        <lightning-icon icon-name="utility:record" size="xx-small"></lightning-icon>
+                        <span>{micTestLabel}</span>
+                    </button>
+
+                    <p class="cs-hint">Keyboard controls</p>
+                    <button class="cs-testbtn" onclick={handleConfigureShortcuts} aria-expanded={shortcutsOpen}>
+                        <lightning-icon icon-name="utility:keyboard_dismiss" size="xx-small"></lightning-icon>
+                        <span>{configureShortcutsLabel}</span>
+                    </button>
+                    <template lwc:if={shortcutsOpen}>
+                        <ul class="cs-shortcuts">
+                            <template for:each={keyboardShortcuts} for:item="s">
+                                <li key={s.action} class="cs-shortcut">
+                                    <kbd class="cs-kbd">{s.keys}</kbd>
+                                    <span>{s.action}</span>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>

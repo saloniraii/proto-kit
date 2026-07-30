@@ -107,6 +107,18 @@ export default class App extends LightningElement {
      */
     isWorkModeV9Active = false;
     /**
+     * Work Mode Version 10 pops the ported srinivas-majji/softphone "GA -
+     * Utility bar" Omni Channel panel (ui-inbox-panel, docked-composer chrome
+     * wrapping the embedded ui-softphone) instead of the plain ui-dialer every
+     * other version/page uses. Only V10 sets this — see requestDial() in
+     * FigmaWorkModeV2 and the "workmodeversionchange" window event.
+     */
+    isWorkModeV10Active = false;
+    /** Whether V10's docked ui-inbox-panel (Omni Channel) is open. */
+    isInboxPanelOpen = false;
+    /** Click-to-dial payload forwarded to ui-inbox-panel ({ number, name, token }). */
+    inboxDialRequest = null;
+    /**
      * Pinned controls overlay vs push: unpinned (default on open) overlays
      * page content; pinned shrinks inner content regions to make room. Matches
      * core LEX Guidance Center / Agentforce panel behavior.
@@ -214,6 +226,7 @@ export default class App extends LightningElement {
         });
         this._workModeVersionHandler = (event) => {
             this.isWorkModeV9Active = !!event.detail?.isVersion9;
+            this.isWorkModeV10Active = !!event.detail?.isVersion10;
         };
         window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
@@ -375,23 +388,42 @@ export default class App extends LightningElement {
         this.isSoftphoneOpen = false;
     }
 
+    /** Fired by ui-inbox-panel's close/minimize buttons — V10's Omni Channel panel. */
+    handleInboxPanelClose() {
+        this.isInboxPanelOpen = false;
+    }
+
     /**
-     * Footer "Phone" button pressed while Work Mode V9 is active — open/
-     * close the docked shell-softphone-widget directly, same as tapping
-     * the reference repo's own black utility-bar Phone pill. Mirrors
+     * Footer "Phone" button pressed while Work Mode V9, V10, or V11 is active —
+     * open/close the docked softphone/Omni Channel widget directly. Mirrors
      * handlePhoneToggle's open/close semantics for the ui-dialer widget.
      */
     handleSoftphoneToggle() {
+        if (this.isWorkModeV10Active) {
+            this.isInboxPanelOpen = !this.isInboxPanelOpen;
+            return;
+        }
         this.isSoftphoneOpen = !this.isSoftphoneOpen;
     }
 
-    /** True while V9's black softphone widget should be the footer's Phone action. */
+    /** True while V9's softphone widget should be the footer's black-pill Phone action. */
     get useSoftphoneFooterVariant() {
         return this.isWorkModeV9Active;
     }
 
+    /**
+     * True while V10 is active: the footer's Phone action is replaced
+     * entirely by the left-positioned "Omni Inbox" trigger (see todoListStrip's
+     * useOmniVariant), styled after srinivas-majji/softphone's omniBar
+     * util__phone--bar. V9/every other version keeps the right-side button.
+     */
+    get useOmniFooterVariant() {
+        return this.isWorkModeV10Active;
+    }
+
     /** Reflects the correct widget's open state on the single footer Phone button. */
     get isFooterPhoneOpen() {
+        if (this.isWorkModeV10Active) return this.isInboxPanelOpen;
         return this.isWorkModeV9Active ? this.isSoftphoneOpen : this.isDialerOpen;
     }
 
@@ -407,13 +439,15 @@ export default class App extends LightningElement {
 
     /**
      * The theme switcher's floating palette icon is fixed to the same
-     * bottom-right corner as the footer's Phone button. Every other
-     * version's white Phone button sits far enough left of it to avoid
-     * overlap, but V9's black pill (plus its red badge) collides with it —
-     * so hide the theme switcher specifically while V9 is active.
+     * bottom-right corner as the footer's Phone button/tab, and kept
+     * colliding with it — V9's black pill (plus its red badge), the regular
+     * ui-dialer widget once open, and even at rest it was sitting right on
+     * top of the footer. Rather than keep chasing per-state overlap fixes,
+     * it's turned off entirely for this demo — always hidden regardless of
+     * which Work Mode version or widget is active.
      */
     get showThemeSwitcher() {
-        return !this.isWorkModeV9Active;
+        return false;
     }
 
     /**
@@ -423,18 +457,26 @@ export default class App extends LightningElement {
      * New object identity each time so the dialer's @api setter always
      * fires, even if the same number is dialed twice in a row.
      *
-     * Work Mode Version 9 pops the ported voice-dialer-v2 softphone widget
-     * instead (see FigmaWorkModeV2.requestDial(), which sets
-     * detail.widget = 'softphone' only when isVersion9) — every other
-     * caller keeps the existing ui-dialer widget.
+     * Work Mode Version 9 pops the softphone widget instead of ui-dialer, via
+     * detail.widget = 'softphone'. Version 10 pops the ported Omni Channel
+     * panel (ui-inbox-panel) based on isWorkModeV10Active.
+     * Every other version uses the plain ui-dialer widget.
      */
     handleDial(event) {
         const { phone, name, widget } = event.detail || {};
+        // V10 uses the ported Omni Channel panel (ui-inbox-panel + ui-softphone)
+        if (this.isWorkModeV10Active) {
+            this.inboxDialRequest = { number: phone, name, token: Date.now() };
+            this.isInboxPanelOpen = true;
+            return;
+        }
+        // V9 explicitly requests shell-softphone-widget
         if (widget === 'softphone') {
             this.softphoneDialRequest = { phone, name, ts: Date.now() };
             this.isSoftphoneOpen = true;
             return;
         }
+        // All other versions use ui-dialer
         this.dialRequest = { phone, name, ts: Date.now() };
         this.isDialerOpen = true;
     }

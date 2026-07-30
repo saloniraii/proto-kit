@@ -1,0 +1,101 @@
+<template lwc:render-mode="light">
+    <div class={panelClass}>
+        <!-- Header -->
+        <header class="ip-head">
+            <span class="ip-head__title">
+                <span class="ip-head__badge" aria-hidden="true">
+                    <lightning-icon icon-name={headIcon} size="x-small" variant="inverse"></lightning-icon>
+                </span>
+                {headTitle}
+            </span>
+            <span class="ip-head__actions">
+                <button class="ip-icon-btn" title="Settings" aria-label="Settings" onclick={handleGear}>
+                    <lightning-icon icon-name="utility:settings" size="x-small"></lightning-icon>
+                </button>
+                <button lwc:if={composer} class="ip-icon-btn" title="Minimize" aria-label="Minimize panel" onclick={handleMinimize}>
+                    <lightning-icon icon-name="utility:minimize_window" size="x-small"></lightning-icon>
+                </button>
+                <button lwc:if={showClose} class="ip-icon-btn" title="Close" aria-label="Close panel" onclick={handleClose}>
+                    <lightning-icon icon-name="utility:close" size="x-small"></lightning-icon>
+                </button>
+            </span>
+        </header>
+
+        <div class="ip-main">
+        <!-- Status dropdown -->
+        <div class="ip-statusbar">
+            <div class="ip-status" data-menu>
+                <button class="ip-status__btn" onclick={toggleStatus} aria-haspopup="true" aria-expanded={statusMenuOpen}>
+                    <span class="ip-status__label">{statusLabel}</span>
+                    <span class="ip-status__pill">
+                        <span class={statusDotClass} aria-hidden="true"></span>
+                        <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                    </span>
+                </button>
+                <template lwc:if={statusMenuOpen}>
+                    <div class="ip-status__menu" role="menu">
+                        <template for:each={presenceOptions} for:item="opt">
+                            <button key={opt.value} class={opt.itemCls} role="menuitem" data-value={opt.value} onclick={handleSelectStatus}>
+                                <span class={opt.cls} aria-hidden="true"></span>
+                                <span>{opt.label}</span>
+                            </button>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Outer tabs -->
+        <nav class="ip-tabs" role="tablist">
+            <button class={inboxTabClass} data-tab="inbox" role="tab" aria-selected={isInboxTab} onclick={handleTab}>
+                Inbox
+                <span class="ip-tab__count">{inboxCount}</span>
+            </button>
+            <button class={phoneTabClass} data-tab="phone" role="tab" aria-selected={isPhoneTab} onclick={handleTab}>Phone</button>
+        </nav>
+
+        <!-- Bodies -->
+        <div class="ip-body">
+            <template lwc:if={isInboxTab}>
+                <ul class="ip-list">
+                    <template for:each={inboxRows} for:item="item">
+                        <li key={item.id} class={item.rowClass}>
+                            <div class="ip-item__main">
+                                <a class="ip-item__id" href="#" onclick={handleOpenItem}>{item.id}</a>
+                                <a class="ip-item__title" href="#" onclick={handleOpenItem}>{item.title}</a>
+                                <div class="ip-item__meta">
+                                    <span class="ip-item__phone" aria-hidden="true">
+                                        <lightning-icon icon-name="utility:call" size="xx-small" variant="inverse"></lightning-icon>
+                                    </span>
+                                    <span class="ip-item__metatext">{item.meta}</span>
+                                </div>
+                            </div>
+                            <template lwc:if={item.showActions}>
+                                <div class="ip-item__actions">
+                                    <button class="ip-item__btn ip-item__btn--decline" data-id={item.id} onclick={handleDeclineItem} aria-label="Decline" title="Decline">
+                                        <lightning-icon icon-name="utility:close" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <button class="ip-item__btn ip-item__btn--accept" data-id={item.id} onclick={handleAcceptItem} aria-label="Accept" title="Accept">
+                                        <lightning-icon icon-name="utility:check" size="xx-small"></lightning-icon>
+                                    </button>
+                                </div>
+                            </template>
+                        </li>
+                    </template>
+                    <template lwc:if={hasNoItems}>
+                        <li class="ip-empty">You're all caught up.</li>
+                    </template>
+                </ul>
+            </template>
+
+            <template lwc:if={isPhoneTab}>
+                <div class="ip-phone" onopencallsettings={handleOpenCallSettings}>
+                    <ui-softphone docked embedded theme="262" version="262ga" hide-tabs={hideSoftphoneTabs} pending-dial={pendingDial}></ui-softphone>
+                </div>
+            </template>
+        </div>
+
+        <ui-call-settings lwc:if={settingsOpen} active-tab={settingsTab} onclose={handleCloseSettings}></ui-call-settings>
+        </div>
+    </div>
+</template>

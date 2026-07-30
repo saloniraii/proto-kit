@@ -1,0 +1,79 @@
+<template>
+    <lightning-modal-header label="Voicemail manager"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="slds-p-around_x-small">
+            <lightning-button-group class="slds-m-bottom_small">
+                <lightning-button label="Greetings" variant={greetingsVariant} data-section="greetings" onclick={handleSection}></lightning-button>
+                <lightning-button label="Drop messages" variant={dropsVariant} data-section="drops" onclick={handleSection}></lightning-button>
+            </lightning-button-group>
+
+            <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">{sectionHint}</p>
+
+            <template lwc:if={hasRows}>
+                <ul class="vmm-list">
+                    <template for:each={rows} for:item="r">
+                        <li key={r.id} class={r.rowClass} draggable="true" data-id={r.id} ondragstart={handleDragStart} ondragover={handleDragOver} ondrop={handleDrop} ondragend={handleDragEnd}>
+                            <span class="slds-col slds-no-flex vmm-row__grip" title="Drag to reorder" aria-hidden="true">
+                                <lightning-icon icon-name="utility:drag_and_drop" size="x-small" alternative-text="Drag to reorder"></lightning-icon>
+                            </span>
+                            <button class="slds-col slds-no-flex vmm-row__play" type="button" data-id={r.id} onclick={handlePlay} title={r.playTitle} aria-label={r.playTitle} aria-pressed={r.isPlaying}>
+                                <lightning-icon icon-name={r.playIcon} size="x-small"></lightning-icon>
+                            </button>
+                            <div class="slds-col slds-grow vmm-row__info">
+                                <span class="slds-text-body_regular slds-text-color_default">{r.label}</span>
+                                <template lwc:if={r.isDefault}>
+                                    <lightning-badge label="Default" class="slds-m-left_x-small"></lightning-badge>
+                                </template>
+                                <div class="slds-text-body_small slds-text-color_weak">{r.metaLabel}</div>
+                            </div>
+                            <div class="slds-col slds-no-flex slds-grid slds-grid_vertical-align-center vmm-row__actions">
+                                <lightning-button-icon icon-name="utility:check" variant="border-filled" alternative-text="Set as default" title="Set as default" data-id={r.id} onclick={handleSetDefault} disabled={r.isDefault}></lightning-button-icon>
+                                <lightning-button-icon icon-name="utility:delete" alternative-text="Delete" title="Delete" data-id={r.id} onclick={handleDelete}></lightning-button-icon>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+            <template lwc:else>
+                <p class="slds-text-body_regular slds-text-color_weak slds-p-vertical_small slds-align_absolute-center">Nothing here yet. Record or upload to get started.</p>
+            </template>
+
+            <div class="slds-grid slds-grid_vertical-align-center slds-m-top_medium slds-p-top_small vmm-add">
+                <template lwc:if={pendingRecording}>
+                    <div class="vmm-name">
+                        <lightning-input class="vmm-name__input" type="text" label="Name this recording" placeholder="e.g. Friendly greeting" value={pendingName} max-length="60" onchange={handlePendingNameChange} oncommit={handleSaveRecording}></lightning-input>
+                        <div class="vmm-name__actions">
+                            <lightning-button label="Discard" onclick={handleDiscardRecording}></lightning-button>
+                            <lightning-button variant="brand" label="Save recording" icon-name="utility:save" onclick={handleSaveRecording}></lightning-button>
+                        </div>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <div class="vmm-reccontrol">
+                        <template lwc:if={recording}>
+                            <button class="vmm-recbtn" type="button" onclick={handleToggleRecord} aria-label="Stop recording" title="Stop recording">
+                                <lightning-icon icon-name="utility:stop" size="xx-small" variant="inverse"></lightning-icon>
+                                <span class="vmm-recbtn__time">{recElapsed}</span>
+                                <span class="vmm-recbtn__meter" role="img" aria-label="Recording audio level">
+                                    <template for:each={recBars} for:item="b">
+                                        <span key={b.id} class="vmm-recbtn__bar" style={b.style}></span>
+                                    </template>
+                                </span>
+                            </button>
+                        </template>
+                        <template lwc:else>
+                            <lightning-button variant="neutral" icon-name="utility:record" label="Record" onclick={handleToggleRecord} class="vmm-record"></lightning-button>
+                        </template>
+                    </div>
+                    <lightning-input type="file" accept="audio/*" label="Upload recording" variant="label-hidden" onchange={handleUpload} class="vmm-upload"></lightning-input>
+                </template>
+            </div>
+            <template lwc:if={recError}>
+                <p class="slds-text-color_error slds-text-body_small slds-m-top_xx-small">{recError}</p>
+            </template>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Done" variant="brand" onclick={handleDone} title="Done"></lightning-button>
+    </lightning-modal-footer>
+</template>
