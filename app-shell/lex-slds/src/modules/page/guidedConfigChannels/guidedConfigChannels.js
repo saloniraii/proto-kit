@@ -7,13 +7,17 @@ export default class GuidedConfigChannels extends LightningElement {
         document.body.style.overflow = 'hidden';
 
         // Hide the shell chrome elements
-        const globalNav = document.querySelector('.shell-chrome');
-        const appHeader = document.querySelector('.app-header');
-        const shellNav = document.querySelector('.shell-nav');
+        const globalShell = document.querySelector('shell-global-shell');
+        const globalHeader = document.querySelector('ui-global-header');
+        const verticalNav = document.querySelector('chrome-vertical-nav');
+        const themeSwitcher = document.querySelector('shell-theme-switcher');
+        const todoList = document.querySelector('ui-todo-list-strip');
 
-        if (globalNav) globalNav.style.display = 'none';
-        if (appHeader) appHeader.style.display = 'none';
-        if (shellNav) shellNav.style.display = 'none';
+        if (globalShell) globalShell.style.display = 'none';
+        if (globalHeader) globalHeader.style.display = 'none';
+        if (verticalNav) verticalNav.style.display = 'none';
+        if (themeSwitcher) themeSwitcher.style.display = 'none';
+        if (todoList) todoList.style.display = 'none';
     }
 
     disconnectedCallback() {
@@ -21,12 +25,16 @@ export default class GuidedConfigChannels extends LightningElement {
         document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
 
-        const globalNav = document.querySelector('.shell-chrome');
-        const appHeader = document.querySelector('.app-header');
-        const shellNav = document.querySelector('.shell-nav');
+        const globalShell = document.querySelector('shell-global-shell');
+        const globalHeader = document.querySelector('ui-global-header');
+        const verticalNav = document.querySelector('chrome-vertical-nav');
+        const themeSwitcher = document.querySelector('shell-theme-switcher');
+        const todoList = document.querySelector('ui-todo-list-strip');
 
-        if (globalNav) globalNav.style.display = '';
-        if (appHeader) appHeader.style.display = '';
-        if (shellNav) shellNav.style.display = '';
+        if (globalShell) globalShell.style.display = '';
+        if (globalHeader) globalHeader.style.display = '';
+        if (verticalNav) verticalNav.style.display = '';
+        if (themeSwitcher) themeSwitcher.style.display = '';
+        if (todoList) todoList.style.display = '';
     }
 }
