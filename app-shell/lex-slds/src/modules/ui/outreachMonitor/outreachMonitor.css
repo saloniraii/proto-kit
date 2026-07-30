@@ -1,0 +1,344 @@
+/* Outreach Monitor
+ *
+ * Styles mirror the production `sales_einstein_sdr-kpi-panel`
+ * treatment: a flat row of tab-style KPI buttons (active tab picks up
+ * a blue underline bar), a horizontal chip row for sub-KPIs, then a
+ * meta row and the data table below.
+ */
+
+:host {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border-radius: var(--slds-g-radius-border-3, 0.5rem);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    overflow: hidden;
+}
+
+.om-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* SLDS applies a default `margin-inline-start` between adjacent
+ * `.slds-button` siblings so ad-hoc button groups don't touch.
+ * Our KPI tabs and sub-KPI chips both extend `.slds-button` but
+ * already own their spacing via the container's `gap` (see
+ * `.kpiElementsWrapper` and `.subKpiContainer`). Clearing the SLDS
+ * default here prevents a double-margin that would push chips off
+ * the row and misalign KPI tab widths. */
+.runtime_pipeline_inspectorKpiPanelWrapper.om-panel .slds-button + .slds-button {
+    margin-inline-start: 0;
+}
+
+/* NOTE: The `.slds-table_header-fixed_container` border/radius
+ * override for our datatable lives in `src/styles/global.css`
+ * because that element is inside `<lightning-datatable>`'s shadow
+ * DOM. Component-scoped CSS here can't reach across the boundary.
+ * See global.css § "Outreach Monitor · lightning-datatable
+ * container flush". */
+
+/* ================================================================
+   KPI tab row  (.kpiElementsWrapper / .kpiTabItem)
+   ================================================================ */
+
+.kpiElementsWrapper {
+    /* Flat 4-column strip; buttons stretch equally. */
+    align-items: stretch;
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.kpiTabItem {
+    /* Reset SLDS button chrome so the tile fills the column. */
+    display: block;
+    text-align: left;
+    padding: var(--slds-g-spacing-4, 1rem);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    height: auto;
+    line-height: normal;
+    cursor: pointer;
+    /* Bottom accent strip carries the selected state (blue under-
+       line). Transparent by default; blue when .slds-is-active. */
+    box-shadow: inset 0 -3px 0 0 transparent;
+    /* Both gaining and losing the selected state must land in the frame
+       of the click, since the table below swaps on the next frame.
+       `!important` is doing real work here: SLDS 2 animates box-shadow on
+       every enabled button via `.slds-button:not([disabled])`
+       (transform 150ms, box-shadow 150ms), and this app runs synthetic
+       shadow, so that global rule reaches inside the component. At
+       specificity (0,2,0) it outranks a plain `.kpiTabItem` rule, and the
+       selected state is drawn with an inset box-shadow, so the vendor
+       transition was fading the blue underline in and out no matter what
+       this rule declared. Matching its specificity would mean covering
+       the base, :hover, :active, and active-plus-hover combinations
+       separately. */
+    transition: none !important;
+    position: relative;
+    /* Neutralize the SLDS bordered-button hover transform (a slight
+       translateY/scale) so KPI tabs stay flush against each other
+       and the tab strip doesn't jitter on hover. Overriding the
+       custom property covers both rest and hover — SLDS reads
+       `--slds-s-button-bordered-transform-hover` inside its
+       `:hover` rule, so setting it to `none` at the base selector
+       cascades into hover without needing a separate rule. */
+    --slds-s-button-bordered-transform-hover: none;
+    transform: none;
+}
+.kpiTabItem:hover,
+.kpiTabItem:focus,
+.kpiTabItem:active {
+    transform: none;
+}
+
+.kpiTabItem + .kpiTabItem {
+    border-left: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+
+.kpiTabItem:hover {
+    background: var(--slds-g-color-palette-electric-blue-95, #ebf3ff);
+}
+
+.kpiTabItem:focus-visible {
+    outline: 2px solid var(--slds-g-color-palette-electric-blue-40, #0250d9);
+    outline-offset: -2px;
+}
+
+/* Active tab: soft blue tint + blue underline strip. */
+.kpiTabItem.slds-is-active {
+    background: var(--slds-g-color-palette-electric-blue-95, #ebf3ff);
+    box-shadow: inset 0 -3px 0 0 var(--slds-g-color-palette-electric-blue-40, #0250d9);
+}
+
+.kpiTabItem.slds-is-active:hover {
+    background: var(--slds-g-color-palette-electric-blue-90, #d6e6ff);
+}
+
+/* Inner wrapper that stacks label + value inside each KPI tab.
+ * The button already provides its own padding; this column just
+ * controls vertical rhythm between the two lines. */
+.kpiTabItem > .slds-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.om-kpi-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    /* Muted label color so the big KPI value below carries the
+     * visual weight. `on-surface-3` in SLDS 2 resolves to the
+     * palette's ~blue-15 (a low-chroma cool gray). */
+    color: var(--slds-g-color-on-surface-3, #5c5c5c);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: var(--slds-g-font-line-height-2, 1.25);
+}
+
+.om-kpi-label__text {
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    /* Dark navy (SLDS 2 blue-15) — same shade as the KPI value
+     * below so label and value read as one visual pair. */
+    color: var(--slds-g-color-palette-blue-15, #0b2745);
+}
+
+.om-kpi-help {
+    /* Info icon hidden for now — reveal by switching back to
+     * `display: inline-flex`. Kept in the template so the a11y
+     * label and hook are still authored in one place. */
+    display: none;
+    align-items: center;
+    padding: 0 !important;
+    line-height: 0;
+}
+
+.om-kpi-help__icon {
+    /* SLDS "light icon" color (#747474). Semantic token
+     * `--slds-g-color-icon-light` where available, else the
+     * neutral-base-50 palette step used across the codebase for
+     * light-weight utility icons, else the explicit hex. */
+    --slds-c-icon-color-foreground: var(--slds-g-color-icon-light, var(--slds-g-color-neutral-base-50, #747474));
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-icon-light, var(--slds-g-color-neutral-base-50, #747474));
+}
+
+.om-kpi-value {
+    margin-top: var(--slds-g-spacing-1, 0.25rem);
+    font-size: var(--slds-g-font-scale-3, 1.25rem);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    line-height: var(--slds-g-font-line-height-1, 1.15);
+    /* Dark navy (SLDS 2 blue-15) — matches the label above. */
+    color: var(--slds-g-color-palette-blue-15, #0b2745);
+}
+
+/* ================================================================
+   Sub-KPI chip row  (.subKpiContainer / .kpiItem / .subKpiContent)
+   ================================================================ */
+
+.subKpiContainer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem) !important;
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    background: var(--slds-g-color-surface-1, #ffffff);
+}
+
+.subKpiTooltipWrapper {
+    display: inline-flex;
+}
+
+.kpiItem {
+    /* Reset SLDS button + apply chip shape. */
+    display: inline-flex;
+    align-items: center;
+    padding: var(--slds-g-spacing-1, 0.25rem) var(--slds-g-spacing-3, 0.75rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    border-radius: 999px;
+    color: var(--slds-g-color-on-surface-2, #444444);
+    cursor: pointer;
+    height: auto;
+    line-height: 1.25;
+    font-size: var(--slds-g-font-scale-base, 0.8125rem);
+    /* No transition at rest. Unlike .kpiTabItem, the selected chip is
+       drawn with background, text, and border color rather than a
+       box-shadow, and the SLDS button rule that outranks this one only
+       animates transform and box-shadow, so those flips are already
+       instant without an !important. The hover rule below adds its own
+       fade, scoped away from the selected chip so a click stays
+       instant. */
+}
+
+.kpiItem:hover:not(.slds-is-active) {
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    transition: background-color 100ms ease, color 100ms ease,
+        border-color 100ms ease;
+}
+
+.kpiItem:focus-visible {
+    outline: 2px solid var(--slds-g-color-palette-electric-blue-40, #0250d9);
+    outline-offset: 2px;
+}
+
+/* Active chip: filled cloud blue + white text. */
+.kpiItem.slds-is-active {
+    background: var(--slds-g-color-palette-electric-blue-40, #0250d9);
+    color: #ffffff;
+    border-color: var(--slds-g-color-palette-electric-blue-40, #0250d9);
+}
+
+.kpiItem.slds-is-active:hover {
+    background: var(--slds-g-color-palette-electric-blue-30, #022a99);
+    color: #ffffff;
+}
+
+.subKpiContent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.subKpiLabel {
+    color: inherit;
+    /* Override SLDS `.slds-button` default weight (usually 6/600)
+       so the chip's label reads as body text next to its bolder
+       count. Explicit weight-4 avoids relying on inheritance. */
+    font-weight: var(--slds-g-font-weight-4, 400);
+}
+
+.subKpiDivider {
+    opacity: 0.6;
+}
+
+.subKpiValue {
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: inherit;
+}
+
+.subKpiWarning {
+    display: inline-flex;
+    align-items: center;
+}
+
+.subKpiWarningIcon {
+    /* Match production: orange warning icon that stays orange in
+       both the active and inactive states. */
+    --slds-c-icon-color-foreground: var(--slds-g-color-palette-warm-orange-40, #ea7600);
+    --slds-c-icon-color-foreground-default: var(--slds-g-color-palette-warm-orange-40, #ea7600);
+}
+
+/* ================================================================
+   Meta row  (item count / sort / filter summary + row actions)
+   ================================================================ */
+
+.om-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    background: var(--slds-g-color-surface-1, #ffffff);
+    border-bottom: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+
+.om-meta-text {
+    color: var(--slds-g-color-on-surface-2, #444444);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.om-meta-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* ================================================================
+   Table
+   ================================================================ */
+
+.om-table-wrap {
+    background: var(--slds-g-color-surface-1, #ffffff);
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.om-table-wrap > * {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.om-table thead th {
+    background: var(--slds-g-color-surface-container-1, #f9f9f9);
+    color: var(--slds-g-color-on-surface-2, #444444);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.om-status-badge {
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+    color: var(--slds-g-color-on-surface-1, #181818);
+}
+
+.om-empty {
+    padding: var(--slds-g-spacing-8, 2rem);
+    text-align: center;
+    color: var(--slds-g-color-on-surface-2, #444444);
+}

@@ -1,0 +1,59 @@
+<template>
+    <div class="warroom-signals">
+        <header class="slds-panel__header warroom-signals__header">
+            <h2
+                class="slds-panel__header-title slds-text-heading_small slds-truncate warroom-signals__title"
+                title="Leads">Leads</h2>
+            <span class="slds-badge slds-theme_success warroom-signals__count">{countLabel}</span>
+        </header>
+
+        <p class="warroom-signals__showing">{showingLabel}</p>
+
+        <div class="warroom-signals__list">
+            <template for:each={rows} for:item="row">
+                <!--
+                    Every row is a button so drilling in works from the
+                    keyboard. Rows with no record behind them are
+                    disabled, which drops them out of the tab order and
+                    removes the hover affordance.
+                -->
+                <button
+                    key={row.id}
+                    type="button"
+                    class={row.rowClass}
+                    data-id={row.recordId}
+                    disabled={row.disabled}
+                    onclick={handleRowClick}
+                >
+                    <!--
+                        Name leads the row and the timestamp closes it, with
+                        the time last in the DOM as well as on the right, so
+                        a screen reader hears the byline before the clock.
+                    -->
+                    <span class="warroom-signals__meta">
+                        <template if:true={row.recordName}>
+                            <span class="warroom-signals__account">{row.recordName}</span>
+                        </template>
+                        <!-- Live rides beside the name, in the badge the
+                             metro roster uses in the same spot. -->
+                        <template if:true={row.live}>
+                            <span class="slds-badge slds-theme_success warroom-signals__chip">Live</span>
+                        </template>
+                        <template if:true={row.recordOrg}>
+                            <span class="warroom-signals__org">{row.recordOrg}</span>
+                        </template>
+                        <span class={row.agentDotClass}></span>
+                        <span class="warroom-signals__agent">{row.agentLabel}</span>
+                        <span class="warroom-signals__time">{row.age}</span>
+                    </span>
+
+                    <span class="warroom-signals__signal">{row.signalText}</span>
+
+                    <!-- Signal tags and what the agent did, middot-joined
+                         into the one quiet line the roster closes with. -->
+                    <span class="warroom-signals__response">{row.reason}</span>
+                </button>
+            </template>
+        </div>
+    </div>
+</template>

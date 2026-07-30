@@ -1,0 +1,231 @@
+/* ---------------------------------------------------------------------------
+   Warroom leads feed
+
+   Header, row anatomy, type and spacing are shared with the metro roster
+   (`warroomRoster.css`), because the two take turns in the same rail and
+   any difference between them reads as the panel changing shape rather
+   than changing contents. Name carries the row, the signal under it is a
+   step quieter, and the tags-and-action line is quieter again.
+
+   Every color, type size, border, and radius here resolves through an
+   SLDS 2 global hook. One note on the choices, because the obvious token
+   is the wrong one:
+
+   - Agent dots use the five hue ramps SLDS ships (`success`, `accent`,
+     `warning`, `error`, and the navy `on-surface-3`) as a categorical
+     palette. The hues carry no severity meaning here, they only separate
+     one agent from another. SLDS 2 has no data-viz hue set, and the
+     alternative was hand-picked hex.
+   --------------------------------------------------------------------------- */
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+/* Fills the rail the card gives it and scrolls the list inside, rather than
+   capping itself and letting the card grow. */
+.warroom-signals {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Reads as an SLDS panel header. The blueprint class carries the padding,
+   the rule underneath and the flex row, and the title takes the panel
+   title's type ramp. There is no actions region because this header has no
+   close button to put in one, so the count pill sits where it would. */
+.warroom-signals__header {
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.warroom-signals__title {
+    margin: 0;
+    min-width: 0;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-weight: var(--slds-g-font-weight-4, 400);
+}
+
+/* The SLDS badge blueprint carries the shape, the type and the teal from
+   `slds-theme_success`. All this adds is holding its width in the header. */
+.warroom-signals__count {
+    flex-shrink: 0;
+}
+
+/* Which of the two numbers the list is showing, because the badge above it
+   reports the other one. Same caption as the metro roster's. */
+.warroom-signals__showing {
+    margin: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-3, 0.75rem)
+        var(--slds-g-spacing-1, 0.25rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.6875rem;
+}
+
+.warroom-signals__list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+
+/* --- Rows ---------------------------------------------------------------- */
+
+.warroom-signals__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-sizing-2, 0.25rem);
+    width: 100%;
+    padding: var(--slds-g-spacing-4, 1rem) var(--slds-g-spacing-3, 0.75rem);
+    border: none;
+    border-bottom: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #c9c9c9);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: default;
+}
+
+.warroom-signals__row_clickable {
+    cursor: pointer;
+}
+
+.warroom-signals__row_clickable:hover {
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+}
+
+.warroom-signals__row:focus-visible {
+    outline: var(--slds-g-sizing-1, 0.125rem) solid var(--slds-g-color-accent-2, #0250d9);
+    outline-offset: calc(-1 * var(--slds-g-sizing-1, 0.125rem));
+}
+
+/* Keep the Leads rows on the same neutral surface as the metro roster.
+   Recency is already carried by the timestamp, so the first row does not
+   need a second blue selected-state treatment. */
+.warroom-signals__row_fresh {
+    background: transparent;
+}
+
+/* One line, name to timestamp, and it stays one line: the name gives up
+   characters to an ellipsis before the clock gets pushed off the end. */
+.warroom-signals__meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.8125rem;
+}
+
+/* Closes the row, hard right. */
+.warroom-signals__time {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding-inline-start: var(--slds-g-spacing-1, 0.25rem);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Live flag uses the badge blueprint, taken in to sit beside a 13px name
+   without becoming the strongest thing on the line. Same chip the metro
+   roster puts here. */
+.warroom-signals__chip {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 var(--slds-g-spacing-1, 0.25rem);
+    font-size: 0.6875rem;
+    line-height: 1.45;
+}
+
+/* The one piece of emphasis in the row. Neutral rather than link blue: the
+   whole row is the click target, so a blue name would promise a second one
+   that is not there. */
+.warroom-signals__account {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Org is parked. Drop the `display` line to bring it back: it trails the
+   name behind a middot and is the first thing to truncate. */
+.warroom-signals__org {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.warroom-signals__org::before {
+    content: '\00b7';
+    margin-inline-end: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* Agent byline is hidden for now, and so is the coloured dot that used to
+   stand in for it, which would otherwise leave the row trailing off into a
+   bare colour chip now that the org has gone too. */
+.warroom-signals__agent {
+    display: none;
+}
+
+.warroom-signals__agent-dot {
+    display: none;
+    flex-shrink: 0;
+    width: var(--slds-g-sizing-2, 0.25rem);
+    height: var(--slds-g-sizing-2, 0.25rem);
+    margin-inline-start: var(--slds-g-spacing-1, 0.25rem);
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: currentColor;
+}
+
+.warroom-signals__agent-dot_orchestrator {
+    color: var(--slds-g-color-success-1, #056764);
+}
+
+.warroom-signals__agent-dot_writer {
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.warroom-signals__agent-dot_dialer {
+    color: var(--slds-g-color-warning-1, #8c4b02);
+}
+
+.warroom-signals__agent-dot_coach {
+    color: var(--slds-g-color-error-1, #b60554);
+}
+
+.warroom-signals__agent-dot_prospector {
+    color: var(--slds-g-color-on-surface-3, #03234d);
+}
+
+/* A notch above the type scale, which stops at 0.75rem, and left at book
+   weight. It shares its size with the name above it and lets that name
+   carry the emphasis for the row. */
+.warroom-signals__signal {
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-weight: var(--slds-g-font-weight-4, 400);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+/* Signal tags and what the agent did close the row as one quiet
+   middot-joined line, which is the metro roster's origin line. The tags used
+   to sit in a blue chip here; a filled pill on the third line pulled rank on
+   the name above it.
+
+   Clamped at two lines rather than truncated at one, which is the one place
+   this parts from the roster: its origin line is three or four words, and
+   the agent's action here is a sentence that would be all ellipsis. */
+.warroom-signals__response {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: var(--slds-g-color-on-surface-3, #03234d);
+    font-size: 0.6875rem;
+    line-height: 1.35;
+}
+

@@ -1,0 +1,636 @@
+/* ---------------------------------------------------------------------------
+   Warroom account spotlight
+
+   Shares the feed's footprint so swapping between the two does not
+   resize the card.
+   --------------------------------------------------------------------------- */
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+.warroom-spotlight {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Name on the left, close on the right, matching the Monitor tab's record
+   panel. Back is spelled as a close because it is the only way out of the
+   panel, and the label lives on the button's title. */
+.warroom-spotlight__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+.warroom-spotlight__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Agent Activity hands its scrolling to the conversation card, which sizes
+   itself to the leftover height. `min-height: 0` is what lets the card
+   shrink below the thread's natural height and scroll instead of pushing the
+   tab body taller than the panel. */
+.warroom-spotlight__body_agent {
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* --- Identity ------------------------------------------------------------ */
+
+.warroom-spotlight__identity {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+}
+
+.warroom-spotlight__name {
+    margin: 0;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: var(--slds-g-font-scale-2, 1rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    line-height: 1.25;
+}
+
+.warroom-spotlight__company {
+    margin: 0;
+    overflow: hidden;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --- Attributes ---------------------------------------------------------- */
+
+/* Two columns and four cells, the same info grid the Monitor panel shows,
+   down to the label sitting beside its value rather than above it and the
+   1rem the cells are padded by. */
+.warroom-spotlight__attrs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+.warroom-spotlight__attr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-4, 1rem);
+}
+
+.warroom-spotlight__attr:nth-child(odd) {
+    border-right: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+.warroom-spotlight__attr:nth-child(-n + 2) {
+    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+.warroom-spotlight__attr-label {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    white-space: nowrap;
+}
+
+.wsp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    white-space: nowrap;
+}
+
+.warroom-spotlight__check {
+    --slds-s-icon-color-foreground: currentColor;
+}
+
+/* --- Tabs ---------------------------------------------------------------- */
+
+.warroom-spotlight__tabs {
+    flex-shrink: 0;
+}
+
+.warroom-spotlight__tabs .slds-tabs_default__nav {
+    padding: 0 var(--slds-g-spacing-3, 0.75rem);
+}
+
+.warroom-spotlight__tabs .slds-tabs_default__link {
+    height: 2.25rem;
+    line-height: 2.25rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+}
+
+.warroom-spotlight__tab-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.warroom-spotlight__tab-icon {
+    --slds-s-icon-color-foreground: currentColor;
+}
+
+/* --- Why this conversation ----------------------------------------------- */
+
+.warroom-spotlight__source {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.35;
+}
+
+.warroom-spotlight__source-label {
+    display: block;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.warroom-spotlight__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* --- Sections ------------------------------------------------------------ */
+
+.warroom-spotlight__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.warroom-spotlight__section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.warroom-spotlight__section-title {
+    margin: 0;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.warroom-spotlight__cadence-label {
+    flex-shrink: 0;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.625rem;
+}
+
+/* --- Cadence bar --------------------------------------------------------- */
+
+.warroom-spotlight__cadence {
+    display: flex;
+    gap: 0.1875rem;
+}
+
+.warroom-spotlight__segment {
+    flex: 1 1 0;
+    height: 0.5rem;
+    border-radius: var(--slds-g-radius-border-1, 0.125rem);
+    background: light-dark(rgb(229, 229, 229), rgb(60, 60, 60));
+}
+
+.warroom-spotlight__segment_filled {
+    background: var(--slds-g-color-accent-2, #0250d9);
+}
+
+/* --- Actions ------------------------------------------------------------- */
+
+.warroom-spotlight__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+/* --- Agents -------------------------------------------------------------- */
+
+.warroom-spotlight__agents,
+.warroom-spotlight__activity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.warroom-spotlight__agent {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.warroom-spotlight__agent-dot {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.25rem;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: currentColor;
+}
+
+.warroom-spotlight__agent-dot_info {
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.warroom-spotlight__agent-dot_danger {
+    color: var(--slds-g-color-error-1, #b60554);
+}
+
+.warroom-spotlight__agent-dot_success {
+    color: var(--slds-g-color-success-1, #056764);
+}
+
+.warroom-spotlight__agent-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+}
+
+.warroom-spotlight__agent-name {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.warroom-spotlight__badge {
+    padding: 0 0.25rem;
+    border-radius: var(--slds-g-radius-border-1, 0.125rem);
+    background: var(--slds-g-color-error-container-1, #fddde3);
+    color: var(--slds-g-color-on-error-1, #b60554);
+    font-size: 0.5625rem;
+    font-weight: var(--slds-g-font-weight-7, 700);
+    text-transform: uppercase;
+}
+
+.warroom-spotlight__agent-status,
+.warroom-spotlight__activity-text {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.35;
+}
+
+.warroom-spotlight__age {
+    flex-shrink: 0;
+    min-width: 2.25rem;
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.625rem;
+}
+
+/* --- Activity ------------------------------------------------------------ */
+
+.warroom-spotlight__activity-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.warroom-spotlight__activity-dot {
+    flex-shrink: 0;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-top: 0.3125rem;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: currentColor;
+}
+
+.warroom-spotlight__activity-dot_email {
+    color: var(--slds-g-color-accent-2, #0250d9);
+}
+
+.warroom-spotlight__activity-dot_call {
+    color: light-dark(rgb(11, 130, 124), rgb(3, 180, 167));
+}
+
+.warroom-spotlight__activity-dot_missed {
+    color: var(--slds-g-color-error-1, #b60554);
+}
+
+.warroom-spotlight__activity-dot_linkedin {
+    color: light-dark(rgb(114, 70, 199), rgb(178, 152, 245));
+}
+
+/* --- Conversation -------------------------------------------------------- */
+
+.warroom-spotlight__message {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: var(--slds-g-spacing-2, 0.5rem);
+    border: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+}
+
+/* When there is no thread this note is the card body's only child, so it
+   carries the inset the thread's own padding would have given it. */
+.warroom-spotlight__conv-body > .warroom-spotlight__message {
+    flex: 0 0 auto;
+    margin: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.warroom-spotlight__message-to {
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: 0.625rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.warroom-spotlight__message-body {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+
+/* --- Conversation card ----------------------------------------------------
+   Header, scrolling thread, optional footer. The card takes the height the
+   tab has left over rather than a fixed one, so the same markup works
+   whether the rail is tall or short. */
+
+.warroom-spotlight__conv {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    /* Keeps the scrolling body clipped to the card's rounded corners. */
+    overflow: hidden;
+}
+
+.warroom-spotlight__conv-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    border-bottom: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+}
+
+/* The chat glyph ships orange. Teal here, set through the icon's own
+   background hook, so the card mark reads as agent work alongside the teal
+   live pill beside it. */
+.warroom-spotlight__conv-icon {
+    --slds-c-icon-color-background: var(--slds-g-color-palette-teal-50, #0b827c);
+}
+
+.warroom-spotlight__conv-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+    font-size: 0.8125rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.warroom-spotlight__conv-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* --- Live transcript ------------------------------------------------------
+   Same bubble language as the Monitor conversation log: the person on the
+   right in solid navy, the agent on the left in a bordered surface bubble.
+   Sized down for a 22rem panel rather than a modal. */
+
+.warroom-spotlight__live {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.3125rem;
+    border-radius: var(--slds-g-radius-border-4, 0.75rem);
+    background: var(--slds-g-color-success-container-1, #cdefc4);
+    color: var(--slds-g-color-on-success-1, #056764);
+    font-size: 0.5625rem;
+    font-weight: var(--slds-g-font-weight-7, 700);
+    text-transform: uppercase;
+    letter-spacing: 0.03125rem;
+}
+
+.warroom-spotlight__live::before {
+    content: '';
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: currentColor;
+    animation: warroom-spotlight-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes warroom-spotlight-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.25;
+    }
+}
+
+/* The card owns the border, the radius and the surface now, so the thread
+   only spaces its turns. */
+.warroom-spotlight__thread {
+    /* Grows to the card body's height, never shrinks under its turns, which
+       is what makes the body the thing that scrolls. */
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+}
+
+/* Turns sit at the bottom and rise as the thread plays, rather than leaving
+   the card empty below a two-line start. An auto margin on a spacer does
+   this without `justify-content: flex-end`, which can strand the top of an
+   overflowing thread out of scroll reach: once the turns overflow there is
+   no free space left, so the margin resolves to zero. */
+.warroom-spotlight__thread::before {
+    content: '';
+    margin-top: auto;
+}
+
+/* Avatar column first for the agent, flipped for the person. */
+.warroom-spotlight__turn {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    align-items: flex-start;
+    animation: warroom-spotlight-land 0.22s ease-out;
+}
+
+.warroom-spotlight__turn_them {
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+}
+
+/* One column, both directions, when the avatars are parked. */
+.warroom-spotlight__thread_bare .warroom-spotlight__turn,
+.warroom-spotlight__thread_bare .warroom-spotlight__turn_them {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.warroom-spotlight__turn_them .warroom-spotlight__turn-col {
+    order: 1;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.warroom-spotlight__turn_them .warroom-spotlight__avatar {
+    order: 2;
+}
+
+@keyframes warroom-spotlight-land {
+    from {
+        opacity: 0;
+        transform: translateY(0.25rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.warroom-spotlight__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: light-dark(rgb(229, 239, 255), rgb(40, 52, 74));
+}
+
+.warroom-spotlight__turn-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1875rem;
+    min-width: 0;
+}
+
+.warroom-spotlight__bubble {
+    display: flex;
+    flex-direction: column;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    max-width: 100%;
+    padding: 0.375rem var(--slds-g-spacing-2, 0.5rem);
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    font-size: var(--slds-g-font-scale-neg-1, 0.75rem);
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.warroom-spotlight__bubble_agent {
+    align-self: flex-start;
+    border: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    background: var(--slds-g-color-surface-1, #ffffff);
+    color: var(--slds-g-color-on-surface-2, #2e2e2e);
+}
+
+/* Navy rather than the accent blue, so a person's turn does not read as a
+   selected or actionable element the way a brand-filled block would. */
+.warroom-spotlight__bubble_them {
+    align-self: flex-end;
+    background: light-dark(rgb(13, 33, 73), rgb(28, 58, 117));
+    color: #ffffff;
+}
+
+.warroom-spotlight__options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.warroom-spotlight__option-name {
+    font-weight: var(--slds-g-font-weight-7, 700);
+}
+
+.warroom-spotlight__sources {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.625rem;
+}
+
+.warroom-spotlight__source-link {
+    color: var(--slds-g-color-accent-2, #0250d9);
+    text-decoration: underline;
+}
+
+.warroom-spotlight__byline {
+    color: var(--slds-g-color-on-surface-1, #5c5c5c);
+    font-size: 0.5625rem;
+}
+
+/* --- Typing indicator ----------------------------------------------------- */
+
+.warroom-spotlight__typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    padding: 0.4375rem var(--slds-g-spacing-2, 0.5rem);
+    border: 1px solid light-dark(rgb(229, 229, 229), rgb(56, 56, 56));
+    border-radius: var(--slds-g-radius-border-2, 0.25rem);
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+}
+
+.warroom-spotlight__turn_them .warroom-spotlight__typing {
+    align-self: flex-end;
+}
+
+.warroom-spotlight__dot {
+    width: 0.25rem;
+    height: 0.25rem;
+    border-radius: var(--slds-g-radius-border-circle, 50%);
+    background: var(--slds-g-color-on-surface-1, #5c5c5c);
+    animation: warroom-spotlight-typing 1.1s ease-in-out infinite;
+}
+
+.warroom-spotlight__dot:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.warroom-spotlight__dot:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+@keyframes warroom-spotlight-typing {
+    0%,
+    60%,
+    100% {
+        opacity: 0.25;
+        transform: none;
+    }
+    30% {
+        opacity: 1;
+        transform: translateY(-0.125rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .warroom-spotlight__turn,
+    .warroom-spotlight__live::before,
+    .warroom-spotlight__dot {
+        animation: none;
+    }
+}

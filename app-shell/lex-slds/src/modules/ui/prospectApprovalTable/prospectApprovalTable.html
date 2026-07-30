@@ -1,0 +1,269 @@
+<template>
+    <section class="pat">
+        <header class="pat__header">
+            <h2 class="slds-text-heading_small">Approval Required</h2>
+            <span class="slds-text-body_small slds-text-color_weak">{countLabel}</span>
+        </header>
+
+        <div class="pat__scroller">
+            <table
+                aria-multiselectable="true"
+                class="pat-table slds-table slds-table_bordered slds-table_fixed-layout slds-table_resizable-cols"
+                role="grid"
+                aria-label="Approval required prospects">
+                <thead>
+                    <tr class="slds-line-height_reset">
+                        <th class="pat-col-error" scope="col">
+                            <div class="slds-truncate slds-assistive-text" title="Errors">Errors</div>
+                        </th>
+                        <th class="slds-text-align_right pat-col-select" scope="col">
+                            <span id="column-group-header-approval-list" class="slds-assistive-text">Choose a row</span>
+                            <div class="slds-th__action slds-th__action_form">
+                                <div class="slds-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        name="options"
+                                        id="checkbox-approval-list-select-all"
+                                        checked={allSelected}
+                                        onchange={handleSelectAll} />
+                                    <label
+                                        class="slds-checkbox__label"
+                                        for="checkbox-approval-list-select-all"
+                                        id="check-select-all-label-approval-list">
+                                        <span class="slds-checkbox_faux"></span>
+                                        <span class="slds-form-element__label slds-assistive-text">Select All</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </th>
+                        <template for:each={columns} for:item="col">
+                            <th
+                                key={col.key}
+                                aria-sort={col.ariaSort}
+                                class="slds-is-resizable slds-is-sortable"
+                                scope="col">
+                                <a
+                                    class="slds-th__action slds-text-link_reset"
+                                    href="javascript:void(0)"
+                                    role="button"
+                                    data-key={col.key}
+                                    onclick={handleSort}>
+                                    <span class="slds-assistive-text">Sort by: </span>
+                                    <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                        <span class="slds-truncate" title={col.label}>{col.label}</span>
+                                        <lightning-icon
+                                            icon-name={col.sortIcon}
+                                            size="xx-small"
+                                            alternative-text=""
+                                            class="pat-sort-icon">
+                                        </lightning-icon>
+                                    </div>
+                                </a>
+                                <div class="slds-resizable">
+                                    <span class="slds-resizable__handle">
+                                        <span class="slds-resizable__divider"></span>
+                                    </span>
+                                </div>
+                            </th>
+                        </template>
+                        <th class="pat-col-actions" scope="col">
+                            <div class="slds-truncate slds-assistive-text" title="Actions">Actions</div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template for:each={rows} for:item="row">
+                        <tr key={row.id} class="slds-hint-parent" aria-selected={row.selected}>
+                            <td class="slds-cell-edit pat-col-error" role="gridcell">
+                                <span class="slds-row-number slds-text-body_small slds-text-color_weak slds-p-vertical_x-small"></span>
+                            </td>
+
+                            <td class="slds-text-align_right pat-col-select" role="gridcell">
+                                <div class="slds-checkbox slds-p-vertical_x-small">
+                                    <input
+                                        type="checkbox"
+                                        name="options"
+                                        id={row.checkboxId}
+                                        data-id={row.id}
+                                        checked={row.selected}
+                                        onchange={handleRowSelect} />
+                                    <label class="slds-checkbox__label" for={row.checkboxId} id={row.checkboxLabelId}>
+                                        <span class="slds-checkbox_faux"></span>
+                                        <span class="slds-form-element__label slds-assistive-text">{row.selectLabel}</span>
+                                    </label>
+                                </div>
+                            </td>
+
+                            <td scope="row">
+                                <div class="slds-grid slds-truncate slds-has-flexi-truncate slds-p-vertical_x-small">
+                                    <span class="slds-no-flex slds-m-right_small slds-avatar slds-avatar_small slds-avatar_circle pat-record-avatar">
+                                        <lightning-icon
+                                            icon-name={row.iconName}
+                                            size="small"
+                                            alternative-text={row.objectType}>
+                                        </lightning-icon>
+                                    </span>
+                                    <div class="pat-cell-stack">
+                                        <div class="pat-cell-link slds-truncate">
+                                            <a href="javascript:void(0)">{row.name}</a>
+                                        </div>
+                                        <div class="slds-text-body_small slds-text-color_weak slds-truncate">{row.title}</div>
+                                        <div class="slds-text-body_small slds-truncate">
+                                            <a href={row.emailHref} class="slds-text-link">{row.email}</a>
+                                        </div>
+                                        <div class="slds-text-body_small slds-truncate">
+                                            <a href={row.phoneHref} class="slds-text-link">{row.phone}</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td role="gridcell">
+                                <div class="slds-grid slds-truncate slds-p-vertical_x-small">
+                                    <span
+                                        class="slds-no-flex slds-m-right_small slds-avatar slds-avatar_small slds-avatar_circle pat-company-avatar"
+                                        style={row.companyAvatarStyle}>
+                                        <abbr class="slds-avatar__initials slds-avatar__initials_inverse" title={row.company.name}>
+                                            {row.company.initials}
+                                        </abbr>
+                                    </span>
+                                    <div class="pat-cell-stack">
+                                        <div class="pat-cell-link slds-truncate">
+                                            <a href="javascript:void(0)">{row.company.name}</a>
+                                        </div>
+                                        <div class="slds-text-body_small slds-text-color_weak slds-truncate">{row.company.employees}</div>
+                                        <div class="slds-text-body_small slds-text-color_weak slds-truncate">{row.company.industry}</div>
+                                        <div class="slds-text-body_small slds-text-color_weak slds-truncate">{row.company.location}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td role="gridcell">
+                                <div class="slds-p-vertical_x-small">
+                                    <div class="pat-line-clamp" title={row.why}>{row.why}</div>
+                                </div>
+                            </td>
+
+                            <td role="gridcell">
+                                <div class="slds-p-vertical_x-small pat-source-stack">
+                                    <template for:each={row.badges} for:item="badge">
+                                        <span key={badge.key} class="slds-badge slds-badge_lightest slds-truncate pat-badge">
+                                            <span class="slds-badge__icon slds-badge__icon_left" style={badge.iconStyle}>
+                                                <lightning-icon
+                                                    icon-name={badge.iconName}
+                                                    size="xx-small"
+                                                    alternative-text={badge.label}>
+                                                </lightning-icon>
+                                            </span>
+                                            {badge.label}
+                                        </span>
+                                    </template>
+                                </div>
+                            </td>
+
+                            <td role="gridcell">
+                                <div class="slds-truncate slds-p-vertical_x-small" title={row.owner}>{row.owner}</div>
+                            </td>
+
+                            <td class="slds-cell-edit pat-feedback-cell" role="gridcell">
+                                <div class="slds-grid slds-grid_align-spread slds-p-vertical_x-small">
+                                    <div class="pat-line-clamp" title={row.feedback}>{row.feedback}</div>
+                                    <button
+                                        type="button"
+                                        class="slds-button slds-button_icon slds-m-left_x-small slds-no-flex pat-feedback-btn"
+                                        title="Give Feedback"
+                                        data-id={row.id}
+                                        onclick={handleFeedbackEdit}>
+                                        <lightning-icon
+                                            icon-name="utility:edit"
+                                            size="x-small"
+                                            alternative-text="Give Feedback">
+                                        </lightning-icon>
+                                    </button>
+                                </div>
+                                <template lwc:if={row.feedbackOpen}>
+                                    <section
+                                        class="slds-popover slds-popover_small slds-popover_edit pat-feedback-popover"
+                                        role="dialog"
+                                        aria-label="Leave feedback">
+                                        <div class="slds-popover__body slds-p-around_none">
+                                            <div class="slds-form-element slds-p-around_small">
+                                                <label
+                                                    class="slds-form-element__label slds-m-bottom_xx-small"
+                                                    for={row.feedbackId}>
+                                                    Let the agent know why
+                                                </label>
+                                                <div class="slds-form-element__control">
+                                                    <textarea
+                                                        class="slds-input pat-feedback-textarea"
+                                                        id={row.feedbackId}
+                                                        oninput={handleFeedbackInput}></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <footer class="slds-popover__footer">
+                                            <div class="slds-grid slds-grid_vertical-align-center slds-grid_align-spread">
+                                                <button
+                                                    type="button"
+                                                    class="slds-button slds-button_base"
+                                                    onclick={handleFeedbackCancel}>
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="slds-button slds-button_neutral"
+                                                    onclick={handleFeedbackSubmit}>
+                                                    Submit
+                                                </button>
+                                            </div>
+                                        </footer>
+                                    </section>
+                                </template>
+                            </td>
+
+                            <td class="pat-col-actions" role="gridcell">
+                                <div class="slds-grid pat-actions">
+                                    <lightning-button-group class="pat-actions__group">
+                                        <lightning-button-icon
+                                            icon-name="utility:check"
+                                            variant="border-filled"
+                                            alternative-text="Accept"
+                                            title="Accept"
+                                            class="pat-icon_accept">
+                                        </lightning-button-icon>
+                                        <lightning-button-icon
+                                            icon-name="utility:down"
+                                            variant="border-filled"
+                                            alternative-text="More Options"
+                                            title="More Options">
+                                        </lightning-button-icon>
+                                    </lightning-button-group>
+                                    <lightning-button-group class="pat-actions__group">
+                                        <lightning-button-icon
+                                            icon-name="utility:close"
+                                            variant="border-filled"
+                                            alternative-text="Reject"
+                                            title="Reject"
+                                            class="pat-icon_reject">
+                                        </lightning-button-icon>
+                                        <lightning-button-icon
+                                            icon-name="utility:down"
+                                            variant="border-filled"
+                                            alternative-text="More Options"
+                                            title="More Options">
+                                        </lightning-button-icon>
+                                    </lightning-button-group>
+                                    <lightning-button
+                                        label="Review"
+                                        variant="neutral"
+                                        class="pat-actions__review">
+                                    </lightning-button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</template>

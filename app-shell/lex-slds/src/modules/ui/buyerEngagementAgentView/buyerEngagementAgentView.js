@@ -1,4 +1,18 @@
 import { LightningElement, api } from 'lwc';
+import {
+    BUYER_MONITOR_KPIS,
+    assignMonitorSegments,
+    filterByMonitorSegment
+} from 'data/monitorKpis';
+
+/**
+ * Runs `callback` once the browser has painted. requestAnimationFrame
+ * fires just before the next paint, so the nested timeout lands right
+ * after it.
+ */
+function afterNextPaint(callback) {
+    requestAnimationFrame(() => setTimeout(callback, 0));
+}
 
 // Maps ui-page-header visual-picker values (from salesCommandCenter.js
 // VISUAL_PICKER_OPTIONS) to the row.statusLabel we want to keep. Any picker
@@ -1559,22 +1573,220 @@ const ROWS = [
     { id: 'be-086', name: 'Marisol Fuentes', nameUrl: '#', title: 'Systems Integration Lead', company: 'Palmyra Cargo Rail', assignedTo: 'Pipeline Management Agent', sentiment: 'Bad', sentimentIcon: 'utility:emoji_bad', sentimentStyle: 'color: var(--slds-g-color-error-base-40);', channel: 'Chat', channelIcon: 'utility:chat', channelStyle: '--slds-s-icon-color-foreground: var(--slds-g-color-neutral-base-50);', firstEngagement: '2026-08-24', statusLabel: 'Error', statusThemeClass: 'slds-theme_error', owner: 'Derek Cole', ownerUrl: '#', qualificationLabel: 'Not Rated', qualificationThemeClass: 'slds-theme_success', source: 'Webinar', turns: 2, campaign: 'Cargo Rail Integration', campaignUrl: '#' },
 ];
 
+// Add another balanced set across Active, Blocked, Flagged, Escalated,
+// and Error so every Buyer Engagement KPI filter has enough rows to scroll.
+const ADDITIONAL_BUYER_NAMES = [
+    'Amina Okafor', 'Theo Laurent', 'Mei Tanaka', 'Rafael Costa',
+    'Noura Mansour', 'Elias Novak', 'Chiamaka Eze', 'Sofia Lindberg',
+    'Mateo Alvarez', 'Anika Mehta', 'Daniel Cho', 'Leila Rahimi',
+    'Idris Bello', 'Camille Dubois', 'Haruto Sato', 'Lucia Romano',
+    'Omar Haddad', 'Freja Nielsen', 'Nikhil Rao', 'Elena Petrescu',
+    'Samira Diallo', 'Jonas Müller', 'Valentina Cruz', 'Arjun Kapoor',
+    'Marta Kowalska', 'Kofi Mensah', 'Aya Nakamori', 'Tomás Ferreira',
+    'Zara Ibrahim', 'Noah Andersen'
+];
+
+// Four of these rows' statuses are a bucket in their own right, and the
+// stamp `assignMonitorSegments` hands out is index-based, so on its own it
+// will drop an Error row into Active Outreach. These claim their rows.
+//
+// Blocked goes to Needs Review, alongside Flagged and Escalated. All three
+// are a live conversation waiting on a person, which is what Active
+// Outreach means here, and a send the guardrail stopped is the plainest
+// case of one. It is the opposite of a completed outreach: nothing went
+// out, so there is no outcome to record.
+const STATUS_SEGMENT = {
+    Error: { kpiId: 'incomplete-outreach', subKpiId: 'errors' },
+    Blocked: { kpiId: 'active-outreach', subKpiId: 'needs-review' },
+    Flagged: { kpiId: 'active-outreach', subKpiId: 'flagged' },
+    Escalated: { kpiId: 'active-outreach', subKpiId: 'escalated' }
+};
+
+const CLAIMED_SUBKPIS = new Set(
+    Object.values(STATUS_SEGMENT).map((segment) => segment.subKpiId)
+);
+
+// The pills left over once the statuses above have taken theirs, per KPI.
+// Four of five statuses now claim a pill, so what remains is thin and has
+// to be shared out rather than pooled on one pill, or a pill lands on a
+// one-row table under a five-figure count.
+const OPEN_SUBKPIS = new Map(
+    BUYER_MONITOR_KPIS.filter((kpi) => kpi.share > 0).map((kpi) => [
+        kpi.id,
+        kpi.subKpis.map((sub) => sub.id).filter((id) => !CLAIMED_SUBKPIS.has(id))
+    ])
+);
+
+// Reconcile the index-based stamp with the status the row already shows, so
+// no pill contradicts its own rows: Active Outreach holds no errors, and
+// Blocked / Flagged / Escalated / Errors hold nothing but their own status.
+// Everything else keeps the KPI it was stamped with, which is what sizes
+// the buckets, and is dealt round-robin across that KPI's open pills.
+function alignSegmentsToStatus(rows) {
+    const cursor = new Map();
+    return rows.map((row) => {
+        const claimed = STATUS_SEGMENT[row.statusLabel];
+        if (claimed) {
+            return { ...row, ...claimed };
+        }
+        const open = OPEN_SUBKPIS.get(row.kpiId);
+        if (!open || !open.length) {
+            return row;
+        }
+        const nth = cursor.get(row.kpiId) ?? 0;
+        cursor.set(row.kpiId, nth + 1);
+        return { ...row, subKpiId: open[nth % open.length] };
+    });
+}
+
+// Stamped with Monitor KPI / sub-KPI buckets so the table drills down
+// from Records Assigned the same way every other agent's table does.
+// Stamped from the buyer catalog specifically: its pills (Flagged,
+// Escalated, Webinar Registration) do not exist in the default one.
+const BUYER_ROWS = alignSegmentsToStatus(
+    assignMonitorSegments(
+        [
+            ...ROWS,
+            ...ADDITIONAL_BUYER_NAMES.map((name, index) => ({
+                ...ROWS[ROWS.length - ADDITIONAL_BUYER_NAMES.length + index],
+                id: `be-${String(ROWS.length + index + 1).padStart(3, '0')}`,
+                name
+            }))
+        ],
+        BUYER_MONITOR_KPIS
+    )
+);
+
 export default class BuyerEngagementAgentView extends LightningElement {
-    @api statusFilter;
+    _statusFilter;
+    _appliedFilters;
+    _kpiId;
+    _subKpiId;
+
+    @api
+    get statusFilter() {
+        return this._statusFilter;
+    }
+    set statusFilter(value) {
+        this._statusFilter = value;
+        this._requestRows();
+    }
 
     // Applied filters from <ui-filter-panel>. Shape:
     // { status: [labels], channel: [labels], sentiment: [labels], ... }
-    @api appliedFilters;
+    @api
+    get appliedFilters() {
+        return this._appliedFilters;
+    }
+    set appliedFilters(value) {
+        this._appliedFilters = value;
+        this._requestRows();
+    }
+
+    // Monitor KPI selection. Empty sub-KPI means "all rows in this KPI".
+    @api
+    get kpiId() {
+        return this._kpiId;
+    }
+    set kpiId(value) {
+        this._kpiId = value;
+        this._requestRows();
+    }
+
+    @api
+    get subKpiId() {
+        return this._subKpiId;
+    }
+    set subKpiId(value) {
+        this._subKpiId = value;
+        this._requestRows();
+    }
 
     columns = COLUMNS;
 
-    get rows() {
-        let out = ROWS;
-        const targetStatus = PICKER_TO_STATUS[this.statusFilter];
+    /**
+     * Mounts only the rows that fit the scroll viewport (plus a small
+     * buffer) and grows as you scroll. `data` still carries the whole
+     * filtered set, so counts, sorting, and scrolling are unaffected:
+     * this only bounds how many rows exist in the DOM at once. Each row
+     * here is 14 cells, five of them custom cell components, so the row
+     * count is what a KPI switch actually pays for.
+     *
+     * `rowHeight` is left at the datatable default (30.5px), which
+     * underestimates these rows. Underestimating renders a few more rows
+     * than strictly needed, which is the safe direction: overestimating
+     * would leave blank space below the last row until you scrolled.
+     */
+    renderConfig = { viewportRendering: true };
+
+    _rows = [];
+    _rowsKey = null;
+    _pendingKey = null;
+    _connected = false;
+
+    connectedCallback() {
+        this._rebuildRows();
+        this._connected = true;
+    }
+
+    disconnectedCallback() {
+        this._pendingKey = null;
+    }
+
+    _currentKey() {
+        return JSON.stringify([
+            this._kpiId,
+            this._subKpiId,
+            this._statusFilter,
+            this._appliedFilters ?? {}
+        ]);
+    }
+
+    /**
+     * Holds the current rows on screen for one frame so the KPI selection
+     * can paint without the table rebuild in the same render cycle, then
+     * swaps the rows in. There is no intermediate empty state: the old
+     * table is visible right up to the moment the new one replaces it.
+     * Rapid KPI clicks supersede each other, so only the final selection
+     * is ever rendered.
+     */
+    _requestRows() {
+        if (!this._connected) return;
+        const key = this._currentKey();
+        if (key === this._rowsKey) {
+            // Back to what is already on screen. Cancel any pending swap.
+            this._pendingKey = null;
+            return;
+        }
+        if (key === this._pendingKey) return;
+        this._pendingKey = key;
+
+        afterNextPaint(() => {
+            if (this._pendingKey !== key) return;
+            this._pendingKey = null;
+            this._rebuildRows();
+        });
+    }
+
+    /**
+     * Filters into `_rows` rather than from a getter. The datatable
+     * re-normalizes every cell when `data` changes identity, and a
+     * filtering getter returns a new array on each access, so the table
+     * rebuilt itself on every unrelated re-render. The key guard also
+     * collapses the several property writes Monitor makes per change
+     * into one rebuild.
+     */
+    _rebuildRows() {
+        const key = this._currentKey();
+        if (key === this._rowsKey) return;
+        this._rowsKey = key;
+
+        const applied = this._appliedFilters ?? {};
+        let out = filterByMonitorSegment(BUYER_ROWS, this._kpiId, this._subKpiId);
+        const targetStatus = PICKER_TO_STATUS[this._statusFilter];
         if (targetStatus) {
             out = out.filter((row) => row.statusLabel === targetStatus);
         }
-        const applied = this.appliedFilters ?? {};
         for (const [facetId, values] of Object.entries(applied)) {
             if (!Array.isArray(values) || values.length === 0) continue;
             const rowField = FACET_TO_ROW_FIELD[facetId];
@@ -1582,7 +1794,11 @@ export default class BuyerEngagementAgentView extends LightningElement {
             const set = new Set(values);
             out = out.filter((row) => set.has(row[rowField]));
         }
-        return out;
+        this._rows = out;
+    }
+
+    get rows() {
+        return this._rows;
     }
 
     handleRowAction(event) {
@@ -1592,7 +1808,7 @@ export default class BuyerEngagementAgentView extends LightningElement {
     handlePreview(event) {
         event.stopPropagation();
         const recordId = event.detail?.recordId;
-        const row = ROWS.find((r) => r.id === recordId);
+        const row = BUYER_ROWS.find((r) => r.id === recordId);
         if (!row) return;
         this.dispatchEvent(
             new CustomEvent('preview', {

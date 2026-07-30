@@ -1,5 +1,18 @@
 <template>
     <div class="cc-root">
+        <ui-global-agent-hub-header
+            selected-id={currentAgentId}
+            selected-view-id={activeViewIdForHeader}
+            selected-object={metricScope}
+            date-range={overviewActivityDate}
+            date-range-options={overviewActivityDateOptions}
+            oncontextchange={handleGlobalHeaderContextChange}
+            onviewchange={handleGlobalHeaderViewChange}
+            onobjectchange={handleGlobalHeaderObjectChange}
+            onfilter={handleOpenFilterOverlay}
+            ondaterangechange={handleOverviewActivityDateChange}
+            onoptimizesourcechange={handleGlobalHeaderOptimizeSourceChange}>
+        </ui-global-agent-hub-header>
         <div class="cc-tabs">
             <div class="slds-tabs_default">
                 <div class="cc-tabs__nav-row">
@@ -88,55 +101,30 @@
                 </template>
                 </div>
                 <div id="overview-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="overview-tab" if:true={isOverviewActive}>
-                    <div class="slds-card">
+                    <!-- Warroom sits above the Overview card as a peer, not
+                         inside it, so the two read as separate surfaces. The
+                         wrapper owns the scroll for both. -->
+                    <div class="cc-overview-scroll">
+                    <ui-warroom-card></ui-warroom-card>
                     <div class="cc-overview">
-                        <ui-page-header
-                            variant="object-home"
-                            icon-name="standard:report"
-                            title="Overview"
-                            object-label=""
-                            hide-meta-row
-                            style="--slds-s-pageheader-color-background: transparent;">
-                            <div slot="actions">
-                                <div class="slds-page-header__controls">
-                                    <div class="slds-page-header__control">
-                                        <lightning-combobox
-                                            name="overview-activity-date"
-                                            label="Date range"
-                                            variant="label-hidden"
-                                            value={overviewActivityDate}
-                                            options={overviewActivityDateOptions}
-                                            onchange={handleOverviewActivityDateChange}>
-                                        </lightning-combobox>
-                                    </div>
-                                    <div class="slds-page-header__control">
-                                        <lightning-button-group>
-                                            <lightning-button
-                                                label="Generate Report"
-                                                variant="neutral">
-                                            </lightning-button>
-                                            <lightning-button-menu
-                                                alternative-text="Report options"
-                                                variant="border-filled"
-                                                icon-size="medium"
-                                                menu-alignment="right">
-                                                <lightning-menu-item label="Export as CSV" value="csv"></lightning-menu-item>
-                                                <lightning-menu-item label="Export as PDF" value="pdf"></lightning-menu-item>
-                                                <lightning-menu-item label="Schedule report" value="schedule"></lightning-menu-item>
-                                            </lightning-button-menu>
-                                        </lightning-button-group>
-                                    </div>
-                                    <div class="slds-page-header__control">
-                                        <lightning-button-icon
-                                            icon-name="utility:settings"
-                                            variant="border-filled"
-                                            alternative-text="Settings"
-                                            title="Settings">
-                                        </lightning-button-icon>
-                                    </div>
-                                </div>
-                            </div>
-                        </ui-page-header>
+                        <!--
+                            Parked: the global header above already names the
+                            agent and the view, so this repeated it. Flip
+                            showOverviewPageHeader to bring it back. Actions
+                            for this tab live in
+                            <ui-global-agent-hub-header>, which renders
+                            them only while Overview is the active view.
+                        -->
+                        <template if:true={showOverviewPageHeader}>
+                            <ui-page-header
+                                variant="object-home"
+                                icon-name="standard:report"
+                                title="Overview"
+                                object-label=""
+                                hide-meta-row
+                                style="--slds-s-pageheader-color-background: transparent;">
+                            </ui-page-header>
+                        </template>
 
                         <div class="cc-overview__top-row" data-ux-version="266.9.0">
                             <ui-chart-metric-card
@@ -165,14 +153,32 @@
                                 chart-labels={meetingsBookedLabels}
                                 onmenuselect={handleOverviewMenuSelect}>
                             </ui-chart-metric-card>
-                            <ui-agentic-card
-                                recommendations={overviewRecommendations}
-                                onrecommendationaction={handleRecommendationAction}>
-                            </ui-agentic-card>
+                            <ui-chart-metric-card
+                                label="Webinar Registrations"
+                                value="42.6k"
+                                change-percent="+18%"
+                                change-direction="up"
+                                change-note="vs last week"
+                                has-menu
+                                chart-y-format="k"
+                                chart-y-max-only
+                                chart-data={webinarRegistrationsKTrend}
+                                chart-labels={webinarRegistrationsLabels}
+                                onmenuselect={handleOverviewMenuSelect}>
+                            </ui-chart-metric-card>
+                            <!-- Recommendations card is parked. Flip
+                                 showAgenticCard to bring it back, and drop the
+                                 third metric above so the row stays at 3. -->
+                            <template if:true={showAgenticCard}>
+                                <ui-agentic-card
+                                    recommendations={overviewRecommendations}
+                                    onrecommendationaction={handleRecommendationAction}>
+                                </ui-agentic-card>
+                            </template>
                         </div>
 
                         <!--
-                          Agent Influenced Outcomes section — wrapper groups
+                          Agent Influenced Outcomes section: wrapper groups
                           the section header and the 5-KPI outcomes grid so
                           they can be styled/hidden as a unit.
                         -->
@@ -252,7 +258,7 @@
                         <!-- /cc-agent-influenced-outcomes -->
 
                         <!--
-                          Campaign Performance section — wrapper groups the
+                          Campaign Performance section: wrapper groups the
                           section header, KPI outcomes grid, and campaign
                           table so they can be styled/hidden as a unit.
                         -->
@@ -362,6 +368,7 @@
                         </div>
                         <!-- /cc-campaign-performance -->
 
+                        <section class="cc-agent-engagement-trends">
                         <header class="cc-overview__section-header">
                             <div class="cc-overview__section-heading">
                                 <h3 class="slds-text-heading_small cc-overview__section-title">Agent Engagement Trends by Channel</h3>
@@ -406,23 +413,81 @@
                                 segments={currentChannelHealthSegments}>
                             </ui-donut-card>
                         </div>
+                        </section>
 
-                        <!-- Signals across all categories — Fin-style
+                        <!-- Signals across all categories: Fin-style
                              category-card stack + a category→outcome
                              Sankey, ported from an external prototype's
                              CategoryOverview/CategoryOutcomeSankey. -->
                         <ui-category-signal-sankey data-ux-version="266.9.0" onviewallsignals={handleWorkmodeClick}></ui-category-signal-sankey>
+
+                        <!-- Rolling readout of the fixes tracked in Optimize.
+                             Summary cards use the SLDS card blueprint; the
+                             rate uses the same chart metric component as the
+                             other Overview trends. -->
+                        <section class="cc-fix-effectiveness" aria-labelledby="fix-effectiveness-title">
+                            <header class="cc-overview__section-header cc-overview__section-header_compact">
+                                <div class="cc-overview__section-heading">
+                                    <h3
+                                        id="fix-effectiveness-title"
+                                        class="slds-text-heading_small cc-overview__section-title">
+                                        Fix Effectiveness
+                                    </h3>
+                                    <p class="cc-overview__section-subtitle">
+                                        Rolling verdict on applied fixes · observational, not causal
+                                    </p>
+                                </div>
+                            </header>
+
+                            <div class="cc-fix-effectiveness__grid">
+                                <!-- Same stacked KPI cards used for Total
+                                     Emails Sent and Reply Rate above. -->
+                                <div class="cc-fix-effectiveness__metrics">
+                                    <ui-chart-metric-card
+                                        label="Fixes Applied"
+                                        value="5"
+                                        change-note="Across 2 fixed clusters"
+                                        hide-chart>
+                                    </ui-chart-metric-card>
+                                    <ui-chart-metric-card
+                                        label="Engagement Rate"
+                                        value="68%"
+                                        change-percent="+12%"
+                                        change-direction="up"
+                                        change-note="30 days after fixes"
+                                        hide-chart>
+                                    </ui-chart-metric-card>
+                                </div>
+
+                                <!-- Verdict split uses the same donut card
+                                     as Email Health above. -->
+                                <ui-donut-card
+                                    class="cc-fix-effectiveness__visual"
+                                    title="Verdict Split"
+                                    segments={fixVerdictSegments}>
+                                </ui-donut-card>
+
+                                <!-- Email Conversation Analysis moved here
+                                     from Agent Engagement Trends. -->
+                                <ui-conversations-analysis
+                                    class="cc-fix-effectiveness__visual"
+                                    title={fixAnalysisTitle}
+                                    scored={fixAnalysisScored}
+                                    criteria={fixAnalysisCriteria}>
+                                </ui-conversations-analysis>
+                            </div>
+                        </section>
                     </div>
                     </div>
                 </div>
                 <div id="analyze-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="analyze-tab" if:true={isAnalyzeActive}>
                     <!-- Reuses the Optimize tab's side-panel layout classes
                          (`cc-optimize-with-panel`, `cc-optimize-outer-card`,
-                         `cc-optimize-conv-panel`, `cc-optimize-conv-card`) —
+                         `cc-optimize-conv-panel`, `cc-optimize-conv-card`) -
                          same flex behavior, no new CSS needed. -->
                     <div class="cc-optimize-with-panel">
                     <div class="slds-card cc-optimize-outer-card">
-                        <!-- Header Section — cloned from Monitor. Only the
+                        <!-- Header Section: cloned from Monitor. Only the
                              KPI visual picker is Analyze-scoped (categories
                              + own selection state + own onchange handler).
                              Agent picker, meta text, and search stay shared. -->
@@ -572,7 +637,7 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Analyze overlay panel — moved up here so it's
+                        <!-- Analyze overlay panel: moved up here so it's
                              a direct child of the outer .slds-card. As a
                              sibling of .slds-card__header + .slds-card__body
                              it anchors to the FULL card (including the
@@ -618,7 +683,7 @@
                             </template>
                         </shell-panel>
                     </div>
-                    <!-- Analyze-tab conversations side panel — opens when
+                    <!-- Analyze-tab conversations side panel: opens when
                          a Conversations badge in ui-analyze-clusters-view is
                          clicked. Uses the shared `ui-conversation-panel`. -->
                     <template lwc:if={isAnalyzeConvPanelOpen}>
@@ -634,6 +699,82 @@
                     </div>
                 </div>
                 <div id="monitor-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="monitor-tab" if:true={isMonitorActive}>
+                    <!-- Relative surface so shell-panel (inline-overlay)
+                         anchors over the full Monitor when the
+                         name-preview button opens the detail panel. -->
+                    <div class="cc-monitor-surface">
+                        <ui-outreach-monitor
+                            agent-id={currentAgentId}
+                            hide-default-table={showAgentMonitorTable}
+                            onkpichange={handleMonitorKpiChange}>
+                            <template lwc:if={isLeadNurturingAgentActive}>
+                                <ui-lead-nurturing-agent-view
+                                    object-scope={metricScope}
+                                    kpi-id={monitorKpiId}
+                                    sub-kpi-id={monitorSubKpiId}
+                                    status-filter={selectedVisualPicker}
+                                    onpreview={handleOpenDetailOverlay}>
+                                </ui-lead-nurturing-agent-view>
+                            </template>
+                            <template lwc:elseif={isBuyerEngagementAgentActive}>
+                                <!-- No status-filter here: the visual picker
+                                     that fed it lives in the legacy Monitor
+                                     header, so the KPI chrome drives this
+                                     table instead. -->
+                                <ui-buyer-engagement-agent-view
+                                    kpi-id={monitorKpiId}
+                                    sub-kpi-id={monitorSubKpiId}
+                                    applied-filters={appliedFilters}
+                                    onpreview={handleOpenDetailOverlay}>
+                                </ui-buyer-engagement-agent-view>
+                            </template>
+                        <shell-panel
+                            slot="overlay"
+                            variant="inline-overlay"
+                            title={overlayTitle}
+                            open={inlineOverlayOpen}
+                            class="cc-monitor-overlay-panel"
+                            onpanelclose={handleCloseInlineOverlay}>
+                            <template lwc:if={isOverlayFilter}>
+                                <ui-filter-panel
+                                    facets={filterFacets}
+                                    applied={appliedFilters}
+                                    hide-header
+                                    onapply={handleFiltersApply}>
+                                </ui-filter-panel>
+                            </template>
+                            <template lwc:if={isOverlayActivity}>
+                                <template lwc:if={overlayRecord.name}>
+                                    <p class="slds-text-heading_small slds-m-bottom_x-small">{overlayRecord.name}</p>
+                                    <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_medium">{overlayRecord.company}</p>
+                                </template>
+                                <ul class="slds-list_vertical-space">
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Hunter Agent qualified <strong>Marcus Lee</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">2 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Buyer Engagement Agent escalated <strong>Aria Singh</strong>.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">14 minutes ago</p>
+                                    </li>
+                                    <li class="slds-item slds-p-around_x-small">
+                                        <p class="slds-text-body_regular">Pipeline Management Agent updated forecast.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak">1 hour ago</p>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template lwc:if={isOverlayDetail}>
+                                <ui-monitor-detail-panel row-data={overlayRecord}></ui-monitor-detail-panel>
+                            </template>
+                        </shell-panel>
+                        </ui-outreach-monitor>
+                    </div>
+                </div>
+                <!-- Legacy monitor markup (agent picker + visual KPIs +
+                     agent-specific data views + shell-panel overlay). Kept
+                     in-tree for now behind an always-false template so we
+                     can restore quickly if needed. -->
+                <template lwc:if={showLegacyMonitor}>
                     <div class="slds-card">
                         <!-- Header Section -->
                         <div class="slds-card__header slds-has-bottom-magnet">
@@ -794,7 +935,7 @@
                                 </div>
                             </div>
                         </div>
-                        <!-- Monitor overlay panel — moved up here so it's
+                        <!-- Monitor overlay panel: moved up here so it's
                              a direct child of the outer .slds-card. As a
                              sibling of .slds-card__header + .slds-card__body
                              it anchors to the FULL card (including the
@@ -840,14 +981,24 @@
                             </template>
                         </shell-panel>
                     </div>
-                </div>
+                </template>
                 <div id="workmode-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="workmode-tab" if:true={isWorkmodeActive} data-ux-version="266.9.0">
-                    <ui-workmode-view></ui-workmode-view>
+                    <!-- Logs + Autopilot AE swaps the AI-signal rail for
+                         the prospect approval queue. Every other combination
+                         keeps the signal workspace. -->
+                    <template lwc:if={showProspectApprovalTable}>
+                        <div class="cc-optimize-logs">
+                            <ui-prospect-approval-table></ui-prospect-approval-table>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <ui-workmode-view agent-label={currentAgentTitle}></ui-workmode-view>
+                    </template>
                 </div>
                 <div id="work2-panel" class="slds-tabs_default__content" role="tabpanel" aria-labelledby="work2-tab" if:true={isWork2Active}>
                     <!-- Reuses the Optimize-era side-panel layout classes
                          (`cc-optimize-with-panel` + `cc-optimize-conv-panel`
-                         + `cc-optimize-conv-card`) — same flex behavior as
+                         + `cc-optimize-conv-card`): same flex behavior as
                          the Analyze tab. `.cc-optimize-outer-card` is
                          omitted since <ui-conversations-list-view> owns
                          its own bordered .cvl-card frame. -->

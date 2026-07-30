@@ -95,6 +95,15 @@ const NAME_POOL = [
     'Aria Singh',
     'Marcus Lee'
 ];
+// Score reads as a stock SLDS badge, themed by band rather than by a
+// hand-picked fill: under 50 is failing, under 70 needs attention, the
+// rest is passing.
+function scoreBadgeClass(score) {
+    if (score < 50) return 'slds-badge slds-theme_error rcm-log__score';
+    if (score < 70) return 'slds-badge slds-theme_warning rcm-log__score';
+    return 'slds-badge slds-theme_success rcm-log__score';
+}
+
 const TIME_AGO_POOL = [
     '1hr ago',
     '2hr ago',
@@ -198,6 +207,7 @@ export default class ReviewConversationsModal extends LightningModal {
             isEmail: raw.mode === 'email',
             isChat: raw.mode === 'chat',
             scoreLabel: `${raw.score}%`,
+            scoreBadgeClass: scoreBadgeClass(raw.score),
             emailParagraphs,
             chatTurns,
             endedLabel:
