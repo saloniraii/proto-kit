@@ -1,0 +1,1262 @@
+<template lwc:render-mode="light">
+    <!-- Softphone panel (docked bottom-right, kept within the viewport) -->
+    <template lwc:if={showPanel}>
+        <div class={panelClass}>
+            <span class="sp-a11y-live" aria-live="polite" role="status">{liveMessage}</span>
+            <header class="sp-panel__head" lwc:if={showChrome}>
+                <span class="sp-panel__title">Majji</span>
+
+                <div class="sp-status-wrap" data-menu>
+                    <button class="sp-status" onclick={handleToggleStatus} aria-haspopup="true" aria-expanded={statusMenuOpen}>
+                        <span class={statusDotClass} aria-hidden="true"></span>
+                        <span class="sp-status__label">{statusLabel}</span>
+                        <lightning-icon icon-name="utility:chevrondown" size="xx-small" variant="inverse"></lightning-icon>
+                    </button>
+                    <template lwc:if={statusMenuOpen}>
+                        <div class="sp-status__menu" role="menu">
+                            <template for:each={presenceOptions} for:item="opt">
+                                <button key={opt.value} class={opt.itemCls} role="menuitem" data-value={opt.value} onclick={handleSelectStatus}>
+                                    <span class={opt.cls} aria-hidden="true"></span>
+                                    <span>{opt.label}</span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <span class="sp-panel__actions">
+                    <button class="sp__icon-btn" title="Settings" aria-label="Settings" onclick={handleOpenSettings}>
+                        <lightning-icon icon-name="utility:settings" size="xx-small" variant="inverse"></lightning-icon>
+                    </button>
+                    <button class="sp__icon-btn" title="Pop out" aria-label="Pop out" onclick={handlePopOut} lwc:if={autoPopout}>⇱</button>
+                    <button class="sp__icon-btn" title="Minimize" aria-label="Minimize" onclick={handleMinimize}>—</button>
+                </span>
+            </header>
+
+            <nav class="sp-tabs" role="tablist" lwc:if={showTabs}>
+                <span class="sp-tabs__slider" style={tabSliderStyle} aria-hidden="true"></span>
+                <button class={dialpadTabClass} data-tab="dialpad" id="sp-tab-dialpad" role="tab" aria-selected={isDialpadTab} aria-controls="sp-tabpanel" tabindex={dialpadTabIndex} title="Dialpad" onclick={handleTab} onkeydown={handleTabKeydown}>
+                    <span class="sp-tab__icon-wrap">
+                        <lightning-icon icon-name="utility:keypad" size="xx-small" variant="inverse"></lightning-icon>
+                    </span>
+                    <span>Dialpad</span>
+                </button>
+                <button class={contactsTabClass} data-tab="contacts" id="sp-tab-contacts" role="tab" aria-selected={isContactsTab} aria-controls="sp-tabpanel" tabindex={contactsTabIndex} title="Contacts" onclick={handleTab} onkeydown={handleTabKeydown} lwc:if={showContactsTab}>
+                    <span class="sp-tab__icon-wrap">
+                        <svg class="sp-tab__svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                            <path d="M5 7V5C5 3.89543 5.89543 3 7 3H13H19C20.1046 3 21 3.89543 21 5V7V17V19C21 20.1046 20.1046 21 19 21H13H7C5.89543 21 5 20.1046 5 19V17V7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M16 12C16 13.6569 14.6569 15 13 15C11.3431 15 10 13.6569 10 12C10 10.3431 11.3431 9 13 9C14.6569 9 16 10.3431 16 12Z" stroke="currentColor" stroke-width="2"/>
+                            <path d="M9 21C9.42546 18.6928 10.52 18 13 18C15.48 18 16.5745 18.6425 17 20.9497" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M3 7H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M3 17H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M3 12H5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span>Contacts</span>
+                </button>
+                <button class={ongoingTabClass} data-tab="ongoing" id="sp-tab-ongoing" role="tab" aria-selected={isOngoingTab} aria-controls="sp-tabpanel" tabindex={ongoingTabIndex} title="Ongoing" onclick={handleTab} onkeydown={handleTabKeydown}>
+                    <span class="sp-tab__icon-wrap">
+                        <lightning-icon icon-name="utility:call" size="xx-small" variant="inverse"></lightning-icon>
+                        <template lwc:if={showOngoingBadge}>
+                            <span class="sp-tab__badge" title="Call in progress" aria-label="Call in progress"></span>
+                        </template>
+                    </span>
+                    <span>Ongoing</span>
+                </button>
+                <button class={recentTabClass} data-tab="recent" id="sp-tab-recent" role="tab" aria-selected={isRecentTab} aria-controls="sp-tabpanel" tabindex={recentTabIndex} title="Recent" onclick={handleTab} onkeydown={handleTabKeydown} lwc:if={showRecentTab}>
+                    <span class="sp-tab__icon-wrap">
+                        <lightning-icon icon-name="utility:clock" size="xx-small" variant="inverse"></lightning-icon>
+                    </span>
+                    <span>Recent</span>
+                </button>
+                <button class={voicemailsTabClass} data-tab="voicemails" id="sp-tab-voicemails" role="tab" aria-selected={isVoicemailsTab} aria-controls="sp-tabpanel" tabindex={voicemailsTabIndex} title="Voicemail" onclick={handleTab} onkeydown={handleTabKeydown} lwc:if={showVoicemailTab}>
+                    <span class="sp-tab__icon-wrap">
+                        <lightning-icon icon-name="utility:voicemail_drop" size="xx-small" variant="inverse"></lightning-icon>
+                    </span>
+                    <span>Voicemail</span>
+                </button>
+            </nav>
+
+            <template lwc:if={notice}>
+                <div class="slds-scoped-notification slds-media slds-media_center slds-scoped-notification_light sp-notice" role="status">
+                    <div class="slds-media__figure">
+                        <lightning-icon icon-name="utility:success" size="x-small" variant="success"></lightning-icon>
+                    </div>
+                    <div class="slds-media__body sp-notice__text">{notice}</div>
+                    <button class="sp-notice__close" onclick={handleDismissNotice} aria-label="Dismiss notification" title="Dismiss">
+                        <lightning-icon icon-name="utility:close" size="xx-small"></lightning-icon>
+                    </button>
+                </div>
+            </template>
+
+            <div class="sp-tabpanel" id="sp-tabpanel" role="tabpanel" aria-labelledby={activeTabId}>
+                <!-- Dialpad -->
+                <template lwc:if={isDialpadTab}>
+                    <div class="sp-dialpad">
+                        <div class="sp-callerid" lwc:if={showCallerId}>
+                            <template lwc:if={is262}>
+                                <div class="sp-262cid" data-menu data-no-drag>
+                                    <button class="sp-262cid__btn" onclick={toggleCid262} aria-haspopup="true" aria-expanded={cid262Open} data-no-drag>
+                                        <span class="sp-262cid__value">{callerId262Label}</span>
+                                        <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                    </button>
+                                    <template lwc:if={cid262Open}>
+                                        <div class="sp-262cid__menu" role="menu">
+                                            <button class="sp-262cid__manage" onclick={handleManageCallerIds}>Manage caller IDs</button>
+                                            <template for:each={callerId262Options} for:item="opt">
+                                                <button key={opt.value} class={opt.itemClass} role="menuitem" data-value={opt.value} onclick={handleSelectCid262}>
+                                                    <span class="sp-262cid__check" aria-hidden="true">
+                                                        <template lwc:if={opt.selected}>
+                                                            <lightning-icon icon-name="utility:check" size="xx-small"></lightning-icon>
+                                                        </template>
+                                                    </span>
+                                                    <span class="sp-262cid__label">{opt.label}</span>
+                                                    <template lwc:if={opt.isDefault}>
+                                                        <span class="sp-262cid__default">Default</span>
+                                                    </template>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <div class="sp-callerid__control">
+                                    <select id="sp-callerid-select" class="sp-callerid__select" value={callerId} onchange={handleSelectCallerId} data-no-drag aria-label="Caller ID">
+                                        <template for:each={callerIdOptions} for:item="opt">
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        </template>
+                                    </select>
+                                    <lightning-icon class="sp-callerid__chevron" icon-name="utility:chevrondown" size="xx-small" variant="inverse"></lightning-icon>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="sp-dialpad__display">
+                            <input type="text" inputmode="tel" maxlength="14" class="sp-dialpad__number sp-dialpad__input" placeholder="Enter a number" value={dialed} oninput={handleDialedInput} aria-label="Phone number" data-dialpad-input data-no-drag />
+                            <button class="sp-dialpad__back" title="Backspace" aria-label="Delete last digit" onclick={handleDeleteKey}>
+                                <span class="sp-dialpad__back-icon" aria-hidden="true">&#9003;</span>
+                            </button>
+                        </div>
+
+                        <template lwc:if={is262}>
+                            <div class="sp-dialpad__grid sp-262grid">
+                                <template for:each={dialKeys262} for:item="key">
+                                    <button key={key.d} class="sp-dialpad__key sp-262key" data-key={key.d} data-long={key.long} title={key.title} onclick={handlePressKey} onpointerdown={handleKeyPointerDown} onpointerup={handleKeyPointerUp} onpointerleave={handleKeyPointerUp}>
+                                        <span class="sp-dialpad__digit sp-262key__digit">{key.d}</span>
+                                        <span class="sp-262key__letters">{key.letters}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="sp-dialpad__grid">
+                                <template for:each={dialKeys} for:item="key">
+                                    <button key={key.d} class="sp-dialpad__key" data-key={key.d} onclick={handlePressKey}>
+                                        <span class="sp-dialpad__digit">{key.d}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+
+                        <div class="sp-dialpad__footer">
+                            <template lwc:if={is262}>
+                                <button class="sp-262call" title="Call" aria-label="Call" onclick={handlePlaceCall} disabled={callDisabled}>
+                                    <lightning-icon icon-name="utility:call" size="small" variant="inverse" alternative-text="Call"></lightning-icon>
+                                </button>
+                            </template>
+                            <template lwc:else>
+                                <button class={callBtnClass} title="Call" aria-label="Call" onclick={handlePlaceCall} disabled={callDisabled}>
+                                    <lightning-icon icon-name="utility:call" size="small" variant="inverse"></lightning-icon>
+                                </button>
+                            </template>
+                        </div>
+
+                        <button class="sp-emergency" onclick={handleEmergency} lwc:if={showEmergency}>
+                            <lightning-icon icon-name="utility:priority" size="xx-small" variant="inverse"></lightning-icon>
+                            <span>Emergency call</span>
+                        </button>
+                    </div>
+                </template>
+
+                <!-- Contacts -->
+                <template lwc:if={isContactsTab}>
+                    <div class="sp-contacts">
+                        <div class="sp-search">
+                            <lightning-icon icon-name="utility:search" size="xx-small" variant="inverse"></lightning-icon>
+                            <input type="text" placeholder="Search contacts" aria-label="Search contacts" value={contactFilter} oninput={handleFilter} data-no-drag />
+                        </div>
+                        <ul class="sp-list">
+                            <template for:each={filteredContacts} for:item="c">
+                                <li key={c.id} class="sp-contact">
+                                    <span class="sp-avatar" aria-hidden="true">{c.initials}</span>
+                                    <div class="sp-contact__info">
+                                        <span class="sp-contact__name">{c.name}</span>
+                                        <span class="sp-contact__num">{c.number}</span>
+                                    </div>
+                                    <button class="slds-button slds-button_icon slds-button_icon-border sp-listcall" title="Call" aria-label={c.callLabel} data-number={c.number} data-name={c.name} onclick={handleCallContact}>
+                                        <lightning-icon icon-name="utility:call" size="xx-small" variant="inverse"></lightning-icon>
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+
+                <!-- Ongoing call -->
+                <template lwc:if={isOngoingTab}>
+                    <template lwc:if={isActive}>
+                        <div class="sp-ongoing">
+                            <!-- ===== 262: colored call cards + bottom action grid ===== -->
+                            <template lwc:if={is262}>
+                                <div class="sp-262cards">
+                                    <!-- ===== Conference / call group card (after merge) ===== -->
+                                    <template lwc:if={isMerged}>
+                                        <div class="sp-262card sp-262card--active sp-262group">
+                                            <div class="sp-262card__head">
+                                                <button type="button" class="sp-262group__toggle" onclick={handleToggleGroup262} aria-expanded={group262Expanded} aria-label={group262ToggleLabel} title={group262ToggleLabel}>
+                                                    <lightning-icon icon-name={group262ToggleIcon} size="xx-small"></lightning-icon>
+                                                    <span class="sp-262card__name">{card262GroupTitle}</span>
+                                                </button>
+                                                <span class="sp-262card__badges">
+                                                    <template lwc:if={recording}>
+                                                        <span class="sp-262badge sp-262badge--rec"><span class="sp-262badge__dot" aria-hidden="true"></span>REC</span>
+                                                    </template>
+                                                </span>
+                                            </div>
+                                            <div class="sp-262card__actions">
+                                                <div class="sp-262card__pill" role="group" aria-label="Conference controls">
+                                                    <button type="button" class="sp-262cardctrl" onclick={handleToggleFlag} aria-pressed={flagRaised} aria-label={flagCtrlLabel} title={flagCtrlLabel}>
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3a1 1 0 0 1 1 1v.4h11.1a.8.8 0 0 1 .66 1.25L16.4 9l2.36 3.35A.8.8 0 0 1 18.1 13.6H7V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1z"></path></svg>
+                                                    </button>
+                                                    <button type="button" class="sp-262cardctrl sp-262cardctrl--rec" onclick={handleRecord} aria-pressed={recording} aria-label={recordMenuLabel} title={recordMenuLabel}>
+                                                        <template lwc:if={recording}>
+                                                            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"></circle></svg>
+                                                        </template>
+                                                    </button>
+                                                </div>
+                                                <button class="sp-262leave__btn" onclick={handleEnd} aria-label="Leave conference">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+                                                    <span>Leave</span>
+                                                </button>
+                                            </div>
+                                            <template lwc:if={group262Expanded}>
+                                                <ul class="sp-262group__list">
+                                                    <template for:each={conference262Participants} for:item="p">
+                                                        <li key={p.key} class="sp-262party">
+                                                            <div class="sp-262party__info">
+                                                                <span class="sp-262party__name">{p.name}</span>
+                                                                <span class="sp-262party__meta">{p.meta}</span>
+                                                            </div>
+                                                            <template lwc:if={p.showCtrl}>
+                                                            <div class="sp-262party__ctrl" role="group" aria-label={p.name}>
+                                                                <template lwc:if={p.canMute}>
+                                                                <button type="button" class={p.ctrlMuteClass} data-key={p.key} onclick={handleConfMute262} aria-pressed={p.muted} aria-label={p.muteLabel} title={p.muteLabel}>
+                                                                    <template lwc:if={p.muted}>
+                                                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3 3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9l4.19 4.18L21 19.73 4.27 3z"></path></svg>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M18 12a1 1 0 1 1 2 0 8 8 0 0 1-7 7.94V22a1 1 0 1 1-2 0v-2.06A8 8 0 0 1 4 12a1 1 0 1 1 2 0 6 6 0 0 0 12 0z"></path></svg>
+                                                                    </template>
+                                                                </button>
+                                                                </template>
+                                                                <template lwc:if={p.canRemove}>
+                                                                <button type="button" class="sp-262party__btn sp-262party__btn--remove" data-key={p.key} onclick={handleRemoveParticipant} aria-label={p.removeLabel} title={p.removeLabel}>
+                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+                                                                </button>
+                                                                </template>
+                                                            </div>
+                                                            </template>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Active call card -->
+                                    <template lwc:else>
+                                    <div class="sp-262card sp-262card--active">
+                                        <div class="sp-262card__head">
+                                            <span class="sp-262card__name">{card262ActiveName}</span>
+                                            <span class="sp-262card__badges">
+                                                <template lwc:if={recording}>
+                                                    <span class="sp-262badge sp-262badge--rec"><span class="sp-262badge__dot" aria-hidden="true"></span>REC</span>
+                                                </template>
+                                                <template lwc:if={card262ActiveOnHold}>
+                                                    <span class="sp-262card__holdbadge">ON HOLD</span>
+                                                </template>
+                                            </span>
+                                        </div>
+                                        <div class="sp-262card__meta">
+                                            <span class="sp-262card__phone" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.24 1L6.6 10.8z"></path></svg>
+                                            </span>
+                                            <span class="sp-262card__metatext">{card262ActiveMeta}</span>
+                                        </div>
+                                        <div class="sp-262card__actions">
+                                            <div class="sp-262card__pill" role="group" aria-label="Call controls">
+                                                <button type="button" class="sp-262cardctrl" onclick={handleToggleFlag} aria-pressed={flagRaised} aria-label={flagCtrlLabel} title={flagCtrlLabel}>
+                                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3a1 1 0 0 1 1 1v.4h11.1a.8.8 0 0 1 .66 1.25L16.4 9l2.36 3.35A.8.8 0 0 1 18.1 13.6H7V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1z"></path></svg>
+                                                </button>
+                                                <button type="button" class="sp-262cardctrl" onclick={handleHold} aria-pressed={held} aria-label={holdLabel} title={holdLabel} disabled={holdDisabled}>
+                                                    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+                                                </button>
+                                                <button type="button" class="sp-262cardctrl sp-262cardctrl--rec" onclick={handleRecord} aria-pressed={recording} aria-label={recordMenuLabel} title={recordMenuLabel}>
+                                                    <template lwc:if={recording}>
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"></circle></svg>
+                                                    </template>
+                                                </button>
+                                            </div>
+                                            <div class="sp-262end" data-menu>
+                                                <!-- GA (262ga): separate voicemail-drop icon + plain End (no dropdown) -->
+                                                <template lwc:if={isGa262}>
+                                                    <template lwc:if={isOutbound}>
+                                                        <div class="sp-262end__vm" data-menu>
+                                                            <button class="sp-262end__vmbtn" onclick={handleVoicemailDrop} aria-haspopup="true" aria-expanded={vmDropOpen} aria-label="Drop voicemail and end" title="Drop voicemail & end">
+                                                                <lightning-icon icon-name="utility:voicemail_drop" size="xx-small"></lightning-icon>
+                                                            </button>
+                                                            <template lwc:if={vmDropOpen}>
+                                                                <div class="sp-menu sp-262end__menu sp-262end__menu--ga" role="menu">
+                                                                    <p class="sp-262end__group">Drop voicemail &amp; end</p>
+                                                                    <template for:each={vmDropMessages} for:item="m">
+                                                                        <button key={m.id} class="sp-menu__item sp-vmdrop__item" role="menuitem" data-id={m.id} onclick={handleSelectVmDrop}>
+                                                                            <lightning-icon icon-name="utility:voicemail_drop" size="xx-small" class="sp-vmdrop__icon"></lightning-icon>
+                                                                            <span class="sp-vmdrop__label">{m.label}</span>
+                                                                            <span class="sp-vmdrop__dur">{m.duration}</span>
+                                                                        </button>
+                                                                    </template>
+                                                                </div>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                    <button class="sp-262end__btn" onclick={handleEnd} aria-label="End call">
+                                                        <lightning-icon icon-name="utility:end_call" size="xx-small" variant="inverse"></lightning-icon>
+                                                        <span>End</span>
+                                                    </button>
+                                                </template>
+
+                                                <!-- GA+ (262): split End with a voicemail-drop dropdown -->
+                                                <template lwc:else>
+                                                    <!-- Outbound: End with a voicemail-drop dropdown -->
+                                                    <template lwc:if={isOutbound}>
+                                                        <button class="sp-262end__btn" onclick={handleVoicemailDrop} aria-haspopup="true" aria-expanded={vmDropOpen} aria-label="End call options">
+                                                            <lightning-icon icon-name="utility:end_call" size="xx-small" variant="inverse"></lightning-icon>
+                                                            <span>End</span>
+                                                            <lightning-icon icon-name="utility:chevrondown" size="xx-small" variant="inverse" class="sp-262end__caret-icon"></lightning-icon>
+                                                        </button>
+                                                        <template lwc:if={vmDropOpen}>
+                                                            <div class="sp-menu sp-262end__menu" role="menu">
+                                                                <button class="sp-menu__item" role="menuitem" onclick={handleEnd}>End call</button>
+                                                                <p class="sp-262end__group">Drop voicemail &amp; end</p>
+                                                                <template for:each={vmDropMessages} for:item="m">
+                                                                    <button key={m.id} class="sp-menu__item sp-vmdrop__item" role="menuitem" data-id={m.id} onclick={handleSelectVmDrop}>
+                                                                        <lightning-icon icon-name="utility:voicemail_drop" size="xx-small" class="sp-vmdrop__icon"></lightning-icon>
+                                                                        <span class="sp-vmdrop__label">{m.label}</span>
+                                                                        <span class="sp-vmdrop__dur">{m.duration}</span>
+                                                                    </button>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </template>
+                                                    <!-- Inbound: End with no dropdown -->
+                                                    <template lwc:else>
+                                                        <button class="sp-262end__btn" onclick={handleEnd} aria-label="End call">
+                                                            <lightning-icon icon-name="utility:end_call" size="xx-small" variant="inverse"></lightning-icon>
+                                                            <span>End</span>
+                                                        </button>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Held call card (warm transfer / consult) -->
+                                    <template lwc:if={show262HeldCard}>
+                                        <div class="sp-262card sp-262card--held">
+                                            <div class="sp-262card__head">
+                                                <span class="sp-262card__name">{card262HeldName}</span>
+                                                <span class="sp-262card__badges">
+                                                    <span class="sp-262card__holdbadge">ON HOLD</span>
+                                                </span>
+                                            </div>
+                                            <div class="sp-262card__meta">
+                                                <span class="sp-262card__phone" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.24 1L6.6 10.8z"></path></svg>
+                                                </span>
+                                                <span class="sp-262card__metatext">{card262HeldMeta}</span>
+                                            </div>
+                                            <div class="sp-262card__actions">
+                                                <div class="sp-262card__pill">
+                                                    <button class="sp-262cardctrl" aria-label="Flag" title="Flag" disabled>
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3a1 1 0 0 1 1 1v.4h11.1a.8.8 0 0 1 .66 1.25L16.4 9l2.36 3.35A.8.8 0 0 1 18.1 13.6H7V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1z"></path></svg>
+                                                    </button>
+                                                    <button class="sp-262cardctrl is-on" onclick={handleSwap} aria-label="Resume this call" title="Resume">
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+                                                    </button>
+                                                    <button class="sp-262cardctrl" aria-label="Record" title="Record" disabled>
+                                                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"></circle></svg>
+                                                    </button>
+                                                </div>
+                                                <button class="sp-262end__btn" onclick={handleEnd} aria-label="End held call">
+                                                    <lightning-icon icon-name="utility:end_call" size="xx-small" variant="inverse"></lightning-icon>
+                                                    <span>End</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    </template>
+                                </div>
+
+                                <!-- Bottom action grid -->
+                                <div class="sp-262actions">
+                                    <button class={mute262Class} onclick={handleMute} aria-pressed={muted} aria-label={muteLabel} disabled={muteDisabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M18 12a1 1 0 1 1 2 0 8 8 0 0 1-7 7.94V22a1 1 0 1 1-2 0v-2.06A8 8 0 0 1 4 12a1 1 0 1 1 2 0 6 6 0 0 0 12 0z"></path></svg>
+                                        <span>{muteLabel}</span>
+                                    </button>
+                                    <button class="slds-button slds-button_neutral sp-262act" onclick={handleNewCall262} aria-label="New call">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.24 1L6.6 10.8z"></path><path d="M18 2l-1.4 1.4L18.2 5H14v2h4.2l-1.6 1.6L18 10l4-4z"></path></svg>
+                                        <span>New Call</span>
+                                    </button>
+                                    <button class="slds-button slds-button_neutral sp-262act" onclick={handleTransfer} aria-label="Transfer" disabled={transferDisabled} title={conferenceLockTitle}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 11l5-5-5-5v3h-4v4h4v3zm2 4.5c-1.25 0-2.45-.2-3.57-.57-.35-.11-.74-.03-1.02.24l-2.2 2.2c-2.83-1.44-5.15-3.75-6.59-6.59l2.2-2.21c.28-.26.36-.65.25-1C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z"></path></svg>
+                                        <span>Transfer</span>
+                                    </button>
+                                    <button class="slds-button slds-button_neutral sp-262act" onclick={handleMerge} aria-label="Merge calls" disabled={merge262Disabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 20.41 18.41 19 15 15.59 13.59 17 17 20.41zM7.5 8H11v5.59L5.59 19 7 20.41l6-6V8h3.5L12 3.5 7.5 8z"></path></svg>
+                                        <span>Merge</span>
+                                    </button>
+                                    <button class="slds-button slds-button_neutral sp-262act sp-262act--wide" onclick={handleToggleKeypad} aria-pressed={showKeypad} aria-label="Keypad" disabled={keypadDisabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.6"></circle><circle cx="12" cy="6" r="1.6"></circle><circle cx="18" cy="6" r="1.6"></circle><circle cx="6" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="18" cy="12" r="1.6"></circle><circle cx="6" cy="18" r="1.6"></circle><circle cx="12" cy="18" r="1.6"></circle><circle cx="18" cy="18" r="1.6"></circle></svg>
+                                        <span>Keypad</span>
+                                    </button>
+                                </div>
+                            </template>
+
+                            <!-- ===== classic / modern ongoing view ===== -->
+                            <template lwc:else>
+                            <!-- Conference participant badges (each with an individual mute) -->
+                            <template lwc:if={isMerged}>
+                                <template for:each={conferenceParticipants} for:item="p">
+                                    <div key={p.key} class="sp__party">
+                                        <span class="sp-avatar sp__party-avatar" aria-hidden="true">{p.initials}</span>
+                                        <div class="sp__party-info">
+                                            <span class="sp__party-name">{p.name}</span>
+                                        </div>
+                                        <template lwc:if={p.speaking}>
+                                            <span class="sp__party-eq" role="img" aria-label="Speaking"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span>
+                                        </template>
+                                        <button class={p.muteClass} data-key={p.key} onclick={handleToggleParticipantMute} aria-pressed={p.muted} aria-label={p.muteLabel} title={p.muteLabel}>
+                                            <template lwc:if={p.muted}>
+                                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9l4.19 4.18L21 19.73 4.27 3z"></path></svg>
+                                            </template>
+                                            <template lwc:else>
+                                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M18 12a1 1 0 1 1 2 0 8 8 0 0 1-7 7.94V22a1 1 0 1 1-2 0v-2.06A8 8 0 0 1 4 12a1 1 0 1 1 2 0 6 6 0 0 0 12 0z"></path></svg>
+                                            </template>
+                                        </button>
+                                    </div>
+                                </template>
+                            </template>
+
+                            <!-- Held-participant badge during a warm transfer / consult -->
+                            <template lwc:if={isConsulting}>
+                                <div class="sp__held">
+                                    <span class="sp-avatar sp__held-avatar" aria-hidden="true">{heldInitials}</span>
+                                    <div class="sp__held-info">
+                                        <span class="sp__held-name">{heldName}</span>
+                                        <span class="sp__held-status"><span class="sp__hold-dot" aria-hidden="true"></span>On hold {consultHeldElapsed}</span>
+                                    </div>
+                                    <button class="sp__held-swap" onclick={handleSwap} aria-label="Swap calls">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"></path><path d="M3 8h14"></path><path d="M17 20l4-4-4-4"></path><path d="M21 16H7"></path></svg>
+                                        <span>Swap</span>
+                                    </button>
+                                </div>
+                            </template>
+
+                            <p class="sp__num">{customerNumber}</p>
+                            <h2 class="sp__name">{customerName}</h2>
+                            <p class="sp__company" lwc:if={isOutboundActive}>Outbound call</p>
+                            <p class="sp__company" lwc:elseif={customerCompany}>{customerCompany}</p>
+
+                            <div class="sp__meta">
+                                <span class="sp__quality" title="Connection quality: good" lwc:if={showQuality}>
+                                    <span class="sp__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                                    Good
+                                </span>
+                                <span class={recordingClass} lwc:if={showRecordingStatus}>
+                                    <span class="sp__rec-dot" aria-hidden="true"></span>{recordingLabel}
+                                </span>
+                                <template lwc:if={isConnecting}>
+                                    <span class="sp__connecting" role="status" aria-live="polite">
+                                        <span class="sp__connecting-dot" aria-hidden="true"></span>
+                                        Connecting<span class="sp__connecting-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                                    </span>
+                                </template>
+                                <template lwc:else>
+                                    <span class="sp__timer">{elapsed}</span>
+                                </template>
+                            </div>
+                            <p class="sp__hold" lwc:if={held}>
+                                <span class="sp__hold-dot" aria-hidden="true"></span>On hold {holdElapsed}
+                            </p>
+
+                            <div class="sp__controls">
+                                <div class="sp__ctrl-cell">
+                                    <button class={muteClass} onclick={handleMute} aria-label={muteLabel} aria-pressed={muted} disabled={muteDisabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M18 12a1 1 0 1 1 2 0 8 8 0 0 1-7 7.94V22a1 1 0 1 1-2 0v-2.06A8 8 0 0 1 4 12a1 1 0 1 1 2 0 6 6 0 0 0 12 0z"></path></svg>
+                                    </button>
+                                    <span class="sp__ctrl-label">{muteLabel}</span>
+                                </div>
+                                <div class="sp__ctrl-cell">
+                                    <template lwc:if={showMergeButton}>
+                                        <button class="sp__ctrl sp__ctrl--on" onclick={handleMerge} aria-label="Merge calls">
+                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 20.41 18.41 19 15 15.59 13.59 17 17 20.41zM7.5 8H11v5.59L5.59 19 7 20.41l6-6V8h3.5L12 3.5 7.5 8z"></path></svg>
+                                        </button>
+                                        <span class="sp__ctrl-label">Merge</span>
+                                    </template>
+                                    <template lwc:else>
+                                        <button class={holdClass} onclick={handleHold} aria-label={holdLabel} aria-pressed={held} disabled={holdDisabled} title={conferenceLockTitle}>
+                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+                                        </button>
+                                        <span class="sp__ctrl-label">{holdLabel}</span>
+                                    </template>
+                                </div>
+                                <div class="sp__ctrl-cell">
+                                    <button class={keypadToggleClass} onclick={handleToggleKeypad} aria-label="Keypad" aria-pressed={showKeypad} disabled={keypadDisabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.6"></circle><circle cx="12" cy="6" r="1.6"></circle><circle cx="18" cy="6" r="1.6"></circle><circle cx="6" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="18" cy="12" r="1.6"></circle><circle cx="6" cy="18" r="1.6"></circle><circle cx="12" cy="18" r="1.6"></circle><circle cx="18" cy="18" r="1.6"></circle></svg>
+                                    </button>
+                                    <span class="sp__ctrl-label">Keypad</span>
+                                </div>
+                                <div class="sp__ctrl-cell">
+                                    <button class="sp__ctrl" onclick={handleTransfer} aria-label="Transfer" disabled={transferDisabled} title={conferenceLockTitle}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 11l5-5-5-5v3h-4v4h4v3zm2 4.5c-1.25 0-2.45-.2-3.57-.57-.35-.11-.74-.03-1.02.24l-2.2 2.2c-2.83-1.44-5.15-3.75-6.59-6.59l2.2-2.21c.28-.26.36-.65.25-1C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z"></path></svg>
+                                    </button>
+                                    <span class="sp__ctrl-label">Transfer</span>
+                                </div>
+                                <div class="sp__ctrl-cell" data-menu>
+                                    <template lwc:if={isOutbound}>
+                                        <button class="sp__ctrl" onclick={handleVoicemailDrop} aria-label="Voicemail drop" aria-haspopup="true" aria-expanded={vmDropOpen} disabled={vmDropDisabled} title={conferenceLockTitle}>
+                                            <lightning-icon icon-name="utility:voicemail_drop" size="small" variant="inverse"></lightning-icon>
+                                        </button>
+                                        <span class="sp__ctrl-label">VM drop</span>
+                                        <template lwc:if={vmDropOpen}>
+                                            <div class="sp-menu sp-menu--up" role="menu">
+                                                <template for:each={vmDropMessages} for:item="m">
+                                                    <button key={m.id} class="sp-menu__item sp-vmdrop__item" role="menuitem" data-id={m.id} onclick={handleSelectVmDrop}>
+                                                        <span class="sp-vmdrop__label">{m.label}</span>
+                                                        <span class="sp-vmdrop__dur">{m.duration}</span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </template>
+                                    <template lwc:else>
+                                        <button class={flagCtrlClass} onclick={handleToggleFlag} aria-label={flagCtrlLabel} aria-pressed={flagRaised}>
+                                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3a1 1 0 0 1 1 1v.4h11.1a.8.8 0 0 1 .66 1.25L16.4 9l2.36 3.35A.8.8 0 0 1 18.1 13.6H7V21a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1z"></path></svg>
+                                        </button>
+                                        <span class="sp__ctrl-label">{flagCtrlLabel}</span>
+                                    </template>
+                                </div>
+                                <div class="sp__ctrl-cell" data-menu>
+                                    <button class="sp__ctrl" onclick={handleToggleMore} aria-label="More actions" aria-haspopup="true" aria-expanded={moreMenuOpen} disabled={moreDisabled}>
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+                                    </button>
+                                    <span class="sp__ctrl-label">More</span>
+                                    <template lwc:if={moreMenuOpen}>
+                                        <div class="sp-menu sp-menu--up" role="menu">
+                                            <button class="sp-menu__item" role="menuitem" onclick={handleRecord}>{recordMenuLabel}</button>
+                                            <button class="sp-menu__item" role="menuitem" onclick={handleTransfer} disabled={isMerged} title={conferenceLockTitle}>Transfer</button>
+                                            <button class="sp-menu__item" role="menuitem" onclick={handleWarmTransfer} disabled={isMerged} title={conferenceLockTitle}>Warm transfer</button>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div class="sp__ctrl-cell">
+                                    <button class="sp__ctrl sp__ctrl--end" onclick={handleEnd} aria-label="End call">
+                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.24 1L6.6 10.8z"></path></svg>
+                                    </button>
+                                    <span class="sp__ctrl-label">End</span>
+                                </div>
+                            </div>
+                            </template>
+
+                            <!-- Full-panel in-call keypad overlay -->
+                            <template lwc:if={showKeypad}>
+                                <div class="sp-keypad-full">
+                                    <div class="sp-keypad-full__head">
+                                        <button class="sp-ga__back" title="Close keypad" aria-label="Close keypad" onclick={handleCloseKeypad} data-no-drag>
+                                            <lightning-icon icon-name="utility:back" size="xx-small"></lightning-icon>
+                                            <span>Back</span>
+                                        </button>
+                                    </div>
+                                    <input type="text" inputmode="tel" class="sp-dtmf__sent sp-dtmf__input" placeholder="Tones sent will appear here" value={dtmfSent} oninput={handleDtmfInput} aria-label="Tones sent" data-dtmf-input data-no-drag />
+                                    <div class="sp-keypad-full__grid">
+                                        <template for:each={keypadKeys} for:item="key">
+                                            <button key={key.d} class="sp-keypad-full__key" data-key={key.d} onclick={handleDtmf}>
+                                                <span class="sp-keypad-full__digit">{key.d}</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Transfer picker overlay (cold + warm) -->
+                            <template lwc:if={consultPickerOpen}>
+                                <div class="sp-consult">
+                                    <!-- 262 GA: streamlined list + keypad picker -->
+                                    <template lwc:if={isGa262}>
+                                        <template lwc:if={transferConfirm}>
+                                            <div class="sp-consult__done">
+                                                <lightning-icon icon-name="utility:success" size="small"></lightning-icon>
+                                                <p class="sp-consult__done-title">Transferred</p>
+                                                <p class="sp-consult__done-sub">Call handed off to {transferConfirmName}</p>
+                                            </div>
+                                        </template>
+                                        <template lwc:else>
+                                            <div class="sp-ga">
+                                                <div class="sp-ga__top">
+                                                    <button class="sp-ga__back" onclick={handleGaBack} data-no-drag>
+                                                        <lightning-icon icon-name="utility:back" size="xx-small"></lightning-icon>
+                                                        <span>Back</span>
+                                                    </button>
+                                                    <button class="sp-ga__keypad" onclick={handleGaToggleKeypad} aria-pressed={isTransferNumber} data-no-drag>
+                                                        <lightning-icon icon-name="utility:keypad" size="xx-small"></lightning-icon>
+                                                        <span>Keypad</span>
+                                                    </button>
+                                                </div>
+
+                                                <template lwc:if={isTransferNumber}>
+                                                    <div class="sp-consult__dial sp-ga__dial">
+                                                        <div class="sp-dialpad__display">
+                                                            <input type="text" inputmode="tel" maxlength="14" class="sp-dialpad__number sp-dialpad__input sp-consult__dial-input" placeholder="Enter a number" value={transferNumber} oninput={handleTransferNumberInput} aria-label="Number to call" data-no-drag />
+                                                            <button class="sp-dialpad__back" title="Backspace" aria-label="Delete last digit" onclick={handleTransferDelete262} data-no-drag>
+                                                                <span class="sp-dialpad__back-icon" aria-hidden="true">&#9003;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="sp-dialpad__grid sp-262grid" role="group" aria-label="Dialpad">
+                                                            <template for:each={dialKeys262} for:item="key">
+                                                                <button key={key.d} class="sp-dialpad__key sp-262key" data-key={key.d} onclick={handleTransferKey262} aria-label={key.d} data-no-drag>
+                                                                    <span class="sp-dialpad__digit sp-262key__digit">{key.d}</span>
+                                                                    <span class="sp-262key__letters">{key.letters}</span>
+                                                                </button>
+                                                            </template>
+                                                        </div>
+                                                        <div class="sp-dialpad__footer">
+                                                            <button class="sp-262call" title={transferActionLabel} aria-label={transferActionLabel} onclick={handleTransferNumberSubmit} disabled={transferNumberDisabled} data-no-drag>
+                                                                <lightning-icon icon-name={transferActionIcon} size="small" variant="inverse" alternative-text={transferActionLabel}></lightning-icon>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                <template lwc:else>
+                                                    <div class="sp-ga__filters">
+                                                        <div class="sp-ga__typefilter" data-menu>
+                                                            <button class="sp-ga__typebtn" onclick={toggleGaType} aria-haspopup="true" aria-expanded={gaTypeOpen} data-no-drag>
+                                                                <span>{gaTypeLabel}</span>
+                                                                <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                                            </button>
+                                                            <template lwc:if={gaTypeOpen}>
+                                                                <div class="sp-ga__typemenu" role="menu">
+                                                                    <template for:each={gaTypeOptions} for:item="opt">
+                                                                        <button key={opt.key} class={opt.cls} role="menuitem" data-type={opt.key} onclick={handleGaTypeSelect} data-no-drag>{opt.label}</button>
+                                                                    </template>
+                                                                </div>
+                                                            </template>
+                                                        </div>
+                                                        <div class="sp-ga__search">
+                                                            <input type="text" placeholder="Search..." value={consultFilter} oninput={handleConsultFilter} aria-label="Search" data-no-drag />
+                                                            <lightning-icon icon-name="utility:search" size="xx-small"></lightning-icon>
+                                                        </div>
+                                                    </div>
+                                                    <p class="sp-ga__count">{gaCountLabel}</p>
+                                                    <template lwc:if={hasGaItems}>
+                                                        <ul class="sp-ga__list">
+                                                            <template for:each={gaItems} for:item="c">
+                                                                <li key={c.id} class="sp-ga__row">
+                                                                    <span class={c.iconClass} aria-hidden="true">
+                                                                        <lightning-icon icon-name={c.icon} size="xx-small" variant="inverse"></lightning-icon>
+                                                                    </span>
+                                                                    <span class="sp-ga__name">{c.label}</span>
+                                                                    <button class="sp-ga__call" data-id={c.id} onclick={handleGaSelect} aria-label={transferActionLabel}>Call</button>
+                                                                </li>
+                                                            </template>
+                                                        </ul>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <p class="sp-consult__empty">No matches.</p>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </template>
+
+                                    <!-- Default picker (262 / modern / classic) -->
+                                    <template lwc:else>
+                                    <div class="sp-consult__head">
+                                        <span class="sp-consult__title">{transferTitle}</span>
+                                        <button class="sp__icon-btn" title="Cancel" aria-label="Cancel transfer" onclick={handleCancelConsult}>✕</button>
+                                    </div>
+
+                                    <!-- Cold-transfer confirmation -->
+                                    <template lwc:if={transferConfirm}>
+                                        <div class="sp-consult__done">
+                                            <lightning-icon icon-name="utility:success" size="small"></lightning-icon>
+                                            <p class="sp-consult__done-title">Transferred</p>
+                                            <p class="sp-consult__done-sub">Call handed off to {transferConfirmName}</p>
+                                        </div>
+                                    </template>
+
+                                    <template lwc:else>
+                                        <!-- Target-type filters -->
+                                        <div class="sp-consult__types" role="tablist" aria-label="Transfer target type">
+                                            <template for:each={transferTypeTabs} for:item="t">
+                                                <button key={t.key} class={t.cssClass} id={t.id} role="tab" aria-selected={t.selected} aria-controls="sp-ttype-panel" tabindex={t.tabindex} data-type={t.key} onclick={handleTransferType} onkeydown={handleTransferTypeKeydown}>{t.label}</button>
+                                            </template>
+                                        </div>
+
+                                        <div id="sp-ttype-panel" role="tabpanel" aria-labelledby={transferTypeActiveId}>
+                                        <!-- Number entry -->
+                                        <template lwc:if={isTransferNumber}>
+                                            <div class="sp-consult__dial">
+                                                <div class="sp-dialpad__display">
+                                                    <input type="text" inputmode="tel" maxlength="14" class="sp-dialpad__number sp-dialpad__input sp-consult__dial-input" placeholder="Enter a number" value={transferNumber} oninput={handleTransferNumberInput} aria-label="Number to transfer to" data-no-drag />
+                                                    <template lwc:if={is262}>
+                                                        <button class="sp-dialpad__back" title="Backspace" aria-label="Delete last digit" onclick={handleTransferDelete262} data-no-drag>
+                                                            <span class="sp-dialpad__back-icon" aria-hidden="true">&#9003;</span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                                <template lwc:if={is262}>
+                                                    <div class="sp-dialpad__grid sp-262grid" role="group" aria-label="Dialpad">
+                                                        <template for:each={dialKeys262} for:item="key">
+                                                            <button key={key.d} class="sp-dialpad__key sp-262key" data-key={key.d} onclick={handleTransferKey262} aria-label={key.d} data-no-drag>
+                                                                <span class="sp-dialpad__digit sp-262key__digit">{key.d}</span>
+                                                                <span class="sp-262key__letters">{key.letters}</span>
+                                                            </button>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={is262}>
+                                                    <div class="sp-dialpad__footer">
+                                                        <button class="sp-262call" title={transferActionLabel} aria-label={transferActionLabel} onclick={handleTransferNumberSubmit} disabled={transferNumberDisabled} data-no-drag>
+                                                            <lightning-icon icon-name={transferActionIcon} size="small" variant="inverse" alternative-text={transferActionLabel}></lightning-icon>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                                <template lwc:else>
+                                                    <button class={transferNumberBtnClass} onclick={handleTransferNumberSubmit} disabled={transferNumberDisabled} data-no-drag>
+                                                        <lightning-icon icon-name={transferActionIcon} size="xx-small" variant="inverse"></lightning-icon>
+                                                        <span>{transferActionLabel}</span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </template>
+
+                                        <!-- List of individuals / queues / flows -->
+                                        <template lwc:else>
+                                            <div class="sp-search">
+                                                <lightning-icon icon-name="utility:search" size="xx-small" variant="inverse"></lightning-icon>
+                                                <input type="text" placeholder={transferSearchPlaceholder} aria-label={transferSearchPlaceholder} value={consultFilter} oninput={handleConsultFilter} data-no-drag />
+                                            </div>
+                                            <template lwc:if={hasTransferItems}>
+                                                <ul class="sp-list sp-consult__list">
+                                                    <template for:each={transferItems} for:item="c">
+                                                        <li key={c.id} class="sp-contact">
+                                                            <span class="sp-avatar" aria-hidden="true">{c.initials}</span>
+                                                            <div class="sp-contact__info">
+                                                                <span class="sp-contact__name">{c.name}</span>
+                                                                <span class="sp-contact__num">{c.number}</span>
+                                                            </div>
+                                                            <button class="sp-contact__call" title={transferActionLabel} aria-label={transferActionLabel} data-id={c.id} onclick={handleSelectTransferTarget}>
+                                                                <lightning-icon icon-name={transferActionIcon} size="xx-small" variant="inverse"></lightning-icon>
+                                                            </button>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </template>
+                                            <template lwc:else>
+                                                <p class="sp-consult__empty">No matches.</p>
+                                            </template>
+                                        </template>
+                                        </div>
+                                    </template>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <!-- Supervisor flag chat (replaces call context while a flag is raised) -->
+                            <template lwc:if={showSupervisorChat}>
+                                <div class="sp-superchat">
+                                    <div class="sp-superchat__head">
+                                        <lightning-icon icon-name="utility:priority" size="xx-small" variant="inverse"></lightning-icon>
+                                        <span class="sp-superchat__title">Supervisor</span>
+                                        <span class="sp-superchat__status">Flag raised</span>
+                                        <button class="sp-superchat__lower" onclick={handleToggleFlag}>Lower flag</button>
+                                    </div>
+                                    <div class="sp-superchat__log">
+                                        <template for:each={supervisorChatMessages} for:item="m">
+                                            <div key={m.id} class={m.rowClass}>
+                                                <template lwc:if={m.isSystem}>
+                                                    <span class="sp-superchat__system">{m.text}</span>
+                                                </template>
+                                                <template lwc:else>
+                                                    <div class={m.bubbleClass}>
+                                                        <template lwc:if={m.name}>
+                                                            <span class="sp-superchat__name">{m.name}</span>
+                                                        </template>
+                                                        <span class="sp-superchat__text">{m.text}</span>
+                                                        <span class="sp-superchat__time">{m.time}</span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <div class="sp-superchat__compose">
+                                        <input
+                                            type="text"
+                                            class="sp-superchat__input"
+                                            placeholder="Message your supervisor…"
+                                            value={flagInput}
+                                            oninput={handleFlagInput}
+                                            onkeydown={handleFlagKeydown}
+                                            aria-label="Message your supervisor"
+                                        />
+                                        <button class="sp-superchat__send" onclick={handleSendFlagMsg} disabled={flagSendDisabled} aria-label="Send message">
+                                            <lightning-icon icon-name="utility:send" size="xx-small" variant="inverse"></lightning-icon>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <!-- Call context -->
+                            <template lwc:elseif={showContext}>
+                                <div class="sp__context">
+                                    <div class="sp__context-head">
+                                        <button class="sp__context-toggle" onclick={handleToggleContext} aria-expanded={contextExpanded} aria-controls="sp-context-body">
+                                            <lightning-icon icon-name={contextChevron} size="xx-small" variant="inverse"></lightning-icon>
+                                            <span>Call context</span>
+                                        </button>
+                                        <div class="sp__context-more-wrap" data-menu>
+                                            <button class="sp__context-more" onclick={handleToggleContextMenu} aria-label="Context actions" aria-haspopup="true">
+                                                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false">
+                                                    <path d="M4 4l8 8M12 4l-8 8"></path>
+                                                </svg>
+                                            </button>
+                                            <template lwc:if={contextMenuOpen}>
+                                                <div class="sp-menu sp-menu--right" role="menu">
+                                                    <button class="sp-menu__item" role="menuitem" onclick={handleRemoveContext}>Remove</button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <p id="sp-context-body" class="sp__context-body" lwc:if={showContextBody}>{callSummary}</p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template lwc:elseif={isWrapup}>
+                        <div class="sp-wrapup">
+                            <div class="sp-wrapup__head">
+                                <lightning-icon icon-name="utility:success" size="small"></lightning-icon>
+                                <div>
+                                    <p class="sp-wrapup__title">Call ended</p>
+                                    <p class="sp-wrapup__sub">Log the outcome to wrap up.</p>
+                                </div>
+                            </div>
+                            <div class={wrapTimerClass}>
+                                <div class="sp-wrapup__ring-wrap">
+                                    <svg class="sp-wrapup__ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                                        <circle class="sp-wrapup__ring-track" cx="50" cy="50" r="42"></circle>
+                                        <circle class="sp-wrapup__ring-fill" cx="50" cy="50" r="42" style={wrapRingStyle}></circle>
+                                    </svg>
+                                    <div class="sp-wrapup__time" role="timer" aria-live="off" aria-label="After-call work time remaining">{wrapTimeLabel}</div>
+                                </div>
+                                <div class="sp-wrapup__timer-meta">
+                                    <p class="sp-wrapup__timer-label">Auto-wrap in</p>
+                                    <button type="button" class={extendClass} onclick={handleExtendWrap} disabled={extendDisabled} data-no-drag>+30s</button>
+                                </div>
+                            </div>
+                            <label class="sp-wrapup__label" for="sp-wrapup-disp">Disposition</label>
+                            <select id="sp-wrapup-disp" class="sp-wrapup__select" value={disposition} onchange={handleSelectDisposition} data-no-drag>
+                                <option value="">Select an outcome</option>
+                                <template for:each={dispositions} for:item="d">
+                                    <option key={d.value} value={d.value}>{d.label}</option>
+                                </template>
+                            </select>
+                            <div class="sp-wrapup__notes-head">
+                                <label class="sp-wrapup__label sp-wrapup__label--inline" for="sp-wrapup-notes">Notes</label>
+                                <button type="button" class="sp-wrapup__ai" onclick={handleSuggestNotes} data-no-drag aria-label="Suggest call notes with AI" title="Suggest call notes with AI" aria-busy={notesLoading}>
+                                    <span class={aiSparkClass} aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" focusable="false" aria-hidden="true">
+                                            <path d="M12 2.2l1.5 4.7c.22.68.75 1.2 1.43 1.43L19.8 9.9l-4.7 1.5c-.68.22-1.2.75-1.43 1.43L12 17.6l-1.5-4.7c-.22-.68-.75-1.2-1.43-1.43L4.2 9.9l4.7-1.5c.68-.22 1.2-.75 1.43-1.43L12 2.2z"></path>
+                                            <path d="M18.6 2.6l.62 1.95 1.98.62-1.98.62-.62 1.95-.62-1.95-1.98-.62 1.98-.62.62-1.95z" opacity="0.75"></path>
+                                        </svg>
+                                    </span>
+                                    <span class="sp-wrapup__ai-text">{aiBtnLabel}</span>
+                                </button>
+                            </div>
+                            <textarea id="sp-wrapup-notes" class="sp-wrapup__notes" placeholder="Add call notes (optional)" value={wrapNotes} oninput={handleWrapNotes} data-no-drag></textarea>
+                            <template lwc:if={notesAiSuggested}>
+                                <p class="sp-wrapup__ai-note">
+                                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
+                                        <path d="M12 2.2l1.5 4.7c.22.68.75 1.2 1.43 1.43L19.8 9.9l-4.7 1.5c-.68.22-1.2.75-1.43 1.43L12 17.6l-1.5-4.7c-.22-.68-.75-1.2-1.43-1.43L4.2 9.9l4.7-1.5c.68-.22 1.2-.75 1.43-1.43L12 2.2z"></path>
+                                    </svg>
+                                    <span>AI-suggested · review before saving</span>
+                                </p>
+                            </template>
+                            <div class="sp-wrapup__actions">
+                                <button class="sp-wrapup__skip" onclick={handleSkipWrapup}>Skip</button>
+                                <button class={saveWrapupClass} onclick={handleSaveWrapup} disabled={saveDisabled}>Save &amp; close</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <div class="sp-devtest">
+                            <div class="sp-devtest__empty">
+                                <lightning-icon icon-name="utility:end_call" size="small" variant="inverse"></lightning-icon>
+                                <p>No active call</p>
+                            </div>
+                            <div class="sp-devtest__card">
+                                <p class="sp-devtest__title">Test your device</p>
+                                <label class="sp-devtest__label" for="sp-devtest-select">What do you want to test?</label>
+                                <div class="sp-devtest__row">
+                                    <select id="sp-devtest-select" class="sp-devtest__select" value={testDevice} onchange={handleTestDeviceChange} data-no-drag>
+                                        <template for:each={testDeviceOptions} for:item="o">
+                                            <option key={o.value} value={o.value} selected={o.selected}>{o.label}</option>
+                                        </template>
+                                    </select>
+                                    <button class="sp-devtest__run" onclick={handleRunDeviceTest} disabled={isTesting} data-no-drag>
+                                        <template lwc:if={isTesting}>
+                                            <lightning-icon icon-name="utility:spinner" size="xx-small" variant="inverse"></lightning-icon>
+                                        </template>
+                                        <span>{runTestLabel}</span>
+                                    </button>
+                                </div>
+
+                                <template lwc:if={testGood}>
+                                    <div class={testResultClass}>
+                                        <lightning-icon icon-name={testResultIcon} size="xx-small"></lightning-icon>
+                                        <span>{testResultText}</span>
+                                    </div>
+                                </template>
+                                <template lwc:if={testProblem}>
+                                    <div class={testResultClass}>
+                                        <lightning-icon icon-name={testResultIcon} size="xx-small"></lightning-icon>
+                                        <span>{testResultText}</span>
+                                    </div>
+                                    <div class="sp-devtest__err">
+                                        <code class="sp-devtest__code">{testErrorCode}</code>
+                                        <button class="sp-devtest__copy" onclick={handleCopyErrorCode} data-no-drag>
+                                            <lightning-icon icon-name="utility:copy" size="xx-small" variant="inverse"></lightning-icon>
+                                            <span>{copyCodeLabel}</span>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- Recent calls -->
+                <template lwc:if={isRecentTab}>
+                    <template lwc:if={hasRecent}>
+                        <ul class="sp-list sp-list--rows">
+                            <template for:each={recentCalls} for:item="r">
+                                <li key={r.id} class="sp-row">
+                                    <lightning-icon class="sp-row__dir" icon-name={r.icon} size="xx-small" variant="inverse"></lightning-icon>
+                                    <div class="sp-row__info">
+                                        <span class="sp-row__name">{r.name}</span>
+                                        <span class="sp-row__sub">{r.dir} &middot; {r.time}</span>
+                                    </div>
+                                    <button class="slds-button slds-button_icon slds-button_icon-border sp-listcall" title="Call back" aria-label={r.callbackLabel} data-number={r.number} data-name={r.dialName} onclick={handleCallRow}>
+                                        <lightning-icon icon-name="utility:call" size="xx-small" variant="inverse"></lightning-icon>
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <div class="sp-empty">
+                            <lightning-icon icon-name="utility:clock" size="small" variant="inverse"></lightning-icon>
+                            <p>No recent calls</p>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- Voicemails -->
+                <template lwc:if={isVoicemailsTab}>
+                    <div class="sp-greeting sp-greeting--tab">
+                        <div class="sp-settings-row__info">
+                            <span class="sp-settings-row__label">Greetings &amp; drop messages</span>
+                            <span class="sp-settings-row__hint">{greetingStatus}</span>
+                            <span class="sp-settings-row__hint">{voicemailSummary}</span>
+                        </div>
+                        <button class="sp-manage__btn sp-manage__btn--primary" onclick={handleManageVoicemail}>
+                            <lightning-icon icon-name="utility:settings" size="xx-small" variant="inverse"></lightning-icon>
+                            <span>Manage voicemail</span>
+                        </button>
+                    </div>
+                    <template lwc:if={hasVoicemails}>
+                        <ul class="sp-list sp-vmlist">
+                            <template for:each={voicemailRows} for:item="v">
+                                <li key={v.id} class="sp-vm">
+                                    <div class="sp-vm__top">
+                                        <button class="sp-vm__play" title={v.playLabel} aria-label={v.playLabel} data-id={v.id} onclick={handlePlayVoicemail}>
+                                            <lightning-icon icon-name={v.playIcon} size="xx-small" variant="inverse"></lightning-icon>
+                                        </button>
+                                        <div class="sp-row__info">
+                                            <span class="sp-row__name">{v.name}</span>
+                                            <span class="sp-row__sub">{v.duration} &middot; {v.time}</span>
+                                        </div>
+                                        <button class="sp-contact__call sp-vm__callback" title="Call back" aria-label={v.callbackLabel} data-number={v.number} data-name={v.dialName} onclick={handleCallRow}>
+                                            <lightning-icon icon-name="utility:call" size="xx-small" variant="inverse"></lightning-icon>
+                                        </button>
+                                    </div>
+                                    <div class={v.scrubClass} role="slider" tabindex="0" data-id={v.id} data-no-drag
+                                        aria-label={v.seekLabel} aria-valuemin="0" aria-valuemax="100" aria-valuenow={v.pct} aria-valuetext={v.curLabel}
+                                        onpointerdown={handleScrubDown} onkeydown={handleScrubKey}>
+                                        <span class="sp-vm__scrub-fill" style={v.fillStyle}></span>
+                                        <span class="sp-vm__scrub-thumb" style={v.thumbStyle}></span>
+                                    </div>
+                                    <template lwc:if={v.active}>
+                                        <div class="sp-vm__times">
+                                            <span>{v.curTime}</span>
+                                            <span>{v.duration}</span>
+                                        </div>
+                                    </template>
+                                    <p class="sp-vm__transcript">{v.transcript}</p>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <div class="sp-empty">
+                            <lightning-icon icon-name="utility:voicemail_drop" size="small" variant="inverse"></lightning-icon>
+                            <p>No voicemails</p>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <!-- Minimized pill (during an active call) -->
+    <template lwc:if={showPill}>
+        <div class={pillClass} data-drag-root style={panelStyle} onpointerdown={startDrag}>
+            <span class="sp-pill__grip" aria-hidden="true">⋮⋮</span>
+            <span class="sp-pill__dot" aria-hidden="true"></span>
+            <span class="sp-pill__name">{customerName}</span>
+            <span class="sp-pill__timer">{elapsed}</span>
+            <button class={pillMuteClass} onclick={handleMute} aria-label={muteLabel} aria-pressed={muted} title={muteLabel}>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"></path><path d="M18 12a1 1 0 1 1 2 0 8 8 0 0 1-7 7.94V22a1 1 0 1 1-2 0v-2.06A8 8 0 0 1 4 12a1 1 0 1 1 2 0 6 6 0 0 0 12 0z"></path></svg>
+            </button>
+            <button class={pillHoldClass} onclick={handleHold} aria-label={holdLabel} aria-pressed={held} title={holdLabel}>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+            </button>
+            <button class="sp-pill__btn" title="Restore" aria-label="Restore" onclick={handleRestore}>▢</button>
+        </div>
+    </template>
+
+    <!-- Settings modal -->
+    <template lwc:if={settingsOpen}>
+        <div class={settingsModalClass} role="dialog" aria-modal="true" aria-label="Softphone settings">
+            <div class="sp-modal__backdrop" onclick={handleCloseSettings}></div>
+            <div class="sp-modal__dialog">
+                <header class="sp-modal__head">
+                    <span class="sp-modal__title">Softphone settings</span>
+                    <button class="sp__icon-btn" title="Close" aria-label="Close" onclick={handleCloseSettings}>✕</button>
+                </header>
+
+                <nav class="sp-modal__tabs" role="tablist">
+                    <button class={featuresTabClass} data-tab="features" role="tab" aria-selected={isSettingsFeatures} onclick={handleSettingsTab}>Features</button>
+                    <button class={cidSettingsTabClass} data-tab="callerid" role="tab" aria-selected={isSettingsCallerId} onclick={handleSettingsTab}>Caller ID</button>
+                    <button class={phoneTabClass} data-tab="phone" role="tab" aria-selected={isSettingsPhone} onclick={handleSettingsTab}>Phone</button>
+                </nav>
+
+                <div class="sp-modal__body">
+                    <!-- Features -->
+                    <template lwc:if={isSettingsFeatures}>
+                        <p class="sp-modal__hint">Appearance</p>
+                        <ul class="sp-settings-list">
+                            <li class="sp-settings-row">
+                                <div class="sp-settings-row__info">
+                                    <span class="sp-settings-row__label">Modern UI</span>
+                                    <span class="sp-settings-row__hint">Liquid-glass panel with rounded corners and animated tabs</span>
+                                </div>
+                                <button class={modernSwitchClass} role="switch" aria-checked={modernUi} onclick={handleToggleModern} title="Modern UI">
+                                    <span class="sp-switch__knob" aria-hidden="true"></span>
+                                </button>
+                            </li>
+                            <li class="sp-settings-row">
+                                <div class="sp-settings-row__info">
+                                    <span class="sp-settings-row__label">Auto pop-out window</span>
+                                    <span class="sp-settings-row__hint">Open the floating call window automatically when a call starts</span>
+                                </div>
+                                <button class={autoPopoutSwitchClass} role="switch" aria-checked={autoPopout} onclick={handleToggleAutoPopout} title="Auto pop-out window">
+                                    <span class="sp-switch__knob" aria-hidden="true"></span>
+                                </button>
+                            </li>
+                        </ul>
+                        <p class="sp-modal__hint">Turn softphone sections on or off.</p>
+                        <ul class="sp-settings-list">
+                            <template for:each={featureItems} for:item="f">
+                                <li key={f.key} class="sp-settings-row">
+                                    <div class="sp-settings-row__info">
+                                        <span class="sp-settings-row__label">{f.label}</span>
+                                        <span class="sp-settings-row__hint">{f.hint}</span>
+                                    </div>
+                                    <button class={f.switchClass} role="switch" aria-checked={f.on} data-key={f.key} onclick={handleToggleFeature} title={f.stateLabel}>
+                                        <span class="sp-switch__knob" aria-hidden="true"></span>
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+
+                    <!-- Caller ID management -->
+                    <template lwc:if={isSettingsCallerId}>
+                        <p class="sp-modal__hint">Claim numbers to use them as your caller ID.</p>
+                        <div class="sp-cid-filters">
+                            <div class="sp-cid-filter">
+                                <label class="sp-cid-filter__label" for="sp-cid-country">Country code</label>
+                                <select id="sp-cid-country" class="sp-cid-filter__select" value={cidCountryFilter} onchange={handleCidCountryFilter} data-no-drag>
+                                    <option value="">All</option>
+                                    <template for:each={cidCountryOptions} for:item="c">
+                                        <option key={c.value} value={c.value}>{c.label}</option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="sp-cid-filter">
+                                <label class="sp-cid-filter__label" for="sp-cid-area">Area code</label>
+                                <select id="sp-cid-area" class="sp-cid-filter__select" value={cidAreaFilter} onchange={handleCidAreaFilter} data-no-drag>
+                                    <option value="">All</option>
+                                    <template for:each={cidAreaOptions} for:item="a">
+                                        <option key={a.value} value={a.value}>{a.label}</option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                        <template lwc:if={hasCallerNumberRows}>
+                            <ul class="sp-settings-list">
+                                <template for:each={callerNumberRows} for:item="n">
+                                    <li key={n.number} class="sp-settings-row">
+                                        <div class="sp-settings-row__info">
+                                            <span class="sp-settings-row__label">{n.number}</span>
+                                            <span class="sp-settings-row__hint">{n.label} &middot; <span class={n.statusClass}>{n.statusLabel}</span></span>
+                                        </div>
+                                        <button class={n.btnClass} data-number={n.number} onclick={handleToggleClaim}>{n.btnLabel}</button>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>
+                            <p class="sp-cid-empty">No numbers match these filters.</p>
+                        </template>
+                    </template>
+
+                    <!-- Phone (audio / device) settings -->
+                    <template lwc:if={isSettingsPhone}>
+                        <p class="sp-modal__hint">Browser settings</p>
+                        <ul class="sp-settings-list">
+                            <li class="sp-settings-row">
+                                <div class="sp-settings-row__info">
+                                    <span class="sp-settings-row__label">Show new work notification in the browser.</span>
+                                    <span class="sp-settings-row__hint">Get a desktop alert when new work is routed to you</span>
+                                </div>
+                                <button class={browserNotifySwitchClass} role="switch" aria-checked={browserNotify} onclick={handleToggleBrowserNotify} title="Show new work notification in the browser">
+                                    <span class="sp-switch__knob" aria-hidden="true"></span>
+                                </button>
+                            </li>
+                        </ul>
+
+                        <p class="sp-modal__hint">Region</p>
+                        <div class="sp-audio__field">
+                            <label class="sp-audio__label" for="sp-audio-region">Data center region</label>
+                            <select id="sp-audio-region" class="sp-audio__select" value={region} onchange={handleRegionChange} data-no-drag>
+                                <template for:each={regionOptions} for:item="r">
+                                    <option key={r.value} value={r.value} selected={r.selected}>{r.label}</option>
+                                </template>
+                            </select>
+                            <span class="sp-audio__caption">Nearest data center &mdash; informational</span>
+                        </div>
+
+                        <p class="sp-modal__hint">Audio Connection</p>
+                        <div class="sp-audio__tests">
+                            <button class="sp-audio__testbtn" onclick={handleTestAudioConn}>
+                                <lightning-icon icon-name="utility:call" size="xx-small"></lightning-icon>
+                                <span>Test your audio connection</span>
+                            </button>
+                        </div>
+                        <div class={audioConn.cssClass}>
+                            <lightning-icon icon-name={audioConn.icon} size="xx-small"></lightning-icon>
+                            <span>{audioConn.label}</span>
+                        </div>
+
+                        <p class="sp-modal__hint">Sound</p>
+                        <div class="sp-audio__field">
+                            <label class="sp-audio__label" for="sp-audio-output">Output device</label>
+                            <select id="sp-audio-output" class="sp-audio__select" value={outputDeviceId} onchange={handleOutputDeviceChange} data-no-drag>
+                                <template for:each={outputDeviceRows} for:item="d">
+                                    <option key={d.id} value={d.id} selected={d.selected}>{d.label}</option>
+                                </template>
+                            </select>
+                            <div class="sp-audio__meter" aria-hidden="true">
+                                <div class="sp-audio__meter-fill" style={outputMeterStyle}></div>
+                            </div>
+                        </div>
+                        <div class="sp-audio__tests">
+                            <button class="sp-audio__testbtn" onclick={handleTestAudio}>
+                                <lightning-icon icon-name="utility:volume_high" size="xx-small"></lightning-icon>
+                                <span>Test audio</span>
+                            </button>
+                            <button class="sp-audio__testbtn" onclick={handleTestNotification}>
+                                <lightning-icon icon-name="utility:notification" size="xx-small"></lightning-icon>
+                                <span>Test Notification Sound</span>
+                            </button>
+                        </div>
+                        <div class="sp-audio__field">
+                            <label class="sp-audio__label" for="sp-audio-input">Input device</label>
+                            <select id="sp-audio-input" class="sp-audio__select" value={inputDeviceId} onchange={handleInputDeviceChange} data-no-drag>
+                                <template for:each={inputDeviceRows} for:item="d">
+                                    <option key={d.id} value={d.id} selected={d.selected}>{d.label}</option>
+                                </template>
+                            </select>
+                            <div class="sp-audio__meter" aria-hidden="true">
+                                <div class="sp-audio__meter-fill" style={inputMeterStyle}></div>
+                            </div>
+                        </div>
+                        <div class="sp-audio__tests">
+                            <button class={micTestBtnClass} onclick={handleToggleMicTest}>
+                                <lightning-icon icon-name="utility:record" size="xx-small"></lightning-icon>
+                                <span>{micTestLabel}</span>
+                            </button>
+                        </div>
+
+                        <p class="sp-modal__hint">Keyboard controls</p>
+                        <div class="sp-audio__tests">
+                            <button class="sp-audio__testbtn" onclick={handleConfigureShortcuts} aria-expanded={shortcutsOpen}>
+                                <lightning-icon icon-name="utility:keyboard_dismiss" size="xx-small"></lightning-icon>
+                                <span>{configureShortcutsLabel}</span>
+                            </button>
+                        </div>
+                        <template lwc:if={shortcutsOpen}>
+                            <ul class="sp-audio__shortcuts">
+                                <template for:each={keyboardShortcuts} for:item="s">
+                                    <li key={s.action} class="sp-audio__shortcut">
+                                        <kbd class="sp-audio__kbd">{s.keys}</kbd>
+                                        <span class="sp-audio__shortcut-action">{s.action}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+</template>

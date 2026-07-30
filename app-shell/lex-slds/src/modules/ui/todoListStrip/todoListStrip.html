@@ -15,25 +15,64 @@
                     <span class="slds-utility-bar__text">To Do List</span>
                 </button>
             </li>
-            <li class="slds-utility-bar__item slds-utility-bar__item_right">
-                <button
-                    type="button"
-                    class={phoneActionClass}
-                    onclick={handlePhoneClick}
-                    aria-pressed={isPhoneOpen}
-                    aria-label="Phone">
-                    <lightning-icon
-                        icon-name="utility:call"
-                        size="x-small"
-                        class="slds-utility-bar__icon"
-                        alternative-text="">
-                    </lightning-icon>
-                    <span class="slds-utility-bar__text">Phone</span>
-                    <template lwc:if={showSoftphoneBadge}>
-                        <span class="slds-utility-bar__badge">{softphoneBadgeCount}</span>
+            <!-- Work Mode V10: Omni Inbox trigger sits left, right after To Do
+                 List — ported from srinivas-majji/softphone's omniBar
+                 util__phone--bar (GA - Utility bar mode) instead of the
+                 right-docked Phone action every other version keeps. -->
+            <template lwc:if={useOmniVariant}>
+                <li class="slds-utility-bar__item slds-utility-bar__item_omni">
+                    <button
+                        type="button"
+                        class={omniActionClass}
+                        onclick={handlePhoneClick}
+                        aria-pressed={isPhoneOpen}
+                        aria-label="Omni Inbox">
+                        <lightning-icon
+                            icon-name="utility:omni_channel"
+                            size="x-small"
+                            class="slds-utility-bar__icon"
+                            alternative-text="">
+                        </lightning-icon>
+                        <span class="slds-utility-bar__text">Omni Inbox</span>
+                        <template lwc:if={showSoftphoneBadge}>
+                            <span class="slds-utility-bar__badge slds-utility-bar__badge_omni">{softphoneBadgeCount}</span>
+                        </template>
+                        <span class="slds-utility-bar__popout" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" fill="none">
+                                <path d="M6 4.5h5.5V10M11.5 4.5 5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </span>
+                    </button>
+                    <!-- Omni Channel pop-up: anchored to this button (rises
+                         from the item itself), not a fixed screen corner. -->
+                    <template lwc:if={showOmniPanel}>
+                        <div class="slds-utility-bar__omnipop">
+                            <ui-inbox-panel composer dial-request={inboxDialRequest} onclose={handleOmniPanelClose} onminimize={handleOmniPanelClose}></ui-inbox-panel>
+                        </div>
                     </template>
-                </button>
-            </li>
+                </li>
+            </template>
+            <template lwc:if={showRightPhone}>
+                <li class="slds-utility-bar__item slds-utility-bar__item_right">
+                    <button
+                        type="button"
+                        class={phoneActionClass}
+                        onclick={handlePhoneClick}
+                        aria-pressed={isPhoneOpen}
+                        aria-label="Phone">
+                        <lightning-icon
+                            icon-name="utility:call"
+                            size="x-small"
+                            class="slds-utility-bar__icon"
+                            alternative-text="">
+                        </lightning-icon>
+                        <span class="slds-utility-bar__text">Phone</span>
+                        <template lwc:if={showSoftphoneBadge}>
+                            <span class="slds-utility-bar__badge">{softphoneBadgeCount}</span>
+                        </template>
+                    </button>
+                </li>
+            </template>
         </ul>
     </div>
 </template>

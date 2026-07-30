@@ -1,0 +1,197 @@
+<template>
+    <div class="srd-breadcrumb">
+        <span class="srd-breadcrumb-tab">Sales Rep Dashboard</span>
+    </div>
+
+    <article class="srd-header-card">
+        <div class="srd-header-copy">
+            <span class="srd-header-eyebrow">Dashboard</span>
+            <h1 class="srd-header-title">Sales Rep Simple Dashboard</h1>
+            <p class="srd-header-sub">{dashboardSubtitle}</p>
+        </div>
+        <div class="srd-header-actions">
+            <button type="button" class="srd-pill-btn" onclick={handleOpen}>Open</button>
+            <button type="button" class="srd-pill-btn" onclick={handleRefresh}>
+                <lightning-icon icon-name="utility:refresh" size="xx-small" class="srd-pill-icon"></lightning-icon>
+                Refresh
+            </button>
+            <button type="button" class="srd-pill-btn" onclick={handleSubscribe}>Subscribe</button>
+        </div>
+    </article>
+
+    <div class="srd-body">
+        <div class="srd-grid">
+            <!-- My Closed Business -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">My Closed Business</h2>
+                </header>
+                <div class="srd-gauge-wrap">
+                    <div class="srd-gauge-ring" style={closedBusinessRingStyle}>
+                        <div class="srd-gauge-hole">
+                            <span class="srd-gauge-value">{closedBusinessDisplay}</span>
+                        </div>
+                    </div>
+                </div>
+                <a href="#" class="srd-view-report">View Report (My Closed Business)</a>
+            </article>
+
+            <!-- My Pipeline -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">My Pipeline</h2>
+                    <span class="srd-card-stat">Sum of Amount (USD): {pipelineTotalDisplay}</span>
+                </header>
+                <div class="srd-hbars">
+                    <template for:each={pipelineRows} for:item="row">
+                        <div key={row.id} class="srd-hbar-row">
+                            <span class="srd-hbar-label">{row.label}</span>
+                            <div class="srd-hbar-track">
+                                <div class="srd-hbar-fill" style={row.barStyle}></div>
+                            </div>
+                            <span class="srd-hbar-value">{row.valueDisplay}</span>
+                        </div>
+                    </template>
+                </div>
+                <a href="#" class="srd-view-report">View Report (My Pipeline)</a>
+            </article>
+
+            <!-- My Activities -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">My Activities</h2>
+                </header>
+                <div class="srd-donut-row">
+                    <div class="srd-donut-ring" style={activitiesRingStyle}>
+                        <div class="srd-donut-hole"></div>
+                    </div>
+                    <ul class="srd-legend">
+                        <template for:each={activitiesLegend} for:item="item">
+                            <li key={item.id} class="srd-legend-item">
+                                <span class="srd-legend-swatch" style={item.swatchStyle}></span>
+                                <span class="srd-legend-label">{item.label}</span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <a href="#" class="srd-view-report">View Report (My Activities)</a>
+            </article>
+
+            <!-- My Top Accounts -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">My Top Accounts</h2>
+                </header>
+                <table class="srd-table">
+                    <thead>
+                        <tr>
+                            <th class="srd-table-th">Account Name</th>
+                            <th class="srd-table-th srd-table-th-right">Sum of Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={topAccounts} for:item="acct">
+                            <tr key={acct.id} class="srd-table-row">
+                                <td class="srd-table-td"><a href="#" class="srd-table-link">{acct.name}</a></td>
+                                <td class="srd-table-td srd-table-td-right">{acct.amountDisplay}</td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </article>
+
+            <!-- My Forecast -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">My Forecast</h2>
+                    <span class="srd-card-stat">Sum of Amount (USD): {forecastTotalDisplay}</span>
+                </header>
+                <div class="srd-vbars">
+                    <template for:each={forecastBars} for:item="bar">
+                        <div key={bar.id} class="srd-vbar-col">
+                            <span class="srd-vbar-value">{bar.valueDisplay}</span>
+                            <div class="srd-vbar-track">
+                                <div class="srd-vbar-fill" style={bar.barStyle}></div>
+                            </div>
+                            <span class="srd-vbar-label">{bar.label}</span>
+                        </div>
+                    </template>
+                </div>
+                <a href="#" class="srd-view-report">View Report (My Forecast)</a>
+            </article>
+
+            <!-- Team Leaderboard -->
+            <article class="srd-card">
+                <header class="srd-card-head">
+                    <h2 class="srd-card-title">Team Leaderboard</h2>
+                    <span class="srd-card-stat">Sum of Amount (USD)</span>
+                </header>
+                <div class="srd-leaderboard">
+                    <template for:each={leaderboardRows} for:item="row">
+                        <div key={row.id} class="srd-leader-row">
+                            <span class="srd-leader-name">{row.name}</span>
+                            <div class="srd-leader-track">
+                                <div class="srd-leader-fill" style={row.barStyle}>
+                                    <span class="srd-leader-value">{row.display}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </article>
+        </div>
+
+        <aside class="srd-sidebar">
+            <section class="srd-calling-card">
+                <h2 class="srd-calling-title">Get Calling!</h2>
+                <div class="srd-calling-tiles">
+                    <button type="button" class="srd-calling-tile srd-tile-leads" onclick={handleLeadsTileClick}>
+                        <lightning-icon icon-name="standard:lead" size="small" class="srd-tile-icon"></lightning-icon>
+                        <span class="srd-tile-label">Leads</span>
+                    </button>
+                    <button type="button" class="srd-calling-tile srd-tile-opportunities" onclick={handleOpportunitiesTileClick}>
+                        <lightning-icon icon-name="standard:opportunity" size="small" class="srd-tile-icon"></lightning-icon>
+                        <span class="srd-tile-label">Opportunities</span>
+                    </button>
+                    <button type="button" class="srd-calling-tile srd-tile-applauncher" onclick={handleAppLauncherTileClick}>
+                        <lightning-icon icon-name="utility:rows" size="small" class="srd-tile-icon"></lightning-icon>
+                        <span class="srd-tile-label">App Launcher</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="srd-activity-card">
+                <div class="srd-tabs" role="tablist">
+                    <button type="button" class={activityTabClass} role="tab" onclick={handleActivityTabClick}>Activity</button>
+                    <button type="button" class={leadsCampaignsTabClass} role="tab" onclick={handleLeadsCampaignsTabClick}>Leads &amp; Campaigns</button>
+                </div>
+
+                <template lwc:if={isActivityTab}>
+                    <div class="srd-activity-body">
+                        <div class="srd-empty-block">
+                            <div class="srd-empty-head">
+                                <lightning-icon icon-name="utility:task" size="small" class="srd-empty-icon"></lightning-icon>
+                                <h3 class="srd-empty-title">Today's Tasks</h3>
+                            </div>
+                            <p class="srd-empty-copy">Nothing due today. Be a go-getter, and check back soon.</p>
+                            <button type="button" class="srd-view-all-btn" onclick={handleViewAllTasks}>View All</button>
+                        </div>
+
+                        <div class="srd-empty-block">
+                            <div class="srd-empty-head">
+                                <lightning-icon icon-name="utility:event" size="small" class="srd-empty-icon"></lightning-icon>
+                                <h3 class="srd-empty-title">Today's Events</h3>
+                            </div>
+                            <p class="srd-empty-copy">Looks like you have a light day. Enjoy it while it lasts.</p>
+                        </div>
+                    </div>
+                </template>
+                <template lwc:if={isLeadsCampaignsTab}>
+                    <div class="srd-activity-body">
+                        <p class="srd-empty-copy">No lead or campaign activity to show yet.</p>
+                    </div>
+                </template>
+            </section>
+        </aside>
+    </div>
+</template>
