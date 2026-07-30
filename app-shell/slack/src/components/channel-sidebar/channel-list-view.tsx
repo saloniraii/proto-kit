@@ -12,9 +12,10 @@ import styles from './channel-list-view.module.css';
 interface App {
   id: string;
   name: string;
-  icon?: string;
+  icon?: import('@lib/slack-kit/svg-icon/svg-icon').IconName;
   isActive?: boolean;
   isBold?: boolean;
+  badge?: number;
 }
 
 interface SalesforceItem {
@@ -226,11 +227,11 @@ function ChannelListView({
           </>
         )}
 
-        {/* Apps section */}
+        {/* Agents & Apps section */}
         {apps.length > 0 && (
           <>
             <SectionHeading
-              label="Apps"
+              label="Agents & apps"
               isCollapsed={collapsedSections['apps']}
               onToggle={() => toggleSection('apps')}
             />
@@ -240,9 +241,10 @@ function ChannelListView({
                   <Channel
                     key={app.id}
                     name={app.name}
-                    icon="channel"
+                    icon={app.icon ?? 'channel'}
                     isActive={activePage === app.id}
                     isBold={app.isBold}
+                    badge={app.badge}
                     onClick={() => onAppClick?.(app.id)}
                   />
                 ))}

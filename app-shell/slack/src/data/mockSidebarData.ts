@@ -20,5 +20,12 @@ export const mockDirectMessages = [
 ];
 
 export const mockApps = [
+  {
+    id: 'agent-compliance',
+    name: 'IT Compliance Agent',
+    icon: 'verified-filled' as const,
+    isBold: true,
+    badge: 1,
+  },
   { id: 'salesforce-crm', name: 'Salesforce CRM' },
 ];

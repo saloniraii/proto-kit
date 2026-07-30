@@ -3,14 +3,16 @@ import type { ReactNode, PointerEvent as ReactPointerEvent, KeyboardEvent as Rea
 import { TopNav } from '@slack/components/top-nav/top-nav';
 import TabRail from '@slack/components/tab-rail/tab-rail';
 import ClientSidebarView from '@slack/components/client/client-sidebar-view';
+import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon';
 import styles from './client.module.css';
 
 interface App {
   id: string;
   name: string;
-  icon?: string;
+  icon?: IconName;
   isActive?: boolean;
   isBold?: boolean;
+  badge?: number;
 }
 
 interface SalesforceItem {

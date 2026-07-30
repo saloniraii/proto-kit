@@ -1,13 +1,15 @@
 import { memo } from 'react';
 import ChannelListView from '@slack/components/channel-sidebar/channel-list-view';
+import type { IconName } from '@lib/slack-kit/svg-icon/svg-icon';
 import styles from './client-sidebar-view.module.css';
 
 interface App {
   id: string;
   name: string;
-  icon?: string;
+  icon?: IconName;
   isActive?: boolean;
   isBold?: boolean;
+  badge?: number;
 }
 
 interface SalesforceItem {

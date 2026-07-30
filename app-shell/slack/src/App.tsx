@@ -4,6 +4,7 @@ import { Client } from '@slack/components/client/client'
 import ChannelView from '@slack/components/channel-view/channel-view'
 import { SlackbotConversationView } from '@slack/components/slackbot-conversation-view/slackbot-conversation-view'
 import { SkillsbotConversationView } from '@slack/components/skillsbot-conversation-view/skillsbot-conversation-view'
+import { ComplianceConversationView } from '@slack/components/compliance-conversation-view/compliance-conversation-view'
 import { TodayView } from '@slack/components/today-view/today-view'
 import { AppHomeView } from '@slack/components/app-home-view/app-home-view'
 import { ListView } from '@slack/components/list-view/list-view'
@@ -124,6 +125,10 @@ function App() {
               />
             )}
 
+            {activeTab === 'home' && activePage === 'agent-compliance' && (
+              <ComplianceConversationView />
+            )}
+
             {activeTab === 'home' && activePage === 'sf-leads' && (
               <ListView title="Leads" columns={leadsColumns} rows={leadsRows} />
             )}
@@ -136,7 +141,7 @@ function App() {
               <ListView title="Opportunities" columns={opportunitiesColumns} rows={opportunitiesRows} />
             )}
 
-            {activeTab === 'home' && !['slackbot', 'skillsbot', 'salesforce-crm', 'sf-leads', 'sf-accounts', 'sf-opportunities'].includes(activePage) && (
+            {activeTab === 'home' && !['slackbot', 'skillsbot', 'salesforce-crm', 'sf-leads', 'sf-accounts', 'sf-opportunities', 'agent-compliance'].includes(activePage) && (
               <ChannelView channelId={activePage} channelName={activeChannelName} icon={activeIcon} avatarSrc={activeAvatarSrc} />
             )}
 
