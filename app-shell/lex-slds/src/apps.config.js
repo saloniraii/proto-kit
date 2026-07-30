@@ -40,7 +40,7 @@ export const apps = [
     icon: 'standard:home',
     description:
       'The default developer/gallery app. Showcases Lightning Base Components, icons, and routing primitives.',
-    pages: ['home', 'icons', 'user', 'contacts', 'accounts', 'leads', 'opportunities', 'cases', 'reports', 'dashboards', 'quotes', 'gateGallery'],
+    pages: ['home', 'icons', 'user', 'contacts', 'accounts', 'leads', 'opportunities', 'cases', 'reports', 'dashboards', 'quotes', 'guidedConfigChannels', 'gateGallery'],
   },
   {
     id: 'sales',
