@@ -110,6 +110,15 @@ export const routes = [
     navHighlight: 'leads',
   },
   {
+    path: '/account-context',
+    component: 'page-account-context',
+    title: 'Account Context',
+    navPage: 'accountContext',
+    navLabel: 'Account Context',
+    navIcon: 'utility:einstein',
+    navDescription: 'Claude + Salesforce brief: closing risks, contacts, and account details.',
+  },
+  {
     path: '/opportunities',
     component: 'page-opportunities',
     title: 'Opportunities',
