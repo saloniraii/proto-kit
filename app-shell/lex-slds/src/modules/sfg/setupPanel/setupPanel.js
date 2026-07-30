@@ -398,6 +398,37 @@ export default class SetupPanel extends LightningElement {
         return this.isPecTab && this.noPec;
     }
 
+    /** True when the Pre-Requisites tab is unresolved on Save: the
+     *  author has neither ticked "no prerequisites" nor added a
+     *  single step.  Either action is required — a PEC section with
+     *  zero steps and no opt-out would render an empty "Complete the
+     *  Prerequisites" block on the feature page.  Note this reads
+     *  the stored pec array (not activeSteps) so it's valid to check
+     *  regardless of which tab is currently active. */
+    get hasInvalidPec() {
+        const stepCount = Array.isArray(this._setup.pec)
+            ? this._setup.pec.length
+            : 0;
+        return !this.noPec && stepCount === 0;
+    }
+
+    /** Inline error copy shown under the PEC opt-out checkbox when
+     *  the tab is unresolved on Save.  Points at both escape hatches
+     *  (add a step OR tick the box) so the user knows either
+     *  satisfies the rule. */
+    get pecError() {
+        return this.hasInvalidPec
+            ? 'Add at least one prerequisite step, or tick "This Section doesn\u2019t have any Pre-requisites".'
+            : '';
+    }
+
+    /** Gate for the PEC inline error — same `_saveAttempted` latch
+     *  as the Turn On validators so every error surfaces on Save
+     *  rather than while the user is still authoring. */
+    get showPecError() {
+        return this._saveAttempted && this.pecError !== '';
+    }
+
     /** Whether the add-a-step form is currently expanded.  When
      *  false the tab body shows only a collapsed "+ Add a step"
      *  toggle button; clicking it flips this to true and reveals
@@ -1493,27 +1524,35 @@ export default class SetupPanel extends LightningElement {
         // Save is always clickable so the user can trigger
         // validation on demand (matches the standard form pattern
         // — errors surface after submit, not while the user is
-        // still typing).  If any required-field rule is violated
-        // we latch `_saveAttempted`, jump to the tab that owns the
-        // failing field, and return without touching storage.  The
-        // template getters (`showTurnOnDescriptionError`,
-        // `showTurnOnAssetsError`) gate their inline banners on
-        // this flag so the errors appear together, keyed to the
-        // save action rather than to keystrokes.
-        if (this.cannotSave) {
+        // still typing).
+        //
+        // Validation is *scoped to the tab the user is currently on*.
+        // Turn On is the only tab with required fields today (a
+        // section description + at least one asset link).  Enforcing
+        // those from another tab would trap incremental PEC /
+        // Required / Advanced edits behind Turn On fields the author
+        // may not have reached yet — clicking Save on the
+        // Pre-Requisites tab would bounce the user to Turn On with
+        // red errors instead of saving their prerequisite work.  So
+        // we only block the save when the user is on the Turn On tab
+        // itself; there its errors surface inline via
+        // `showTurnOnDescriptionError` / `showTurnOnAssetsError`
+        // (both gated on `_saveAttempted`).  Everywhere else the
+        // panel persists whatever's authored so far — and
+        // saveFeatureSetup sanitizes the Turn On blob (drops partial
+        // asset rows, trims the description) so an unfinished Turn On
+        // section can't leak bad data onto the feature page.
+        // Pre-Requisites tab: the author must resolve the section
+        // one way or the other — add at least one step or tick the
+        // "no prerequisites" opt-out.  Saving with neither would
+        // leave an empty PEC block on the feature page, so block and
+        // surface the inline error (showPecError) under the checkbox.
+        if (this.isPecTab && this.hasInvalidPec) {
             this._saveAttempted = true;
-            // Route the user to the tab that carries the failure
-            // so the error banners aren't hidden behind an
-            // inactive tab.  Description + asset validations both
-            // live on the Turn On tab today; if a future rule
-            // adds a PEC / Required / Advanced validation, jump
-            // logic can branch on which getter is invalid.
-            if (
-                this.hasInvalidTurnOnDescription ||
-                this.hasInvalidTurnOnAssets
-            ) {
-                this._activeTab = 'turnOn';
-            }
+            return;
+        }
+        if (this.isTurnOnTab && this.cannotSave) {
+            this._saveAttempted = true;
             return;
         }
         // Valid state — clear the attempt latch so a re-open of

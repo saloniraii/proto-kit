@@ -25,6 +25,15 @@ import {
     deleteUserFeature,
 } from 'data/userFeatures';
 
+/** Subtitle shown on a user-created feature's section header when
+ *  that section has no authored content yet.  Replaces the generic
+ *  hardcoded subtitle so an unconfigured section reads as an
+ *  obvious "go author this" prompt rather than describing content
+ *  that isn't there.  Hardcoded (non-user) features never use this
+ *  — they always ship their sample content and keep their own
+ *  purpose-written subtitles. */
+const SECTION_EMPTY_DESCRIPTION = 'Enter details to populate your steps';
+
 /**
  * Feature detail page — the destination of clicking the primary CTA on any
  * sfg-feature-card (except placeholder). Reads the feature id from the URL
@@ -1246,6 +1255,10 @@ export default class Feature extends LightningElement {
             const authored = (this.feature?.setup?.turnOnDescription || '')
                 .trim();
             if (authored !== '') return authored;
+            // User feature with no authored subtitle — prompt the
+            // author to fill it in via the Setup panel rather than
+            // showing a generic default they didn't write.
+            return SECTION_EMPTY_DESCRIPTION;
         }
         return 'Turn on the feature once prerequisites are complete.';
     }
@@ -2285,6 +2298,34 @@ export default class Feature extends LightningElement {
 
     get advancedEmptyForUser() {
         return this.isUserCreated && (this.advancedSteps || []).length === 0;
+    }
+
+    // ─── Section subtitles (empty-aware) ─────────────────────────
+    //
+    // Each step section shows a subtitle under its title.  For
+    // hardcoded features that's a purpose-written line; for a
+    // user-created feature with nothing authored in that section
+    // yet we swap in SECTION_EMPTY_DESCRIPTION so the header prompts
+    // the author instead of describing content that isn't there.
+    // (Turn On uses turnOnDescriptionEffective above, which already
+    // folds in the same placeholder for the no-subtitle case.)
+
+    get pecDescription() {
+        return this.pecEmptyForUser
+            ? SECTION_EMPTY_DESCRIPTION
+            : 'Complete the org-level prerequisites required before this feature can be turned on.';
+    }
+
+    get requiredDescription() {
+        return this.requiredEmptyForUser
+            ? SECTION_EMPTY_DESCRIPTION
+            : 'Get started with the basics of this feature.';
+    }
+
+    get advancedDescription() {
+        return this.advancedEmptyForUser
+            ? SECTION_EMPTY_DESCRIPTION
+            : 'Configure advanced settings, integrations, and edge-case behavior.';
     }
 
     /**

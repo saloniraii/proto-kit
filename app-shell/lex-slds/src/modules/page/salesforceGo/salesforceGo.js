@@ -39,6 +39,69 @@ const HERO_TABS = [
 ];
 
 /**
+ * Session-scoped memory of the last-selected cloud tab.
+ *
+ * Leaving the landing for a feature / feature-set / initial-setup
+ * page unmounts this component; coming back (breadcrumb or in-page
+ * Back) remounts it fresh, which would otherwise snap the selection
+ * to the Agentforce default.  Persisting the choice restores the tab
+ * the user was actually on.  sessionStorage (per browser tab) mirrors
+ * the navSource module's model — it survives client-side route
+ * changes and a refresh, but a brand-new tab starts clean.
+ */
+const SELECTED_TAB_STORAGE_KEY = 'sfg.selectedTab.v1';
+
+/** True when `id` maps to a rendered pill.  Derived from HERO_TABS so
+ *  a stored value that no longer exists (tab renamed/removed) can't
+ *  stick around and select nothing. */
+function _isKnownTab(id) {
+    return HERO_TABS.some((t) => t.id === id);
+}
+
+/** Persisted tab, or the first HERO_TABS pill (Agentforce) when
+ *  nothing valid is stored.  try/catch so privacy-mode / disabled
+ *  storage degrades to the default instead of throwing during
+ *  field initialization. */
+function _readInitialTab() {
+    try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage) {
+            const stored = sessionStorage.getItem(SELECTED_TAB_STORAGE_KEY);
+            if (stored && _isKnownTab(stored)) return stored;
+        }
+    } catch (_) {
+        // fall through to the default below
+    }
+    return HERO_TABS[0].id;
+}
+
+/** Persist the selected tab.  Non-fatal on failure — the in-session
+ *  selection still works; only the cross-navigation restore is lost. */
+function _writeSelectedTab(id) {
+    if (!_isKnownTab(id)) return;
+    try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage) {
+            sessionStorage.setItem(SELECTED_TAB_STORAGE_KEY, id);
+        }
+    } catch (_) {
+        // ignore — see _writeSelectedTab doc
+    }
+}
+
+/**
+ * Last known scrollTop of the landing's scroll container (the shell's
+ * `.app-main`).  Captured when the landing unmounts (navigating into a
+ * feature / feature-set / initial-setup page) and re-applied when it
+ * remounts, so Back returns the user to the exact place they left off
+ * instead of the top.
+ *
+ * Module-scoped so it survives the component's unmount/remount across
+ * client-side route changes within the same page load; a full browser
+ * reload naturally resets it to 0, which is the right behavior — a cold
+ * load should start at the top.
+ */
+let _savedScrollTop = 0;
+
+/**
  * Progress dropdown options for the Features-tab toolbar. Values map
  * directly to sfg-feature-card `state` ids so the filter is a simple
  * equality check. The empty option clears the filter.
@@ -74,10 +137,12 @@ const OTHER_OPTIONS = [
 
 export default class SalesforceGo extends LightningElement {
     _profile = getProfile();
-    // First cloud pill in HERO_TABS. Kept in sync with the tab list so
-    // renaming / reordering the first entry doesn't leave the initial
-    // selection pointing at a stale id.
-    _selectedTab = 'agentforce';
+    // Restore the tab the user last had selected (persisted in
+    // sessionStorage via _writeSelectedTab) so returning from a
+    // feature / feature-set / initial-setup page lands on the same
+    // tab.  Falls back to the first HERO_TABS pill (Agentforce) on a
+    // fresh session / unavailable storage.
+    _selectedTab = _readInitialTab();
     _toolbarQuery = '';
     _selectedCloud = '';
     _selectedProgress = '';
@@ -107,6 +172,12 @@ export default class SalesforceGo extends LightningElement {
     // don't leak listeners across route changes.
     _unsubscribeUserFeatures = null;
 
+    // Cached shell scroll container (.app-main) + a one-shot flag that
+    // arms the scroll restore for the first render after (re)mount.
+    // See renderedCallback / disconnectedCallback / _restoreScroll.
+    _scrollEl = null;
+    _scrollRestorePending = false;
+
     connectedCallback() {
         // Re-render the landing every time the user-features store
         // mutates.  Save / delete / edit all fan out through this
@@ -124,6 +195,11 @@ export default class SalesforceGo extends LightningElement {
             if (this.menuOpen) this.menuOpen = false;
         };
         document.addEventListener('click', this._onDocClick);
+
+        // Arm the scroll restore for the first render after this mount.
+        // Consumed once in renderedCallback so subsequent re-renders
+        // (tab switches, store updates) don't yank the user's scroll.
+        this._scrollRestorePending = true;
     }
 
     disconnectedCallback() {
@@ -135,6 +211,81 @@ export default class SalesforceGo extends LightningElement {
             document.removeEventListener('click', this._onDocClick);
             this._onDocClick = null;
         }
+        // Snapshot the landing's scroll position on the way out so a
+        // return trip can restore it.  disconnectedCallback runs while
+        // .app-main still holds the landing's scrollTop — before the
+        // shell router's own scroll-reset rAF fires for the outgoing
+        // navigation — so this reads the real position, not 0.
+        if (this._scrollEl) {
+            _savedScrollTop = this._scrollEl.scrollTop || 0;
+        }
+        this._scrollEl = null;
+    }
+
+    renderedCallback() {
+        if (!this._scrollRestorePending) return;
+        this._scrollRestorePending = false;
+        // Cache the scroll container now that the landing's DOM is in
+        // the tree, then restore the saved position.
+        this._scrollEl = this._findScroller();
+        this._restoreScroll();
+    }
+
+    /**
+     * Re-apply the saved landing scroll position after a remount.
+     *
+     * The shell router resets the scroll region to the top on every
+     * path change via a single requestAnimationFrame (see shell/app
+     * `_resetPageScroll`).  Scheduling our restore in a rAF here lands
+     * it *after* that reset within the same frame (rAF callbacks run in
+     * registration order, and the router's was registered first, at
+     * route-change time).  So the top-reset happens, then we put the
+     * user back where they were — no coupling to the router internals.
+     */
+    _restoreScroll() {
+        const target = _savedScrollTop;
+        if (!target) return; // nothing saved → leave at the top
+        const apply = () => {
+            const el = this._scrollEl || this._findScroller();
+            if (el) el.scrollTop = target;
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(apply);
+        } else {
+            apply();
+        }
+    }
+
+    /**
+     * Nearest scrollable ancestor, crossing shadow boundaries via
+     * getRootNode().host.  In lex-slds this resolves to shell-app's
+     * `.app-main`, but the walk stays generic so it keeps working if
+     * the surrounding chrome changes.  Unlike the feature page's
+     * variant we don't require scrollHeight > clientHeight — we want
+     * the container reference even when the content is momentarily
+     * short, so disconnectedCallback can still read/write its
+     * scrollTop.  Returns null when none is found.
+     */
+    _findScroller() {
+        let node = this.template.host;
+        while (node) {
+            if (node.nodeType === 1) {
+                const overflowY = getComputedStyle(node).overflowY;
+                if (overflowY === 'auto' || overflowY === 'scroll') {
+                    return node;
+                }
+            }
+            if (node.parentElement) {
+                node = node.parentElement;
+            } else {
+                const root =
+                    typeof node.getRootNode === 'function'
+                        ? node.getRootNode()
+                        : null;
+                node = root && 'host' in root ? root.host : null;
+            }
+        }
+        return null;
     }
 
     // "Hi Jordan, Welcome to Salesforce Go!" — Jordan is the placeholder
@@ -169,6 +320,10 @@ export default class SalesforceGo extends LightningElement {
     handleTabClick(event) {
         event.preventDefault();
         this._selectedTab = event.currentTarget.dataset.id;
+        // Remember the choice so returning to the landing from a
+        // feature / feature-set / initial-setup page restores this
+        // tab instead of snapping back to the Agentforce default.
+        _writeSelectedTab(this._selectedTab);
     }
 
     /**
