@@ -255,7 +255,8 @@ const VERSIONS = [
   { id: 7, label: "Version 7" },
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
-  { id: 10, label: "Version 10" }
+  { id: 10, label: "Version 10" },
+  { id: 12, label: "Version 12" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
@@ -272,6 +273,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // ignored elsewhere.
   v10Mode = "review";
   _v10AutoSelected = false;
+
+  // V10/V12: "Before You Reach Out" AI brief refresh timestamp.
+  @track _beforeReachOutRefreshedAt = Date.now();
+  @track beforeReachOutLoading = false;
+  // Lead names whose brief has been successfully refreshed this session.
+  // Peter Parker starts errored; refreshing clears the error for the session.
+  @track _beforeReachOutRefreshedLeads = new Set();
 
   get selection() {
     return this._selection;
@@ -1335,7 +1343,12 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get isVersion10() {
-    return Number(this.version) === 10;
+    const v = Number(this.version);
+    return v === 10 || v === 12;
+  }
+
+  get isVersion12() {
+    return Number(this.version) === 12;
   }
 
   get isVersion8Or9() {
@@ -1355,7 +1368,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion7Or8() {
     const v = Number(this.version);
-    return v === 7 || v === 8 || v === 9 || v === 10;
+    return v === 7 || v === 8 || v === 9 || v === 10 || v === 12;
   }
 
   // V10's call-lead view auto-pops the docked dialer widget instead of
@@ -2834,7 +2847,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.version !== 7 &&
       this.version !== 8 &&
       this.version !== 9 &&
-      this.version !== 10
+      this.version !== 10 &&
+      this.version !== 12
     );
   }
 
@@ -2984,7 +2998,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const classes = ["work-mode"];
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
-    if (this.isVersion10) classes.push("v10-with-toggle");
+    if (this.isVersion12) {
+      classes.push("v12-with-tabs");
+    } else if (this.isVersion10) {
+      classes.push("v10-with-toggle");
+    }
     if (this.showReviewProspects) classes.push("v10-review-mode");
     return classes.join(" ");
   }
@@ -3010,6 +3028,58 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return this.showReviewProspects
       ? "v10-mode-pill"
       : "v10-mode-pill v10-mode-pill_active";
+  }
+
+  get v12ReviewTabClass() {
+    return this.showReviewProspects
+      ? "v12-tab v12-tab_active"
+      : "v12-tab";
+  }
+
+  get v12WorkTabClass() {
+    return this.showReviewProspects
+      ? "v12-tab"
+      : "v12-tab v12-tab_active";
+  }
+
+  // ===== V10/V12: "Before You Reach Out" AI brief refresh =====
+  get beforeReachOutTimestamp() {
+    const diffMs = Date.now() - this._beforeReachOutRefreshedAt;
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "Refreshed just now";
+    if (diffMin === 1) return "Refreshed 1 min ago";
+    if (diffMin < 60) return `Refreshed ${diffMin} min ago`;
+    const diffH = Math.floor(diffMin / 60);
+    if (diffH === 1) return "Refreshed 1 hour ago";
+    if (diffH < 24) return `Refreshed ${diffH} hours ago`;
+    return "Refreshed today";
+  }
+
+  get showContactOverflowMenu() {
+    // V10/V12: hide the contact card's Follow/Edit overflow menu.
+    return !this.isVersion10;
+  }
+
+  get beforeReachOutErrored() {
+    const name = this.selection?.name;
+    if (!name) return false;
+    if (this.beforeReachOutLoading) return false;
+    return name === "Peter Parker" && !this._beforeReachOutRefreshedLeads.has(name);
+  }
+
+  handleBeforeReachOutRegen() {
+    if (this.beforeReachOutLoading) return;
+    this.beforeReachOutLoading = true;
+    setTimeout(() => {
+      const name = this.selection?.name;
+      if (name) {
+        const next = new Set(this._beforeReachOutRefreshedLeads);
+        next.add(name);
+        this._beforeReachOutRefreshedLeads = next;
+      }
+      this.beforeReachOutLoading = false;
+      this._beforeReachOutRefreshedAt = Date.now();
+    }, 2000);
   }
 
   handleV10SelectReview() {

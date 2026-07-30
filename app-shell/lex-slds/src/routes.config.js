@@ -29,9 +29,9 @@ export const routes = [
   {
     path: '/work-mode',
     component: 'page-work-mode',
-    title: 'Work Mode',
+    title: 'Outreach',
     navPage: 'workMode',
-    navLabel: 'Work Mode',
+    navLabel: 'Outreach',
     navIcon: 'utility:work_order',
     navDescription: 'WorkMode and Sequences prototype - move through tasks quickly.',
   },
