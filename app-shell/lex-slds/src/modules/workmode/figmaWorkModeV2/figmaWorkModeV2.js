@@ -1,5 +1,10 @@
 import { LightningElement, track } from "lwc";
 import { dial, end, getCall, subscribe } from "../../../store/callStore";
+import CadenceMarkCompleteModal from "ui/cadenceMarkCompleteModal";
+import CadenceSkipStepModal from "ui/cadenceSkipStepModal";
+import CadenceReassignModal from "ui/cadenceReassignModal";
+import CadenceAdjustTimingModal from "ui/cadenceAdjustTimingModal";
+import CadenceRemoveModal from "ui/cadenceRemoveModal";
 
 // Version: 2026-07-09b - Flow Composer with Cohesive Scenario
 const HIDE_HEADER_STYLE_ID = "figma-work-mode-v2-hide-header";
@@ -256,13 +261,14 @@ const VERSIONS = [
   { id: 7, label: "Version 7" },
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
-  { id: 10, label: "Version 10" },
-  { id: 12, label: "Version 12" }
+  { id: 10, label: "V10 Hunter" },
+  { id: 12, label: "Version 12" },
+  { id: 13, label: "Version 13" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
   _selection = null;
-  version = 10;
+  version = 13;
   versionMenuOpen = false;
   priorityListCollapsed = false;
   _hasScrolled = false;
@@ -1335,7 +1341,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.isVersion10 &&
       !this._v10AutoSelected &&
       !this.hasSelection &&
-      this.v10Mode === "work"
+      (this.v10Mode === "work" || this.isVersion13)
     ) {
       this._v10AutoSelected = true;
       this._maybeAutoSelectFirstLead();
@@ -1442,21 +1448,28 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion10() {
     const v = Number(this.version);
-    return v === 10 || v === 12;
+    return v === 10 || v === 12 || v === 13;
   }
 
   get isVersion12() {
     return Number(this.version) === 12;
   }
 
+  // V13 is a full behavioral clone of V10 (identical rendering) with an
+  // independent id so future "only change V13" edits can gate on this.
+  get isVersion13() {
+    return Number(this.version) === 13;
+  }
+
   // Introduced by the Orion auto-dial commit but never actually defined —
   // downstream getters (isV10Email, isV10LinkedIn, isV10Sms, etc.) rely on
   // this to gate the native-embed composers. Without it, all V10 composer
-  // variants silently fell back to the generic LWC Tone version. V12 is a
-  // V10-behavior twin (only chrome differs), so it counts here too.
+  // variants silently fell back to the generic LWC Tone version. V12/V13
+  // are V10-behavior twins (only chrome / iteration surface differs), so
+  // they count here too.
   get isVersion10Or11() {
     const v = Number(this.version);
-    return v === 10 || v === 11 || v === 12;
+    return v === 10 || v === 11 || v === 12 || v === 13;
   }
 
   get isVersion11() {
@@ -1486,7 +1499,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion7Or8() {
     const v = Number(this.version);
-    return v === 7 || v === 8 || v === 9 || v === 10 || v === 12;
+    return v === 7 || v === 8 || v === 9 || v === 10 || v === 12 || v === 13;
   }
 
   // Notes textarea + Call Result disposition/auto-submit UI for call leads.
@@ -1591,6 +1604,163 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get v9ActivityIsCall() {
     return this.isVersion8Or9 && this.currentChannel === "call";
+  }
+
+  // V10/V12 only — read by the Latest Activity card inside the
+  // showLatestActivityInRightPanel template (isVersion10 gate, which
+  // is true for V10 and V12). Not consumed anywhere else.
+  get v10ActivityIconName() {
+    const ch = this.currentChannel;
+    if (ch === "email") return "utility:email";
+    if (ch === "event") return "utility:event";
+    return "utility:task";
+  }
+
+  // ===== V13 ONLY: expanded Latest Activity card =====
+  @track v13ActivityExpanded = false;
+
+  get v13ActivityChannelLabel() {
+    const ch = this.currentChannel;
+    if (ch === "email") return "Email";
+    if (ch === "linkedin") return "LinkedIn";
+    if (ch === "sms") return "SMS";
+    if (ch === "call") return "Call";
+    if (ch === "event") return "Event";
+    return "Activity";
+  }
+
+  // Human-readable relative time, extracted from v9ActivityData.timestamp
+  // (which currently comes prefixed with "· "). V13 renders the dot
+  // separately for cleaner alignment.
+  get v13ActivityRelativeTime() {
+    const raw = this.v9ActivityData?.timestamp || "";
+    return raw.replace(/^·\s*/, "").trim();
+  }
+
+  // AI-style short summary of the most recent activity — 1–2 sentences,
+  // written for at-a-glance context. Falls back to a generic line if the
+  // lead has no bespoke summary. Only read by V13.
+  get v13ActivitySummary() {
+    const leadName = this.selection?.name || "the lead";
+    const ch = this.currentChannel;
+    if (ch === "email") {
+      return `Followed up on the last conversation and asked about integration timelines. ${leadName} hasn't replied yet.`;
+    }
+    if (ch === "linkedin") {
+      return `Sent a connection request with a note referencing ${leadName}'s recent post. Awaiting acceptance.`;
+    }
+    if (ch === "sms") {
+      return `Confirmed availability for a 15-minute intro call this week. Waiting on ${leadName} to pick a slot.`;
+    }
+    if (ch === "call") {
+      return `Left a voicemail introducing the team and offering to send over a short overview by email.`;
+    }
+    if (ch === "event") {
+      return `Scheduled a working session on the calendar. Agenda covers current stack and gaps.`;
+    }
+    return `Most recent outreach is logged. Open the record to view full details.`;
+  }
+
+  // Full body of the activity, split into paragraphs the template can
+  // render with a key. Also V13 only.
+  get v13ActivityBodyParagraphs() {
+    const leadName = this.selection?.name || "there";
+    const first = leadName.split(" ")[0];
+    const ch = this.currentChannel;
+    let text = "";
+    if (ch === "email") {
+      text = `Hi ${first},\n\nJust following up on our conversation last week about the Q3 pricing conversation. I wanted to check in on your integration timelines — a few teams in similar setups have been consolidating in Q4 and it might be worth a quick sync.\n\nHappy to walk through the deck or share a short overview if that's easier. Let me know what works.\n\nBest,\nSydney`;
+    } else if (ch === "linkedin") {
+      text = `Hey ${first} — saw your post on treasury tech last week and wanted to connect. We work with Controllers at similar-sized companies on this exact problem. Happy to share what's been working if you'd like to chat.`;
+    } else if (ch === "sms") {
+      text = `Hi ${first}, this is Sydney from Hunter. Confirming you're still good for a 15-min intro this week? Tue 2pm or Thu 10am both work on my side — happy to send an invite.`;
+    } else if (ch === "call") {
+      text = `Voicemail transcript:\n"Hi ${first}, this is Sydney from Hunter calling about your team's outbound tooling. I know inbox congestion is real so I'll keep it short — I'd love to send you a two-minute overview of how similar Controllers are consolidating. My number is on the signature. Talk soon."`;
+    } else if (ch === "event") {
+      text = `Working session scheduled for Thursday, 3:00–3:45pm PT.\n\nAgenda:\n• Current outbound stack (5 min)\n• Consolidation goals for Q4 (10 min)\n• Live walkthrough (15 min)\n• Open questions (10 min)`;
+    } else {
+      text = `Full activity body isn't available inline. Open the record to view details.`;
+    }
+    return text
+      .split(/\n{2,}/)
+      .map((t, i) => ({ id: `body-${i}`, text: t }));
+  }
+
+  get v13ActivityToggleLabel() {
+    return this.v13ActivityExpanded ? "See less" : "See more";
+  }
+
+  handleV13ActivityToggle() {
+    this.v13ActivityExpanded = !this.v13ActivityExpanded;
+  }
+
+  // ===== V10 / V12 / V13: Cadence overflow-menu modals =====
+  // The priority list dispatches `overflowaction` with { id, action } for
+  // Mark Complete / Skip Step / Change Target Assignee / Adjust Step
+  // Timing / Remove from Cadence. Each action opens a real
+  // LightningModal-based SLDS modal (ui/cadence*Modal). Confirm results
+  // in either dismissal (complete/skip/remove) or a no-op close
+  // (reassign/adjust — placeholder until the flow is wired).
+  async handleCadenceOverflowAction(event) {
+    const { id, action } = event.detail || {};
+    if (!id || !action) return;
+    const priorityList = this.template.querySelector(
+      "workmode-figma-priority-list-v2"
+    );
+    let leadName = "";
+    if (priorityList && typeof priorityList.getLeadById === "function") {
+      const lead = priorityList.getLeadById(id);
+      leadName = lead?.name || "";
+    }
+
+    const modalFor = {
+      complete: CadenceMarkCompleteModal,
+      skip: CadenceSkipStepModal,
+      reassign: CadenceReassignModal,
+      adjust: CadenceAdjustTimingModal,
+      remove: CadenceRemoveModal
+    };
+    const ModalCtor = modalFor[action];
+    if (!ModalCtor) return;
+
+    const result = await ModalCtor.open({
+      size: "small",
+      leadName
+    });
+
+    if (!result) return; // Cancel / dismiss.
+    if (
+      result.action === "complete" ||
+      result.action === "skip" ||
+      result.action === "remove"
+    ) {
+      this._completeAndDismissLead(id);
+    }
+    // reassign / adjust: acknowledge (placeholder — real wiring TBD).
+  }
+
+  // Removes the lead from the live priority list via the child's @api,
+  // then advances the selection to the next lead so the outreach panel
+  // stays on a lead (no snap-back to the home dashboard).
+  _completeAndDismissLead(leadId) {
+    const priorityList = this.template.querySelector(
+      "workmode-figma-priority-list-v2"
+    );
+    let nextPayload = null;
+    if (priorityList && typeof priorityList.nextAfter === "function") {
+      nextPayload = priorityList.nextAfter(leadId);
+    }
+    if (priorityList && typeof priorityList.markCompleted === "function") {
+      priorityList.markCompleted(leadId);
+    }
+    if (nextPayload) {
+      this._selection = nextPayload;
+      if (priorityList && typeof priorityList.advanceTo === "function") {
+        priorityList.advanceTo(nextPayload);
+      }
+    } else if (this._selection?.id === leadId) {
+      this._selection = null;
+    }
   }
 
   get v8WhyPoints() {
@@ -2968,7 +3138,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.version !== 8 &&
       this.version !== 9 &&
       this.version !== 10 &&
-      this.version !== 12
+      this.version !== 12 &&
+      this.version !== 13
     );
   }
 
@@ -3137,7 +3308,9 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const classes = ["work-mode"];
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
-    if (this.isVersion12) {
+    if (this.isVersion13) {
+      // V13 has no toggle bar — no extra top padding needed.
+    } else if (this.isVersion12) {
       classes.push("v12-with-tabs");
     } else if (this.isVersion10) {
       classes.push("v10-with-toggle");
@@ -3148,13 +3321,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   // ===== V10-ONLY: Review Prospects toggle =====
   get showReviewProspects() {
+    // V13 is Engage-only — no toggle, no Prospects view.
+    if (this.isVersion13) return false;
     return this.isVersion10 && this.v10Mode === "review";
   }
 
   get showWorkModePanels() {
-    // V1-9 always show work-mode panels. V10 and V11 show them only when the
-    // toggle is on "work".
-    return !this.isVersion10 || this.v10Mode === "work";
+    // V1-9 always show work-mode panels. V10/V12 show them only when the
+    // toggle is on "work". V13 is Engage-only — always show them, exactly
+    // as V10 would render when its toggle is on Engage.
+    return !this.isVersion10 || this.v10Mode === "work" || this.isVersion13;
   }
 
   get v10ReviewPillClass() {

@@ -41,7 +41,10 @@
          (see .v10-with-toggle padding-top in the CSS). Only visible when
          version is 10 or 11 — all other versions keep their original layout
          with no toggle. -->
-    <template lwc:if={isVersion12}>
+    <template lwc:if={isVersion13}>
+      <!-- V13: no Prospects/Engage toggle — Engage view is the only surface. -->
+    </template>
+    <template lwc:elseif={isVersion12}>
       <!-- V12: SLDS-style tabs, top-left aligned inside the shell. Same
            state model as V10; only the rendering differs. -->
       <div class="v12-tab-bar" role="tablist" aria-label="Work view">
@@ -108,6 +111,7 @@
           <workmode-figma-priority-list-v2
             version={version}
             onpriorityselect={handlePrioritySelect}
+            onoverflowaction={handleCadenceOverflowAction}
           ></workmode-figma-priority-list-v2>
         </template>
       </div>
@@ -2499,97 +2503,84 @@
                     <!-- ── Latest Activity (V10 only — moved out of the center
                          panel feed to sit directly below the Contact card) ── -->
                     <template lwc:if={showLatestActivityInRightPanel}>
-                      <div class="vd-ctx-card vd-ctx-card_activity">
-                        <div class="v9-activity-title-row">
-                          <template lwc:if={v9ActivityIsEmail}>
-                            <span
-                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
+                      <template lwc:if={isVersion13}>
+                        <!-- V13: expanded layout with AI-generated summary
+                             of the activity body + See more toggle. -->
+                        <div class="vd-ctx-card vd-ctx-card_activity v13-activity-card">
+                          <div class="v9-activity-title-row">
+                            <span class="v8-activity-label">Latest Activity</span>
+                          </div>
+                          <div class="v13-activity-header">
+                            <lightning-icon
+                              icon-name={v10ActivityIconName}
+                              size="xx-small"
+                              class="v10-activity-inline-icon"
+                            ></lightning-icon>
+                            <span class="v13-activity-channel"
+                              >{v13ActivityChannelLabel}</span
                             >
-                              <svg
-                                class="v8-channel-logo"
-                                viewBox="0 0 24 24"
-                                xmlns="http://www.w3.org/2000/svg"
+                            <span class="v13-activity-dot">·</span>
+                            <a
+                              href={v9ActivityData.url}
+                              target="_blank"
+                              class="v9-activity-link v13-activity-link"
+                              >{v9ActivityData.linkedText}</a
+                            >
+                            <template lwc:if={v9ActivityData.timestamp}>
+                              <span class="v13-activity-dot">·</span>
+                              <span class="v13-activity-time"
+                                >{v13ActivityRelativeTime}</span
                               >
-                                <path
-                                  fill="#EA4335"
-                                  d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"
-                                />
-                                <path
-                                  fill="#FBBC04"
-                                  d="M0 5.457V19.366c0 .904.732 1.636 1.636 1.636h3.819V11.73l-5.455-6.273z"
-                                />
-                                <path
-                                  fill="#34A853"
-                                  d="M18.545 11.73v9.273h3.819c.904 0 1.636-.732 1.636-1.636V5.457l-5.455 6.273z"
-                                />
-                                <path
-                                  fill="#C5221F"
-                                  d="M0 5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545V6.182L3.927 3.493z"
-                                />
-                                <path
-                                  fill="#4285F4"
-                                  d="M24 5.457c0-2.023-2.309-3.178-3.927-1.964L12 9.545V6.182l8.073-2.689z"
-                                />
-                              </svg>
-                            </span>
-                          </template>
-                          <template lwc:if={v9ActivityIsLinkedIn}>
-                            <span
-                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
-                            >
-                              <svg
-                                class="v8-channel-logo"
-                                viewBox="0 0 24 24"
-                                xmlns="http://www.w3.org/2000/svg"
+                            </template>
+                          </div>
+                          <p class="v13-activity-summary">
+                            {v13ActivitySummary}
+                          </p>
+                          <template lwc:if={v13ActivityExpanded}>
+                            <div class="v13-activity-body">
+                              <template
+                                for:each={v13ActivityBodyParagraphs}
+                                for:item="p"
                               >
-                                <path
-                                  fill="#0A66C2"
-                                  d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
-                                />
-                              </svg>
-                            </span>
+                                <p key={p.id} class="v13-activity-body-p">
+                                  {p.text}
+                                </p>
+                              </template>
+                            </div>
                           </template>
-                          <template lwc:if={v9ActivityIsSms}>
-                            <span
-                              class="v9-activity-channel-icon v9-activity-sms-icon"
-                            >
-                              <lightning-icon
-                                icon-name="utility:sms"
-                                size="x-small"
-                              ></lightning-icon>
-                            </span>
-                          </template>
-                          <template lwc:if={v9ActivityIsCall}>
-                            <span
-                              class="v8-channel-logo-wrapper v9-activity-channel-icon"
-                            >
-                              <svg
-                                class="v8-channel-logo"
-                                viewBox="0 0 24 24"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  fill="#10B981"
-                                  d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"
-                                />
-                              </svg>
-                            </span>
-                          </template>
-                          <span class="v8-activity-label">Latest Activity</span>
+                          <button
+                            type="button"
+                            class="v13-activity-toggle"
+                            onclick={handleV13ActivityToggle}
+                            aria-expanded={v13ActivityExpanded}
+                          >
+                            {v13ActivityToggleLabel}
+                          </button>
                         </div>
-                        <span class="v8-activity-text"
-                          ><a
-                            href={v9ActivityData.url}
-                            target="_blank"
-                            class="v9-activity-link"
-                            >{v9ActivityData.linkedText}</a
-                          ><template lwc:if={v9ActivityData.timestamp}
-                            ><span class="v9-activity-timestamp">
-                              {v9ActivityData.timestamp}</span
-                            ></template
-                          ></span
-                        >
-                      </div>
+                      </template>
+                      <template lwc:else>
+                        <div class="vd-ctx-card vd-ctx-card_activity">
+                          <div class="v9-activity-title-row">
+                            <span class="v8-activity-label">Latest Activity</span>
+                          </div>
+                          <span class="v8-activity-text">
+                            <lightning-icon
+                              icon-name={v10ActivityIconName}
+                              size="xx-small"
+                              class="v10-activity-inline-icon"
+                            ></lightning-icon>
+                            <a
+                              href={v9ActivityData.url}
+                              target="_blank"
+                              class="v9-activity-link"
+                              >{v9ActivityData.linkedText}</a
+                            ><template lwc:if={v9ActivityData.timestamp}
+                              ><span class="v9-activity-timestamp">
+                                {v9ActivityData.timestamp}</span
+                              ></template>
+                          </span>
+                        </div>
+                      </template>
                     </template>
 
                     <!-- ── Relationship Map (removed in V10 per eng request) ── -->
@@ -3248,5 +3239,6 @@
       </template>
     </div>
     </template>
+
   </div>
 </template>
