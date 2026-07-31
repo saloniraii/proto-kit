@@ -5,6 +5,7 @@ import ObjectMappingFlowModal from 'ui/objectMappingFlowModal';
 import ConfigureRecordPagesModal from 'ui/configureRecordPagesModal';
 import ConfigurePartnerConnectionModal from 'ui/configurePartnerConnectionModal';
 import PartnerConnectionEditModal from 'ui/partnerConnectionEditModal';
+import PartnerConnectionDeleteModal from 'ui/partnerConnectionDeleteModal';
 
 /**
  * Manage Partner Connections — collapsible table showing the partners
@@ -56,6 +57,11 @@ export default class PartnerConnections extends LightningElement {
     // Row ids removed via the 3-dot Delete action.
     _deletedIds = new Set();
 
+    // Row ids the user has confirmed delete on but not yet refreshed —
+    // status badge flips to "Deletion in Progress"; row stays visible
+    // until the next Refresh click.
+    _pendingDeleteIds = new Set();
+
     // Which row's action menu is currently open (empty = none).
     _menuOpenId = '';
 
@@ -77,16 +83,28 @@ export default class PartnerConnections extends LightningElement {
             .filter((r) => !this._deletedIds.has(r.id))
             .map((r) => ({ ...r, ...(this._rowEdits[r.id] || {}) }));
         return combined.map((row, i) => {
-            const status = this._reviewedIds.has(row.id) ? 'Completed' : row.status;
+            const isPendingDelete = this._pendingDeleteIds.has(row.id);
+            let status;
+            if (isPendingDelete) {
+                status = 'Deletion in Progress';
+            } else if (this._reviewedIds.has(row.id)) {
+                status = 'Completed';
+            } else {
+                status = row.status;
+            }
             const isInProcess = status === 'In Process';
             const isShadow = this._shadowIds.has(row.id);
+            let statusClass = 'pc-conn__status';
+            if (isPendingDelete) {
+                statusClass = 'pc-conn__status pc-conn__status_deletion';
+            } else if (isInProcess) {
+                statusClass = 'pc-conn__status pc-conn__status_in-process';
+            }
             return {
                 ...row,
                 index: i + 1,
                 status,
-                statusClass: isInProcess
-                    ? 'pc-conn__status pc-conn__status_in-process'
-                    : 'pc-conn__status',
+                statusClass,
                 recordPagesIsLink: isShadow,
                 recordPagesLabel: isShadow ? 'Configure' : '',
                 isMenuOpen: this._menuOpenId === row.id,
@@ -160,13 +178,30 @@ export default class PartnerConnections extends LightningElement {
         };
     }
 
-    handleDeleteRow(event) {
+    async handleDeleteRow(event) {
         event.preventDefault();
         event.stopPropagation();
         const rowId = event.currentTarget?.dataset?.rowId;
         this._menuOpenId = '';
         if (!rowId) return;
-        this._deletedIds = new Set(this._deletedIds).add(rowId);
+        const row = this.connections.find((r) => r.id === rowId);
+        if (!row) return;
+        const result = await PartnerConnectionDeleteModal.open({
+            size: 'small',
+            label: 'Delete Partner Connection',
+            partnerName: row.name,
+        });
+        if (!result || result.action !== 'confirm') return;
+        this._pendingDeleteIds = new Set(this._pendingDeleteIds).add(rowId);
+    }
+
+    handleRefresh(event) {
+        event?.preventDefault?.();
+        if (!this._pendingDeleteIds.size) return;
+        const nextDeleted = new Set(this._deletedIds);
+        this._pendingDeleteIds.forEach((id) => nextDeleted.add(id));
+        this._deletedIds = nextDeleted;
+        this._pendingDeleteIds = new Set();
     }
 
     async handleConfigureClick(event) {
