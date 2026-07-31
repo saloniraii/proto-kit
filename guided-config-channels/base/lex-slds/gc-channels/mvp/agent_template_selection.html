@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <!-- Auto-detect Salesforce Static Resource hosting and set base href so
+       absolute-style paths (/styles/, /assets/, etc.) resolve correctly. -->
+  <script>
+    (function () {
+      var m = window.location.pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      if (m) {
+        var base = document.createElement('base');
+        base.href = m[1] + '/';
+        document.currentScript.parentNode.insertBefore(base, document.currentScript);
+      }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <!-- Prototype styles -->
+  <link rel="stylesheet" href="../styles/proto-bar.css" />
+  <link rel="stylesheet" href="../styles/index.css" />
+  <link rel="stylesheet" href="../styles/slds2_agentic.css" />
+  <link rel="stylesheet" href="../styles/gc.css" />
+  
+  <link rel="stylesheet" href="../styles/step_01.css" />
+  <link rel="stylesheet" href="../styles/engagement-step.css" />
+  <link rel="stylesheet" href="../styles/agent-template-selection.css" />
+
+</head>
+<body>
+
+  <!-- ── Prototype switcher bar ── -->
+  <div class="proto-bar">
+    <span class="proto-bar__badge">Prototype</span>
+    <span class="proto-bar__name" id="proto-bar-name">264 + Enhanced Preview</span>
+
+    <!-- Sub-app pills — shown only on MVP pages -->
+    <nav class="proto-bar__pills" id="proto-bar-pills" aria-label="Sub-apps" hidden>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sfgo" onclick="window.location.href='salesforce_go.html'">Salesforce Go</button>
+      <button class="proto-bar__pill proto-bar__pill--active"   id="proto-pill-gc"   onclick="window.location.href=window._protoBase+'index.html'">Guided Config</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-aa"  onclick="window.location.href='agent_assignment.html'">Agent Assignment</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sms" onclick="window.location.href='sms_demo.html'">SMS Demo</button>
+    </nav>
+
+    <div class="proto-bar__version-wrap">
+      <span class="proto-bar__version-label">Switch version:</span>
+      <div class="proto-bar__select-wrap">
+        <select class="proto-bar__select" id="proto-version-select" onchange="if(this.value) window.location.href=this.value;">
+          <option value="../">264 + Enhanced Preview</option>
+          <option value="" selected>264 MVP Preview</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var isMvp = /\/mvp\//.test(window.location.pathname);
+      // Compute the root of the mvp sub-tree so links always resolve correctly
+      // whether served from /, a Salesforce static-resource path, or git.soma Pages
+      var pathname = window.location.pathname;
+      var sfMatch    = pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      var pagesMatch = pathname.match(/^(\/pages\/[^/]+\/[^/]+)\//);
+      var appRoot = sfMatch ? sfMatch[1] : pagesMatch ? pagesMatch[1] : '';
+      window._protoMvpRoot = window.location.origin + appRoot + '/mvp/';
+      // Base URL for same-level pages (works on any deployment path)
+      window._protoBase = window.location.href.replace(/\/mvp\/[^/]*$/, '/').replace(/\/[^/]*$/, '/') || (window.location.origin + window.location.pathname.replace(/\/mvp\/[^/]*$/, '/'));
+      if (isMvp) {
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        var sel = document.getElementById('proto-version-select');
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === 'mvp/') { sel.selectedIndex = i; break; }
+        }
+      }
+      // Highlight Salesforce Go pill for the SFGo page family
+      var isSfGo = /salesforce_go\.html|sms_channel_setup\.html|sms_code_detail\.html/.test(window.location.pathname);
+      if (isSfGo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var sfPill = document.getElementById('proto-pill-sfgo');
+        var gcPill = document.getElementById('proto-pill-gc');
+        sfPill.classList.remove('proto-bar__pill--inactive');
+        sfPill.classList.add('proto-bar__pill--active');
+        gcPill.classList.remove('proto-bar__pill--active');
+        gcPill.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight Agent Assignment pill
+      var isAA = /agent_assignment\.html/.test(window.location.pathname);
+      if (isAA) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var aaPill = document.getElementById('proto-pill-aa');
+        var gcPill2 = document.getElementById('proto-pill-gc');
+        aaPill.classList.remove('proto-bar__pill--inactive');
+        aaPill.classList.add('proto-bar__pill--active');
+        gcPill2.classList.remove('proto-bar__pill--active');
+        gcPill2.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight SMS Demo pill
+      var isSmsDemo = /sms_demo\.html/.test(window.location.pathname);
+      if (isSmsDemo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var smsPill = document.getElementById('proto-pill-sms');
+        var gcPill3 = document.getElementById('proto-pill-gc');
+        smsPill.classList.remove('proto-bar__pill--inactive');
+        smsPill.classList.add('proto-bar__pill--active');
+        gcPill3.classList.remove('proto-bar__pill--active');
+        gcPill3.classList.add('proto-bar__pill--inactive');
+      }
+    })();
+  </script>
+
+  <aside class="app-rail" aria-label="App navigation">
+    
+    
+    <div class="app-rail__item" title="Home">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#home"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Home</span>
+    </div>
+    
+    <div class="app-rail__item" title="Contacts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#contact"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Contacts</span>
+    </div>
+    
+    <div class="app-rail__item" title="Accounts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#account"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Accounts</span>
+    </div>
+    
+    <div class="app-rail__item" title="Sales">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#sales_channel"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Sales</span>
+    </div>
+    
+    <div class="app-rail__item" title="Marketing">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#campaign"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Marketing</span>
+    </div>
+    
+    <div class="app-rail__item" title="Service">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#service_report"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Service</span>
+    </div>
+    
+    <div class="app-rail__item" title="Commerce">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#shopping_bag"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Commerce</span>
+    </div>
+    
+    <div class="app-rail__item" title="Gen Canvas">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#agent_astro"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Gen Canvas</span>
+    </div>
+    
+    <div class="app-rail__item" title="More">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#more"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">More</span>
+    </div>
+    
+    
+  </aside>
+
+  <header class="slds-global-header_container">
+      <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Navigation</a>
+      <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Main Content</a>
+      <div class="slds-global-header slds-grid slds-grid_align-spread">
+        <div class="slds-global-header__item">
+          <div class="slds-global-header__logo">
+            <img src="../assets/images/logo-noname.svg" style= "width: 12.5rem;height: 2.5rem;background-size: contain;background-repeat: no-repeat;background-position: left center;"alt="Salesforce Logo" />
+          </div>
+        </div>
+        <div class="slds-global-header__item slds-global-header__item_search">
+          <div class="slds-form-element">
+            <label class="slds-form-element__label slds-assistive-text" for="combobox-id-1">Search Salesforce</label>
+            <div class="slds-form-element__control">
+              <div class="slds-combobox-group">
+                <div class="slds-combobox_object-switcher slds-combobox-addon_start">
+                  <div class="slds-form-element">
+                    <label class="slds-form-element__label slds-assistive-text" for="objectswitcher-combobox-id-1">Filter Search by:</label>
+                    <div class="slds-form-element__control">
+                      <div class="slds-combobox_container">
+                        <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" aria-controls="primary-search-combobox-id-1" aria-expanded="false" aria-haspopup="listbox" role="combobox">
+                          <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+                            <input type="text" class="slds-input slds-combobox__input slds-combobox__input-value" id="objectswitcher-combobox-id-1" aria-controls="objectswitcher-listbox-id-1" autoComplete="off" role="textbox" placeholder=" " value="Accounts"
+                            />
+                            <span class="slds-icon_container slds-icon-utility-down slds-input__icon slds-input__icon_right">
+                              <svg class="slds-icon slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
+                                <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#down"></use>
+                              </svg>
+                            </span>
+                          </div>
+                          <div id="objectswitcher-listbox-id-1" class="slds-dropdown slds-dropdown_length-5 slds-dropdown_x-small slds-dropdown_left" role="listbox">
+                            <ul class="slds-listbox slds-listbox_vertical" role="group" aria-label="Suggested for you">
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object0" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="presentation">
+                                  <h3 class="slds-text-title_caps" role="presentation">Suggested for you</h3>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object1" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small slds-is-selected" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Accounts">
+                                      <span class="slds-assistive-text">Current Selection:</span> Accounts</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object2" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Reports"> Reports</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object3" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Contacts"> Contacts</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object4" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Files"> Files</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object5" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Groups"> Groups</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object6" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Leads"> Leads</span>
+                                  </span>
+                                </div>
+                              </li>
+                              <li role="presentation" class="slds-listbox__item">
+                                <div id="object7" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_small" role="option">
+                                  <span class="slds-media__figure">
+                                    <svg class="slds-icon slds-icon_x-small slds-listbox__icon-selected" aria-hidden="true">
+                                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                                    </svg>
+                                  </span>
+                                  <span class="slds-media__body">
+                                    <span class="slds-truncate" title="Notes"> Notes</span>
+                                  </span>
+                                </div>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="slds-combobox_container slds-combobox-addon_end">
+                  <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" aria-expanded="false" aria-haspopup="listbox" id="primary-search-combobox-id-1" role="combobox">
+                    <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_left slds-global-search__form-element" role="none">
+                      <span class="slds-icon_container slds-icon-utility-search slds-input__icon slds-input__icon_left">
+                        <svg class="slds-icon slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
+                          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#search"></use>
+                        </svg>
+                      </span>
+                      <input type="text" class="slds-input slds-combobox__input" id="combobox-id-1" aria-autocomplete="list" aria-controls="search-listbox-id-1" autoComplete="off" role="textbox" placeholder="Search Salesforce" />
+                    </div>
+                    <div id="search-listbox-id-1" class="slds-dropdown slds-dropdown_length-with-icon-7 slds-dropdown_fluid" role="listbox">
+                      <ul class="slds-listbox slds-listbox_vertical" role="group" aria-label="Recent Items">
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option0" class="slds-media slds-listbox__option slds-listbox__option_plain slds-media_center" role="presentation">
+                            <h3 class="slds-text-title_caps" role="presentation">Recent Items</h3>
+                          </div>
+                        </li>
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option1" class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
+                            <span class="slds-media__figure">
+                              <span class="slds-icon_container slds-icon-standard-opportunity">
+                                <svg class="slds-icon slds-icon_small" aria-hidden="true">
+                                  <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#opportunity"></use>
+                                </svg>
+                              </span>
+                            </span>
+                            <span class="slds-media__body">
+                              <span class="slds-listbox__option-text slds-listbox__option-text_entity">Salesforce - 1,000 Licenses</span>
+                              <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">Opportunity • Propecting</span>
+                            </span>
+                          </div>
+                        </li>
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option2" class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
+                            <span class="slds-media__figure">
+                              <span class="slds-icon_container slds-icon-standard-contact">
+                                <svg class="slds-icon slds-icon_small" aria-hidden="true">
+                                  <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#contact"></use>
+                                </svg>
+                              </span>
+                            </span>
+                            <span class="slds-media__body">
+                              <span class="slds-listbox__option-text slds-listbox__option-text_entity">Art Vandelay</span>
+                              <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">Contact • avandelay@vandelay.com</span>
+                            </span>
+                          </div>
+                        </li>
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option3" class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
+                            <span class="slds-media__figure">
+                              <span class="slds-icon_container slds-icon-standard-account">
+                                <svg class="slds-icon slds-icon_small" aria-hidden="true">
+                                  <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#account"></use>
+                                </svg>
+                              </span>
+                            </span>
+                            <span class="slds-media__body">
+                              <span class="slds-listbox__option-text slds-listbox__option-text_entity">Vandelay Industries</span>
+                              <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">Account • San Francisco</span>
+                            </span>
+                          </div>
+                        </li>
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option4" class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
+                            <span class="slds-media__figure">
+                              <span class="slds-icon_container slds-icon-standard-event">
+                                <svg class="slds-icon slds-icon_small" aria-hidden="true">
+                                  <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#event"></use>
+                                </svg>
+                              </span>
+                            </span>
+                            <span class="slds-media__body">
+                              <span class="slds-listbox__option-text slds-listbox__option-text_entity">Salesforce UK 2016 Events</span>
+                              <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">Event • $20,000</span>
+                            </span>
+                          </div>
+                        </li>
+                        <li role="presentation" class="slds-listbox__item">
+                          <div id="option5" class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
+                            <span class="slds-media__figure">
+                              <span class="slds-icon_container slds-icon-standard-lead">
+                                <svg class="slds-icon slds-icon_small" aria-hidden="true">
+                                  <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#lead"></use>
+                                </svg>
+                              </span>
+                            </span>
+                            <span class="slds-media__body">
+                              <span class="slds-listbox__option-text slds-listbox__option-text_entity">H.E. Pennypacker</span>
+                              <span class="slds-listbox__option-meta slds-listbox__option-meta_entity">Lead • Nursing</span>
+                            </span>
+                          </div>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="slds-global-header__item">
+          <ul class="slds-global-actions">
+            <li class="slds-global-actions__item">
+              <div class="slds-global-actions__favorites slds-dropdown-trigger slds-dropdown-trigger_click">
+                <div class="slds-button-group">
+                  <button class="slds-button slds-button_icon slds-global-actions__favorites-action slds-button_icon slds-button_icon-border slds-button_icon-small" aria-pressed="false" title="Toggle Favorites">
+                    <svg class="slds-button__icon" aria-hidden="true">
+                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#favorite"></use>
+                    </svg>
+                    <span class="slds-assistive-text">Toggle Favorite</span>
+                  </button>
+                  <button class="slds-button slds-button_icon slds-global-actions__favorites-more slds-button_icon slds-button_icon-border slds-button_icon-small" title="View Favorites">
+                    <svg class="slds-button__icon" aria-hidden="true" style="height:12px;width:12px;">
+                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#down"></use>
+                    </svg>
+                    <span class="slds-assistive-text">View Favorites</span>
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__task slds-global-actions__item-action" aria-haspopup="true" title="Global Actions">
+                  <svg class="slds-button__icon" aria-hidden="true" style="fill:white;">
+                    <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#add"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Global Actions</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__help slds-global-actions__item-action" aria-haspopup="true" title="Help and Training">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#question"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Help and Training</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__setup slds-global-actions__item-action" aria-haspopup="true" title="Setup">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#setup"></use>
+                  </svg>
+                  <span class="slds-assistive-text">Setup</span>
+                </button>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__notifications slds-global-actions__item-action" title="no new notifications" aria-live="assertive" aria-atomic="true">
+                  <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                    <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#notification"></use>
+                  </svg>
+                  <span class="slds-assistive-text">no new notifications</span>
+                </button>
+                <span aria-hidden="true" class="slds-notification-badge">0</span>
+              </div>
+            </li>
+            <li class="slds-global-actions__item">
+              <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+                <button class="slds-button slds-global-actions__avatar slds-global-actions__item-action" title="person name" aria-haspopup="true">
+                  <span class="slds-avatar slds-avatar_circle slds-avatar_medium">
+                    <img alt="Person name" src="../assets/images/avatar2.jpg" title="User avatar" />
+                  </span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+
+
+ 
+  <div class="app-header-placeholder"></div>
+
+
+  <div style="height: 16rem;">
+      <div class="slds-context-bar" style="padding-left: 0px;">
+        <div class="slds-context-bar__primary">
+          <div class="slds-context-bar__item slds-context-bar__dropdown-trigger slds-dropdown-trigger slds-dropdown-trigger_click slds-no-hover">
+            <div class="slds-context-bar__icon-action">
+              <button class="slds-button slds-icon-waffle_container slds-context-bar__button" title="Description of the icon when needed">
+                <span class="slds-icon-waffle">
+                  <span class="slds-r1"></span>
+                  <span class="slds-r2"></span>
+                  <span class="slds-r3"></span>
+                  <span class="slds-r4"></span>
+                  <span class="slds-r5"></span>
+                  <span class="slds-r6"></span>
+                  <span class="slds-r7"></span>
+                  <span class="slds-r8"></span>
+                  <span class="slds-r9"></span>
+                </span>
+                <span class="slds-assistive-text">Open App Launcher</span>
+              </button>
+            </div>
+            <span class="slds-context-bar__label-action slds-context-bar__app-name">
+              <span class="slds-truncate" title="Agentforce for Engagement">Agentforce for Engagement</span>
+            </span>
+          </div>
+        </div>
+        <nav class="slds-context-bar__secondary" role="navigation">
+          
+          <ul class="slds-grid">
+            <li class="slds-context-bar__item">
+              <a href="index.html" class="slds-context-bar__label-action" title="Home">
+                <span class="slds-truncate" title="Home">Home</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item slds-is-active">
+              <a href="step_01_select_accounts.html" class="slds-context-bar__label-action" title="Agent Configuration">
+                <span class="slds-assistive-text">Current Page:</span>
+                <span class="slds-truncate" title="Agent Configuration">Agent Configuration</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item">
+              <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Campaigns">
+                <span class="slds-truncate" title="Campaigns">Campaigns</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item">
+              <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Omni Monitoring">
+                <span class="slds-truncate" title="Omni Monitoring">Omni Monitoring</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item">
+              <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Omni Inbox">
+                <span class="slds-truncate" title="Omni Inbox">Omni Inbox</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item">
+              <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Leads">
+                <span class="slds-truncate" title="Leads">Leads</span>
+              </a>
+            </li>
+            <li class="slds-context-bar__item">
+              <a href="javascript:void(0);" class="slds-context-bar__label-action" title="More">
+                <span class="slds-truncate" title="More">More</span>
+              </a>
+            </li>
+          </ul>
+          
+        </nav>
+      </div>
+    </div>
+
+  <main class="app-wrapper slds-template_default">
+    
+
+<div class="ats-wizard" id="ats-wizard" data-current-step="1">
+
+  <div class="ats-wizard__body">
+
+    <!-- ─── STEP 1: Select an Agent Type ─────────────────────────────────── -->
+    <div class="ats-wizard__step is-active" data-step="1">
+      <header class="ats-wizard__header">
+        <h1 class="ats-wizard__title">Select an Agent Type</h1>
+        <p class="ats-wizard__desc">Get started by first selecting an agent type</p>
+      </header>
+      <div class="ats-wizard__content">
+        <fieldset class="slds-form-element ats-picker-fieldset" id="agent-template-pickers">
+          <legend class="slds-assistive-text">Select an Agent Type</legend>
+          <div class="ats-picker-list" role="radiogroup" aria-label="Select an Agent Type">
+            
+            <div class="agent-template-vp">
+              <input class="agent-template-vp__input" type="radio" id="agent-template-radio-buyer_engagement" name="agent-template" value="buyer_engagement" checked />
+              <label class="agent-template-vp__label" for="agent-template-radio-buyer_engagement">
+                <span class="agent-template-vp__surface">
+                  <span class="agent-template-vp__main">
+                    <span class="agent-template-vp__icon" aria-hidden="true">
+                      <span class="slds-icon_container slds-icon-standard-marketing-actions agent-template-vp__std">
+                        <svg class="slds-icon" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#marketing_actions"></use>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="agent-template-vp__copy">
+                      <span class="agent-template-vp__title">Buyer Engagement</span>
+                      <span class="agent-template-vp__desc">Connect marketing journeys to sales meetings. Qualify interest across inbound and outbound channels and book meetings automatically.</span>
+                    </span>
+                  </span>
+                  <span class="agent-template-vp__check" aria-hidden="true">
+                    <span class="agent-template-vp__check-fold"></span>
+                    <span class="agent-template-vp__check-icon">
+                      <span class="slds-icon_container slds-icon-utility-check">
+                        <svg class="slds-icon slds-icon_xx-small slds-icon-text-inverse" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                        </svg>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </label>
+            </div>
+            
+            <div class="agent-template-vp">
+              <input class="agent-template-vp__input" type="radio" id="agent-template-radio-inbound_lead_generation" name="agent-template" value="inbound_lead_generation"  />
+              <label class="agent-template-vp__label" for="agent-template-radio-inbound_lead_generation">
+                <span class="agent-template-vp__surface">
+                  <span class="agent-template-vp__main">
+                    <span class="agent-template-vp__icon" aria-hidden="true">
+                      <span class="slds-icon_container slds-icon-standard-prospect agent-template-vp__std">
+                        <svg class="slds-icon" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#prospect"></use>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="agent-template-vp__copy">
+                      <span class="agent-template-vp__title">Inbound Lead Generation</span>
+                      <span class="agent-template-vp__desc">Capture buyers the moment they land on your website. Answer questions, qualify their interest, and book meetings automatically.</span>
+                    </span>
+                  </span>
+                  <span class="agent-template-vp__check" aria-hidden="true">
+                    <span class="agent-template-vp__check-fold"></span>
+                    <span class="agent-template-vp__check-icon">
+                      <span class="slds-icon_container slds-icon-utility-check">
+                        <svg class="slds-icon slds-icon_xx-small slds-icon-text-inverse" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                        </svg>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </label>
+            </div>
+            
+            <div class="agent-template-vp">
+              <input class="agent-template-vp__input" type="radio" id="agent-template-radio-lead_nurturing" name="agent-template" value="lead_nurturing"  />
+              <label class="agent-template-vp__label" for="agent-template-radio-lead_nurturing">
+                <span class="agent-template-vp__surface">
+                  <span class="agent-template-vp__main">
+                    <span class="agent-template-vp__icon" aria-hidden="true">
+                      <span class="slds-icon_container slds-icon-standard-high-velocity-sales agent-template-vp__std">
+                        <svg class="slds-icon" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/standard-sprite/svg/symbols.svg#high_velocity_sales"></use>
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="agent-template-vp__copy">
+                      <span class="agent-template-vp__title">Lead Nurturing</span>
+                      <span class="agent-template-vp__desc">Help your reps engage interested buyers already in your CRM. Automate email outreach, answer questions, and book meetings on their behalf.</span>
+                    </span>
+                  </span>
+                  <span class="agent-template-vp__check" aria-hidden="true">
+                    <span class="agent-template-vp__check-fold"></span>
+                    <span class="agent-template-vp__check-icon">
+                      <span class="slds-icon_container slds-icon-utility-check">
+                        <svg class="slds-icon slds-icon_xx-small slds-icon-text-inverse" aria-hidden="true" focusable="false">
+                          <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#check"></use>
+                        </svg>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </label>
+            </div>
+            
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── Action Footer ─────────────────────────────────────────────────── -->
+  <footer class="action-footer action-footer--step">
+    <div class="footer-container footer-container--step">
+      <div class="action-footer__back">
+        <button type="button" class="slds-button slds-button_neutral" onclick="window.location.href='index.html'">Back</button>
+      </div>
+      <div class="action-footer__trailing">
+        <div class="action-footer__actions">
+          <button type="button" class="slds-button slds-button_brand" id="ats-continue">Continue</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  var ALL_CHANNELS = ['web', 'email', 'voice', 'sms', 'whatsapp'];
+
+  document.getElementById('ats-continue').addEventListener('click', function () {
+    // Save selected agent type
+    var checked = document.querySelector('input[name="agent-template"]:checked');
+    sessionStorage.setItem('engagement_agent_template', checked ? checked.value : 'buyer_engagement');
+
+    // Default all channels on — channel settings in the builder controls visibility
+    sessionStorage.setItem('buyerEngagementSelectedChannels', JSON.stringify(ALL_CHANNELS));
+    sessionStorage.setItem('engagement_has_inbound',  '1');
+    sessionStorage.setItem('engagement_has_outbound', '1');
+
+    // Clear any stale wizard preview flags
+    sessionStorage.removeItem('aop_previewed_step1');
+    sessionStorage.removeItem('aop_previewed_step2');
+    sessionStorage.removeItem('aop_previewed_step3');
+
+    window.location.href = 'step_01_select_accounts.html';
+  });
+
+  // Restore previously selected template on back-navigation
+  var stored = sessionStorage.getItem('engagement_agent_template');
+  if (stored) {
+    var inp = document.querySelector('input[name="agent-template"][value="' + stored + '"]');
+    if (inp) inp.checked = true;
+  }
+})();
+</script>
+
+
+  </main>
+  <script src="../scripts/data/accounts.js"></script>
+  <script src="../scripts/data/prospects.js"></script>
+  <script src="../scripts/app.js"></script>
+  <script src="../scripts/action-footer-unsaved.js"></script>
+  <script src="../scripts/vendor/svg4everybody.min.js"></script>
+  <script>svg4everybody();</script>
+  
+  <script>
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var el = document.querySelector('.layout-container');
+        if (el) el.classList.add('is-ready');
+      });
+    });
+  </script>
+</body>
+</html>
