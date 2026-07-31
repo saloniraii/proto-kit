@@ -1,68 +1,291 @@
 <template>
-    <ui-record-detail-shell
-        has-record={hasLead}
-        breadcrumb={breadcrumb}
-        icon-name="standard:lead"
-        title={headerTitle}
-        pinned-fields={pinnedFields}
-        is-following={isFollowing}
-        not-found-label="Lead not found"
-        onfollowtoggle={handleFollowToggle}
-        onedit={handleEdit}
-        onaction={handleAction}>
+    <template lwc:if={hasLead}>
+        <div class="slds-p-horizontal_medium slds-p-vertical_small">
 
-        <div slot="main">
-            <ui-record-tabs tabs={tabs} active-tab={activeTab}>
-                <div slot="details" class="details">
-                    <template for:each={detailsSections} for:item="section">
-                        <section key={section.key} class="details__section">
-                            <header class="details__section-header">
-                                <h2 class="details__section-title">{section.label}</h2>
-                            </header>
-                            <div class="details__grid">
-                                <template for:each={section.fields} for:item="field">
-                                    <div key={field.key} class={field.cssClass}>
-                                        <lightning-input
-                                            label={field.label}
-                                            value={field.value}
-                                            type={field.inputType}
-                                            readonly>
-                                        </lightning-input>
-                                    </div>
-                                </template>
+            <!-- Page header (record-home) -->
+            <ui-page-header
+                variant="record-home"
+                icon-name="standard:lead"
+                object-label="Lead"
+                title={lead.name}
+                fields={headerFields}>
+                <div slot="actions">
+                    <div class="slds-page-header__controls">
+                        <div class="slds-page-header__control">
+                            <lightning-button-group>
+                                <lightning-button label="Convert" variant="neutral"></lightning-button>
+                                <lightning-button label="Edit" variant="neutral"></lightning-button>
+                                <lightning-button label="New Case" variant="neutral"></lightning-button>
+                                <lightning-button-menu
+                                    alternative-text="Show more actions"
+                                    variant="border-filled"
+                                    icon-size="x-small"
+                                    menu-alignment="right"
+                                    onselect={handleMenuSelect}>
+                                    <template for:each={menuItems} for:item="item">
+                                        <lightning-menu-item
+                                            key={item.value}
+                                            label={item.label}
+                                            value={item.value}>
+                                        </lightning-menu-item>
+                                    </template>
+                                </lightning-button-menu>
+                            </lightning-button-group>
+                        </div>
+                    </div>
+                </div>
+            </ui-page-header>
+
+            <!-- Path -->
+            <div class="slds-path slds-m-top_small" role="application">
+                <div class="slds-grid slds-path__track">
+                    <div class="slds-grid slds-path__scroller-container">
+                        <div class="slds-path__scroller">
+                            <div class="slds-path__scroller_inner">
+                                <ul class="slds-path__nav" role="listbox" aria-orientation="horizontal">
+                                    <template for:each={pathStages} for:item="stage">
+                                        <li
+                                            key={stage.key}
+                                            class={stage.stageClass}
+                                            role="presentation">
+                                            <a
+                                                aria-selected={stage.ariaSelected}
+                                                class="slds-path__link"
+                                                href="#"
+                                                role="option"
+                                                tabindex={stage.tabindex}>
+                                                <span class="slds-path__stage">
+                                                    <template lwc:if={stage.showCheck}>
+                                                        <lightning-icon
+                                                            icon-name="utility:check"
+                                                            size="xx-small"
+                                                            alternative-text="Stage complete">
+                                                        </lightning-icon>
+                                                    </template>
+                                                </span>
+                                                <span class="slds-path__title">{stage.label}</span>
+                                            </a>
+                                        </li>
+                                    </template>
+                                </ul>
                             </div>
-                        </section>
-                    </template>
+                        </div>
+                    </div>
+                    <div class="slds-grid slds-path__action">
+                        <lightning-button
+                            label="Mark Status as Complete"
+                            variant="brand"
+                            icon-name="utility:check">
+                        </lightning-button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Body: main + sidebar -->
+            <div class="slds-grid slds-gutters_x-small slds-wrap slds-m-top_small">
+                <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3">
+                    <article class="slds-card">
+                        <lightning-tabset variant="default">
+                            <lightning-tab label="Activity">
+                                <div class="slds-p-around_medium">
+                                    <div class="lead-activity__composer slds-m-bottom_medium">
+                                        <div class="lead-activity__pill">
+                                            <button type="button" class="lead-activity__pill-main">
+                                                <lightning-icon
+                                                    icon-name="standard:log_a_call"
+                                                    size="small"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                                <span class="lead-activity__pill-label">Log a Call</span>
+                                            </button>
+                                            <button type="button" class="lead-activity__pill-chev" aria-label="More Log a Call options">
+                                                <lightning-icon
+                                                    icon-name="utility:chevrondown"
+                                                    size="xx-small"
+                                                    variant="brand"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                            </button>
+                                        </div>
+                                        <div class="lead-activity__pill">
+                                            <button type="button" class="lead-activity__pill-main">
+                                                <lightning-icon
+                                                    icon-name="standard:task"
+                                                    size="small"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                                <span class="lead-activity__pill-label">New Task</span>
+                                            </button>
+                                            <button type="button" class="lead-activity__pill-chev" aria-label="More task options">
+                                                <lightning-icon
+                                                    icon-name="utility:chevrondown"
+                                                    size="xx-small"
+                                                    variant="brand"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                            </button>
+                                        </div>
+                                        <div class="lead-activity__pill">
+                                            <button type="button" class="lead-activity__pill-main">
+                                                <lightning-icon
+                                                    icon-name="standard:email"
+                                                    size="small"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                                <span class="lead-activity__pill-label">Email</span>
+                                            </button>
+                                            <button type="button" class="lead-activity__pill-chev" aria-label="More email options">
+                                                <lightning-icon
+                                                    icon-name="utility:chevrondown"
+                                                    size="xx-small"
+                                                    variant="brand"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                            </button>
+                                        </div>
+                                        <div class="lead-activity__pill">
+                                            <button type="button" class="lead-activity__pill-main">
+                                                <lightning-icon
+                                                    icon-name="standard:event"
+                                                    size="small"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                                <span class="lead-activity__pill-label">New Event</span>
+                                            </button>
+                                            <button type="button" class="lead-activity__pill-chev" aria-label="More event options">
+                                                <lightning-icon
+                                                    icon-name="utility:chevrondown"
+                                                    size="xx-small"
+                                                    variant="brand"
+                                                    alternative-text="">
+                                                </lightning-icon>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="slds-grid slds-grid_align-end slds-grid_vertical-align-center slds-m-bottom_xx-small slds-text-body_small slds-text-color_weak">
+                                        <span>Filters: All time &middot; All activities &middot; All types</span>
+                                        <lightning-button-icon
+                                            icon-name="utility:settings"
+                                            variant="border-filled"
+                                            size="x-small"
+                                            class="slds-m-left_x-small"
+                                            alternative-text="Change filters">
+                                        </lightning-button-icon>
+                                    </div>
+
+                                    <div class="slds-grid slds-grid_align-end slds-text-body_small slds-m-bottom_medium">
+                                        <a href="#" class="slds-m-right_x-small">Refresh</a>
+                                        <span class="slds-text-color_weak slds-m-right_x-small" aria-hidden="true">&middot;</span>
+                                        <a href="#" class="slds-m-right_x-small">Expand All</a>
+                                        <span class="slds-text-color_weak slds-m-right_x-small" aria-hidden="true">&middot;</span>
+                                        <a href="#">View All</a>
+                                    </div>
+
+                                    <div class="lead-activity__section-bar slds-grid slds-grid_vertical-align-center slds-p-vertical_x-small slds-p-horizontal_small">
+                                        <lightning-icon
+                                            icon-name="utility:chevrondown"
+                                            size="xx-small"
+                                            alternative-text="Collapse section">
+                                        </lightning-icon>
+                                        <span class="slds-p-left_x-small">Upcoming &amp; Overdue</span>
+                                    </div>
+
+                                    <div class="lead-activity__empty slds-p-vertical_large slds-text-align_center">
+                                        <p class="slds-text-body_regular">No activities to show.</p>
+                                        <p class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">
+                                            Get started by sending an email, scheduling a task, and more.
+                                        </p>
+                                    </div>
+
+                                    <div class="lead-activity__hint slds-grid slds-grid_vertical-align-center slds-p-around_x-small">
+                                        <lightning-icon
+                                            icon-name="utility:info"
+                                            size="xx-small"
+                                            alternative-text="">
+                                        </lightning-icon>
+                                        <span class="slds-p-left_x-small slds-text-body_small">To change what's shown, try changing your filters.</span>
+                                    </div>
+
+                                    <div class="slds-align_absolute-center slds-m-top_medium">
+                                        <lightning-button
+                                            label="Show All Activities"
+                                            variant="brand">
+                                        </lightning-button>
+                                    </div>
+                                </div>
+                            </lightning-tab>
+                            <lightning-tab label="Details">
+                                <div class="slds-p-around_medium">
+                                    <template for:each={detailsSections} for:item="section">
+                                        <section key={section.key} class="slds-m-bottom_medium">
+                                            <h2 class="slds-text-heading_small slds-border_bottom slds-p-bottom_x-small slds-m-bottom_small">{section.label}</h2>
+                                            <div class="slds-grid slds-gutters slds-wrap">
+                                                <template for:each={section.fields} for:item="field">
+                                                    <div key={field.key} class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-p-bottom_small">
+                                                        <lightning-input
+                                                            label={field.label}
+                                                            value={field.value}
+                                                            variant="label-stacked"
+                                                            read-only>
+                                                        </lightning-input>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </section>
+                                    </template>
+                                </div>
+                            </lightning-tab>
+                        </lightning-tabset>
+                    </article>
                 </div>
 
-                <div slot="activity">
-                    <ui-activity-timeline
-                        upcoming={upcomingActivity}
-                        past={pastActivity}
-                        onaction={handleActivityAction}>
-                    </ui-activity-timeline>
-                </div>
+                <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3">
+                    <article class="slds-card lead-related">
+                        <lightning-tabset variant="default">
+                            <lightning-tab label="Related">
+                                <div class="slds-p-around_medium">
+                                    <div class="lead-related__row slds-grid slds-grid_vertical-align-center slds-m-bottom_x-small">
+                                        <lightning-icon
+                                            icon-name="standard:lead"
+                                            size="small"
+                                            class="lead-related__icon"
+                                            alternative-text="Duplicates">
+                                        </lightning-icon>
+                                        <span class="slds-p-left_small">We found no potential duplicates of this Lead.</span>
+                                    </div>
 
-                <div slot="news" class="news">
-                    <p class="news__empty">No recent news for this lead.</p>
+                                    <div class="lead-related__row slds-grid slds-grid_vertical-align-center">
+                                        <lightning-icon
+                                            icon-name="standard:goals"
+                                            size="small"
+                                            class="lead-related__icon"
+                                            alternative-text="Campaign History">
+                                        </lightning-icon>
+                                        <span class="slds-p-left_small slds-grow">Campaign History (0)</span>
+                                        <lightning-button-menu
+                                            alternative-text="Expand Campaign History"
+                                            icon-size="x-small"
+                                            variant="border-filled"
+                                            menu-alignment="right">
+                                        </lightning-button-menu>
+                                    </div>
+                                </div>
+                            </lightning-tab>
+                        </lightning-tabset>
+                    </article>
                 </div>
-
-                <div slot="chatter" class="chatter">
-                    <p class="chatter__empty">No Chatter posts yet.</p>
-                </div>
-            </ui-record-tabs>
+            </div>
         </div>
+    </template>
 
-        <ui-activity-timeline
-            slot="sidebar"
-            upcoming={upcomingActivity}
-            past={pastActivity}
-            onaction={handleActivityAction}>
-        </ui-activity-timeline>
-        <ui-einstein-panel slot="sidebar" record-name={einsteinRecordName} record-type="lead"></ui-einstein-panel>
-
-        <div slot="not-found-actions">
-            <lightning-button label="Back to Leads" variant="brand" onclick={handleNavigateBack}></lightning-button>
+    <template lwc:else>
+        <div class="slds-align_absolute-center slds-p-around_large slds-text-align_center">
+            <lightning-icon icon-name="utility:warning" size="large" alternative-text="Not found"></lightning-icon>
+            <h2 class="slds-text-heading_medium slds-m-top_small">Lead not found</h2>
+            <div class="slds-m-top_small">
+                <lightning-button label="Back to Leads" variant="brand" onclick={handleNavigateBack}></lightning-button>
+            </div>
         </div>
-    </ui-record-detail-shell>
+    </template>
 </template>

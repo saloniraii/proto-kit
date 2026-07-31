@@ -7,12 +7,12 @@
 const LEADS = [
     {
         id: 'l1',
-        name: 'Jorge Solano',
-        title: 'Director of IT',
-        company: 'Kite Aviation',
-        email: 'jsolano@kiteaviation.com',
-        phone: '(303) 555-1100',
-        status: 'Working',
+        name: 'Jim Steele',
+        title: 'Senior VP',
+        company: 'BigLife Inc.',
+        email: 'info@salesforce.com',
+        phone: '(555) 555-1212',
+        status: 'New',
         rating: 'Hot',
         leadSource: 'Web',
         industry: 'Aerospace',
