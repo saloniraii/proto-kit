@@ -40,10 +40,42 @@ function suppressLbcLwcLoggerNoisePlugin() {
   };
 }
 
+// `public/landing/` holds the SMB message-test landing pages. Two Vite
+// behaviors trip up their URLs:
+//   1. `/landing` (no trailing slash) — Vite's static handler skips it
+//      and the SPA fallback serves index.html; LWC then boots, finds no
+//      app prefix, and redirects to /app.
+//   2. `/landing/` (trailing slash) — Vite's public/ static middleware
+//      does not auto-resolve directory → index.html; the SPA fallback
+//      wins again.
+// Fix both: redirect bare form to trailing-slash, and rewrite the
+// trailing-slash form to the concrete index.html.
+function landingDirRedirectPlugin() {
+  return {
+    name: 'landing-dir-redirect',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const [pathname, rest] = (req.url || '').split('?');
+        if (pathname === '/landing') {
+          res.statusCode = 302;
+          res.setHeader('Location', '/landing/' + (rest ? `?${rest}` : ''));
+          res.end();
+          return;
+        }
+        if (pathname === '/landing/') {
+          req.url = '/landing/index.html' + (rest ? `?${rest}` : '');
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   plugins: [
     suppressLbcLwcLoggerNoisePlugin(),
+    landingDirRedirectPlugin(),
     resolveIconTemplatesPlugin(),
     lwc({
       modules: [

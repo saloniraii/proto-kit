@@ -27,6 +27,14 @@ export const routes = [
     navDescription: 'Review your day with dashboards and productive actions.',
   },
   {
+    // Variant-aware first-run onboarding surfaced by the four SMB
+    // landing pages under public/landing/. Intentionally no navPage —
+    // it's a one-shot deep-link target, not a permanent tab.
+    path: '/onboarding',
+    component: 'page-onboarding',
+    title: 'Get started',
+  },
+  {
     path: '/icons',
     component: 'page-icon-test',
     title: 'Icons',
