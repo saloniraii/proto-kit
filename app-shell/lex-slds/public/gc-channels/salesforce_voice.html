@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <!-- Auto-detect Salesforce Static Resource hosting and set base href so
+       absolute-style paths (/styles/, /assets/, etc.) resolve correctly. -->
+  <script>
+    (function () {
+      var m = window.location.pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      if (m) {
+        var base = document.createElement('base');
+        base.href = m[1] + '/';
+        document.currentScript.parentNode.insertBefore(base, document.currentScript);
+      }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <!-- Prototype styles -->
+  <link rel="stylesheet" href="styles/proto-bar.css" />
+  <link rel="stylesheet" href="styles/index.css?v=pb2" />
+  <link rel="stylesheet" href="styles/slds2_agentic.css" />
+  <link rel="stylesheet" href="styles/gc.css?v=pb2" />
+  
+  <link rel="stylesheet" href="styles/salesforce-go.css" />
+
+  <style id="proto-bar-bottom-fix">
+    .app-rail                    { top: 0 !important; }
+    .slds-global-header_container{ top: 0 !important; }
+    .app-header-placeholder      { height: 3.125rem !important; }
+    .app-wrapper                 { top: 5.625rem !important; bottom: var(--proto-bar-height, 2.25rem) !important; }
+    .action-footer               { bottom: 0 !important; }
+  </style>
+
+  <style>
+    /* ── Salesforce Voice page styles ── */
+    .sfv-main { display: flex; flex-direction: column; overflow-y: auto; height: 100%; }
+
+    /* Page header */
+    .sfv-page-header { padding: 1.25rem 1.5rem 0; flex-shrink: 0; }
+    .sfv-breadcrumb { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: #706e6b; margin-bottom: 0.625rem; }
+    .sfv-breadcrumb__ellipsis { font-size: 1rem; color: #706e6b; }
+    .sfv-breadcrumb__sep { color: #706e6b; }
+    .sfv-breadcrumb__link { color: #0070d2; text-decoration: none; font-weight: 500; letter-spacing: 0.04em; }
+    .sfv-breadcrumb__link:hover { text-decoration: underline; }
+
+    .sfv-page-header__title-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+    .sfv-icon { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex-shrink: 0; }
+    .sfv-page-header__title { font-size: 1.25rem; font-weight: 700; color: #181818; margin: 0; }
+
+    .sfv-page-header__meta { display: flex; align-items: center; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e5e5; }
+    .sfv-status-pill { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; font-weight: 600; color: #2e844a; background: #eaf6ec; border-radius: 1rem; padding: 0.2rem 0.625rem; }
+    .sfv-status-pill__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #2e844a; }
+    .sfv-meta-text { font-size: 0.8125rem; color: #706e6b; }
+
+    /* Body scroll area */
+    .sfv-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* Setup section (collapsible) */
+    .sfv-section { border: 1px solid #e5e5e5; border-radius: 0.5rem; background: #fff; overflow: hidden; }
+    .sfv-section__header { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding: 0.875rem 1rem; background: none; border: none; cursor: pointer; text-align: left; font-size: 0.9375rem; font-weight: 700; color: #181818; }
+    .sfv-section__header:hover { background: #f3f3f3; }
+    .sfv-section__chevron { width: 1rem; height: 1rem; flex-shrink: 0; color: #706e6b; }
+    .sfv-section__chevron svg { width: 1rem; height: 1rem; }
+    .sfv-section__body { padding: 0 1rem 1rem; }
+    .sfv-section__desc { font-size: 0.8125rem; color: #444; margin: 0 0 1rem; line-height: 1.5; }
+
+    /* Step rows inside section */
+    .sfv-step-row { display: grid; grid-template-columns: 2rem 1fr auto; align-items: start; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid #f3f3f3; }
+    .sfv-step-row:first-child { border-top: none; }
+    .sfv-step-row__icon { width: 1.25rem; height: 1.25rem; margin-top: 0.125rem; }
+    .sfv-step-row__content {}
+    .sfv-step-row__title-row { display: flex; align-items: center; gap: 0.5rem; }
+    .sfv-step-row__title { font-size: 0.875rem; font-weight: 600; color: #181818; margin: 0 0 0.25rem; }
+    .sfv-step-row__badge { font-size: 0.6875rem; font-weight: 700; color: #c23934; background: #fce7e6; border-radius: 0.25rem; padding: 0.1rem 0.4rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .sfv-step-row__badge--success { color: #2e844a; background: #eaf6ec; }
+    .sfv-step-row__badge--info { color: #0070d2; background: #e5f2ff; }
+    .sfv-step-row__desc { font-size: 0.8125rem; color: #444; margin: 0; line-height: 1.5; }
+    .sfv-step-row__sub { font-size: 0.75rem; color: #706e6b; margin: 0.25rem 0 0; }
+    .sfv-step-row__action { white-space: nowrap; }
+
+    /* Action buttons */
+    .sfv-btn { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.875rem; border-radius: 0.25rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; text-decoration: none; }
+    .sfv-btn--neutral { background: #fff; border-color: #c9c9c9; color: #181818; }
+    .sfv-btn--neutral:hover { background: #f3f3f3; }
+    .sfv-btn--brand { background: #0070d2; border-color: #0070d2; color: #fff; }
+    .sfv-btn--brand:hover { background: #005fb2; }
+    .sfv-btn--icon-only { padding: 0.375rem; }
+    .sfv-btn svg { width: 0.875rem; height: 0.875rem; }
+
+    /* Tabs */
+    .sfv-tabs { display: flex; gap: 0; border-bottom: 1px solid #e5e5e5; flex-shrink: 0; }
+    .sfv-tabs__tab { padding: 0.625rem 1rem; background: none; border: none; border-bottom: 2px solid transparent; font-size: 0.875rem; font-weight: 600; color: #706e6b; cursor: pointer; margin-bottom: -1px; }
+    .sfv-tabs__tab--active { color: #0070d2; border-bottom-color: #0070d2; }
+    .sfv-tabs__tab:hover:not(.sfv-tabs__tab--active) { color: #444; background: #f8f8f8; }
+
+    /* Card */
+    .sfv-card { border: 1px solid #e5e5e5; border-radius: 0.5rem; background: #fff; overflow: hidden; }
+    .sfv-card__header { display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 1rem; border-bottom: 1px solid #f3f3f3; }
+    .sfv-card__header-left { display: flex; align-items: center; gap: 0.625rem; }
+    .sfv-card__icon { width: 1.75rem; height: 1.75rem; }
+    .sfv-card__title { font-size: 0.9375rem; font-weight: 700; color: #181818; margin: 0; }
+    .sfv-card__header-actions { display: flex; gap: 0.5rem; }
+
+    /* Table */
+    .sfv-table-wrap { overflow-x: auto; }
+    .sfv-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+    .sfv-table__th { padding: 0.625rem 0.75rem; text-align: left; font-size: 0.75rem; font-weight: 700; color: #706e6b; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e5e5; white-space: nowrap; }
+    .sfv-table__td { padding: 0.75rem; border-bottom: 1px solid #f3f3f3; color: #181818; }
+    .sfv-table__row:last-child .sfv-table__td { border-bottom: none; }
+    .sfv-table__link { color: #0070d2; text-decoration: none; }
+    .sfv-table__link:hover { text-decoration: underline; }
+    .sfv-table__badge { display: inline-block; font-size: 0.6875rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 1rem; }
+    .sfv-table__badge--active { background: #eaf6ec; color: #2e844a; }
+    .sfv-table__badge--pending { background: #fef3e0; color: #a36208; }
+    .sfv-table__badge--inactive { background: #f3f3f3; color: #706e6b; }
+
+    /* License info bar */
+    .sfv-license-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: #f8f8f8; border-radius: 0.375rem; margin-bottom: 1rem; font-size: 0.8125rem; }
+    .sfv-license-bar__item { display: flex; flex-direction: column; gap: 0.125rem; }
+    .sfv-license-bar__label { color: #706e6b; font-size: 0.75rem; }
+    .sfv-license-bar__value { font-weight: 700; color: #181818; font-size: 0.875rem; }
+    .sfv-license-bar__divider { width: 1px; height: 2rem; background: #d8d8d8; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Prototype switcher bar ── -->
+  <div class="proto-bar">
+    <span class="proto-bar__badge">Prototype</span>
+    <span class="proto-bar__name" id="proto-bar-name">264 + Enhanced Preview</span>
+
+    <!-- Sub-app pills — shown only on MVP pages -->
+    <nav class="proto-bar__pills" id="proto-bar-pills" aria-label="Sub-apps" hidden>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sfgo" onclick="window.location.href=window._protoBase+'salesforce_go.html'">Salesforce Go</button>
+      <button class="proto-bar__pill proto-bar__pill--active"   id="proto-pill-gc"   onclick="(function(){var v=localStorage.getItem('proto-version')||'';window.location.href=window._protoBase+v+'index.html';})();">Guided Config</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-aa"  onclick="window.location.href=window._protoBase+'agent_assignment.html'">Agent Assignment</button>
+      <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sms" onclick="window.location.href=window._protoBase+'sms_demo.html'">SMS Demo</button>
+    </nav>
+
+    <div class="proto-bar__version-wrap">
+      <span class="proto-bar__version-label">Switch version:</span>
+      <div class="proto-bar__select-wrap">
+        <select class="proto-bar__select" id="proto-version-select" onchange="localStorage.setItem('proto-version',this.value);window.location.href=window._protoBase+this.value+'index.html';">
+          <option value="" selected>264 + Enhanced Preview</option>
+          <option value="mvp/">264 MVP Preview</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var isMvp = /\/mvp\//.test(window.location.pathname);
+      var pathname = window.location.pathname;
+      var sfMatch    = pathname.match(/^(\/resource\/[^/]+\/[^/]+)\//);
+      var pagesMatch = pathname.match(/^(\/pages\/[^/]+\/[^/]+)\//);
+      var appRoot = sfMatch ? sfMatch[1] : pagesMatch ? pagesMatch[1] : '';
+      window._protoMvpRoot = window.location.origin + appRoot + '/mvp/';
+      window._protoBase = window.location.href.replace(/\/[^/]*$/, '/');
+      (function(){var _sv=localStorage.getItem('proto-version')||'';if(isMvp){localStorage.setItem('proto-version','mvp/');}else if(_sv){var _ss=document.getElementById('proto-version-select');for(var _si=0;_si<_ss.options.length;_si++){if(_ss.options[_si].value===_sv){_ss.selectedIndex=_si;break;}}}})();
+      if (isMvp) {
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        var sel = document.getElementById('proto-version-select');
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === 'mvp/') { sel.selectedIndex = i; break; }
+        }
+      }
+      // Highlight Salesforce Go pill for the SFGo page family
+      var isSfGo = /salesforce_go\.html|sms_channel_setup\.html|sms_code_detail\.html|salesforce_voice\.html/.test(window.location.pathname);
+      if (isSfGo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var sfPill = document.getElementById('proto-pill-sfgo');
+        var gcPill = document.getElementById('proto-pill-gc');
+        sfPill.classList.remove('proto-bar__pill--inactive');
+        sfPill.classList.add('proto-bar__pill--active');
+        gcPill.classList.remove('proto-bar__pill--active');
+        gcPill.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight Agent Assignment pill
+      var isAA = /agent_assignment\.html/.test(window.location.pathname);
+      if (isAA) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var aaPill = document.getElementById('proto-pill-aa');
+        var gcPill2 = document.getElementById('proto-pill-gc');
+        aaPill.classList.remove('proto-bar__pill--inactive');
+        aaPill.classList.add('proto-bar__pill--active');
+        gcPill2.classList.remove('proto-bar__pill--active');
+        gcPill2.classList.add('proto-bar__pill--inactive');
+      }
+      // Highlight SMS Demo pill
+      var isSmsDemo = /sms_demo\.html/.test(window.location.pathname);
+      if (isSmsDemo) {
+        document.getElementById('proto-bar-pills').removeAttribute('hidden');
+        document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
+        var smsPill = document.getElementById('proto-pill-sms');
+        var gcPill3 = document.getElementById('proto-pill-gc');
+        smsPill.classList.remove('proto-bar__pill--inactive');
+        smsPill.classList.add('proto-bar__pill--active');
+        gcPill3.classList.remove('proto-bar__pill--active');
+        gcPill3.classList.add('proto-bar__pill--inactive');
+      }
+    })();
+  </script>
+
+  <aside class="app-rail" aria-label="App navigation">
+    <div class="app-rail__item" title="Home">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#home"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Home</span>
+    </div>
+    <div class="app-rail__item" title="Contacts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#contact"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Contacts</span>
+    </div>
+    <div class="app-rail__item" title="Accounts">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#account"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Accounts</span>
+    </div>
+    <div class="app-rail__item" title="Sales">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#sales_channel"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Sales</span>
+    </div>
+    <div class="app-rail__item" title="Marketing">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#campaign"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Marketing</span>
+    </div>
+    <div class="app-rail__item" title="Service">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#service_report"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Service</span>
+    </div>
+    <div class="app-rail__item" title="Commerce">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#shopping_bag"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Commerce</span>
+    </div>
+    <div class="app-rail__item" title="Gen Canvas">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#agent_astro"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">Gen Canvas</span>
+    </div>
+    <div class="app-rail__item" title="More">
+      <span class="app-rail__icon-wrap">
+        <svg class="slds-icon slds-icon_x-small app-rail__icon" aria-hidden="true">
+          <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#more"></use>
+        </svg>
+      </span>
+      <span class="app-rail__label">More</span>
+    </div>
+  </aside>
+
+  <header class="slds-global-header_container">
+    <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Navigation</a>
+    <a href="javascript:void(0);" class="slds-assistive-text slds-assistive-text_focus">Skip to Main Content</a>
+    <div class="slds-global-header slds-grid slds-grid_align-spread">
+      <div class="slds-global-header__item">
+        <div class="slds-global-header__logo">
+          <img src="assets/images/logo-noname.svg" style="width:12.5rem;height:2.5rem;background-size:contain;background-repeat:no-repeat;background-position:left center;" alt="Salesforce Logo" />
+        </div>
+      </div>
+      <div class="slds-global-header__item slds-global-header__item_search">
+        <div class="slds-form-element">
+          <label class="slds-form-element__label slds-assistive-text" for="sfv-search">Search Salesforce</label>
+          <div class="slds-form-element__control">
+            <div class="slds-combobox_container slds-combobox-addon_end">
+              <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" aria-expanded="false" aria-haspopup="listbox" role="combobox">
+                <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_left slds-global-search__form-element" role="none">
+                  <span class="slds-icon_container slds-icon-utility-search slds-input__icon slds-input__icon_left">
+                    <svg class="slds-icon slds-icon slds-icon_xx-small slds-icon-text-default" aria-hidden="true">
+                      <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#search"></use>
+                    </svg>
+                  </span>
+                  <input type="text" class="slds-input slds-combobox__input" id="sfv-search" autoComplete="off" role="textbox" placeholder="Search Salesforce" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slds-global-header__item">
+        <ul class="slds-global-actions">
+          <li class="slds-global-actions__item">
+            <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+              <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__setup slds-global-actions__item-action" title="Setup">
+                <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                  <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#setup"></use>
+                </svg>
+                <span class="slds-assistive-text">Setup</span>
+              </button>
+            </div>
+          </li>
+          <li class="slds-global-actions__item">
+            <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+              <button class="slds-button slds-button_icon slds-button_icon slds-button_icon-container slds-button_icon-small slds-global-actions__notifications slds-global-actions__item-action" title="no new notifications">
+                <svg class="slds-button__icon slds-global-header__icon" aria-hidden="true">
+                  <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#notification"></use>
+                </svg>
+                <span class="slds-assistive-text">no new notifications</span>
+              </button>
+              <span aria-hidden="true" class="slds-notification-badge">0</span>
+            </div>
+          </li>
+          <li class="slds-global-actions__item">
+            <div class="slds-dropdown-trigger slds-dropdown-trigger_click">
+              <button class="slds-button slds-global-actions__avatar slds-global-actions__item-action" title="person name" aria-haspopup="true">
+                <span class="slds-avatar slds-avatar_circle slds-avatar_medium">
+                  <img alt="Person name" src="assets/images/avatar2.jpg" title="User avatar" />
+                </span>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-header-placeholder"></div>
+
+  <div style="height: 16rem;">
+    <div class="slds-context-bar" style="padding-left: 0px;">
+      <div class="slds-context-bar__primary">
+        <div class="slds-context-bar__item slds-context-bar__dropdown-trigger slds-dropdown-trigger slds-dropdown-trigger_click slds-no-hover">
+          <div class="slds-context-bar__icon-action">
+            <button class="slds-button slds-icon-waffle_container slds-context-bar__button" title="Open App Launcher">
+              <span class="slds-icon-waffle">
+                <span class="slds-r1"></span><span class="slds-r2"></span><span class="slds-r3"></span>
+                <span class="slds-r4"></span><span class="slds-r5"></span><span class="slds-r6"></span>
+                <span class="slds-r7"></span><span class="slds-r8"></span><span class="slds-r9"></span>
+              </span>
+              <span class="slds-assistive-text">Open App Launcher</span>
+            </button>
+          </div>
+          <span class="slds-context-bar__label-action slds-context-bar__app-name">
+            <span class="slds-truncate" title="Setup">Setup</span>
+          </span>
+        </div>
+      </div>
+      <nav class="slds-context-bar__secondary" role="navigation">
+        <ul class="slds-grid">
+          <li class="slds-context-bar__item slds-is-active">
+            <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Home">
+              <span class="slds-assistive-text">Current Page:</span>
+              <span class="slds-truncate" title="Home">Home</span>
+            </a>
+          </li>
+          <li class="slds-context-bar__item">
+            <a href="javascript:void(0);" class="slds-context-bar__label-action" title="Object Manager">
+              <span class="slds-truncate" title="Object Manager">Object Manager</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <main class="app-wrapper slds-template_default">
+    <div class="sgo-layout">
+
+      <!-- ── Setup left sidebar ── -->
+      <aside class="sgo-sidenav" aria-label="Setup navigation">
+        <div class="sgo-sidenav__search">
+          <div class="sgo-sidenav__search-field">
+            <svg class="sgo-sidenav__search-icon" aria-hidden="true">
+              <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#search"></use>
+            </svg>
+            <input type="search" class="sgo-sidenav__search-input" placeholder="Quick Find" />
+          </div>
+        </div>
+        <nav>
+          <ul class="sgo-sidenav__list">
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Setup Home</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Salesforce Foundations</a></li>
+            <li class="sgo-sidenav__item"><a href="salesforce_go.html" class="sgo-sidenav__link">Salesforce Go</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Service Cloud Reports</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Commerce Setup Assistant</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Hyperforce Assistant</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Release Updates</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Salesforce Mobile App</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Lightning Usage</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">AgentExchange Offers</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Manage Subscription</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Sales Cloud Everywhere</a></li>
+            <li class="sgo-sidenav__item"><a href="javascript:void(0);" class="sgo-sidenav__link">Digital Wallet</a></li>
+
+            <li class="sgo-sidenav__section-header">ADMINISTRATION</li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Users
+              </a>
+            </li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Data
+              </a>
+            </li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Email
+              </a>
+            </li>
+
+            <li class="sgo-sidenav__section-header">PLATFORM TOOLS</li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Feature Settings
+              </a>
+            </li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Einstein
+              </a>
+            </li>
+            <li class="sgo-sidenav__item">
+              <a href="javascript:void(0);" class="sgo-sidenav__link sgo-sidenav__link--expandable">
+                <svg class="sgo-sidenav__chevron" aria-hidden="true"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevronright"></use></svg>
+                Unified Messaging
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- ── Salesforce Voice main content ── -->
+      <main class="sgo-main sfv-main">
+
+        <!-- Page header -->
+        <div class="sfv-page-header">
+          <nav class="sfv-breadcrumb" aria-label="breadcrumb">
+            <span class="sfv-breadcrumb__ellipsis">&#8230;</span>
+            <span class="sfv-breadcrumb__sep">&rsaquo;</span>
+            <a href="javascript:void(0);" class="sfv-breadcrumb__link">SETUP</a>
+            <span class="sfv-breadcrumb__sep">&rsaquo;</span>
+            <a href="salesforce_go.html" class="sfv-breadcrumb__link">SALESFORCE GO</a>
+            <span class="sfv-breadcrumb__sep">&rsaquo;</span>
+            <a href="javascript:void(0);" class="sfv-breadcrumb__link">SALESFORCE VOICE</a>
+          </nav>
+
+          <div class="sfv-page-header__title-row">
+            <span class="sfv-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+                <rect width="32" height="32" rx="6" fill="#0070D2"/>
+                <path d="M11 10c0-.55.45-1 1-1h2l1.5 3.5-1.75 1.25c.9 1.85 2.25 3.2 4.1 4.1L19.1 16l3.4 1.5V19c0 .55-.45 1-1 1C13.5 20 11 14.5 11 10z" fill="white"/>
+              </svg>
+            </span>
+            <h1 class="sfv-page-header__title">Salesforce Voice</h1>
+          </div>
+
+          <div class="sfv-page-header__meta">
+            <span class="sfv-status-pill">
+              <span class="sfv-status-pill__dot"></span>
+              Active
+            </span>
+            <span class="sfv-meta-text">Agentforce Contact Center &bull; Native Telephony Provider</span>
+          </div>
+        </div>
+
+        <!-- Scrollable body -->
+        <div class="sfv-body">
+
+          <!-- License summary bar -->
+          <div class="sfv-license-bar">
+            <div class="sfv-license-bar__item">
+              <span class="sfv-license-bar__label">Voice Licenses</span>
+              <span class="sfv-license-bar__value">5 Available</span>
+            </div>
+            <div class="sfv-license-bar__divider"></div>
+            <div class="sfv-license-bar__item">
+              <span class="sfv-license-bar__label">Assigned</span>
+              <span class="sfv-license-bar__value">0 of 5</span>
+            </div>
+            <div class="sfv-license-bar__divider"></div>
+            <div class="sfv-license-bar__item">
+              <span class="sfv-license-bar__label">Active Numbers</span>
+              <span class="sfv-license-bar__value">0</span>
+            </div>
+            <div class="sfv-license-bar__divider"></div>
+            <div class="sfv-license-bar__item">
+              <span class="sfv-license-bar__label">Call Recording</span>
+              <span class="sfv-license-bar__value">Not Configured</span>
+            </div>
+          </div>
+
+          <!-- Setup checklist section -->
+          <section class="sfv-section">
+            <button class="sfv-section__header" type="button" aria-expanded="true"
+              onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded')==='true'?'false':'true'); document.getElementById('sfv-setup-body').hidden = this.getAttribute('aria-expanded')==='false';">
+              <svg class="sfv-section__chevron" aria-hidden="true" viewBox="0 0 16 16">
+                <use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#chevrondown"></use>
+              </svg>
+              Voice Setup
+            </button>
+
+            <div class="sfv-section__body" id="sfv-setup-body">
+              <p class="sfv-section__desc">Complete these steps to connect Salesforce Voice to Agentforce Contact Center and enable AI-powered voice interactions for your sales and service teams.</p>
+
+              <!-- Step 1: Enable Voice (complete) -->
+              <div class="sfv-step-row">
+                <div class="sfv-step-row__icon">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="9" fill="#2E844A" stroke="#2E844A"/>
+                    <path d="M6 10.5L8.5 13L14 7.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="sfv-step-row__content">
+                  <p class="sfv-step-row__title">Enable Salesforce Voice</p>
+                  <p class="sfv-step-row__desc">Salesforce Voice is enabled for this org and ready to configure.</p>
+                  <p class="sfv-step-row__sub">Enabled on Jun 12, 2026</p>
+                </div>
+                <div class="sfv-step-row__action">
+                  <span style="font-size:0.8125rem;color:#2e844a;font-weight:600;">Enabled</span>
+                </div>
+              </div>
+
+              <!-- Step 2: Configure Contact Center (warning) -->
+              <div class="sfv-step-row">
+                <div class="sfv-step-row__icon">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="9" fill="#FE9339" stroke="#FE9339"/>
+                    <path d="M10 5.5V11" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="10" cy="13.5" r="1" fill="white"/>
+                  </svg>
+                </div>
+                <div class="sfv-step-row__content">
+                  <div class="sfv-step-row__title-row">
+                    <p class="sfv-step-row__title">Create a Contact Center</p>
+                    <span class="sfv-step-row__badge">Required</span>
+                  </div>
+                  <p class="sfv-step-row__desc">Create and configure an Agentforce Contact Center to handle inbound and outbound voice calls routed to your agents.</p>
+                </div>
+                <div class="sfv-step-row__action">
+                  <button type="button" class="sfv-btn sfv-btn--neutral">Create</button>
+                </div>
+              </div>
+
+              <!-- Step 3: Assign Phone Numbers (warning) -->
+              <div class="sfv-step-row">
+                <div class="sfv-step-row__icon">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="9" fill="#FE9339" stroke="#FE9339"/>
+                    <path d="M10 5.5V11" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="10" cy="13.5" r="1" fill="white"/>
+                  </svg>
+                </div>
+                <div class="sfv-step-row__content">
+                  <div class="sfv-step-row__title-row">
+                    <p class="sfv-step-row__title">Assign Phone Numbers</p>
+                    <span class="sfv-step-row__badge">Required</span>
+                  </div>
+                  <p class="sfv-step-row__desc">Provision and assign phone numbers to your contact center. Each number can be configured for inbound, outbound, or both.</p>
+                </div>
+                <div class="sfv-step-row__action">
+                  <button type="button" class="sfv-btn sfv-btn--neutral">Assign</button>
+                </div>
+              </div>
+
+              <!-- Step 4: Call Recording (optional) -->
+              <div class="sfv-step-row">
+                <div class="sfv-step-row__icon">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="9" stroke="#d8d8d8" fill="none" stroke-width="1.5"/>
+                  </svg>
+                </div>
+                <div class="sfv-step-row__content">
+                  <div class="sfv-step-row__title-row">
+                    <p class="sfv-step-row__title">Configure Call Recording</p>
+                    <span class="sfv-step-row__badge sfv-step-row__badge--info">Optional</span>
+                  </div>
+                  <p class="sfv-step-row__desc">Enable call recording and transcription to review agent interactions and improve performance over time.</p>
+                </div>
+                <div class="sfv-step-row__action">
+                  <button type="button" class="sfv-btn sfv-btn--neutral">Configure</button>
+                </div>
+              </div>
+
+              <!-- Step 5: Voice Transcription (optional) -->
+              <div class="sfv-step-row">
+                <div class="sfv-step-row__icon">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="9" stroke="#d8d8d8" fill="none" stroke-width="1.5"/>
+                  </svg>
+                </div>
+                <div class="sfv-step-row__content">
+                  <div class="sfv-step-row__title-row">
+                    <p class="sfv-step-row__title">Enable Real-Time Transcription</p>
+                    <span class="sfv-step-row__badge sfv-step-row__badge--info">Optional</span>
+                  </div>
+                  <p class="sfv-step-row__desc">Enable live transcription during calls so agents can review spoken content and get AI-generated suggestions in real time.</p>
+                </div>
+                <div class="sfv-step-row__action">
+                  <button type="button" class="sfv-btn sfv-btn--neutral">Enable</button>
+                </div>
+              </div>
+
+            </div><!-- /sfv-setup-body -->
+          </section>
+
+          <!-- Tabs -->
+          <div class="sfv-tabs" role="tablist">
+            <button class="sfv-tabs__tab sfv-tabs__tab--active" type="button" role="tab" aria-selected="true">Phone Numbers</button>
+            <button class="sfv-tabs__tab" type="button" role="tab" aria-selected="false">Call Recording</button>
+            <button class="sfv-tabs__tab" type="button" role="tab" aria-selected="false">Routing Settings</button>
+            <button class="sfv-tabs__tab" type="button" role="tab" aria-selected="false">Transcription</button>
+          </div>
+
+          <!-- Phone Numbers card -->
+          <div class="sfv-card">
+            <div class="sfv-card__header">
+              <div class="sfv-card__header-left">
+                <span class="sfv-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" width="28" height="28">
+                    <rect width="28" height="28" rx="4" fill="#0070D2"/>
+                    <path d="M9.5 8.5c0-.28.22-.5.5-.5h1.5l1.25 3-1.5 1c.75 1.55 1.88 2.7 3.43 3.45l1-.75L18.5 16v1.5c0 .28-.22.5-.5.5C12.5 18 9.5 13 9.5 8.5z" fill="white"/>
+                  </svg>
+                </span>
+                <h2 class="sfv-card__title">Phone Numbers</h2>
+              </div>
+              <div class="sfv-card__header-actions">
+                <button type="button" class="sfv-btn sfv-btn--neutral">
+                  <svg aria-hidden="true" viewBox="0 0 16 16"><use xlink:href="assets/icons/utility-sprite/svg/symbols.svg#refresh"></use></svg>
+                  Refresh
+                </button>
+                <button type="button" class="sfv-btn sfv-btn--brand">Add Phone Number</button>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div style="padding: 3rem 1.5rem; text-align: center;">
+              <div style="display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:3.5rem;border-radius:50%;background:#f3f3f3;margin-bottom:1rem;">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+                  <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" fill="#706e6b"/>
+                </svg>
+              </div>
+              <p style="font-size:0.9375rem;font-weight:700;color:#181818;margin:0 0 0.5rem;">No Phone Numbers Assigned</p>
+              <p style="font-size:0.8125rem;color:#706e6b;margin:0 0 1.25rem;max-width:28rem;margin-left:auto;margin-right:auto;">Add a phone number to enable inbound and outbound voice calls through Salesforce Voice. Numbers can be provisioned directly or ported from an existing carrier.</p>
+              <button type="button" class="sfv-btn sfv-btn--brand">Add Phone Number</button>
+            </div>
+          </div>
+
+        </div><!-- /sfv-body -->
+      </main>
+    </div><!-- /sgo-layout -->
+
+  </main>
+  <script src="scripts/data/accounts.js"></script>
+  <script src="scripts/data/prospects.js"></script>
+  <script src="scripts/app.js"></script>
+  <script src="scripts/action-footer-unsaved.js"></script>
+  <script src="scripts/vendor/svg4everybody.min.js"></script>
+  <script>svg4everybody();</script>
+  <script>
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var el = document.querySelector('.layout-container');
+        if (el) el.classList.add('is-ready');
+      });
+    });
+  </script>
+</body>
+</html>
