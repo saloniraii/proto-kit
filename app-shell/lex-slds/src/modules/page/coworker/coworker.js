@@ -983,6 +983,28 @@ export default class Coworker extends LightningElement {
     handleOnboardingEmailCampaign() {
         // eslint-disable-next-line no-console
         console.info('[coworker] Onboarding: Create email campaign');
-        // For now, just log - can be extended with actual flow later
+
+        // Clear chat history and hide onboarding cards
+        this._chatMessages = [];
+        this._showOnboardingCards = false;
+
+        // Show loading animation
+        this._isTyping = true;
+        this._scrollChatToBottom();
+
+        // After brief delay, show marketing agent message
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            this._isTyping = false;
+            const msg = {
+                role: 'agent',
+                text: 'Hi! I\'m your marketing agent. I can help you create and send email campaigns. What would you like to create today?',
+                bubbleClass: 'chat-bubble chat-bubble_agent',
+                id: 'msg-marketing-0',
+                showAvatar: true
+            };
+            this._chatMessages = [msg];
+            this._scrollChatToBottom();
+        }, 1500);
     }
 }
