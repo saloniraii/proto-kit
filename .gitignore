@@ -1,6 +1,9 @@
 # ai
 .cursor
 
+# Local QA screenshots captured while eyeballing previews (per-clone, not shared).
+.qa-screens/
+
 # Claude Code state for this repo.
 # The directory and its committed contents (README.md, settings.json,
 # hooks/) are tracked; per-clone files are not.
@@ -11,6 +14,14 @@
 # alongside the global ignore Claude Code configures.
 .claude/settings.local.json
 
+# Preview publishing scratch space (docs/workflows/publish-preview.md):
+#   .cache/proto-kit-pages/  — a git worktree checked out to the gh-pages branch
+#   .cache/publish-preview/  — built-shell staging before rsync into the worktree
+# Both are throwaway and per-clone. The generic `.cache/` rules further down also
+# catch these; we name them explicitly so the intent survives edits to those.
+.cache/proto-kit-pages/
+.cache/publish-preview/
+
 # npm lockfiles regenerated per-clone. Upstream app-shells ship lockfiles
 # pinned to the public npm registry, which we remove at subtree-add time
 # (see docs/workflows/create-new-project.md §5). After that, `npm install`
@@ -19,6 +30,16 @@
 # Top-level rule inherits into app-shell/* subtrees automatically — no
 # per-subtree .gitignore needed.
 package-lock.json
+
+# Per-clone npm registry override for the app-shells. proto-kit is
+# public-npm-first and does NOT commit a registry-pinning .npmrc into the
+# shells (see docs/engineering-reference.md § "npm registry policy"). The
+# create-new-project flow may write app-shell/<shell>/.npmrc → public npm
+# as a per-clone fallback when a contributor's machine has a broken Nexus
+# token; that's a local unblock, not shared project state, so keep it out
+# of version control. (If proto-kit ever flips to Nexus-required, this rule
+# is removed so the Nexus pin becomes shared — see that policy section.)
+app-shell/*/.npmrc
 
 # Python
 __pycache__/

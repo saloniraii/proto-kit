@@ -26,7 +26,7 @@ If the user explicitly says "open a PR" or "PR this" in a **separate** request, 
 
 ## Don't run from inside app-shell
 
-Per hard rule #8, if your cwd is under `app-shell/slack/` or `app-shell/lex-slds/`, `cd` back to the proto-kit root before running this flow. The app-shell directories have their own `CLAUDE.md` / `AGENTS.md` files that load automatically based on cwd; running from the root ensures proto-kit's rules take precedence.
+Per hard rule #8, if your cwd is under `app-shell/slack/`, `app-shell/lex-slds/`, `app-shell/ms-teams/`, or `app-shell/spiff/`, `cd` back to the proto-kit root before running this flow. The app-shell directories have their own `CLAUDE.md` / `AGENTS.md` files that load automatically based on cwd; running from the root ensures proto-kit's rules take precedence.
 
 ## Success criteria
 

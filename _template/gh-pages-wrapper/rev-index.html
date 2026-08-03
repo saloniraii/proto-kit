@@ -41,17 +41,6 @@
     <div id="shells" class="shells" hidden></div>
     <div id="fallback" class="fallback hidden"></div>
 
-    <div id="comments-help" class="tip hidden">
-      <div class="tip-content">
-        <strong>Keyboard shortcuts:</strong>
-        <ul style="margin: 4px 0 0; padding-left: 20px;">
-          <li><kbd>C</kbd> — Add or view comments</li>
-          <li><kbd>Cmd</kbd> <kbd>.</kbd> — Open proto-kit navigation</li>
-        </ul>
-      </div>
-      <button id="comments-help-x" class="tip-dismiss" aria-label="Dismiss help">Got it</button>
-    </div>
-
     <footer class="foot" id="foot"></footer>
   </main>
 
@@ -61,7 +50,9 @@
     var ASSETS = "../../_assets/";
     var SHELL_BLURBS = {
       "lex-slds": "Lightning Experience shell — LWC + Salesforce Lightning Design System.",
-      "slack":    "Slack-style desktop shell — React + Tailwind."
+      "slack":    "Slack-style desktop shell — React + Tailwind.",
+      "ms-teams": "Microsoft Teams / Agentforce Coworker shell.",
+      "spiff":    "Spiff shell — React + Spiff design system."
     };
 
     function $(id) { return document.getElementById(id); }
@@ -130,11 +121,10 @@
             '<div class="actions"><button class="btn" disabled>Open</button></div></div>';
         }
         var href = s.path || (s.id + "/");
-        var copyIcon = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="margin-right:4px"><rect x="4" y="4" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M8 4V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1" stroke="currentColor" stroke-width="1.2"/></svg>';
         return '<div class="shell"><div class="label">' + esc(s.label || s.id) + "</div>" +
           '<div class="blurb">' + esc(blurb) + "</div>" +
           '<div class="actions"><a class="btn" href="' + esc(href) + '">Open ' + esc(s.id) + " →</a>" +
-          '<a href="#" class="copy-link" data-copy-shell="' + esc(href) + '">' + copyIcon + 'Copy direct link</a></div></div>';
+          '<button class="btn ghost sm" data-copy-shell="' + esc(href) + '">Copy direct link</button></div></div>';
       }).join("");
 
       $("foot").innerHTML = "Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>." +
@@ -162,41 +152,8 @@
       var c = e.target.closest("[data-copy]");
       if (c) { copy(c.getAttribute("data-copy"), c); return; }
       var s = e.target.closest("[data-copy-shell]");
-      if (s) {
-        e.preventDefault();
-        copy(new URL(s.getAttribute("data-copy-shell"), location.href).href, s);
-        return;
-      }
+      if (s) { copy(new URL(s.getAttribute("data-copy-shell"), location.href).href, s); return; }
     });
-
-    // dismissible keyboard shortcuts help
-    (function() {
-      var HELP_KEY = 'proto-kit:dismissed-keyboard-help';
-      var helpEl = $("comments-help");
-      var helpX = $("comments-help-x");
-
-      if (!helpEl || !helpX) return;
-
-      function checkVisibility() {
-        try {
-          if (!localStorage.getItem(HELP_KEY)) {
-            helpEl.classList.remove("hidden");
-          }
-        } catch (e) {}
-      }
-
-      checkVisibility();
-
-      // Re-check on pageshow (handles back/forward cache restoration)
-      window.addEventListener("pageshow", checkVisibility);
-
-      helpX.addEventListener("click", function() {
-        helpEl.classList.add("hidden");
-        try {
-          localStorage.setItem(HELP_KEY, "1");
-        } catch (e) {}
-      });
-    })();
 
     // dismissible deep-link tip (namespaced key — localStorage is shared with shells same-origin)
     try {

@@ -29,20 +29,39 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
 1. Add the upstream remotes with push disabled (idempotent — `||` handles the "already exists" case):
    - `git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineering/lex-slds.git 2>/dev/null || true`
    - `git remote set-url --push lex-slds-upstream no-push`
-   - `git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git 2>/dev/null || true`
+   - `git remote add slack-upstream git@git.soma.salesforce.com:scg-design-engineering/slack.git 2>/dev/null || true`
    - `git remote set-url --push slack-upstream no-push`
+   - `git remote add ms-teams-upstream git@git.soma.salesforce.com:scg-design-engineering/ms-teams.git 2>/dev/null || true`
+   - `git remote set-url --push ms-teams-upstream no-push`
+   - `git remote add spiff-upstream git@git.soma.salesforce.com:scg-design-engineering/spiff.git 2>/dev/null || true`
+   - `git remote set-url --push spiff-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`
-3. Harden each submodule's origin against accidental push:
-   - `git -C app-shell/lex-slds remote set-url --push origin no-push`
-   - `git -C app-shell/slack remote set-url --push origin no-push`
+3. Harden each submodule's origin against accidental push. **Guard each command on the
+   submodule actually being its own initialized git repo.** `git -C <path>` falls back to
+   the nearest enclosing `.git`, so if a submodule failed to initialize (e.g. its target
+   directory was non-empty — leftover gitignored `node_modules/`/`dist/` aborts the clone),
+   an unguarded `git -C app-shell/<shell> remote set-url --push origin no-push` silently
+   retargets the **superproject's** `origin` and sets `remote.origin.pushurl = no-push` —
+   which then breaks the `git push -u origin p/<name>` in step 7
+   (`fatal: 'no-push' does not appear to be a git repository`).
+
+   ```bash
+   for shell in lex-slds slack ms-teams spiff; do
+     if [ "$(git -C "app-shell/$shell" rev-parse --show-toplevel 2>/dev/null)" = "$(pwd)/app-shell/$shell" ]; then
+       git -C "app-shell/$shell" remote set-url --push origin no-push
+     else
+       echo "WARN: app-shell/$shell is not an initialized submodule repo — skipping push-hardening (an unguarded git -C here would retarget the superproject's origin)"
+     fi
+   done
+   ```
 
 No commit here — this is all `.git/config` level, not tracked content.
 
 ### 3. De-submodule the app-shells
 
-1. `git submodule deinit -f app-shell/lex-slds app-shell/slack`
-2. `git rm app-shell/lex-slds app-shell/slack`
+1. `git submodule deinit -f app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff`
+2. `git rm app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff`
 3. `git rm -f .gitmodules` (**required** — the previous `git rm` leaves `.gitmodules` empty but still tracked, which falsely signals "this repo uses submodules")
 4. `rm -rf .git/modules/app-shell` (shell command, removes cached submodule metadata)
 5. Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
@@ -51,35 +70,57 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 1. `git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash`
 2. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
+3. `git subtree add --prefix=app-shell/ms-teams ms-teams-upstream main --squash`
+4. `git subtree add --prefix=app-shell/spiff spiff-upstream main --squash`
 
-Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
+   Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
 
-### 5. Route app-shell npm installs through Salesforce nexus
+> **Publishing is proto-kit's responsibility, not the shell's.** The app-shell source repos
+> (`scg-design-engineering/{lex-slds,slack}`) ship **no `deploy` script and no `gh-pages`
+> dependency** — they only build (`npm run build:preview` → `dist/`). All publishing to the
+> `gh-pages` branch happens through [publish-preview.md](publish-preview.md), so there is
+> nothing to neutralize in the vendored subtree at add-time.
 
-**Pre-gate: Nexus credentials.** Before writing the per-subtree `.npmrc` files, check `.claude/execute-state.yaml` `machine_ready.npm_nexus.status`. If it is anything other than `ready`, **stop this step** and route to [setup-nexus-npm.md](setup-nexus-npm.md). When that flow returns successfully (`npm_nexus.status == ready`), resume here. Without working Nexus credentials, the `.npmrc` we write below will be syntactically correct but `npm install` will still 401 — which is a confusing two-failure-modes state for users to debug.
+### 5. Clear stale lockfiles so npm resolves against the user's registry
 
-The public `registry.npmjs.org` is intermittently unreachable from Salesforce corp-net. The app-shell upstreams currently ship a `package-lock.json` that hardcodes `resolved` URLs against the public registry — which npm v7+ prefers over any registry config — so we must both write a `.npmrc` and remove the lockfile in each app-shell tree from our history.
+> **proto-kit is public-npm-first.** We do **not** commit a registry-pinning
+> `.npmrc` into the app-shells. The shells depend only on public-scope packages
+> (`@salesforce-ux/*`, `@lwc/*`), all dual-published to public npm, so npm's
+> built-in default registry works out of the box — and a user who has a working
+> Salesforce Nexus setup keeps it transparently. Pinning a registry in-tree would
+> override both. See [engineering-reference.md § npm registry policy](../engineering-reference.md#npm-registry-policy) for the full rationale and the trigger that would flip proto-kit back to Nexus-required.
 
-The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` will regenerate it locally on any contributor's clone without re-tracking. But `git subtree add` commits the upstream tree verbatim — lockfile included — so the subtree-import commit has it. We remove it explicitly.
+**Pre-gate: can npm resolve packages at all?** Check `.claude/execute-state.yaml` `machine_ready.npm_packages.status`.
 
-For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
+- `ready` → proceed; nothing to set up.
+- `nexus_broken` → the user has a Nexus `~/.npmrc` whose token was rejected. proto-kit needs only public packages, so the fix is a **project-scoped public fallback** — write `app-shell/<shell>/.npmrc` pointing at public npm (see below), which overrides their broken global config **without touching `~/.npmrc`** and without re-minting a token. (Offer this; it's the lightest unblock. If they'd rather repair Nexus globally, route to [setup-nexus-npm.md](setup-nexus-npm.md) `--nexus`.)
+- `unreachable` / `probe_failed` / `missing` → **stop** and route to [setup-nexus-npm.md](setup-nexus-npm.md); these are environment problems a `.npmrc` won't fix.
 
-1. Write `app-shell/<shell>/.npmrc` with exactly:
-   ```
-   registry=https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/
-   ```
-2. Remove the upstream-imported `app-shell/<shell>/package-lock.json`:
-   ```
-   git rm app-shell/<shell>/package-lock.json
-   ```
+**Lockfiles (always, regardless of registry).** A committed `package-lock.json` hardcodes `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree, or it will pin whatever registry the upstream maintainer used. The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so remove any imported lockfile defensively.
 
-Then commit the two changes as one:
+For **each** of `app-shell/lex-slds/`, `app-shell/slack/`, `app-shell/ms-teams/`, and `app-shell/spiff/`:
+
 ```
-git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc
-git commit -m "p/<name>: route app-shell npm through salesforce nexus"
+git rm --ignore-unmatch app-shell/<shell>/package-lock.json
 ```
 
-Skip this step if root-cause PRs against the upstream repos have already landed and propagated via `subtree pull` — check whether upstream already ships a `.npmrc` with the nexus URL and no lockfile. If so, nothing to do.
+If any lockfile was actually removed, commit it:
+```
+git add -A app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
+git commit -m "p/<name>: drop upstream lockfiles (npm resolves against local registry)"
+```
+If `git status` shows nothing staged (no lockfiles were imported), there is nothing to commit — skip the commit.
+
+**Only in the `nexus_broken` fallback case**, additionally write a project-scoped public `.npmrc` for each shell and commit it:
+```
+# app-shell/<shell>/.npmrc
+registry=https://registry.npmjs.org/
+```
+```
+git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc app-shell/ms-teams/.npmrc app-shell/spiff/.npmrc
+git commit -m "p/<name>: pin app-shells to public npm (project-scoped fallback)"
+```
+Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `app-shell/*/.npmrc`), so committing them requires `git add` of the explicit paths. Most projects will never need this — only commit it when a contributor's machine is in the `nexus_broken` state and you've chosen the fallback over a global Nexus repair.
 
 ### 6. Seed scaffolding from `_template/`
 
@@ -106,7 +147,7 @@ Skip this step if root-cause PRs against the upstream repos have already landed 
 
 ## Success criteria
 
-- `app-shell/lex-slds/` and `app-shell/slack/` contain real tree content (mode 100644 files, not 160000 gitlinks)
+- `app-shell/lex-slds/`, `app-shell/slack/`, `app-shell/ms-teams/`, and `app-shell/spiff/` contain real tree content (mode 100644 files, not 160000 gitlinks)
 - `.gitmodules` does not exist on this branch
 - `project.yaml` is filled in (no remaining `<placeholder>` values)
 - Branch exists on both local and origin; user is on the branch
@@ -119,3 +160,4 @@ Skip this step if root-cause PRs against the upstream repos have already landed 
 - **`git subtree add` says "prefix already exists"** — means step 3 didn't fully remove the submodule working tree. Check `ls app-shell/` after step 3; should only see `README.md`.
 - **`git remote add` says "remote already exists"** — from a prior project run. The `|| true` in step 2.1 handles this; the `set-url --push` that follows ensures the push URL is correct either way.
 - **`git submodule update --init` asks for credentials** — means the user's `gh` auth against `git.soma.salesforce.com` isn't set up. This should have been caught by the Layer 1 SessionStart hook; if it surfaces here, point the user at [remediation.md](remediation.md).
+- **`git push -u origin p/<name>` fails with `fatal: 'no-push' does not appear to be a git repository`** — the step-2.3 push-hardening ran against a path that wasn't an initialized submodule repo (usually leftover gitignored artifacts in `app-shell/<shell>/` aborted its clone in step 2.2), so `git -C` walked up and set the **superproject's** `remote.origin.pushurl` to `no-push`. Restore it with `git remote set-url --push origin "$(git remote get-url origin)"` (or `git config --unset remote.origin.pushurl`), then re-push. The guarded loop in step 2.3 prevents this.

@@ -31,7 +31,9 @@ On `main`: submodules pinned to each upstream's `main`. Clean pointer-only refer
 ```
 app-shell/
 ├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── ms-teams/            ← submodule → git.soma.salesforce.com/scg-design-engineering/ms-teams:main
+└── spiff/               ← submodule → git.soma.salesforce.com/scg-design-engineering/spiff:main
 ```
 
 On project branches: subtrees. The first commit on a new project branch runs `git subtree add` against each upstream to materialize real tree content, then removes `.gitmodules`. All subsequent app-shell edits are normal commits.
@@ -46,6 +48,18 @@ Trade-off: repo size grows on project branches. By design — divergence is the 
 Why submodule on `main`:
 - **Audit-clean baseline.** Main carries a specific upstream commit, nothing more. Anyone cloning can see exactly what version was the starting point.
 - **Impossible to accidentally commit app-shell changes to `main`.** Submodule gitlinks would need to be updated *inside* the submodule repo first, which is itself protected by `pushurl=no-push`.
+
+### The pinned commit does not gate project work
+
+A common worry: "if `main`'s submodule pin is stale, do projects start from an old app-shell?" **No.** The pin on `main` is a *bookmark, not a lock*.
+
+When `create-new-project` converts a shell to a subtree, it runs `git subtree add --prefix=app-shell/<x> <x>-upstream main --squash` — it pulls the **upstream's `main` ref (live from remote)**, not the gitlink pin. (The flow does `git submodule update --init` first, which checks out the pin — but only so it can immediately `deinit`/`git rm` it before the subtree-add.) So **every new project branch starts from the latest upstream `main`, whatever the pin says.** Refreshing mid-project (`git subtree pull … <x>-upstream main`) is upstream-driven too.
+
+What the pin *does* affect, both low-stakes:
+1. **The clean-clone baseline** — a `git clone --recurse-submodules` of `main` materializes the pinned commit (the "here's the starting point" audit reference above).
+2. **Nothing a contributor experiences** while working a project.
+
+Practical upshot: keeping the pin current is good hygiene (it keeps `main`'s baseline honest), but a shell can race ahead of its pin freely — prototypes always pick up the shell's real latest at branch-creation time. **Bumping a pin is never urgent, and a stale pin never holds a project back.**
 
 ## Prerequisites
 
@@ -139,7 +153,7 @@ Two implications for new flow additions:
 
 #### `git -C <path>` is anchored separately
 
-`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
+`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)`, `Bash(git -C app-shell/slack *)`, `Bash(git -C app-shell/ms-teams *)`, and `Bash(git -C app-shell/spiff *)` are the patterns currently in use, scoped to the four known app-shell paths.
 
 Path-narrowed `git -C` patterns are officially flagged as "fragile" by Claude Code docs (quoted args, variables, extra spaces, and trailing redirects can all cause the pattern to miss). They work here because the workflow controls the exact form. Don't propagate this pattern style outside proto-kit's known call sites.
 
@@ -167,8 +181,8 @@ cd proto-kit
 
 # Start a project (manual equivalent of "Work on project <name>" → Create new)
 git switch -c p/alpha
-git submodule deinit -f app-shell/lex-slds app-shell/slack
-git rm app-shell/lex-slds app-shell/slack
+git submodule deinit -f app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
+git rm app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
 rm -rf .git/modules/app-shell
 git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
 
@@ -176,9 +190,15 @@ git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineer
 git remote set-url --push lex-slds-upstream no-push
 git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
 git remote set-url --push slack-upstream no-push
+git remote add ms-teams-upstream git@git.soma.salesforce.com:scg-design-engineering/ms-teams.git
+git remote set-url --push ms-teams-upstream no-push
+git remote add spiff-upstream git@git.soma.salesforce.com:scg-design-engineering/spiff.git
+git remote set-url --push spiff-upstream no-push
 
 git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash
 git subtree add --prefix=app-shell/slack slack-upstream main --squash
+git subtree add --prefix=app-shell/ms-teams ms-teams-upstream main --squash
+git subtree add --prefix=app-shell/spiff spiff-upstream main --squash
 
 cp _template/project.yaml ./project.yaml
 cp -r _template/mock-data ./mock-data
@@ -196,6 +216,7 @@ gh pr create --base p/alpha --head rev/alpha/<user>/<rev> --fill
 
 # Refresh app shell from upstream
 git subtree pull --prefix=app-shell/lex-slds lex-slds-upstream main --squash
+git subtree pull --prefix=app-shell/ms-teams ms-teams-upstream main --squash
 
 # Mark ready for review
 # ... edit project.yaml → status: ready_for_review ...
@@ -203,17 +224,38 @@ git commit -am "p/alpha: mark ready_for_review"
 git push
 ```
 
-## npm registry routing
+## npm registry policy
 
-Public `registry.npmjs.org` is intermittently unreachable on Salesforce corp-net. proto-kit routes `npm install` through the internal Salesforce nexus mirror at `https://nexus-proxy.repo.local.sfdc.net/nexus/content/groups/npm-all/` in three places:
+**proto-kit is public-npm-first.** `npm install` resolves against the **public** registry (`registry.npmjs.org`) by default. We do not route through — or require — the Salesforce Nexus mirror.
 
-- **Per-user global:** Layer 1 checks `npm config get registry`. If it's not already routed through nexus, the flow offers to run `npm config set registry <nexus-url>` as a remediation (writes `~/.npmrc`, reversible).
-- **Per-subtree override:** `create-new-project.md` writes `app-shell/<shell>/.npmrc` with the nexus URL and removes `app-shell/<shell>/package-lock.json` after `git subtree add`. Reason: the upstream app-shells ship a lockfile whose `resolved` URLs are hardcoded against the public registry, and npm v7+ prefers lockfile resolution over registry config. Removing the lockfile + writing `.npmrc` is the only way to force regeneration against the nexus mirror.
-- **Top-level gitignore:** the root `.gitignore` excludes `package-lock.json` at any depth. This inherits into `app-shell/*` subtrees automatically (subtrees are regular directories from git's perspective — there is no nested-repo boundary to interfere). Effect: once the subtree-import commit's lockfile is removed, `npm install` regenerates a valid local lockfile that stays out of `git status`, preventing per-user lockfile drift from contaminating the project branch.
+### Why public is the default
 
-The gitignore rule doesn't replace the explicit `git rm` step in `create-new-project.md` — `git subtree add` commits the upstream tree verbatim and ignores local `.gitignore`, so the upstream lockfile lands in our history regardless. The gitignore handles what happens *after* that first commit, not at import time.
+The app-shells depend only on **public-scope packages** (`@salesforce-ux/*`, `@lwc/*`), every one of which is dual-published to public npm. There are **zero `@sfdc-internal/*` dependencies** in either `app-shell/lex-slds/package.json` or `app-shell/slack/package.json` today. So nothing the app-shells need is gated behind Salesforce-internal credentials, and forcing contributors through a Nexus token-mint (SSO, VPN, a one-time-reveal modal, an expiring token) buys us nothing but setup friction and a recurring "npm install 401s" support load. Most contributors here are non-engineers; "it just works on a fresh machine" is worth far more than the theoretical reliability edge of an internal mirror.
 
-Long-term: root-cause PRs against `a-rice/slackcrm-hg` and `scg-design-engineering/lex-slds` add `.npmrc` and remove `package-lock.json` at the upstream level. Once those merge and propagate through `git subtree pull`, the per-subtree override step can be removed from `create-new-project.md`; the gitignore stays either way as a safety net against per-user drift.
+This is a deliberate reversal of an earlier Nexus-first stance. The original argument for Nexus was that public `registry.npmjs.org` is *intermittently* unreachable on Salesforce corp-net. That risk is real but rare, and it now trades against a guaranteed, every-contributor setup cost. We accept the occasional "retry your install / check VPN" over a mandatory credential dance. Users who already have a working Nexus `~/.npmrc` keep it transparently (the tooling never overwrites a working config), so they retain corp-net reliability without anyone else paying for it.
+
+### How it's enforced (three places, all "don't force a registry")
+
+- **Layer 1 hook** (`machine-readiness.sh`) probes `npm view <public-scope pkg>` against the user's **effective** registry and writes `machine_ready.npm_packages` (`status` + `mode`). It does not push anyone toward Nexus. A fresh machine on npm's built-in default reads `ready` / `mode: default`.
+- **`create-new-project.md` §5** does **not** commit a registry-pinning `.npmrc` into the subtrees. It only removes any imported `package-lock.json` (see below). A public `app-shell/<shell>/.npmrc` is written **only** as a per-clone fallback when a contributor's machine is in the `nexus_broken` state, and that file is gitignored.
+- **`setup-nexus-npm.sh`** defaults to public; the full Nexus token-mint flow is retained behind `--nexus`.
+
+### Lockfiles (orthogonal to registry choice)
+
+A committed `package-lock.json` hardcodes `resolved` URLs to whatever registry the lockfile's author used, and npm v7+ prefers those over any registry config. So a tracked lockfile would silently pin the registry regardless of this policy. The root `.gitignore` excludes `package-lock.json` at any depth (inherited into `app-shell/*` subtrees automatically — subtrees are regular directories to git). `create-new-project.md` also `git rm`s any lockfile that `git subtree add` imported verbatim, because subtree-add ignores local `.gitignore` at import time. Net effect: `npm install` regenerates a local lockfile against the contributor's own registry, and it stays out of `git status`.
+
+### <a name="flip-to-nexus"></a>If this changes: flipping back to Nexus-required
+
+The moment an app-shell takes a dependency on an **internal-only `@sfdc-internal/*` package** (one not dual-published to public npm), public-first is no longer sufficient and **the Claude session working in this repo must know to require full Nexus setup.** The trigger and the steps:
+
+**Trigger (detectable):** any `@sfdc-internal/*` entry appears in an `app-shell/<shell>/package.json`, OR `npm install` fails with `404 Not Found` for an `@sfdc-internal/*` specifier. A future Claude reviewing an app-shell refresh should grep the shells' `package.json` for `@sfdc-internal` as a standing check.
+
+**Steps to flip (all the machinery already ships in-repo — nothing new to build):**
+1. Every contributor runs `setup-nexus-npm.sh --nexus` (the token-mint flow, preserved exactly for this purpose).
+2. Change the `create-new-project.md` §5 pre-gate to require `npm_packages.status == ready` **with `mode: nexus`** (not just `ready`), and have it commit `app-shell/<shell>/.npmrc` pointing at the Nexus `npm-all` group (the URL is in `setup-nexus-npm.sh`). Un-gitignore those `.npmrc` files (remove the `app-shell/*/.npmrc` rule) so the Nexus pin is shared, not per-clone.
+3. Update this section and `setup-nexus-npm.md` to state Nexus is required, and update the Layer 1 hook so a non-`nexus` `mode` reads as a remediation-worthy state rather than `ready`.
+
+Until that trigger fires, public-first stands and the `--nexus` path is dormant-but-ready.
 
 ## PR base-branch guardrails
 
