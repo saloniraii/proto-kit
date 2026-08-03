@@ -45,7 +45,7 @@
     <!-- Sub-app pills — shown only on MVP pages -->
     <nav class="proto-bar__pills" id="proto-bar-pills" aria-label="Sub-apps" hidden>
       <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sfgo" onclick="window.location.href='salesforce_go.html'">Salesforce Go</button>
-      <button class="proto-bar__pill proto-bar__pill--active"   id="proto-pill-gc"   onclick="window.location.href=window._protoBase+'index.html'">Guided Config</button>
+      <button class="proto-bar__pill proto-bar__pill--active"   id="proto-pill-gc"   onclick="(function(){var v=localStorage.getItem('proto-version')||'';window.location.href=window._protoBase+v+'index.html';})();">Guided Config</button>
       <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-aa"  onclick="window.location.href='agent_assignment.html'">Agent Assignment</button>
       <button class="proto-bar__pill proto-bar__pill--inactive" id="proto-pill-sms" onclick="window.location.href='sms_demo.html'">SMS Demo</button>
     </nav>
@@ -53,7 +53,7 @@
     <div class="proto-bar__version-wrap">
       <span class="proto-bar__version-label">Switch version:</span>
       <div class="proto-bar__select-wrap">
-        <select class="proto-bar__select" id="proto-version-select" onchange="if(this.value) window.location.href=this.value;">
+        <select class="proto-bar__select" id="proto-version-select" onchange="localStorage.setItem('proto-version',this.value);window.location.href=window._protoBase+this.value+'index.html';">
           <option value="../">264 + Enhanced Preview</option>
           <option value="" selected>264 MVP Preview</option>
         </select>
@@ -73,6 +73,8 @@
       window._protoMvpRoot = window.location.origin + appRoot + '/mvp/';
       // Base URL for same-level pages (works on any deployment path)
       window._protoBase = window.location.href.replace(/\/mvp\/[^/]*$/, '/').replace(/\/[^/]*$/, '/') || (window.location.origin + window.location.pathname.replace(/\/mvp\/[^/]*$/, '/'));
+      // Persist version selection across page navigations
+      (function(){var _sv=localStorage.getItem('proto-version')||'';if(isMvp){localStorage.setItem('proto-version','mvp/');}else if(_sv){var _ss=document.getElementById('proto-version-select');for(var _si=0;_si<_ss.options.length;_si++){if(_ss.options[_si].value===_sv){_ss.selectedIndex=_si;break;}}}})();
       if (isMvp) {
         document.getElementById('proto-bar-name').textContent = '264 MVP Preview';
         document.getElementById('proto-bar-pills').removeAttribute('hidden');
