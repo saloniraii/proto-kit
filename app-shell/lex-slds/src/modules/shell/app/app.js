@@ -119,6 +119,8 @@ export default class App extends LightningElement {
     @track isWorkModeV11Active = false;
     /** Work Mode Version 13 is a V10 behavioral clone using the same Omni Channel panel. */
     @track isWorkModeV13Active = false;
+    /** Work Mode Version 14 CallLog is a V13 clone using the same Omni Channel panel. */
+    @track isWorkModeV14Active = false;
     /** Whether V10's docked ui-inbox-panel (Omni Channel) is open. */
     isInboxPanelOpen = false;
     /** Click-to-dial payload forwarded to ui-inbox-panel ({ number, name, token }). */
@@ -234,11 +236,13 @@ export default class App extends LightningElement {
             this.isWorkModeV10Active = !!event.detail?.isVersion10;
             this.isWorkModeV11Active = !!event.detail?.isVersion11;
             this.isWorkModeV13Active = !!event.detail?.isVersion13;
+            this.isWorkModeV14Active = !!event.detail?.isVersion14;
             console.log('[App] workmodeversionchange received:', {
                 isV9: this.isWorkModeV9Active,
                 isV10: this.isWorkModeV10Active,
                 isV11: this.isWorkModeV11Active,
                 isV13: this.isWorkModeV13Active,
+                isV14: this.isWorkModeV14Active,
                 useSoftphoneFooterVariant: this.useSoftphoneFooterVariant
             });
         };
@@ -417,9 +421,10 @@ export default class App extends LightningElement {
             isV10Active: this.isWorkModeV10Active,
             isV11Active: this.isWorkModeV11Active,
             isV13Active: this.isWorkModeV13Active,
+            isV14Active: this.isWorkModeV14Active,
             isSoftphoneOpen: this.isSoftphoneOpen
         });
-        if (this.isWorkModeV10Active || this.isWorkModeV13Active) {
+        if (this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active) {
             this.isInboxPanelOpen = !this.isInboxPanelOpen;
             return;
         }
@@ -447,18 +452,18 @@ export default class App extends LightningElement {
     }
 
     /**
-     * True while V10 or V13 is active: the footer's Phone action is replaced
+     * True while V10, V13, or V14 is active: the footer's Phone action is replaced
      * entirely by the left-positioned "Omni Inbox" trigger (see todoListStrip's
      * useOmniVariant), styled after srinivas-majji/softphone's omniBar
      * util__phone--bar. V9/every other version keeps the right-side button.
      */
     get useOmniFooterVariant() {
-        return this.isWorkModeV10Active || this.isWorkModeV13Active;
+        return this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active;
     }
 
     /** Reflects the correct widget's open state on the single footer Phone button. */
     get isFooterPhoneOpen() {
-        if (this.isWorkModeV10Active || this.isWorkModeV13Active) return this.isInboxPanelOpen;
+        if (this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active) return this.isInboxPanelOpen;
         return (this.isWorkModeV9Active || this.isWorkModeV11Active) ? this.isSoftphoneOpen : this.isDialerOpen;
     }
 
@@ -524,8 +529,8 @@ export default class App extends LightningElement {
      */
     handleDial(event) {
         const { phone, name, widget } = event.detail || {};
-        // V10 and V13 use the ported Omni Channel panel (ui-inbox-panel + ui-softphone)
-        if (this.isWorkModeV10Active || this.isWorkModeV13Active) {
+        // V10, V13, and V14 use the ported Omni Channel panel (ui-inbox-panel + ui-softphone)
+        if (this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active) {
             this.inboxDialRequest = { number: phone, name, token: Date.now() };
             this.isInboxPanelOpen = true;
             return;

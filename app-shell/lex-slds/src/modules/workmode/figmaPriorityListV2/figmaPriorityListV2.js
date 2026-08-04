@@ -152,8 +152,8 @@ const LEADS = [
     actionChannel: "LinkedIn",
     cadence: {
       name: "Public Intent Followup",
-      step: 1,
-      totalSteps: 3,
+      step: 6,
+      totalSteps: 10,
       isLastStep: false,
       dueInHours: -2
     },
@@ -1342,7 +1342,8 @@ export default class FigmaPriorityListV2 extends LightningElement {
       this.version === 10 ||
       this.version === 11 ||
       this.version === 12 ||
-      this.version === 13
+      this.version === 13 ||
+      this.version === 14
     );
   }
 
@@ -1619,7 +1620,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
     const v = Number(this.version);
-    const showContacts = v === 10 || v === 11 || v === 12 || v === 13;
+    const showContacts = v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
     const list = LEADS.slice()
       .filter((it) => showContacts || it.type !== "contact")
       .map((it) => ({ ...it, score: computeEffectiveScore(it, enabled) }))
@@ -1790,7 +1791,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
   get isPlistVersion() {
     const v = Number(this.version);
     const isPlist =
-      v === 5 || v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
+      v === 5 || v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
     console.log(
       "PList V5/V7/V8 check: version=" + this.version + ", isPlist=" + isPlist
     );
@@ -1921,6 +1922,13 @@ export default class FigmaPriorityListV2 extends LightningElement {
     });
   }
 
+  get isListEmpty() {
+    const v = Number(this.version);
+    // Only show empty state for V13/V14
+    if (v !== 13 && v !== 14) return false;
+    return this.items.length === 0;
+  }
+
   get items() {
     const q = (this.searchTerm || "").trim().toLowerCase();
     const filter = this.activeFilterId;
@@ -1936,7 +1944,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
     // prospects would not appear until another tracked field changed.
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
-    const showContacts = v === 10 || v === 11 || v === 12 || v === 13;
+    const showContacts = v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
     return LEADS.slice()
       .filter((it) => showContacts || it.type !== "contact")
       .map((it) => {
@@ -2039,6 +2047,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
         const v2 = this.isVersion2;
         const v4 = this.isVersion4 || this.isVersion6;
         const v5 = this.isPlistVersion;
+        const v13v14 = v === 13 || v === 14;
         const band = scoreBand(it.score);
         const sla = it.sla
           ? { ...it.sla, band: slaBand(it.sla.dueInMin) }
@@ -2249,7 +2258,8 @@ export default class FigmaPriorityListV2 extends LightningElement {
                 this.version === 10 ||
                 this.version === 11 ||
                 this.version === 12 ||
-                this.version === 13) &&
+                this.version === 13 ||
+                this.version === 14) &&
               it.cadence &&
               it.cadence.totalSteps
             ) {
@@ -2280,7 +2290,8 @@ export default class FigmaPriorityListV2 extends LightningElement {
               this.version === 10 ||
               this.version === 11 ||
               this.version === 12 ||
-              this.version === 13;
+              this.version === 13 ||
+              this.version === 14;
             const WINDOW_BEFORE = 1;
             const WINDOW_AFTER = 2;
             const needsWindow =
@@ -2295,6 +2306,17 @@ export default class FigmaPriorityListV2 extends LightningElement {
               : totalSteps;
 
             const steps = [];
+
+            // V13/V14: Show overflow on LEFT for Peter Parker only (example of deep-in-cadence)
+            const showLeftOverflow = v13v14 && it.id === "o2" && needsWindow && windowStart > 1;
+            if (showLeftOverflow) {
+              const skipped = windowStart - 1;
+              steps.push({
+                stepNum: "overflow-left",
+                isOverflow: true,
+                overflowLabel: `+${skipped}`
+              });
+            }
 
             // Generate steps with icons based on actionIcon (current action needed)
             for (let i = windowStart; i <= windowEnd; i++) {
@@ -2317,13 +2339,16 @@ export default class FigmaPriorityListV2 extends LightningElement {
             }
 
             // Overflow chip for steps trimmed off the end of the window
-            const remaining = totalSteps - windowEnd;
-            if (needsWindow && remaining > 0) {
-              steps.push({
-                stepNum: "overflow",
-                isOverflow: true,
-                overflowLabel: `+${remaining}`
-              });
+            // (Show on right for everyone EXCEPT Peter Parker on V13/V14)
+            if (!showLeftOverflow) {
+              const remaining = totalSteps - windowEnd;
+              if (needsWindow && remaining > 0) {
+                steps.push({
+                  stepNum: "overflow",
+                  isOverflow: true,
+                  overflowLabel: `+${remaining}`
+                });
+              }
             }
 
             return steps;
@@ -2562,6 +2587,14 @@ export default class FigmaPriorityListV2 extends LightningElement {
   }
 
   get showEmpty() {
+    return this.items.length === 0;
+  }
+
+  get showOldEmpty() {
+    const v = Number(this.version);
+    // For V13/V14, use the new empty state (isListEmpty)
+    if (v === 13 || v === 14) return false;
+    // For other versions, show old empty state
     return this.items.length === 0;
   }
 

@@ -264,7 +264,8 @@ const VERSIONS = [
   { id: 10, label: "V10 Hunter" },
   { id: 11, label: "V11 Darkphone" },
   { id: 12, label: "Version 12" },
-  { id: 13, label: "Version 13" }
+  { id: 13, label: "Version 13" },
+  { id: 14, label: "V14 CallLog" }
 ];
 
 export default class FigmaWorkModeV2 extends LightningElement {
@@ -375,6 +376,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
   outboundChannel = "email";
   @track outboundSubject = "";
   @track outboundBody = "";
+  @track outboundFromEmail = "ttsai@salesforce.com";
+  @track v13RelatedToValue = "";
+  @track isDispositionDropdownOpen = false;
+  @track isContactModalOpen = false;
   outboundCadenceMeta = "Step 2 of 4 - Competitor-Aware Sequence";
   get outboundShowAgentBadge() {
     return !this.isObFlow && !this.isV10Sms;
@@ -497,6 +502,24 @@ export default class FigmaWorkModeV2 extends LightningElement {
       ...d,
       pillClass: this._getDispositionPillClass(d.value, d.aiRecommended)
     }));
+  }
+
+  get v13DispositionOptions() {
+    return [
+      { value: "meeting", label: "Meeting Booked" },
+      { value: "callback", label: "Callback Requested" },
+      { value: "voicemail", label: "No answer / left voicemail" },
+      { value: "not-interested", label: "Not Interested" },
+      { value: "wrong-number", label: "Wrong Number" }
+    ];
+  }
+
+  get v13DispositionLabel() {
+    if (!this.selectedDisposition) return "Select an outcome";
+    const option = this.v13DispositionOptions.find(
+      opt => opt.value === this.selectedDisposition
+    );
+    return option ? option.label : "Select an outcome";
   }
 
   _getDispositionPillClass(value, aiRecommended) {
@@ -807,6 +830,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // Generate email from name (simplified)
     const name = this.selection.name.toLowerCase().replace(/\s+/g, ".");
     return `${name}@example.com`;
+  }
+
+  get outboundFromEmailOptions() {
+    return [
+      { label: "ttsai@salesforce.com", value: "ttsai@salesforce.com" },
+      { label: "alex.rivers@salesforce.com", value: "alex.rivers@salesforce.com" }
+    ];
   }
 
   get outboundComposerPlaceholder() {
@@ -1190,7 +1220,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // same bridge works for both.
     this._dialerCallStartHandler = () => {
       console.log("[WorkMode] vddialercallstart fired - isVersion9:", this.isVersion9, "isVersion10Or11:", this.isVersion10);
-      // V9 waits for softphonecallconnected, V10/V11 use callStore subscription
+      // V9 waits for softphonecallconnected, V10/V11/V12/V13/V14 use callStore subscription
       if (this.isVersion9 || this.isVersion10) return;
       console.log("[WorkMode] Setting isCallLive = true, starting transcript reveal");
       this.isCallLive = true;
@@ -1214,7 +1244,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this._softphoneConnectedHandler
     );
 
-    // V10/V11: Subscribe to callStore to detect when outbound call connects
+    // V10/V11/V12/V13/V14: Subscribe to callStore to detect when outbound call connects
     // (connecting: false) so we can start the transcript reveal at the right
     // moment, after the "Connecting..." animation finishes.
     this._callStoreUnsubscribe = subscribe((callState) => {
@@ -1342,7 +1372,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.isVersion10 &&
       !this._v10AutoSelected &&
       !this.hasSelection &&
-      (this.v10Mode === "work" || this.isVersion13)
+      (this.v10Mode === "work" || this.isVersion13Or14)
     ) {
       this._v10AutoSelected = true;
       this._maybeAutoSelectFirstLead();
@@ -1449,7 +1479,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion10() {
     const v = Number(this.version);
-    return v === 10 || v === 11 || v === 12 || v === 13;
+    return v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
   }
 
   get isVersion12() {
@@ -1462,15 +1492,23 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 13;
   }
 
+  get isVersion14() {
+    return Number(this.version) === 14;
+  }
+
+  get isVersion13Or14() {
+    return this.isVersion13 || this.isVersion14;
+  }
+
   // Introduced by the Orion auto-dial commit but never actually defined —
   // downstream getters (isV10Email, isV10LinkedIn, isV10Sms, etc.) rely on
   // this to gate the native-embed composers. Without it, all V10 composer
-  // variants silently fell back to the generic LWC Tone version. V12/V13
+  // variants silently fell back to the generic LWC Tone version. V12/V13/V14
   // are V10-behavior twins (only chrome / iteration surface differs), so
   // they count here too.
   get isVersion10Or11() {
     const v = Number(this.version);
-    return v === 10 || v === 11 || v === 12 || v === 13;
+    return v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
   }
 
   get isVersion11() {
@@ -1503,7 +1541,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion7Or8() {
     const v = Number(this.version);
-    return v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
+    return v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13 || v === 14;
   }
 
   // Notes textarea + Call Result disposition/auto-submit UI for call leads.
@@ -1513,7 +1551,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   // had no way to record a disposition. Restored for all call-lead versions
   // (V7/8/9/10) to match V9.
   get showCallOutcomeUi() {
-    return true;
+    return this.isCallAction;
   }
 
   // "Live Transcription" badge in the Conversation card header. V10 ties
@@ -2189,12 +2227,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   // V7/V8 Right Panel: Contact + Context
   get showRightCol() {
+    // V13/V14: Hide right panel when priority list is empty
+    if (this.isPriorityListEmpty) return false;
     // Show right panel when Version 7/8 + lead selected
     return this.isVersion7Or8 && this.hasSelection;
   }
 
   get viewedContact() {
     if (!this.selection) return null;
+    const email = this.viewedContactEmail;
+    const phone = this.viewedContactPhone;
     return {
       name: this.selection.name || "",
       title: this.selection.title || "",
@@ -2207,8 +2249,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
       cadenceTotal: this.viewedContactCadenceTotal || 4,
       location: this.viewedContactLocation,
       localTime: this.viewedContactLocalTime,
-      phone: this.viewedContactPhone,
-      email: this.viewedContactEmail,
+      phone: phone,
+      email: email,
+      emailHref: `mailto:${email}`,
+      phoneHref: `tel:${phone}`,
+      mobile: phone, // Reuse phone for mobile
+      address: "456 Broadway, New York, NY 10013",
+      description: "Primary executive sponsor for the Acme partnership.",
       recordUrl: this.selection.recordUrl || "#"
     };
   }
@@ -2513,14 +2560,23 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
     const WINDOW_BEFORE = 1;
     const WINDOW_AFTER = 2;
+
+    // V13/V14: Cap display at 10 steps max, show overflow for remainder
+    const isV13V14 = Number(this.version) === 13 || Number(this.version) === 14;
+    const MAX_DISPLAY = 10;
+    const capDisplay = isV13V14 && totalSteps > MAX_DISPLAY;
+
     const needsWindow =
-      windowed && totalSteps > WINDOW_BEFORE + WINDOW_AFTER + 1;
+      windowed && totalSteps > WINDOW_BEFORE + WINDOW_AFTER + 1 && !isV13V14;
+
     const windowStart = needsWindow
       ? Math.max(1, currentStep - WINDOW_BEFORE)
       : 1;
-    const windowEnd = needsWindow
-      ? Math.min(totalSteps, currentStep + WINDOW_AFTER)
-      : totalSteps;
+    const windowEnd = capDisplay
+      ? Math.min(totalSteps, MAX_DISPLAY)
+      : needsWindow
+        ? Math.min(totalSteps, currentStep + WINDOW_AFTER)
+        : totalSteps;
 
     const steps = [];
     for (let i = windowStart; i <= windowEnd; i++) {
@@ -2544,7 +2600,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     }
 
     const remaining = totalSteps - windowEnd;
-    if (needsWindow && remaining > 0) {
+    if ((needsWindow || capDisplay) && remaining > 0) {
       steps.push({
         id: `${name}-overflow`,
         stepNum: "overflow",
@@ -2569,8 +2625,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const SECONDARY = {
       "Ava Bennett": {
         name: "Enterprise Outreach",
-        step: 2,
-        totalSteps: 3,
+        step: 10,
+        totalSteps: 14,
         actionChannel: "Call"
       },
       "Marcus Reid": {
@@ -3121,6 +3177,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return !this.selectedDisposition;
   }
 
+  get v13SubmitButtonVariant() {
+    return this.selectedDisposition ? "brand" : "neutral";
+  }
+
   get autoSubmitButtonLabel() {
     return `Submit in ${this.autoSubmitCountdown}s`;
   }
@@ -3132,7 +3192,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
   }
 
   get showQueueStrip() {
-    // Hide queue strip for CDX Version 4 and PList Version 5/6/7/8/9/10
+    // Hide queue strip for CDX Version 4 and PList Version 5/6/7/8/9/10/11/12/13/14
     return (
       this.hasSelection &&
       this.version !== 4 &&
@@ -3144,7 +3204,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.version !== 10 &&
       this.version !== 11 &&
       this.version !== 12 &&
-      this.version !== 13
+      this.version !== 13 &&
+      this.version !== 14
     );
   }
 
@@ -3196,7 +3257,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
                 'isV9:', this.isVersion9,
                 'isV10Only:', this.isVersion10Only,
                 'isV11:', this.isVersion11,
-                'isV13:', this.isVersion13);
+                'isV13:', this.isVersion13,
+                'isV14:', this.isVersion14);
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
         detail: {
@@ -3204,19 +3266,30 @@ export default class FigmaWorkModeV2 extends LightningElement {
           isVersion9: this.isVersion9,
           isVersion10: this.isVersion10Only,
           isVersion11: this.isVersion11,
-          isVersion13: this.isVersion13
+          isVersion13: this.isVersion13,
+          isVersion14: this.isVersion14
         }
       })
     );
   }
 
   handleOutsideClick(event) {
-    if (!this.versionMenuOpen) return;
-    const root = this.template.querySelector(".version-dropdown");
-    if (!root) return;
     const path = event.composedPath ? event.composedPath() : [];
-    if (!path.includes(root)) {
-      this.versionMenuOpen = false;
+
+    // Handle version dropdown
+    if (this.versionMenuOpen) {
+      const versionRoot = this.template.querySelector(".version-dropdown");
+      if (versionRoot && !path.includes(versionRoot)) {
+        this.versionMenuOpen = false;
+      }
+    }
+
+    // Handle disposition dropdown
+    if (this.isDispositionDropdownOpen) {
+      const dispositionRoot = this.template.querySelector(".v13-custom-dropdown");
+      if (dispositionRoot && !path.includes(dispositionRoot)) {
+        this.isDispositionDropdownOpen = false;
+      }
     }
   }
 
@@ -3317,8 +3390,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
     const classes = ["work-mode"];
     if (this.priorityListCollapsed) classes.push("priority-collapsed");
     if (this.isHomeExpanded) classes.push("home-expanded");
-    if (this.isVersion13) {
-      // V13 has no toggle bar — no extra top padding needed.
+    if (this.isVersion13Or14) {
+      // V13/V14 have no toggle bar — no extra top padding needed.
     } else if (this.isVersion12) {
       classes.push("v12-with-tabs");
     } else if (this.isVersion10) {
@@ -3328,18 +3401,31 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return classes.join(" ");
   }
 
+  get conversationCardClass() {
+    const classes = ["vd-conversation-card"];
+    if (this.isVersion14) {
+      classes.push("v14-conversation-card");
+    }
+    return classes.join(" ");
+  }
+
+  get isPriorityListEmpty() {
+    // For V13/V14, check if the selection is null (list burned through)
+    return this.isVersion13Or14 && !this.selection;
+  }
+
   // ===== V10-ONLY: Review Prospects toggle =====
   get showReviewProspects() {
-    // V13 is Engage-only — no toggle, no Prospects view.
-    if (this.isVersion13) return false;
+    // V13/V14 are Engage-only — no toggle, no Prospects view.
+    if (this.isVersion13Or14) return false;
     return this.isVersion10 && this.v10Mode === "review";
   }
 
   get showWorkModePanels() {
     // V1-9 always show work-mode panels. V10/V12 show them only when the
-    // toggle is on "work". V13 is Engage-only — always show them, exactly
+    // toggle is on "work". V13/V14 are Engage-only — always show them, exactly
     // as V10 would render when its toggle is on Engage.
-    return !this.isVersion10 || this.v10Mode === "work" || this.isVersion13;
+    return !this.isVersion10 || this.v10Mode === "work" || this.isVersion13Or14;
   }
 
   get v10ReviewPillClass() {
@@ -3389,6 +3475,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
     if (!name) return false;
     if (this.beforeReachOutLoading) return false;
     return name === "Peter Parker" && !this._beforeReachOutRefreshedLeads.has(name);
+  }
+
+  get beforeReachOutEmpty() {
+    const name = this.selection?.name;
+    if (!name) return false;
+    if (this.beforeReachOutLoading) return false;
+    if (this.beforeReachOutErrored) return false;
+    // Show empty state for leads with no activity/context yet
+    // For demo purposes, Susan Chang shows empty state
+    return name === "Susan Chang" || name.toLowerCase().includes("new") || name === "Empty State Demo";
   }
 
   handleBeforeReachOutRegen() {
@@ -3453,6 +3549,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
     // Pre-fill AI-generated content based on channel
     this.prefillAiContent();
+  }
+
+  handleFromEmailChange(event) {
+    this.outboundFromEmail = event.detail.value;
   }
 
   handleOutboundSubjectInput(event) {
@@ -3560,6 +3660,96 @@ export default class FigmaWorkModeV2 extends LightningElement {
     }
   }
 
+  handleV13DispositionChange(event) {
+    const value = event.detail.value;
+    this.selectedDisposition = value;
+    console.log("Disposition selected:", value);
+
+    // If user manually selects a different disposition, cancel auto-submit
+    if (value !== "meeting") {
+      this._autoSubmitCancelled = true;
+      this._stopAutoSubmitCountdown();
+    } else if (this.isCallAction && this._autoSubmitCancelled) {
+      // If they select the AI-recommended one again, restart countdown
+      this._startAutoSubmitCountdown();
+    }
+  }
+
+  handleToggleDispositionDropdown(event) {
+    this.isDispositionDropdownOpen = !this.isDispositionDropdownOpen;
+
+    if (this.isDispositionDropdownOpen) {
+      // Position the dropdown menu based on the button's position
+      // eslint-disable-next-line @lwc/lwc/no-async-operation
+      setTimeout(() => {
+        const button = event.currentTarget;
+        const menu = this.template.querySelector(".v13-dropdown-menu");
+        if (button && menu) {
+          const rect = button.getBoundingClientRect();
+          menu.style.left = `${rect.left}px`;
+          menu.style.top = `${rect.top}px`;
+        }
+      }, 0);
+    }
+  }
+
+  handleSelectDisposition(event) {
+    const value = event.currentTarget.dataset.value;
+    this.selectedDisposition = value;
+    this.isDispositionDropdownOpen = false;
+    console.log("Disposition selected:", value);
+
+    // If user manually selects a different disposition, cancel auto-submit
+    if (value !== "meeting") {
+      this._autoSubmitCancelled = true;
+      this._stopAutoSubmitCountdown();
+    } else if (this.isCallAction && this._autoSubmitCancelled) {
+      // If they select the AI-recommended one again, restart countdown
+      this._startAutoSubmitCountdown();
+    }
+  }
+
+  handleOpenContactModal() {
+    this.isContactModalOpen = true;
+  }
+
+  handleCloseContactModal() {
+    this.isContactModalOpen = false;
+  }
+
+  get contactActivities() {
+    return [
+      {
+        id: "act-1",
+        icon: "standard:call",
+        title: "Follow-up call",
+        description: "Discussed renewal timeline and next steps.",
+        time: "3 days ago"
+      },
+      {
+        id: "act-2",
+        icon: "standard:email",
+        title: "Proposal sent",
+        description: "Sent updated pricing proposal via email.",
+        time: "1 week ago"
+      },
+      {
+        id: "act-3",
+        icon: "standard:event",
+        title: "Quarterly review meeting",
+        description: "Reviewed Q4 results and Q1 goals.",
+        time: "2 weeks ago"
+      },
+      {
+        id: "act-4",
+        icon: "standard:call",
+        title: "Introductory call",
+        description: "Initial discovery call to understand requirements.",
+        time: "1 month ago"
+      }
+    ];
+  }
+
   handleSubmitToCRM() {
     console.log("Submit to CRM with disposition:", this.selectedDisposition);
 
@@ -3600,6 +3790,12 @@ export default class FigmaWorkModeV2 extends LightningElement {
     this._autoSubmitCancelled = true;
     this._stopAutoSubmitCountdown();
     console.log("Auto-submit cancelled");
+  }
+
+  handleAddProspects() {
+    console.log("Navigate to prospecting page");
+    // In a real app, this would navigate to the prospecting/cadence management page
+    // For prototype purposes, this is just a console log
   }
 
   _advanceToNextLead() {

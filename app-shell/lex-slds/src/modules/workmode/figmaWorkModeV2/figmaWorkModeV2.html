@@ -41,7 +41,7 @@
          (see .v10-with-toggle padding-top in the CSS). Only visible when
          version is 10 or 11 — all other versions keep their original layout
          with no toggle. -->
-    <template lwc:if={isVersion13}>
+    <template lwc:if={isVersion13Or14}>
       <!-- V13: no Prospects/Engage toggle — Engage view is the only surface. -->
     </template>
     <template lwc:elseif={isVersion12}>
@@ -195,34 +195,29 @@
                             </template>
                             <template lwc:elseif={beforeReachOutErrored}>
                               <div class="v8-brief-error" role="alert">
-                                <lightning-icon
-                                  icon-name="utility:error"
-                                  size="x-small"
-                                  class="v8-brief-error__icon"
-                                  alternative-text="Error"
-                                ></lightning-icon>
-                                <div class="v8-brief-error__body">
-                                  <p class="v8-brief-error__title">
-                                    We couldn't generate this brief.
-                                  </p>
+                                <div class="v8-brief-error__content">
+                                  <lightning-icon
+                                    icon-name="utility:warning"
+                                    size="small"
+                                    class="v8-brief-error__icon"
+                                    alternative-text="Warning"
+                                  ></lightning-icon>
                                   <p class="v8-brief-error__message">
-                                    Agentforce ran into an issue pulling
-                                    context for this lead. Refresh to try
-                                    again.
+                                    Agentforce ran into an issue pulling context for this lead.
                                   </p>
-                                  <button
-                                    type="button"
-                                    class="v8-brief-error__retry"
-                                    onclick={handleBeforeReachOutRegen}
-                                  >
-                                    <lightning-icon
-                                      icon-name="utility:refresh"
-                                      size="xx-small"
-                                      class="v8-brief-error__retry-icon"
-                                    ></lightning-icon>
-                                    <span>Refresh</span>
-                                  </button>
                                 </div>
+                                <button
+                                  type="button"
+                                  class="v8-brief-error__action"
+                                  onclick={handleBeforeReachOutRegen}
+                                >
+                                  <lightning-icon
+                                    icon-name="utility:refresh"
+                                    size="xx-small"
+                                    class="v8-brief-error__action-icon"
+                                  ></lightning-icon>
+                                  <span>Refresh</span>
+                                </button>
                               </div>
                             </template>
                             <template lwc:else>
@@ -244,7 +239,7 @@
                       </template>
 
                       <!-- ══ CONVERSATION FEED ══ -->
-                      <div class="vd-conversation-card">
+                      <div class={conversationCardClass}>
                         <!-- Header -->
                         <div class="vd-conversation-card__header">
                           <div class="vd-conversation-card__header-left">
@@ -519,114 +514,249 @@
                         </div>
 
                         <!-- Notes input + Call Result: shown for all call-lead
-                             versions (V7/8/9/10). -->
+                             versions (V7/8/9/10/13). V13 moves this to separate card below. -->
                         <template lwc:if={showCallOutcomeUi}>
-                          <!-- Notes input -->
-                          <div class="vd-conversation-card__notes">
-                            <textarea
-                              class="vd-notes-area__input"
-                              placeholder="Type a note and press Enter to log…"
-                              value={manualNote}
-                              oninput={handleNoteChange}
-                              rows="2"
-                            >
-                            </textarea>
-                          </div>
-
-                          <!-- Call Result -->
-                          <div class="vd-conversation-card__outcome">
-                            <div class="vd-outcome-logger__header">
-                              <span class="vd-outcome-logger__title"
-                                >Call Result</span
+                          <template lwc:if={isVersion13Or14}>
+                            <!-- V13/V14: Empty placeholder - content moved to separate card below or right panel -->
+                          </template>
+                          <template lwc:else>
+                            <!-- Notes input -->
+                            <div class="vd-conversation-card__notes">
+                              <textarea
+                                class="vd-notes-area__input"
+                                placeholder="Type a note and press Enter to log…"
+                                value={manualNote}
+                                oninput={handleNoteChange}
+                                rows="2"
                               >
-                              <span class="vd-outcome-logger__step"
-                                >1 of {totalLeadCount}</span
-                              >
+                              </textarea>
                             </div>
 
-                            <!-- AI auto-logging status banner + progress bar -->
-                            <template lwc:if={isAutoSubmitActive}>
-                              <div class="vd-autolog-banner">
-                                <div class="vd-autolog-banner__body">
-                                  <span class="vd-autolog-banner__dot"></span>
-                                  <span class="vd-autolog-banner__text"
-                                    >AI detected outcome — logging to CRM in
-                                    <strong>{autoSubmitCountdown}s</strong> unless
-                                    you change it</span
+                            <!-- Call Result -->
+                            <div class="vd-conversation-card__outcome">
+                              <div class="vd-outcome-logger__header">
+                                <span class="vd-outcome-logger__title"
+                                  >Call Result</span
+                                >
+                                <span class="vd-outcome-logger__step"
+                                  >1 of {totalLeadCount}</span
+                                >
+                              </div>
+
+                              <!-- AI auto-logging status banner + progress bar -->
+                              <template lwc:if={isAutoSubmitActive}>
+                                <div class="vd-autolog-banner">
+                                  <div class="vd-autolog-banner__body">
+                                    <span class="vd-autolog-banner__dot"></span>
+                                    <span class="vd-autolog-banner__text"
+                                      >AI detected outcome — logging to CRM in
+                                      <strong>{autoSubmitCountdown}s</strong> unless
+                                      you change it</span
+                                    >
+                                    <button
+                                      type="button"
+                                      class="vd-autolog-banner__cancel"
+                                      onclick={handleCancelAutoSubmit}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                  <div class="vd-countdown-bar">
+                                    <div
+                                      class="vd-countdown-bar__fill"
+                                      style={autoSubmitProgressStyle}
+                                    ></div>
+                                  </div>
+                                </div>
+                              </template>
+
+                              <div class="vd-outcome-logger__pills">
+                                <template for:each={dispositions} for:item="d">
+                                  <button
+                                    key={d.value}
+                                    type="button"
+                                    class={d.pillClass}
+                                    data-value={d.value}
+                                    onclick={handleDisposition}
                                   >
+                                    {d.label}
+                                  </button>
+                                </template>
+                              </div>
+
+                              <div class="vd-outcome-logger__footer">
+                                <!-- Auto-submit countdown button (State A & C) -->
+                                <template lwc:if={isAutoSubmitActive}>
                                   <button
                                     type="button"
-                                    class="vd-autolog-banner__cancel"
-                                    onclick={handleCancelAutoSubmit}
+                                    class={autoSubmitBtnClass}
+                                    onclick={handleSubmitToCRM}
                                   >
-                                    Cancel
+                                    <span class="vd-auto-submit-btn__label">
+                                      <lightning-icon
+                                        icon-name="utility:upload"
+                                        size="xx-small"
+                                        alternative-text=""
+                                        class="vd-auto-submit-btn__icon"
+                                      ></lightning-icon>
+                                      {autoSubmitButtonLabel}
+                                    </span>
                                   </button>
-                                </div>
-                                <div class="vd-countdown-bar">
-                                  <div
-                                    class="vd-countdown-bar__fill"
-                                    style={autoSubmitProgressStyle}
-                                  ></div>
+                                </template>
+                                <!-- Manual submit button (State B — overridden) -->
+                                <template lwc:else>
+                                  <lightning-button
+                                    label="Submit to CRM"
+                                    variant="brand"
+                                    icon-name="utility:upload"
+                                    disabled={noDispositionSelected}
+                                    onclick={handleSubmitToCRM}
+                                  ></lightning-button>
+                                </template>
+                                <div style="margin-left: auto">
+                                  <lightning-button
+                                    label="Next Lead"
+                                    variant="brand"
+                                    icon-name="utility:forward"
+                                    onclick={handleNextLead}
+                                  ></lightning-button>
                                 </div>
                               </div>
-                            </template>
+                            </div>
+                          </template>
+                        </template>
+                      </div>
+                      <!-- /vd-conversation-card -->
 
-                            <div class="vd-outcome-logger__pills">
-                              <template for:each={dispositions} for:item="d">
-                                <button
-                                  key={d.value}
-                                  type="button"
-                                  class={d.pillClass}
-                                  data-value={d.value}
-                                  onclick={handleDisposition}
-                                >
-                                  {d.label}
-                                </button>
-                              </template>
+                      <!-- V13 Call Outcome Card (separate from conversation) -->
+                      <!-- V13: In center column. V14: Moved to right panel -->
+                      <template lwc:if={isVersion13}>
+                        <template lwc:if={showCallOutcomeUi}>
+                          <div class="v13-call-outcome-card">
+                            <!-- Notes Section -->
+                            <div class="v13-call-notes-section">
+                              <label class="v13-call-section-label">Notes</label>
+                              <textarea
+                                class="v13-call-notes-input"
+                                placeholder="Type a note and press Enter to log…"
+                                value={manualNote}
+                                oninput={handleNoteChange}
+                                rows="3"
+                              ></textarea>
                             </div>
 
-                            <div class="vd-outcome-logger__footer">
-                              <!-- Auto-submit countdown button (State A & C) -->
+                            <!-- Call Result Section -->
+                            <div class="v13-call-result-section">
+                              <!-- AI auto-logging banner -->
                               <template lwc:if={isAutoSubmitActive}>
-                                <button
-                                  type="button"
-                                  class={autoSubmitBtnClass}
-                                  onclick={handleSubmitToCRM}
-                                >
-                                  <span class="vd-auto-submit-btn__label">
+                                <div class="vd-autolog-banner">
+                                  <div class="vd-autolog-banner__body">
+                                    <span class="vd-autolog-banner__dot"></span>
+                                    <span class="vd-autolog-banner__text"
+                                      >AI detected outcome — logging to CRM in
+                                      <strong>{autoSubmitCountdown}s</strong> unless
+                                      you change it</span
+                                    >
+                                    <button
+                                      type="button"
+                                      class="vd-autolog-banner__cancel"
+                                      onclick={handleCancelAutoSubmit}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                  <div class="vd-countdown-bar">
+                                    <div
+                                      class="vd-countdown-bar__fill"
+                                      style={autoSubmitProgressStyle}
+                                    ></div>
+                                  </div>
+                                </div>
+                              </template>
+
+                              <!-- Call Result Fields Row -->
+                              <div class="v13-call-fields-row">
+                                <!-- Disposition Dropdown -->
+                                <div class="v13-call-field-group">
+                                  <label class="v13-call-field-label">Call Result</label>
+                                  <div class="v13-custom-dropdown">
+                                    <button
+                                      type="button"
+                                      class="v13-dropdown-trigger"
+                                      onclick={handleToggleDispositionDropdown}
+                                      aria-haspopup="listbox"
+                                      aria-expanded={isDispositionDropdownOpen}
+                                    >
+                                      <span class="v13-dropdown-value">
+                                        {v13DispositionLabel}
+                                      </span>
+                                      <lightning-icon
+                                        icon-name="utility:chevrondown"
+                                        size="x-small"
+                                        class="v13-dropdown-icon"
+                                      ></lightning-icon>
+                                    </button>
+                                    <template lwc:if={isDispositionDropdownOpen}>
+                                      <div class="v13-dropdown-menu" role="listbox">
+                                        <template for:each={v13DispositionOptions} for:item="option">
+                                          <div
+                                            key={option.value}
+                                            class="v13-dropdown-option"
+                                            role="option"
+                                            data-value={option.value}
+                                            onclick={handleSelectDisposition}
+                                          >
+                                            {option.label}
+                                          </div>
+                                        </template>
+                                      </div>
+                                    </template>
+                                  </div>
+                                </div>
+
+                                <!-- Related To Field -->
+                                <div class="v13-call-field-group">
+                                  <label class="v13-call-field-label">Related To</label>
+                                  <div class="v13-related-to-lookup">
                                     <lightning-icon
-                                      icon-name="utility:upload"
-                                      size="xx-small"
-                                      alternative-text=""
-                                      class="vd-auto-submit-btn__icon"
+                                      icon-name="standard:account"
+                                      size="x-small"
+                                      class="v13-related-to-icon"
                                     ></lightning-icon>
-                                    {autoSubmitButtonLabel}
-                                  </span>
-                                </button>
-                              </template>
-                              <!-- Manual submit button (State B — overridden) -->
-                              <template lwc:else>
-                                <lightning-button
-                                  label="Submit to CRM"
-                                  variant="brand"
-                                  icon-name="utility:upload"
-                                  disabled={noDispositionSelected}
-                                  onclick={handleSubmitToCRM}
-                                ></lightning-button>
-                              </template>
-                              <div style="margin-left: auto">
-                                <lightning-button
-                                  label="Next Lead"
-                                  variant="brand"
-                                  icon-name="utility:forward"
-                                  onclick={handleNextLead}
-                                ></lightning-button>
+                                    <input
+                                      type="text"
+                                      class="v13-related-to-input"
+                                      placeholder="Search records..."
+                                      value={v13RelatedToValue}
+                                    />
+                                    <lightning-icon
+                                      icon-name="utility:search"
+                                      size="x-small"
+                                      class="v13-related-to-search-icon"
+                                    ></lightning-icon>
+                                  </div>
+                                </div>
+
+                                <!-- Submit Button - Right Aligned -->
+                                <div style="margin-left: auto">
+                                  <button
+                                    type="button"
+                                    class="v8-send-btn"
+                                    disabled={noDispositionSelected}
+                                    onclick={handleNextLead}
+                                  >
+                                    Submit and Next
+                                    <lightning-icon
+                                      icon-name="utility:forward"
+                                      size="xx-small"
+                                    ></lightning-icon>
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           </div>
                         </template>
-                      </div>
-                      <!-- /vd-conversation-card -->
+                      </template>
                     </div>
                     <!-- /vd-center-col -->
                   </template>
@@ -910,33 +1040,45 @@
                               </template>
                               <template lwc:elseif={beforeReachOutErrored}>
                                 <div class="v8-brief-error" role="alert">
-                                  <lightning-icon
-                                    icon-name="utility:warning"
-                                    size="x-small"
-                                    class="v8-brief-error__icon"
-                                    alternative-text="Warning"
-                                  ></lightning-icon>
-                                  <div class="v8-brief-error__body">
-                                    <p class="v8-brief-error__title">
-                                      We couldn't generate this brief.
-                                    </p>
+                                  <div class="v8-brief-error__content">
+                                    <lightning-icon
+                                      icon-name="utility:warning"
+                                      size="small"
+                                      class="v8-brief-error__icon"
+                                      alternative-text="Warning"
+                                    ></lightning-icon>
                                     <p class="v8-brief-error__message">
-                                      Agentforce ran into an issue pulling
-                                      context for this lead. Refresh to try
-                                      again.
+                                      Agentforce ran into an issue pulling context for this lead.
                                     </p>
-                                    <button
-                                      type="button"
-                                      class="v8-brief-error__retry"
-                                      onclick={handleBeforeReachOutRegen}
-                                    >
-                                      <lightning-icon
-                                        icon-name="utility:refresh"
-                                        size="xx-small"
-                                        class="v8-brief-error__retry-icon"
-                                      ></lightning-icon>
-                                      <span>Refresh</span>
-                                    </button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    class="v8-brief-error__action"
+                                    onclick={handleBeforeReachOutRegen}
+                                  >
+                                    <lightning-icon
+                                      icon-name="utility:refresh"
+                                      size="xx-small"
+                                      class="v8-brief-error__action-icon"
+                                    ></lightning-icon>
+                                    <span>Refresh</span>
+                                  </button>
+                                </div>
+                              </template>
+                              <template lwc:elseif={beforeReachOutEmpty}>
+                                <div class="v8-brief-empty">
+                                  <div class="v8-brief-empty__icon-wrapper">
+                                    <lightning-icon
+                                      icon-name="utility:info"
+                                      size="small"
+                                      class="v8-brief-empty__icon"
+                                    ></lightning-icon>
+                                  </div>
+                                  <div class="v8-brief-empty__content">
+                                    <h3 class="v8-brief-empty__title">No context available yet</h3>
+                                    <p class="v8-brief-empty__message">
+                                      Agentforce will analyze this lead's activity and generate insights once there's data to review.
+                                    </p>
                                   </div>
                                 </div>
                               </template>
@@ -1031,22 +1173,29 @@
                                           >*</span
                                         >From</span
                                       >
-                                      <div class="v10-email-from-select">
-                                        <span class="v10-email-from-select-value"
-                                          >ttsai@salesforce.com</span
-                                        >
-                                        <lightning-icon
-                                          icon-name="utility:chevrondown"
-                                          size="xx-small"
-                                          class="v10-email-from-select-chevron"
-                                        ></lightning-icon>
-                                      </div>
+                                      <lightning-combobox
+                                        class="v10-email-from-combobox"
+                                        variant="label-hidden"
+                                        label="From"
+                                        value={outboundFromEmail}
+                                        options={outboundFromEmailOptions}
+                                        onchange={handleFromEmailChange}
+                                      ></lightning-combobox>
                                     </div>
                                     <div class="v10-email-field-row">
                                       <span class="v10-email-field-label"
                                         >To</span
                                       >
-                                      <div class="v10-email-to-content"></div>
+                                      <div class="v10-email-to-content">
+                                        <span class="v10-email-to-pill">
+                                          <span class="v10-email-to-avatar">{outboundRecipientInitials}</span>
+                                          <input
+                                            type="text"
+                                            class="v10-email-to-input"
+                                            value={outboundRecipientEmail}
+                                          />
+                                        </span>
+                                      </div>
                                       <div class="v10-email-cc-bcc">
                                         <button
                                           type="button"
@@ -1070,6 +1219,8 @@
                                         type="text"
                                         class="v10-email-subject-input"
                                         placeholder="Enter Subject..."
+                                        value={outboundSubject}
+                                        oninput={handleOutboundSubjectInput}
                                       />
                                     </div>
                                   </div>
@@ -2324,8 +2475,9 @@
                         <div class="vd-ctx-contact__identity">
                           <h2 class="vd-ctx-contact__name">
                             <a
-                              href={viewedContact.recordUrl}
+                              href="javascript:void(0);"
                               class="vd-ctx-contact__name-link"
+                              onclick={handleOpenContactModal}
                               >{viewedContact.name}</a
                             >
                           </h2>
@@ -2503,7 +2655,7 @@
                     <!-- ── Latest Activity (V10 only — moved out of the center
                          panel feed to sit directly below the Contact card) ── -->
                     <template lwc:if={showLatestActivityInRightPanel}>
-                      <template lwc:if={isVersion13}>
+                      <template lwc:if={isVersion13Or14}>
                         <!-- V13: expanded layout with AI-generated summary
                              of the activity body + See more toggle. -->
                         <div class="vd-ctx-card vd-ctx-card_activity v13-activity-card">
@@ -2511,51 +2663,29 @@
                             <span class="v8-activity-label">Latest Activity</span>
                           </div>
                           <div class="v13-activity-header">
-                            <lightning-icon
-                              icon-name={v10ActivityIconName}
-                              size="xx-small"
-                              class="v10-activity-inline-icon"
-                            ></lightning-icon>
-                            <span class="v13-activity-channel"
-                              >{v13ActivityChannelLabel}</span
-                            >
-                            <span class="v13-activity-dot">·</span>
+                            <div class="v13-activity-first-line">
+                              <lightning-icon
+                                icon-name={v10ActivityIconName}
+                                size="xx-small"
+                                class="v10-activity-inline-icon"
+                              ></lightning-icon>
+                              <span class="v13-activity-channel"
+                                >{v13ActivityChannelLabel}</span
+                              >
+                              <template lwc:if={v9ActivityData.timestamp}>
+                                <span class="v13-activity-dot">·</span>
+                                <span class="v13-activity-time"
+                                  >{v13ActivityRelativeTime}</span
+                                >
+                              </template>
+                            </div>
                             <a
                               href={v9ActivityData.url}
                               target="_blank"
                               class="v9-activity-link v13-activity-link"
                               >{v9ActivityData.linkedText}</a
                             >
-                            <template lwc:if={v9ActivityData.timestamp}>
-                              <span class="v13-activity-dot">·</span>
-                              <span class="v13-activity-time"
-                                >{v13ActivityRelativeTime}</span
-                              >
-                            </template>
                           </div>
-                          <p class="v13-activity-summary">
-                            {v13ActivitySummary}
-                          </p>
-                          <template lwc:if={v13ActivityExpanded}>
-                            <div class="v13-activity-body">
-                              <template
-                                for:each={v13ActivityBodyParagraphs}
-                                for:item="p"
-                              >
-                                <p key={p.id} class="v13-activity-body-p">
-                                  {p.text}
-                                </p>
-                              </template>
-                            </div>
-                          </template>
-                          <button
-                            type="button"
-                            class="v13-activity-toggle"
-                            onclick={handleV13ActivityToggle}
-                            aria-expanded={v13ActivityExpanded}
-                          >
-                            {v13ActivityToggleLabel}
-                          </button>
                         </div>
                       </template>
                       <template lwc:else>
@@ -2579,6 +2709,136 @@
                                 {v9ActivityData.timestamp}</span
                               ></template>
                           </span>
+                        </div>
+                      </template>
+                    </template>
+
+                    <!-- ── V14 Call Outcome Card (in right panel for V14 only) ── -->
+                    <template lwc:if={isVersion14}>
+                      <template lwc:if={showCallOutcomeUi}>
+                        <div class="vd-ctx-card v14-right-panel-card">
+                          <!-- Card Title -->
+                          <div class="v9-activity-title-row">
+                            <span class="v8-activity-label">Notes</span>
+                          </div>
+
+                          <!-- AI auto-logging banner -->
+                          <template lwc:if={isAutoSubmitActive}>
+                            <div class="vd-autolog-banner">
+                              <div class="vd-autolog-banner__body">
+                                <span class="vd-autolog-banner__dot"></span>
+                                <span class="vd-autolog-banner__text"
+                                  >AI detected outcome — logging to CRM in
+                                  <strong>{autoSubmitCountdown}s</strong> unless
+                                  you change it</span
+                                >
+                                <button
+                                  type="button"
+                                  class="vd-autolog-banner__cancel"
+                                  onclick={handleCancelAutoSubmit}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                              <div class="vd-countdown-bar">
+                                <div
+                                  class="vd-countdown-bar__fill"
+                                  style={autoSubmitProgressStyle}
+                                ></div>
+                              </div>
+                            </div>
+                          </template>
+
+                          <!-- Notes Section -->
+                          <div class="v14-notes-section-wrapper">
+                            <textarea
+                              class="v13-call-notes-input"
+                              placeholder="Type a note and press Enter to log…"
+                              value={manualNote}
+                              oninput={handleNoteChange}
+                              rows="3"
+                            ></textarea>
+                          </div>
+
+                          <!-- V14 Vertical Layout for Call Result Fields -->
+                          <div class="v14-call-fields-vertical">
+                            <!-- Disposition Dropdown -->
+                            <div class="v14-call-field">
+                              <label class="v13-call-field-label">Call Result</label>
+                              <div class="v13-custom-dropdown">
+                                <button
+                                  type="button"
+                                  class="v13-dropdown-trigger"
+                                  onclick={handleToggleDispositionDropdown}
+                                  aria-haspopup="listbox"
+                                  aria-expanded={isDispositionDropdownOpen}
+                                >
+                                  <span class="v13-dropdown-value">
+                                    {v13DispositionLabel}
+                                  </span>
+                                  <lightning-icon
+                                    icon-name="utility:chevrondown"
+                                    size="x-small"
+                                    class="v13-dropdown-icon"
+                                  ></lightning-icon>
+                                </button>
+                                <template lwc:if={isDispositionDropdownOpen}>
+                                  <div class="v13-dropdown-menu" role="listbox">
+                                    <template for:each={v13DispositionOptions} for:item="option">
+                                      <div
+                                        key={option.value}
+                                        class="v13-dropdown-option"
+                                        role="option"
+                                        data-value={option.value}
+                                        onclick={handleSelectDisposition}
+                                      >
+                                        {option.label}
+                                      </div>
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </div>
+
+                            <!-- Related To Field -->
+                            <div class="v14-call-field">
+                              <label class="v13-call-field-label">Related To</label>
+                              <div class="v13-related-to-lookup">
+                                <lightning-icon
+                                  icon-name="standard:account"
+                                  size="x-small"
+                                  class="v13-related-to-icon"
+                                ></lightning-icon>
+                                <input
+                                  type="text"
+                                  class="v13-related-to-input"
+                                  placeholder="Search records..."
+                                  value={v13RelatedToValue}
+                                />
+                                <lightning-icon
+                                  icon-name="utility:search"
+                                  size="x-small"
+                                  class="v13-related-to-search-icon"
+                                ></lightning-icon>
+                              </div>
+                            </div>
+
+                            <!-- Submit and Next Button - right aligned -->
+                            <div class="v14-save-btn-wrapper">
+                              <button
+                                type="button"
+                                class="v8-send-btn"
+                                disabled={noDispositionSelected}
+                                onclick={handleNextLead}
+                              >
+                                Submit and Next
+                                <lightning-icon
+                                  icon-name="utility:forward"
+                                  size="xx-small"
+                                ></lightning-icon>
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </template>
                     </template>
@@ -2674,6 +2934,39 @@
             </div>
           </div>
         </template>
+
+        <!-- V13/V14: Empty State (no selection) -->
+        <template lwc:elseif={isPriorityListEmpty}>
+          <div class="work-mode-body">
+            <div class="middle-col">
+              <main class="vd-console">
+                <div class="vd-center-col">
+                  <div class="v13-empty-state-card">
+                    <div class="v13-empty-icon">
+                      <lightning-icon
+                        icon-name="utility:success"
+                        size="large"
+                        class="v13-empty-icon-success"
+                      ></lightning-icon>
+                    </div>
+                    <h2 class="v13-empty-title">Ready to keep prospecting?</h2>
+                    <p class="v13-empty-description">
+                      Add prospects to a cadence to bring new outreach into your priority list.
+                    </p>
+                    <button
+                      type="button"
+                      class="v8-send-btn v13-empty-btn"
+                      onclick={handleAddProspects}
+                    >
+                      Add Prospects
+                    </button>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        </template>
+
         <!-- Version 5: Use center console instead of traditional layout -->
         <template lwc:elseif={isPlistVersion}>
           <div class="work-mode-body">
@@ -3241,4 +3534,140 @@
     </template>
 
   </div>
+
+  <!-- Contact Record Modal -->
+  <template lwc:if={isContactModalOpen}>
+    <div class="v13-modal-backdrop" onclick={handleCloseContactModal}></div>
+    <section role="dialog" tabindex="-1" class="v13-modal-wrapper" aria-modal="true">
+      <div class="v13-contact-modal">
+        <button class="v13-modal-close" title="Close" onclick={handleCloseContactModal}>
+          <lightning-icon icon-name="utility:close" size="medium" alternative-text="Close"></lightning-icon>
+        </button>
+        <div class="v13-contact-modal-content">
+          <!-- Header -->
+          <div class="v13-contact-header">
+            <div class="v13-contact-header-left">
+              <div class="v13-contact-icon-wrapper">
+                <lightning-icon icon-name="standard:contact" size="medium"></lightning-icon>
+              </div>
+              <div class="v13-contact-header-info">
+                <div class="v13-contact-label">Contact</div>
+                <h1 class="v13-contact-title">{viewedContact.name}</h1>
+              </div>
+            </div>
+            <div class="v13-contact-header-actions">
+              <lightning-button variant="neutral" label="Follow" icon-name="utility:add"></lightning-button>
+              <lightning-button variant="neutral" label="Edit"></lightning-button>
+              <lightning-button variant="neutral" label="Delete"></lightning-button>
+              <lightning-button variant="neutral" label="Clone"></lightning-button>
+              <lightning-button-icon icon-name="utility:down" variant="border-filled" alternative-text="More actions"></lightning-button-icon>
+            </div>
+          </div>
+
+          <!-- Quick Info Bar -->
+          <div class="v13-contact-quick-info">
+            <div class="v13-contact-quick-item">
+              <div class="v13-contact-quick-label">Company</div>
+              <div class="v13-contact-quick-value">{viewedContact.company}</div>
+            </div>
+            <div class="v13-contact-quick-item">
+              <div class="v13-contact-quick-label">Title</div>
+              <div class="v13-contact-quick-value">{viewedContact.title}</div>
+            </div>
+            <div class="v13-contact-quick-item">
+              <div class="v13-contact-quick-label">Email</div>
+              <div class="v13-contact-quick-value">
+                <a href={viewedContact.emailHref} class="v13-contact-email-link">{viewedContact.email}</a>
+              </div>
+            </div>
+            <div class="v13-contact-quick-item">
+              <div class="v13-contact-quick-label">Phone</div>
+              <div class="v13-contact-quick-value">
+                <a href={viewedContact.phoneHref} class="v13-contact-phone-link">{viewedContact.phone}</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Column Layout -->
+          <div class="v13-contact-body">
+            <!-- Left Column: Contact Details -->
+            <div class="v13-contact-details">
+              <h2 class="v13-contact-section-title">Contact Details</h2>
+              <div class="v13-contact-detail-row">
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Full Name</div>
+                  <div class="v13-contact-field-value">{viewedContact.name}</div>
+                </div>
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Account Name</div>
+                  <div class="v13-contact-field-value">{viewedContact.company}</div>
+                </div>
+              </div>
+              <div class="v13-contact-detail-row">
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Title</div>
+                  <div class="v13-contact-field-value">{viewedContact.title}</div>
+                </div>
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Department</div>
+                  <div class="v13-contact-field-value">Executive</div>
+                </div>
+              </div>
+              <div class="v13-contact-detail-row">
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Email</div>
+                  <div class="v13-contact-field-value">{viewedContact.email}</div>
+                </div>
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Phone</div>
+                  <div class="v13-contact-field-value">{viewedContact.phone}</div>
+                </div>
+              </div>
+              <div class="v13-contact-detail-row">
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Mobile</div>
+                  <div class="v13-contact-field-value">{viewedContact.mobile}</div>
+                </div>
+                <div class="v13-contact-detail-col">
+                  <div class="v13-contact-field-label">Mailing Address</div>
+                  <div class="v13-contact-field-value">{viewedContact.address}</div>
+                </div>
+              </div>
+              <div class="v13-contact-detail-row v13-contact-detail-row-full">
+                <div class="v13-contact-detail-col-full">
+                  <div class="v13-contact-field-label">Description</div>
+                  <div class="v13-contact-field-value">{viewedContact.description}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Activity Timeline -->
+            <div class="v13-contact-activity">
+              <div class="v13-contact-activity-header">
+                <h2 class="v13-contact-section-title">Activity</h2>
+                <div class="v13-contact-activity-actions">
+                  <lightning-button variant="neutral" label="Log a Call"></lightning-button>
+                  <lightning-button variant="brand" label="New Task"></lightning-button>
+                </div>
+              </div>
+              <div class="v13-contact-timeline">
+                <template for:each={contactActivities} for:item="activity">
+                  <div key={activity.id} class="v13-timeline-item">
+                    <div class="v13-timeline-icon-wrapper">
+                      <lightning-icon icon-name={activity.icon} size="x-small"></lightning-icon>
+                    </div>
+                    <div class="v13-timeline-content">
+                      <div class="v13-timeline-title">{activity.title}</div>
+                      <div class="v13-timeline-description">{activity.description}</div>
+                      <div class="v13-timeline-time">{activity.time}</div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
 </template>
