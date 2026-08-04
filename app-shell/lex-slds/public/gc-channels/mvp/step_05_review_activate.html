@@ -30,6 +30,89 @@
   <link rel="stylesheet" href="../styles/step_05.css" />
 
 
+
+
+  <!-- Voice inbound chat composer — inline to bypass CDN CSS caching -->
+  <style id="voice-chat-composer-styles">
+    .preview-agent__voice-chat-composer {
+      flex-shrink: 0;
+      width: 100%;
+    }
+    .preview-agent__voice-chat-composer[hidden] {
+      display: none !important;
+    }
+    .preview-agent__voice-chat-editor {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      background: #fff !important;
+      border: 1px solid var(--slds-g-color-border-2, #5c5c5c) !important;
+      border-radius: 0.5rem !important;
+      overflow: hidden !important;
+      min-height: 5rem !important;
+    }
+    .preview-agent__voice-chat-text-area {
+      flex: 1 1 auto !important;
+      padding: 0.375rem 0.75rem 0 !important;
+      background: transparent !important;
+    }
+    .preview-agent__voice-chat-input {
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 2.5rem !important;
+      border: none !important;
+      outline: none !important;
+      resize: none !important;
+      font-size: 0.8125rem !important;
+      line-height: 1.125rem !important;
+      color: var(--slds-g-color-on-surface-2, #2e2e2e) !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .preview-agent__voice-chat-input::placeholder {
+      color: var(--slds-g-color-on-surface-1, #5c5c5c) !important;
+    }
+    .preview-agent__voice-chat-toolbar {
+      flex-shrink: 0 !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 0.375rem 0.75rem 0.5rem !important;
+      background: transparent !important;
+    }
+    .preview-agent__voice-chat-actions {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+    }
+    .preview-agent__voice-chat-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+      background: none !important;
+      border: none !important;
+      padding: 0 !important;
+      cursor: pointer !important;
+      color: var(--slds-g-color-on-surface-1, #5c5c5c) !important;
+      flex-shrink: 0 !important;
+    }
+    .preview-agent__voice-chat-btn:hover {
+      color: var(--slds-g-color-on-surface-3, #001e5b) !important;
+    }
+    .preview-agent__voice-chat-btn .slds-button__icon,
+    .preview-agent__voice-chat-btn svg {
+      width: 1rem !important;
+      height: 1rem !important;
+      fill: currentColor !important;
+      display: block !important;
+    }
+  </style>
+
   <style id="proto-bar-bottom-fix">
     .app-rail                    { top: 0 !important; }
     .slds-global-header_container{ top: 0 !important; }
@@ -1673,6 +1756,42 @@
           </div>
         </div>
       </div>
+
+      <!-- Inbound chat composer (shown instead of footer in inbound journey) -->
+      <div class="preview-agent__voice-chat-composer" id="preview-agent-voice-chat-composer" hidden>
+        <div class="preview-agent__voice-chat-editor">
+          <div class="preview-agent__voice-chat-text-area">
+            <textarea
+              id="preview-agent-voice-chat-input"
+              class="preview-agent__voice-chat-input"
+              placeholder="Add your question or response…"
+              aria-label="Your question or response"
+            ></textarea>
+          </div>
+          <div class="preview-agent__voice-chat-toolbar">
+            <button type="button" class="preview-agent__voice-chat-btn" aria-label="Add" title="Add">
+              <svg class="slds-button__icon" aria-hidden="true">
+                <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#add"></use>
+              </svg>
+            </button>
+            <div class="preview-agent__voice-chat-actions">
+              <button type="button" class="preview-agent__voice-chat-btn" aria-label="Voice" title="Voice">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+                  <rect x="1.75" y="6" width="2" height="4" rx="1"/>
+                  <rect x="5.25" y="4" width="2" height="8" rx="1"/>
+                  <rect x="8.75" y="1" width="2" height="14" rx="1"/>
+                  <rect x="12.25" y="6" width="2" height="4" rx="1"/>
+                </svg>
+              </button>
+              <button type="button" class="preview-agent__voice-chat-btn" id="preview-agent-voice-chat-mic-btn" aria-label="Dictate" title="Dictate">
+                <svg class="slds-button__icon" aria-hidden="true">
+                  <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#unmuted"></use>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
       </div>
 
       <div class="preview-agent__center">
@@ -2868,6 +2987,10 @@ function gcSetOutreachLoading(stageEl) {
     if (voicePanel) {
       voicePanel.setAttribute("hidden", "");
       if (voiceFooter) voiceFooter.setAttribute("hidden", "");
+      var chatComposerReset = document.getElementById("preview-agent-voice-chat-composer");
+      if (chatComposerReset) chatComposerReset.setAttribute("hidden", "");
+      var chatInputReset = document.getElementById("preview-agent-voice-chat-input");
+      if (chatInputReset) chatInputReset.value = "";
       voiceElapsedSec = 0;
       if (voiceTimerEl) voiceTimerEl.textContent = "0:00";
       document.querySelectorAll(".preview-agent__voice-transcript-row--dynamic").forEach(function (r) { r.remove(); });
@@ -3187,6 +3310,35 @@ function gcSetOutreachLoading(stageEl) {
     })();
     var greetingPromise = generateOutreachGreetingLLM(snapshotVoiceMessaging, snapshotGuidelines);
 
+    // Detect if the selected voice journey is "inbound" to use the new chat UI mode.
+    var preEnterJourneyCombo = document.getElementById("preview-agent-journey-combo");
+    var preEnterVoiceJourney = preEnterJourneyCombo
+      ? (preEnterJourneyCombo.getAttribute("data-voice-journey") || "inbound")
+      : "inbound";
+
+    if (preEnterVoiceJourney === "inbound") {
+      // ── Inbound journey: transcript + chat composer UI (no call animation/delay) ──
+      exitAllDualPreview();
+      if (!voicePanel) return;
+      stopVoicePreviewTimers();
+      setVoiceActionButtonsDisabled(false);
+      shell.classList.remove("preview-agent-shell--voice-ended");
+      shell.classList.add("preview-agent-shell--voice-active");
+      shell.classList.add("preview-agent-shell--voice-call-live"); // skip connecting phase
+      center.setAttribute("hidden", "");
+      voicePanel.removeAttribute("hidden");
+      voicePanel.classList.add("preview-agent__voice--transcript");
+      if (voiceFooter) voiceFooter.setAttribute("hidden", "");
+      if (voiceMainLabel) voiceMainLabel.setAttribute("hidden", "");
+      /* Show the prompt composer instead of the footer */
+      var voiceChatComposer = document.getElementById("preview-agent-voice-chat-composer");
+      if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
+      /* Clear any static sample transcript — start with an empty conversation */
+      clearStaticVoiceTranscript();
+      return; // skip the outbound flow below
+    }
+
+    // ── Outbound / nudge journey: original call animation + delay flow ──
     exitAllDualPreview();
     if (!voicePanel) return;
     stopVoicePreviewTimers();
