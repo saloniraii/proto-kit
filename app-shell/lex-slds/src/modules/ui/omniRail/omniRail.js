@@ -1,5 +1,5 @@
 import { LightningElement, api } from 'lwc';
-import { subscribe, accept, decline, openPanel, toggleMute, toggleHold, RING_DURATION } from '../../../store/callStore';
+import { subscribe, accept, decline, toggleMute, toggleHold, RING_DURATION } from '../../../store/callStore';
 
 const RAIL_ITEMS = [
     { id: 'panel', icon: 'utility:inbox', label: 'Inbox' },
@@ -86,9 +86,9 @@ export default class OmniRail extends LightningElement {
         return this.phase === 'active';
     }
 
-    /** 262 and 262 GA share the trimmed rail / no-capsule behavior. */
+    /** 262, 262 GA, and V14 share the trimmed rail / no-capsule behavior. */
     get is262() {
-        return this.version === '262' || this.version === '262ga';
+        return this.version === '262' || this.version === '262ga' || this.version === '14';
     }
 
     get items() {
@@ -304,7 +304,8 @@ export default class OmniRail extends LightningElement {
         accept();
         // Open the docked softphone so the full in-call view shows (accept alone
         // leaves the panel closed, which reads as a compact rail-only state).
-        openPanel();
+        // openPanel(); // Not available in proto-kit, handled by parent component
+        this.dispatchEvent(new CustomEvent('select', { detail: { item: 'phone' }, bubbles: true, composed: true }));
     }
 
     handleDecline() {
