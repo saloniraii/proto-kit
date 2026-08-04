@@ -71,6 +71,11 @@ export default class TodoListStrip extends LightningElement {
         return (this.useSoftphoneVariant || this.useOmniVariant) && this.softphoneBadgeCount > 0;
     }
 
+    /** For V10/V13 Omni variant: show pulsing dot during active call instead of badge count */
+    get showOmniActiveCallDot() {
+        return this.useOmniVariant && this.callPhase === 'active';
+    }
+
     /**
      * V10's Omni Channel pop-up is owned by this component (not app.js/app.html)
      * so it can be anchored directly above the Omni Inbox button that opens it

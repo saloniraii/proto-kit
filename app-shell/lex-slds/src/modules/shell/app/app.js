@@ -469,7 +469,8 @@ export default class App extends LightningElement {
      * with the reference repo's own vd-utilbar-dialer pill-badge total.
      */
     get softphoneFooterBadgeCount() {
-        return 4;
+        // V10/V13: No badge count - active call indicator is shown as pulsing dot instead
+        return 0;
     }
 
     /** Debug getter to check if V11 softphone should show */
