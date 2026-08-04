@@ -1555,7 +1555,7 @@
 
       <div
         id="preview-agent-voice-media-row"
-        class="preview-agent__voice-media-row slds-hide"
+        class="preview-agent__voice-media-row slds-hide" hidden
         aria-hidden="true"
       >
         <div class="preview-agent__voice-media-toggle" role="radiogroup" aria-label="Voice preview display">
@@ -3121,20 +3121,9 @@ function gcSetOutreachLoading(stageEl) {
     if (voiceFooter) voiceFooter.setAttribute("hidden", "");
     if (voiceMainLabel && voicePanel.dataset.listeningLabel) voiceMainLabel.textContent = voicePanel.dataset.listeningLabel;
     if (voiceMainLabel) voiceMainLabel.removeAttribute("hidden");
-    /* Save and Preview re-runs sync; preserve Transcript vs Audio (sync may reset pills/class if prevChannel !== key). */
-    var preserveVoiceTranscript = voicePanel.classList.contains("preview-agent__voice--transcript");
+    /* Transcript is always the default mode in this version. */
     if (window.previewAgentSetChannel) window.previewAgentSetChannel("voice");
-    if (preserveVoiceTranscript) {
-      voicePanel.classList.add("preview-agent__voice--transcript");
-      var audioBtnRestore = document.getElementById("preview-agent-mode-audio");
-      var transBtnRestore = document.getElementById("preview-agent-mode-transcript");
-      if (audioBtnRestore && transBtnRestore) {
-        audioBtnRestore.classList.remove("preview-agent__voice-media-btn--active");
-        transBtnRestore.classList.add("preview-agent__voice-media-btn--active");
-        audioBtnRestore.setAttribute("aria-checked", "false");
-        transBtnRestore.setAttribute("aria-checked", "true");
-      }
-    }
+    voicePanel.classList.add("preview-agent__voice--transcript");
     var delay = parseInt(voicePanel.dataset.connectDelayMs || "2600", 10);
     if (isNaN(delay) || delay < 400) delay = 2600;
     voiceListenTimer = setTimeout(function () {
@@ -3839,26 +3828,10 @@ function gcSetOutreachLoading(stageEl) {
       ctxLookup.value = CONTEXT_LOOKUP_BY_CHANNEL[key];
     }
 
-    var voiceMediaRow = document.getElementById("preview-agent-voice-media-row");
-    if (voiceMediaRow) {
-      var showVoiceMedia = key === "voice";
-      voiceMediaRow.classList.toggle("slds-hide", !showVoiceMedia);
-      voiceMediaRow.setAttribute("aria-hidden", showVoiceMedia ? "false" : "true");
-      var prevNorm = typeof prevChannel === "string" ? prevChannel.trim() : prevChannel;
-      /* Default to Audio only when switching into Voice from another channel (not Save-and-Preview re-sync).
-         Treat missing/empty prev as "already in voice context" so we do not strip Transcript. */
-      if (showVoiceMedia && prevNorm && prevNorm !== "voice") {
-        var audioBtn = document.getElementById("preview-agent-mode-audio");
-        var transBtn = document.getElementById("preview-agent-mode-transcript");
-        var voiceRoot = document.getElementById("preview-agent-voice");
-        if (voiceRoot) voiceRoot.classList.remove("preview-agent__voice--transcript");
-        if (audioBtn && transBtn) {
-          audioBtn.classList.add("preview-agent__voice-media-btn--active");
-          transBtn.classList.remove("preview-agent__voice-media-btn--active");
-          audioBtn.setAttribute("aria-checked", "true");
-          transBtn.setAttribute("aria-checked", "false");
-        }
-      }
+    /* Transcript is always the default voice mode (no Audio/Transcript toggle in this version). */
+    if (key === "voice") {
+      var voiceRoot = document.getElementById("preview-agent-voice");
+      if (voiceRoot) voiceRoot.classList.add("preview-agent__voice--transcript");
     }
 
     if (prevChannel !== key && typeof window._previewAgentChannelChanged === "function") {
