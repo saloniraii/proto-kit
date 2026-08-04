@@ -1508,7 +1508,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   // Notes textarea + Call Result disposition/auto-submit UI for call leads.
   // V10 previously hid this panel (the docked dialer auto-pops instead, see
-    return v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
+  // requestDial) and showed a bare "Next Lead" button in its place — but the
+  // dialer only pre-fills the number, it never logs an outcome, so V10 leads
+  // had no way to record a disposition. Restored for all call-lead versions
+  // (V7/8/9/10) to match V9.
+  get showCallOutcomeUi() {
     return true;
   }
 
