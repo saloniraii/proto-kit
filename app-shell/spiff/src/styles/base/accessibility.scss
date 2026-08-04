@@ -1,0 +1,105 @@
+/* 
+ * FOCUS
+ * 
+ * Remove the default outline from `:focused` elements. It should only
+ * be applied with focus-visible
+ */
+
+a,
+button,
+input {
+  &:focus {
+    outline: none;
+  }
+}
+
+/* 
+ * FOCUS-VISIBLE
+ *
+ * Elements that receive keyboard focus should get a big, obvious outline. These
+ * are meant to be highly visible, not necessarily beautiful, so we only display them if
+ * the user is navigating via keyboard. In the future this will be implemented through
+ * the `:focus-visible` pseudo-selector, but until it's more widely implemented we'll use
+ * a polyfill that applies a `.focus-visible` class name.
+ *
+ * The default focus ring is applied with a thick `outline` with sharp, rectangular corners,
+ * but there's a `box-shadow` variant that can be used for rounded elements to make it more
+ * attractive.
+ * 
+ * OPTIONS: The outline's color, width, and offset can be changed on individual elements
+ * via CSS Custom Properties. Wherever they are consumed you can add a new declaration
+ * like this -- `--focus-ring-width: 2em` -- and it will be override the default styles.
+ *
+ * NOTE: these styles are copy-pasted to the focus-within variants below. These shared
+ * styles had been implemented as a mixin, but I removed it to discourage mixing these
+ * styles into other contexts. They should be applied via classname whenever possible.
+ * This might change in the future, but here we are for now!
+ */
+a,
+button,
+[tabindex],
+.focus-visible\:outline {
+  outline: var(--focus-ring-width, 2px) solid transparent;
+  outline-offset: var(--focus-ring-offset, 5px);
+
+  &.focus-visible {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, $color-scuba-500);
+    outline-offset: var(--focus-ring-offset, -2px);
+  }
+}
+
+// This focus outline variant can have rounded corners.
+// NOTE: this is implemented with a box-shadow, so it might conflict with existing styles
+.focus-visible\:outline-rounded {
+  outline: none;
+  transition: box-shadow 0.2s ease-out;
+
+  &.focus-visible {
+    outline: none;
+    @include outline-rounded;
+  }
+}
+
+// Dashed underline style for focused text links and other opt-in components
+.focus-visible\:underline {
+  @include focus-visible-text-underline;
+}
+
+.focus-visible\:outline-none {
+  &.focus-visible {
+    outline: none;
+  }
+}
+
+/*
+ * FOCUS-WITHIN
+ *
+ * Some compound components (like react-select) _appear_ to be a single input, but are
+ * actually made up of several elements. In this case the focus ring should go around the
+ * entire component, not the individual element inside that actually receives focus. The
+ * `focus-within:outline` class can be applied to the parent element and will draw the ring
+ * whenever a descendant receives focus (any focus, not just focus-visible!)
+ * 
+ * NOTE: these styles are copy-pasted from the focus-visible variants above and should be kept
+ * in sync. See the focus-visible comment block for more detail.
+ */
+
+.focus-within\:outline {
+  outline: var(--focus-ring-width, 2px) solid transparent;
+  outline-offset: 8px;
+
+  &:focus-within {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, $color-scuba-500);
+    outline-offset: var(--focus-ring-offset, 5px);
+  }
+}
+
+.focus-within\:outline-rounded {
+  outline: none;
+  transition: box-shadow 0.2s ease-out;
+
+  &:focus-within {
+    outline: none;
+    box-shadow: 0 0 0 var(--focus-ring-width, 2px) var(--focus-ring-color, $color-scuba-500);
+  }
+}

@@ -1,0 +1,4 @@
+export enum DrawerName {
+  COMMENTS = "COMMENTS",
+  TOP_NOTIFICATION = "TOP_NOTIFICATION",
+}
