@@ -52,6 +52,7 @@ export default class OmniRail extends LightningElement {
     _durationTick = 0;
 
     connectedCallback() {
+        console.log('[OmniRail] connectedCallback - version:', this.version, 'active:', this.active);
         this._unsub = subscribe((call) => {
             const prevHeld = this.held;
             this.phase = call.phase;
@@ -88,13 +89,16 @@ export default class OmniRail extends LightningElement {
 
     /** 262, 262 GA, and V14 share the trimmed rail / no-capsule behavior. */
     get is262() {
-        return this.version === '262' || this.version === '262ga' || this.version === '14';
+        const is262 = this.version === '262' || this.version === '262ga' || this.version === '14' || Number(this.version) === 14;
+        console.log('[OmniRail] is262 check - version:', this.version, 'is262:', is262);
+        return is262;
     }
 
     get items() {
         // 262 routes everything through the unified Inbox/Phone shell, so the
         // rail only needs the Inbox and Phone entries.
         const source = this.is262 ? RAIL_ITEMS.filter((i) => i.id === 'panel' || i.id === 'phone') : RAIL_ITEMS;
+        console.log('[OmniRail] items getter - is262:', this.is262, 'source length:', source.length, 'items:', source);
         return source.map((item) => {
             const isPhone = item.id === 'phone';
             const isActive = item.id === this.active;
