@@ -1,0 +1,187 @@
+/**** MIXINS ****/
+
+// LAYOUT
+
+@mixin flex-center-children() {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+// This is required for every container until reaching the top-level flex parent
+
+// Setting min-height to zero was mentioned in the following article to get the
+// flex-child to calculate its own size over wrapping its childs height. Not sure
+// why, but this had to be applied to every flex parent as well.
+//
+// https://medium.com/@stephenbunch/how-to-make-a-scrollable-container-with-dynamic-height-using-flexbox-5914a26ae336
+
+@mixin allow-flex-children-to-scroll() {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+// ICONS & SHAPES
+
+@mixin arrow-up($width, $height, $color) {
+  border-bottom: $width solid $color;
+  border-left: ($height * 2) solid transparent;
+  border-right: ($height * 2) solid transparent;
+  display: inline-block;
+  height: 0;
+  width: 0;
+}
+
+@mixin arrow-down($width, $height, $color) {
+  border-left: ($height * 2) solid transparent;
+  border-right: ($height * 2) solid transparent;
+  border-top: $width solid $color;
+  display: inline-block;
+  height: 0;
+  width: 0;
+}
+
+@mixin arrow-right($width, $height, $color) {
+  border-bottom: ($height * 2) solid transparent;
+  border-top: ($height * 2) solid transparent;
+  border-left: $width solid $color;
+  display: inline-block;
+  height: 0;
+  width: 0;
+}
+
+@mixin arrow-left($width, $height, $color) {
+  border-bottom: ($height * 2) solid transparent;
+  border-top: ($height * 2) solid transparent;
+  border-right: $width solid $color;
+  display: inline-block;
+  height: 0;
+  width: 0;
+}
+
+@mixin circle($radius, $color) {
+  border-radius: $radius;
+  background-color: $color;
+  display: inline-block;
+  height: $radius;
+  width: $radius;
+}
+
+// SVGS
+
+@mixin svgColor($color) {
+  g {
+    fill: $color;
+  }
+  circle {
+    fill: $color;
+  }
+  path {
+    fill: $color;
+  }
+}
+
+@mixin svgStrokeColor($color) {
+  g {
+    stroke: $color;
+  }
+}
+
+// BORDER-RADIUS
+
+@mixin border-radius {
+  border-radius: 4px;
+}
+
+@mixin border-radius-top {
+  border-radius: 4px 4px 0 0;
+}
+
+@mixin border-radius-bottom {
+  border-radius: 0 0 4px 4px;
+}
+
+@mixin border-radius-full {
+  // this will turn a rectangle into a pill, not an oval
+  border-radius: 99999px;
+}
+
+// BOX-SHADOWS
+
+@mixin box-shadow($darken: 0%) {
+  box-shadow: 0 0 10px darken($color-grey-100, $darken);
+}
+
+@mixin white-on-white-box-shadow($darken: 0%) {
+  box-shadow: 0 2px 8px darken($color-grey-100, $darken);
+}
+
+// This is part of the focus styles defined in accessibility.scss. It's meant as an escape hatch
+// to apply a focus-outline only when it's not possible to apply through a class name.
+@mixin outline-rounded($offset: 0px, $offset-color: white) {
+  box-shadow:
+    0 0 0 var(--focus-ring-offset, $offset) var(--focus-ring-offset-color, $offset-color),
+    0 0 0 calc(var(--focus-ring-width, 2px) + var(--focus-ring-offset, #{$offset}))
+      var(--focus-ring-color, $color-scuba-500);
+}
+
+// INTERACTIVE
+
+@mixin hover-translate($color: inherit, $move-up: -12px) {
+  transition: 0.3s;
+
+  &:hover {
+    box-shadow: 0 6px 12px $color-grey-100;
+    transform: translate(0, $move-up);
+    color: $color;
+  }
+}
+
+@mixin text-underline-focus-style {
+  outline: none;
+  text-decoration: underline var(--focus-underline-width, 1px) var(--focus-underline-style, dashed)
+    var(--focus-ring-color, currentColor);
+  text-underline-offset: var(--focus-underline-offset, 0.25em);
+}
+
+@mixin focus-visible-text-underline {
+  &.focus-visible {
+    @include text-underline-focus-style;
+  }
+}
+
+// TEXT
+
+// Limits the number of lines shown and adds an ellipsis at the end of the content
+// This technique is supported well, even with the prefix
+@mixin line-clamp($line-count) {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $line-count;
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@mixin squiggle-underline($color) {
+  background-image: linear-gradient(45deg, transparent 65%, $color 80%, transparent 90%),
+    linear-gradient(135deg, transparent 5%, $color 15%, transparent 25%),
+    linear-gradient(135deg, transparent 45%, $color 55%, transparent 65%),
+    linear-gradient(45deg, transparent 25%, $color 35%, transparent 50%);
+  background-repeat: repeat-x;
+  background-size: 8px 2px;
+  background-position: 0 100%;
+}
+
+// LAYOUT
+
+@mixin layout-container {
+  height: 100%;
+  margin: 0 auto;
+  max-width: 1650px; // 1850px window: 190px for padding
+  min-width: 980px; // will eventually move this to 660px
+  padding-left: 20px;
+  padding-right: 20px;
+  width: calc(100% - 140px);
+}
