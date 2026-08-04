@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test Publish to Foundry Button</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 24 24"><rect x="2" y="9" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.22"/><rect x="5" y="6" width="14" height="11" rx="2.5" fill="#0b5cab" opacity="0.5"/><rect x="8" y="3" width="14" height="11" rx="2.5" fill="#0b5cab"/></svg>
+      proto-kit
+    </a>
+    <nav class="breadcrumb">
+      <a href="#">all</a><span class="sep">/</span>
+      <span class="here">test-project</span>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="head">
+      <h1>Test Publish to Foundry Button</h1>
+      <p class="desc">Test the enhanced "Publish to Foundry" button functionality</p>
+      <div class="headmeta">
+        <span class="who"><span class="avatar">JC</span>Justin Carter</span>
+        <span>Test scenarios:</span>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 20px; max-width: 600px;">
+      <div class="card">
+        <h3>Scenario 1: With Gallery Images</h3>
+        <p>Manifest has gallery images - should copy JSON and open Foundry</p>
+        <button class="foundry-publish-btn" id="test-with-gallery">
+          Publish to Foundry (With Gallery)
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-left: 6px;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>Scenario 2: Without Gallery Images</h3>
+        <p>Manifest has no gallery - should show warning toast</p>
+        <button class="foundry-publish-btn" id="test-no-gallery">
+          Publish to Foundry (No Gallery)
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-left: 6px;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>Scenario 3: Partial Metadata</h3>
+        <p>Manifest has some fields missing - should still generate JSON with empty values</p>
+        <button class="foundry-publish-btn" id="test-partial">
+          Publish to Foundry (Partial)
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-left: 6px;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="margin-top: 40px; padding: 20px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border);">
+      <h3>Generated JSON Preview:</h3>
+      <pre id="json-preview" style="background: var(--bg); padding: 16px; border-radius: 8px; overflow-x: auto; max-height: 400px;">Click a button to see the generated JSON...</pre>
+    </div>
+  </main>
+
+  <script>
+    // Test manifests
+    var testManifests = {
+      withGallery: {
+        project: "test-project",
+        title: "Loom to Foundry",
+        description: "Test project with gallery images",
+        clouds: ["sales"],
+        jobPerformers: [],
+        jobsToBeDone: [],
+        category: "Release",
+        release: "262",
+        visibility: "public",
+        topics: ["foundry", "integration", "test"],
+        surfaces: ["Lightning", "Mobile"],
+        designStatus: "Fully Defined",
+        contributors: {
+          design: ["Justin Carter"],
+          pm: [],
+          engineering: ["Justin Carter"],
+          cx: [],
+          research: [],
+          content: []
+        },
+        openItems: "",
+        validationStatus: "",
+        impact: "",
+        links: {
+          prototype: "https://example.com/proto",
+          feedback: "",
+          v2om: "",
+          prd: "",
+          deck: "",
+          video: "",
+          figma: "",
+          github: ""
+        },
+        gallery: {
+          screenshots: [
+            {src: "images/01-base-page.png", featured: true},
+            {src: "images/02-project-page.png"},
+            {src: "images/03-prototype.png"}
+          ]
+        }
+      },
+      noGallery: {
+        project: "test-project",
+        title: "No Gallery Test",
+        description: "Test project without gallery",
+        clouds: ["sales"],
+        surfaces: ["Lightning"],
+        designStatus: "First Draft",
+        gallery: {
+          screenshots: []
+        }
+      },
+      partial: {
+        project: "test-project",
+        title: "Partial Metadata Test",
+        description: "Test with minimal fields - many fields empty",
+        clouds: ["service"],
+        surfaces: ["Mobile"],
+        // Has gallery but missing most other fields
+        gallery: {
+          screenshots: [
+            {src: "images/01.png", featured: true}
+          ]
+        }
+      }
+    };
+
+    // Toast notification system
+    function showToast(message, type) {
+      var toast = document.createElement("div");
+      toast.className = "toast toast-" + type;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(function() { toast.classList.add("toast-show"); }, 10);
+      setTimeout(function() {
+        toast.classList.remove("toast-show");
+        setTimeout(function() { document.body.removeChild(toast); }, 300);
+      }, 4000);
+    }
+
+    // Publish handler
+    function publishToFoundry(manifest) {
+      // Check if gallery images exist
+      var hasGallery = manifest.gallery && manifest.gallery.screenshots && manifest.gallery.screenshots.length > 0;
+
+      if (!hasGallery) {
+        showToast("⚠️ No gallery images found. Add images to your project first.", "warning");
+        return null;
+      }
+
+      // Generate Foundry Quick Fill JSON
+      var foundryJSON = {
+        title: manifest.title || manifest.project || "",
+        clouds: manifest.clouds || [],
+        jobPerformers: manifest.jobPerformers || [],
+        jobsToBeDone: manifest.jobsToBeDone || [],
+        category: manifest.category || "",
+        release: manifest.release || "",
+        visibility: manifest.visibility || "public",
+        description: manifest.description || "",
+        topics: manifest.topics || [],
+        surfaces: manifest.surfaces || [],
+        designStatus: manifest.designStatus || "",
+        contributors: manifest.contributors || {design:[], pm:[], engineering:[], cx:[], research:[], content:[]},
+        openItems: manifest.openItems || "",
+        validationStatus: manifest.validationStatus || "",
+        impact: manifest.impact || "",
+        links: manifest.links || {prototype:"", feedback:"", v2om:"", prd:"", deck:"", video:"", figma:"", github:""},
+        imageUrls: []
+      };
+
+      return foundryJSON;
+    }
+
+    // Setup test buttons
+    document.getElementById("test-with-gallery").addEventListener("click", function() {
+      var json = publishToFoundry(testManifests.withGallery);
+      if (json) {
+        var jsonString = JSON.stringify(json, null, 2);
+        navigator.clipboard.writeText(jsonString).then(function() {
+          showToast("✅ JSON copied! Paste into Foundry's Quick Fill with AI form.", "success");
+          document.getElementById("json-preview").textContent = jsonString;
+
+          // In real scenario, would open: window.open("https://experience-foundry-5d759c060763.herokuapp.com/new", "_blank");
+          setTimeout(function() {
+            showToast("📋 Would open Foundry in new tab (disabled in test)", "success");
+          }, 500);
+        }).catch(function(err) {
+          showToast("❌ Failed to copy JSON: " + err.message, "error");
+        });
+      }
+    });
+
+    document.getElementById("test-no-gallery").addEventListener("click", function() {
+      var json = publishToFoundry(testManifests.noGallery);
+      if (!json) {
+        document.getElementById("json-preview").textContent = "No JSON generated - missing gallery images";
+      }
+    });
+
+    document.getElementById("test-partial").addEventListener("click", function() {
+      var json = publishToFoundry(testManifests.partial);
+      if (json) {
+        var jsonString = JSON.stringify(json, null, 2);
+        navigator.clipboard.writeText(jsonString).then(function() {
+          showToast("✅ JSON copied! Paste into Foundry's Quick Fill with AI form.", "success");
+          document.getElementById("json-preview").textContent = jsonString;
+        }).catch(function(err) {
+          showToast("❌ Failed to copy JSON: " + err.message, "error");
+        });
+      }
+    });
+
+    // Scroll-based header
+    (function() {
+      var scrollThreshold = 20;
+
+      function updateScroll() {
+        var scroll = window.pageYOffset || document.documentElement.scrollTop;
+        if (scroll > scrollThreshold) {
+          document.body.classList.add('scrolled');
+        } else {
+          document.body.classList.remove('scrolled');
+        }
+      }
+
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+    })();
+  </script>
+</body>
+</html>

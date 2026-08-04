@@ -285,7 +285,7 @@ export default class Home extends LightningElement {
     _signalsFilter = 'all';
     _agentSlide = 0;
 
-    get salesUserFirstName() { return 'MaryAnn'; }
+    get salesUserFirstName() { return 'Justin'; }
 
     get salesGreeting() {
         const h = new Date().getHours();

@@ -11,7 +11,7 @@ Validates proto-kit's `loom.json` metadata against Foundry's schema, walks the u
 Unlike the old approach (ask-everything-upfront), this flow is **ambient and incremental:**
 
 1. **Project creation** ([create-new-project.md](create-new-project.md)) seeds a minimal `loom.json` with title + description, everything else empty.
-2. **As you work together**, when clouds/surface/topics/status come up naturally, offer: *"Should I note this in your project details?"* → write to `loom.json` immediately (like memory writes).
+2. **As you work together**, when clouds/surfaces/topics/status come up naturally, offer: *"Should I note this in your project details?"* → write to `loom.json` immediately (like memory writes).
 3. **When the user says "post to foundry"**, validate `loom.json` against Foundry's required-field schema, report what's complete vs missing, and **walk through the gaps conversationally** — one field at a time, user can pause/skip/resume.
 4. **User pastes images into chat** → you save them to `docs/foundry-assets/<project>/images/` and add entries to `loom.json` `gallery.screenshots[]`.
 
@@ -51,7 +51,7 @@ Lives at `docs/foundry-assets/<project>/loom.json`. Seeded by [create-new-projec
   "release": "262",
   "visibility": "public",
   "topics": ["mobile", "scheduling", "offline"],
-  "surface": "Mobile",
+  "surfaces": ["Mobile"],
   "designStatus": "Fully Defined",
   "contributors": {
     "design": ["Jane Smith"],
@@ -95,7 +95,7 @@ User **must** provide before publishing:
 4. **release** — Required ONLY if category is "Release"
 5. **visibility** — "public" or "private"
 6. **description** — 1-2 sentence summary (supports rich text HTML)
-7. **surface** — "Lightning" | "Mobile" | "Headless" | "Slack" | "Setup"
+7. **surfaces** — Array of interface types (can select multiple): "Lightning" | "Mobile" | "Headless" | "Slack" | "MS Teams" | "Setup" | "Other" (custom label)
 8. **designStatus** — "Gathering Info" | "First Draft" | "Fully Defined" | "Refined" | "Final"
 9. **gallery.screenshots[]** — At least one image (first becomes cover)
 
@@ -137,7 +137,7 @@ if [ -z "$category" ]; then MISSING+=("category"); fi
 if [ "$category" = "Release" ] && [ -z "$release" ]; then MISSING+=("release"); fi
 if [ -z "$visibility" ]; then MISSING+=("visibility"); fi
 if [ -z "$description" ]; then MISSING+=("description"); fi
-if [ -z "$surface" ]; then MISSING+=("surface"); fi
+if [ ${#surfaces[@]} -eq 0 ]; then MISSING+=("surfaces (at least 1)"); fi
 if [ -z "$designStatus" ]; then MISSING+=("designStatus"); fi
 if [ ${#gallery.screenshots[@]} -eq 0 ]; then MISSING+=("gallery images (at least 1)"); fi
 ```
@@ -152,7 +152,7 @@ if [ ${#gallery.screenshots[@]} -eq 0 ]; then MISSING+=("gallery images (at leas
 Title: Mobile Work Order Scheduler
 Clouds: service
 Category: Release · 262
-Surface: Mobile
+Surfaces: Mobile
 Design Status: Fully Defined
 Gallery: 2 images (first will be cover)
 Contributors: Jane Smith (design), Jordan Taylor (engineering)
@@ -168,7 +168,7 @@ Ready to generate the Quick Fill JSON?
 ```
 ⚠️ Missing required fields to post to Foundry:
 - clouds (need at least 1)
-- surface
+- surfaces (need at least 1)
 - gallery images (need at least 1)
 
 Let's fill these in. We can do this now or you can say "pause" anytime and pick up later.
@@ -189,7 +189,7 @@ For **each missing required field**, ask conversationally, **one at a time**. Us
 ```
 You: Which Salesforce clouds does this target? (sales, service, marketing, etc.)
 User: service and field-service
-You: [writes to loom.json] Got it — service, field-service. Next: what surface is this for? Lightning, Mobile, Slack, Headless, or Setup?
+You: [writes to loom.json] Got it — service, field-service. Next: what surfaces does this target? You can pick multiple: Lightning, Mobile, Slack, MS Teams, Headless, Setup, or Other?
 User: Mobile
 You: [writes to loom.json] Mobile it is. Design status? (Gathering Info, First Draft, Fully Defined, Refined, Final)
 User: pause — I need to check with my team
@@ -254,7 +254,7 @@ Once all required fields are filled and validated, generate the Foundry Quick Fi
   "visibility": "...",
   "description": "...",
   "topics": ["..."],
-  "surface": "...",
+  "surfaces": ["..."],
   "designStatus": "...",
   "contributors": {...},
   "openItems": "...",

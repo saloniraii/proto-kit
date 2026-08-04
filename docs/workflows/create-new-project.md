@@ -145,7 +145,7 @@ Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `a
      "release": "",
      "visibility": "public",
      "topics": [],
-     "surface": "",
+     "surfaces": [],
      "designStatus": "Gathering Info",
      "contributors": {
        "design": [],
