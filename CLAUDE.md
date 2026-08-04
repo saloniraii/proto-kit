@@ -47,6 +47,7 @@ When a user's message matches one of these patterns, read the corresponding work
 | **Open a PR** | [docs/workflows/open-pr.md](docs/workflows/open-pr.md) | "open a PR", "PR this" |
 | **Publish a preview** | [docs/workflows/publish-preview.md](docs/workflows/publish-preview.md) | "publish preview", "share this preview", "share with the team", "share with X", "give me a preview link", "deploy gh-pages", "republish", "refresh the preview" |
 | **Check preview status** | [docs/workflows/check-preview-status.md](docs/workflows/check-preview-status.md) | "is my preview live?", "what's published", "show me my preview links" |
+| **Post to Foundry** | [docs/workflows/post-to-foundry.md](docs/workflows/post-to-foundry.md) | "post to foundry", "add this to the gallery", "update my foundry entry", "push updates to foundry", "link this to foundry", "share to foundry" |
 | **Delete a branch** *(opt-in only)* | [docs/workflows/delete-branch.md](docs/workflows/delete-branch.md) | "delete rev X", "archive project Y", "remove branch Z" |
 
 ### Helpers called by the flows above
@@ -90,3 +91,4 @@ Ask first. A wrong guess can violate a hard rule. When in doubt, describe what y
 - Node/runtime version pins per app shell (follow-up after inspecting upstream `package.json`s)
 - `#proto-kit` Slack channel — doesn't exist yet; worth creating before workshop
 - Spec out Refresh-app-shell and Mark-ready-for-review flows (currently stubbed above)
+- Project-page rev UX pass — `project-index.html` is the rev browser for Foundry arrivals (we feature only the project branch in Foundry); needs a visual/hierarchy pass. Separate follow-up branch.

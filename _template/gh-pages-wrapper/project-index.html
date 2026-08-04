@@ -31,6 +31,13 @@
       <div class="headmeta" id="meta"></div>
     </section>
 
+    <div id="gallery" class="gallery hidden">
+      <div class="gallery-hero" id="gallery-hero"></div>
+      <div class="gallery-thumbnails" id="gallery-thumbnails"></div>
+    </div>
+
+    <div id="foundry-details" class="foundry-details hidden"></div>
+
     <div class="filters hidden" id="filters">
       <div class="search"><input type="search" id="q" placeholder="Filter revs by name or author…" autocomplete="off" /></div>
     </div>
@@ -136,14 +143,114 @@
       if (m.last_published_at) meta.push("<span>last published " + esc(relTime(m.last_published_at)) + "</span>");
       var n = revs.length;
       meta.push("<span>" + n + (n === 1 ? " rev" : " revs") + "</span>");
+      if (m.foundry && m.foundry.url) {
+        meta.push('<a href="' + esc(m.foundry.url) + '" target="_blank" rel="noopener" class="foundry-link">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">' +
+          '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>' +
+          '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>' +
+          'View in Foundry</a>');
+      } else {
+        meta.push('<button class="foundry-publish-btn" id="foundry-publish-btn">' +
+          'Publish to Foundry' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-left: 6px;">' +
+          '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>' +
+          '<polyline points="15 3 21 3 21 9"></polyline>' +
+          '<line x1="10" y1="14" x2="21" y2="3"></line></svg>' +
+          '</button>');
+      }
       $("meta").innerHTML = meta.join("");
+
+      // Render gallery if present
+      if (m.gallery && m.gallery.screenshots && m.gallery.screenshots.length > 0) {
+        var currentIndex = 0;
+        var shots = m.gallery.screenshots;
+
+        function renderGallery(index) {
+          var shot = shots[index];
+          var heroHTML = '<img src="' + esc(shot.src) + '" alt="Screenshot ' + (index + 1) + '" class="gallery-hero-img" />';
+          $("gallery-hero").innerHTML = heroHTML;
+
+          var thumbsHTML = shots.map(function(s, i) {
+            var active = i === index ? ' active' : '';
+            return '<button class="gallery-thumb' + active + '" data-index="' + i + '">' +
+              '<img src="' + esc(s.src) + '" alt="' + esc(s.caption || '') + '" /></button>';
+          }).join('');
+          $("gallery-thumbnails").innerHTML = thumbsHTML;
+
+          // Wire up thumbnail clicks
+          Array.prototype.forEach.call($("gallery-thumbnails").querySelectorAll('.gallery-thumb'), function(btn) {
+            btn.addEventListener('click', function() {
+              currentIndex = parseInt(btn.getAttribute('data-index'), 10);
+              renderGallery(currentIndex);
+            });
+          });
+        }
+
+        renderGallery(0);
+        $("gallery").classList.remove("hidden");
+      }
+
+      // Render Foundry details if present
+      if (m.foundry && m.foundry.url) {
+        var fd = m.foundry;
+        var details = '<div class="foundry-header">' +
+          '<h3>Project Details</h3>' +
+          '<a href="' + esc(fd.url) + '" target="_blank" rel="noopener" class="btn ghost sm">View in Foundry →</a></div>' +
+          '<div class="foundry-grid">';
+
+        if (fd.clouds && fd.clouds.length) {
+          details += '<div class="foundry-field"><label>Clouds</label><div class="foundry-tags">' +
+            fd.clouds.map(function(c) { return '<span class="tag">' + esc(c) + '</span>'; }).join('') + '</div></div>';
+        }
+        if (fd.topics && fd.topics.length) {
+          details += '<div class="foundry-field"><label>Topics</label><div class="foundry-tags">' +
+            fd.topics.map(function(t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div></div>';
+        }
+        var surfaces = fd.surfaces || (fd.surface ? [fd.surface] : []);
+        if (surfaces.length) {
+          details += '<div class="foundry-field"><label>Surfaces</label><div class="foundry-tags">' +
+            surfaces.map(function(s) { return '<span class="tag">' + esc(s) + '</span>'; }).join('') + '</div></div>';
+        }
+        if (fd.designStatus) {
+          details += '<div class="foundry-field"><label>Design Status</label><div>' + esc(fd.designStatus) + '</div></div>';
+        }
+        if (fd.category) {
+          var catText = esc(fd.category);
+          if (fd.release) catText += ' · ' + esc(fd.release);
+          details += '<div class="foundry-field"><label>Category</label><div>' + catText + '</div></div>';
+        }
+        if (fd.visibility) {
+          details += '<div class="foundry-field"><label>Visibility</label><div>' + esc(fd.visibility) + '</div></div>';
+        }
+        if (fd.contributors) {
+          var contribHTML = '';
+          ['design', 'pm', 'engineering', 'cx', 'research', 'content'].forEach(function(role) {
+            if (fd.contributors[role] && fd.contributors[role].length) {
+              contribHTML += '<div class="contrib-role"><strong>' + esc(role) + ':</strong> ' +
+                fd.contributors[role].map(esc).join(', ') + '</div>';
+            }
+          });
+          if (contribHTML) {
+            details += '<div class="foundry-field full-width"><label>Contributors</label><div>' + contribHTML + '</div></div>';
+          }
+        }
+        if (fd.last_synced) {
+          details += '<div class="foundry-field"><label>Last Synced</label><div>' + esc(fd.last_synced) + '</div></div>';
+        }
+
+        details += '</div>';
+        $("foundry-details").innerHTML = details;
+        $("foundry-details").classList.remove("hidden");
+      }
 
       ALL = revs;
       $("filters").classList.toggle("hidden", ALL.length <= 8);
       $("q").addEventListener("input", draw);
       draw();
 
-      $("foot").innerHTML = "Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>.";
+      $("foot").innerHTML = '<div class="foot-content">' +
+        '<div>Hosted on <code>git.soma.salesforce.com</code>. Requires the Salesforce corp network (ZScaler) and access to <code>git.soma</code>.</div>' +
+        '<span class="pill muted">Salesforce-internal · ZScaler required</span></div>';
     }
 
     function showFallback() {
@@ -158,10 +265,95 @@
       }).finally(function () { fb.classList.remove("hidden"); });
     }
 
+    // Enhanced Publish to Foundry handler
+    function setupFoundryPublish(manifest) {
+      var btn = $("foundry-publish-btn");
+      if (!btn) return;
+
+      btn.addEventListener("click", function() {
+        // Check if gallery images exist
+        var hasGallery = manifest.gallery && manifest.gallery.screenshots && manifest.gallery.screenshots.length > 0;
+
+        if (!hasGallery) {
+          showToast("⚠️ No gallery images found. Add images to your project first.", "warning");
+          return;
+        }
+
+        // Generate Foundry Quick Fill JSON
+        var foundryJSON = {
+          title: manifest.title || manifest.project || "",
+          clouds: manifest.clouds || [],
+          jobPerformers: manifest.jobPerformers || [],
+          jobsToBeDone: manifest.jobsToBeDone || [],
+          category: manifest.category || "",
+          release: manifest.release || "",
+          visibility: manifest.visibility || "public",
+          description: manifest.description || "",
+          topics: manifest.topics || [],
+          surfaces: manifest.surfaces || [],
+          designStatus: manifest.designStatus || "",
+          contributors: manifest.contributors || {design:[], pm:[], engineering:[], cx:[], research:[], content:[]},
+          openItems: manifest.openItems || "",
+          validationStatus: manifest.validationStatus || "",
+          impact: manifest.impact || "",
+          links: manifest.links || {prototype:"", feedback:"", v2om:"", prd:"", deck:"", video:"", figma:"", github:""},
+          imageUrls: []
+        };
+
+        // Copy to clipboard
+        var jsonString = JSON.stringify(foundryJSON, null, 2);
+        navigator.clipboard.writeText(jsonString).then(function() {
+          showToast("✅ JSON copied! Paste into Foundry's Quick Fill with AI form.", "success");
+
+          // Open Foundry in new tab
+          window.open("https://experience-foundry-5d759c060763.herokuapp.com/new", "_blank");
+        }).catch(function(err) {
+          showToast("❌ Failed to copy JSON: " + err.message, "error");
+        });
+      });
+    }
+
+    // Toast notification system
+    function showToast(message, type) {
+      var toast = document.createElement("div");
+      toast.className = "toast toast-" + type;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(function() { toast.classList.add("toast-show"); }, 10);
+      setTimeout(function() {
+        toast.classList.remove("toast-show");
+        setTimeout(function() { document.body.removeChild(toast); }, 300);
+      }, 4000);
+    }
+
+    var MANIFEST = null;
+
     fetch("./manifest.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })
-      .then(render)
+      .then(function(m) {
+        MANIFEST = m;
+        render(m);
+        setupFoundryPublish(m);
+      })
       .catch(showFallback);
+  })();
+
+  // Scroll-based header
+  (function() {
+    var scrollThreshold = 20;
+
+    function updateScroll() {
+      var scroll = window.pageYOffset || document.documentElement.scrollTop;
+      if (scroll > scrollThreshold) {
+        document.body.classList.add('scrolled');
+      } else {
+        document.body.classList.remove('scrolled');
+      }
+    }
+
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    updateScroll();
   })();
   </script>
 </body>

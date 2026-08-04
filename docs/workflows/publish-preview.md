@@ -340,9 +340,25 @@ already-deployed sites still render.**
       "author": { "handle": "sbutterfield", "name": "Shawn Butterfield", "email": "..." },  // omit/null for base
       "shells": [ { "id": "lex-slds", "label": "Lex (LWC + SLDS)", "path": "lex-slds/", "ok": true } ]
     }
-  ]
+  ],
+  "foundry": {...},         // OPTIONAL: Merge from docs/foundry-assets/<project>/loom.json if exists
+  "gallery": {...},         // OPTIONAL: Merge from loom.json if exists
+  "clouds": [...],          // OPTIONAL: Merge from loom.json
+  "surfaces": [...],        // OPTIONAL: Auto-detect from enabled shells OR merge from loom.json
+  "topics": [...],          // OPTIONAL: Merge from loom.json
+  "designStatus": "...",    // OPTIONAL: Merge from loom.json
+  "contributors": {...}     // OPTIONAL: Merge from loom.json
 }
 ```
+
+**Merging loom.json data:**
+When building the project manifest, if `docs/foundry-assets/<project>/loom.json` exists, merge its Foundry-related fields into the project manifest so the project page can render the Foundry details panel and the "Publish to Foundry" button can generate the Quick Fill JSON.
+
+**Auto-detecting surfaces:**
+If `loom.json` exists and has `surfaces` populated, use those values. Otherwise, auto-detect from `project.yaml` enabled shells:
+- `lex-slds: {enabled: true}` → add `"Lightning"` to surfaces
+- `slack: {enabled: true}` → add `"Slack"` to surfaces
+- `ms-teams: {enabled: true}` → add `"MS Teams"` to surfaces (pending Foundry enum update)
 
 ## Post-deploy report
 
