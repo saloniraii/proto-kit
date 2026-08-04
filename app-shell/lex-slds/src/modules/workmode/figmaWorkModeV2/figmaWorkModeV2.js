@@ -275,6 +275,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
   priorityListCollapsed = false;
   _hasScrolled = false;
 
+  // V14: Omni Rail state
+  omniRailActive = ''; // 'panel' | 'phone' | 'email' | 'chat' | ''
+  softphonePendingDial = null; // Click-to-dial request for V14 softphone
+
   // ===== V10-ONLY: Review Prospects toggle state =====
   // Two modes on V10: "work" (default — the priority list + outreach panel)
   // and "review" (the new Review Prospects segment list). All other versions
@@ -1494,6 +1498,10 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion14() {
     return Number(this.version) === 14;
+  }
+
+  get isVersion14AndPhoneOpen() {
+    return this.isVersion14 && this.omniRailActive === 'phone';
   }
 
   get isVersion13Or14() {
@@ -3242,6 +3250,25 @@ export default class FigmaWorkModeV2 extends LightningElement {
     this.versionMenuOpen = false;
   }
 
+  handleOmniRailSelect(event) {
+    const item = event.detail.item;
+    console.log('[V14] Omni Rail selected:', item);
+
+    if (item === 'simulate') {
+      // Simulate incoming call button - for demo purposes
+      // Could trigger callStore simulate function here
+      console.log('[V14] Simulate incoming call clicked');
+      return;
+    }
+
+    // Toggle panel: clicking the same item closes it
+    if (this.omniRailActive === item) {
+      this.omniRailActive = '';
+    } else {
+      this.omniRailActive = item;
+    }
+  }
+
   /**
    * This component lives several layers below the app shell (routed via
    * <lwc:component>, with page-work-mode as a plain pass-through wrapper),
@@ -3398,6 +3425,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
       classes.push("v10-with-toggle");
     }
     if (this.showReviewProspects) classes.push("v10-review-mode");
+    // V14: Add v14 class for omni rail layout
+    if (this.isVersion14) {
+      classes.push("v14");
+      if (this.omniRailActive === 'phone') {
+        classes.push("phone-open");
+      }
+    }
     return classes.join(" ");
   }
 
