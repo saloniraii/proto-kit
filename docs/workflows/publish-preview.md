@@ -116,6 +116,8 @@ building automatically with no change here. lex-slds ships it from day one.)
 |---|---|---|---|
 | lex-slds | `prebuild-icons` + `vite build --mode preview` | `./` | hash (`--mode preview` → `.env.preview` → `VITE_ROUTER_MODE=hash`) so deep links survive on static hosting |
 | slack | `tsc -b && vite build` | `process.env.VITE_BASE_PATH ?? './'` | none (no client-side router) |
+| ms-teams | (skipped until upstream defines `build:preview`) | — | — |
+| spiff | (skipped until upstream defines `build:preview`) | — | — |
 
 proto-kit consumes them **uniformly** — it only needs `dist/`, never how the shell produced it.
 
