@@ -3345,6 +3345,44 @@ To opt out of future emails, reply 'Opt out.'</textarea>
               </button>
             </div>
           </div>
+
+          <!-- Inbound chat composer (shown instead of footer in inbound journey) -->
+          <div class="preview-agent__voice-chat-composer" id="preview-agent-voice-chat-composer" hidden>
+            <div class="preview-agent__voice-chat-editor">
+              <div class="preview-agent__voice-chat-text-area">
+                <textarea
+                  id="preview-agent-voice-chat-input"
+                  class="preview-agent__voice-chat-input"
+                  placeholder="Add your question or response…"
+                  rows="2"
+                  aria-label="Your question or response"
+                ></textarea>
+              </div>
+              <div class="preview-agent__voice-chat-toolbar">
+                <button type="button" class="preview-agent__voice-chat-btn" aria-label="Add" title="Add">
+                  <svg class="slds-button__icon" aria-hidden="true">
+                    <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#add"></use>
+                  </svg>
+                </button>
+                <div class="preview-agent__voice-chat-actions">
+                  <button type="button" class="preview-agent__voice-chat-btn" aria-label="Voice" title="Voice">
+                    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+                      <rect x="1.75" y="6" width="2" height="4" rx="1"/>
+                      <rect x="5.25" y="4" width="2" height="8" rx="1"/>
+                      <rect x="8.75" y="1" width="2" height="14" rx="1"/>
+                      <rect x="12.25" y="6" width="2" height="4" rx="1"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="preview-agent__voice-chat-btn" id="preview-agent-voice-chat-mic-btn" aria-label="Dictate" title="Dictate">
+                    <svg class="slds-button__icon" aria-hidden="true">
+                      <use xlink:href="../assets/icons/utility-sprite/svg/symbols.svg#unmuted"></use>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
       
@@ -4502,6 +4540,10 @@ function gcSetOutreachLoading(stageEl) {
     if (voicePanel) {
       voicePanel.setAttribute("hidden", "");
       if (voiceFooter) voiceFooter.setAttribute("hidden", "");
+      var chatComposerReset = document.getElementById("preview-agent-voice-chat-composer");
+      if (chatComposerReset) chatComposerReset.setAttribute("hidden", "");
+      var chatInputReset = document.getElementById("preview-agent-voice-chat-input");
+      if (chatInputReset) chatInputReset.value = "";
       voiceElapsedSec = 0;
       if (voiceTimerEl) voiceTimerEl.textContent = "0:00";
       document.querySelectorAll(".preview-agent__voice-transcript-row--dynamic").forEach(function (r) { r.remove(); });
@@ -4821,6 +4863,45 @@ function gcSetOutreachLoading(stageEl) {
     })();
     var greetingPromise = generateOutreachGreetingLLM(snapshotVoiceMessaging, snapshotGuidelines);
 
+    // Detect if the selected voice journey is "inbound" to use the new chat UI mode.
+    var preEnterJourneyCombo = document.getElementById("preview-agent-journey-combo");
+    var preEnterVoiceJourney = preEnterJourneyCombo
+      ? (preEnterJourneyCombo.getAttribute("data-voice-journey") || "inbound")
+      : "inbound";
+
+    if (preEnterVoiceJourney === "inbound") {
+      // ── Inbound journey: transcript + chat composer UI (no call animation/delay) ──
+      exitAllDualPreview();
+      if (!voicePanel) return;
+      stopVoicePreviewTimers();
+      setVoiceActionButtonsDisabled(false);
+      shell.classList.remove("preview-agent-shell--voice-ended");
+      shell.classList.add("preview-agent-shell--voice-active");
+      shell.classList.add("preview-agent-shell--voice-call-live"); // skip connecting phase
+      center.setAttribute("hidden", "");
+      voicePanel.removeAttribute("hidden");
+      voicePanel.classList.add("preview-agent__voice--transcript");
+      if (voiceFooter) voiceFooter.setAttribute("hidden", "");
+      if (voiceMainLabel) voiceMainLabel.setAttribute("hidden", "");
+      /* Show the prompt composer instead of the footer */
+      var voiceChatComposer = document.getElementById("preview-agent-voice-chat-composer");
+      if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
+      /* Show agent greeting immediately */
+      clearStaticVoiceTranscript();
+      var inboundGreetingText = "Thanks for calling. How can I help you today?";
+      var inboundGreetingEl = document.getElementById("channel-voice-inbound-greeting");
+      if (inboundGreetingEl && inboundGreetingEl.value.trim()) {
+        inboundGreetingText = inboundGreetingEl.value.trim();
+      }
+      appendVoiceTranscriptBubble("agent", inboundGreetingText);
+      var transcriptLogInbound = document.getElementById("preview-agent-voice-transcript");
+      if (transcriptLogInbound) {
+        requestAnimationFrame(function () { transcriptLogInbound.scrollTop = transcriptLogInbound.scrollHeight; });
+      }
+      return; // skip the outbound flow below
+    }
+
+    // ── Outbound / nudge journey: original call animation + delay flow ──
     exitAllDualPreview();
     if (!voicePanel) return;
     stopVoicePreviewTimers();
@@ -5002,6 +5083,47 @@ function gcSetOutreachLoading(stageEl) {
       }
     });
   }
+
+  // ── Inbound voice chat composer handlers ─────────────────────────────────────
+  (function () {
+    var chatInput = document.getElementById("preview-agent-voice-chat-input");
+    var chatMicBtn = document.getElementById("preview-agent-voice-chat-mic-btn");
+
+    function submitVoiceChatMessage() {
+      if (!chatInput) return;
+      var text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = "";
+      chatInput.style.height = "";
+      appendVoiceTranscriptBubble("caller", text);
+      var transcriptEl = document.getElementById("preview-agent-voice-transcript");
+      if (transcriptEl) requestAnimationFrame(function () { transcriptEl.scrollTop = transcriptEl.scrollHeight; });
+      // Use the voice LLM handler to get an agent reply
+      if (typeof handleVoiceTranscript === "function") {
+        handleVoiceTranscript(text);
+      }
+    }
+
+    if (chatInput) {
+      // Auto-grow textarea
+      chatInput.addEventListener("input", function () {
+        chatInput.style.height = "auto";
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + "px";
+      });
+      chatInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          submitVoiceChatMessage();
+        }
+      });
+    }
+
+    if (chatMicBtn) {
+      chatMicBtn.addEventListener("click", function () {
+        if (typeof startVoiceSpeechRecognition === "function") startVoiceSpeechRecognition();
+      });
+    }
+  })();
 
   var outreachFeed = asideDual.querySelector(".preview-agent__outreach-feed");
   var outreachBodyInitial = asideDual.querySelector(".preview-agent__outreach-card-stage--initial .preview-agent__outreach-body");
