@@ -5,6 +5,8 @@ import CadenceSkipStepModal from "ui/cadenceSkipStepModal";
 import CadenceReassignModal from "ui/cadenceReassignModal";
 import CadenceAdjustTimingModal from "ui/cadenceAdjustTimingModal";
 import CadenceRemoveModal from "ui/cadenceRemoveModal";
+import OmniRail from "ui/omniRail";
+import Softphone from "ui/softphone";
 
 // Version: 2026-07-09b - Flow Composer with Cohesive Scenario
 const HIDE_HEADER_STYLE_ID = "figma-work-mode-v2-hide-header";
