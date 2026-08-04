@@ -262,7 +262,7 @@ const VERSIONS = [
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
   { id: 10, label: "V10 Hunter" },
-  { id: 11, label: "Version 11" },
+  { id: 11, label: "V11 Darkphone" },
   { id: 12, label: "Version 12" },
   { id: 13, label: "Version 13" }
 ];
@@ -3195,14 +3195,16 @@ export default class FigmaWorkModeV2 extends LightningElement {
     console.log('[WorkMode] _announceVersionChange - version:', this.version,
                 'isV9:', this.isVersion9,
                 'isV10Only:', this.isVersion10Only,
-                'isV11:', this.isVersion11);
+                'isV11:', this.isVersion11,
+                'isV13:', this.isVersion13);
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
         detail: {
           version: this.version,
           isVersion9: this.isVersion9,
           isVersion10: this.isVersion10Only,
-          isVersion11: this.isVersion11
+          isVersion11: this.isVersion11,
+          isVersion13: this.isVersion13
         }
       })
     );
