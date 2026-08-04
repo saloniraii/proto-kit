@@ -1,0 +1,97 @@
+<template>
+    <force-base-card class="report-card-host">
+        <div slot="title" class="report-card__header-row">
+            <div class="report-card__icon">
+                <lightning-icon icon-name={iconName} size="small" variant={iconVariant} alternative-text=""></lightning-icon>
+            </div>
+            <template lwc:if={hasListView}>
+                <lightning-input
+                    class="report-card__search"
+                    type="search"
+                    label={searchLabel}
+                    variant="label-hidden"
+                    placeholder={searchPlaceholder}
+                    value={searchValue}
+                    onchange={handleSearchChange}>
+                </lightning-input>
+            </template>
+            <template lwc:else>
+                <div class="report-card__search"></div>
+            </template>
+            <lightning-button-group class="report-card__actions">
+                <lightning-button
+                    label={newButtonLabel}
+                    variant="neutral"
+                    onclick={handleNew}>
+                </lightning-button>
+                <lightning-button-menu
+                    alternative-text="Card options"
+                    variant="border-filled"
+                    menu-alignment="right"
+                    onselect={handleMenuSelect}>
+                    <lightning-menu-item label="Change Card" value="change-card"></lightning-menu-item>
+                    <lightning-menu-item label="View Table" value="view-table"></lightning-menu-item>
+                    <lightning-menu-item label="View Chart" value="view-chart"></lightning-menu-item>
+                </lightning-button-menu>
+            </lightning-button-group>
+        </div>
+
+        <div class="report-card__body">
+            <template lwc:if={hasDataTable}>
+                <table class="report-card__table">
+                    <thead>
+                        <tr>
+                            <template for:each={tableColumns} for:item="col">
+                                <th key={col.fieldName} class="report-card__table-header">{col.label}</th>
+                            </template>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={tableBody} for:item="row">
+                            <tr key={row.id} class="report-card__table-row">
+                                <template for:each={row.cells} for:item="cell">
+                                    <td key={cell.key} class={cell.cellClass}>
+                                        <template lwc:if={cell.isLink}>
+                                            <a class="report-card__table-link" href={cell.href} onclick={handleTableLink}>{cell.value}</a>
+                                        </template>
+                                        <template lwc:else>
+                                            <span>{cell.value}</span>
+                                        </template>
+                                    </td>
+                                </template>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </template>
+            <template lwc:elseif={hasIllustration}>
+                <img src={illustrationSrc} alt="" class="report-card__illustration"/>
+            </template>
+            <template lwc:if={emptyText}>
+                <p class="report-card__empty-text">{emptyText}</p>
+            </template>
+            <slot></slot>
+        </div>
+
+        <template lwc:if={hasFooter}>
+            <div slot="footer" class="report-card__footer">
+                <template lwc:if={viewReportHref}>
+                    <a class="report-card__view-report" href={viewReportHref} onclick={handleViewReport}>View Report</a>
+                </template>
+                <template lwc:else>
+                    <span></span>
+                </template>
+                <template lwc:if={asOfLabel}>
+                    <span class="report-card__as-of">{asOfLabel}</span>
+                </template>
+                <lightning-button-icon
+                    icon-name="utility:refresh"
+                    alternative-text="Refresh"
+                    variant="bare"
+                    size="small"
+                    onclick={handleRefresh}>
+                </lightning-button-icon>
+            </div>
+        </template>
+    </force-base-card>
+</template>
