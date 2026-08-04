@@ -31,6 +31,10 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
    - `git remote set-url --push lex-slds-upstream no-push`
    - `git remote add slack-upstream git@git.soma.salesforce.com:scg-design-engineering/slack.git 2>/dev/null || true`
    - `git remote set-url --push slack-upstream no-push`
+   - `git remote add ms-teams-upstream git@git.soma.salesforce.com:scg-design-engineering/ms-teams.git 2>/dev/null || true`
+   - `git remote set-url --push ms-teams-upstream no-push`
+   - `git remote add spiff-upstream git@git.soma.salesforce.com:scg-design-engineering/spiff.git 2>/dev/null || true`
+   - `git remote set-url --push spiff-upstream no-push`
 2. Initialize the submodules so we can deinit them (step 3 needs a populated working tree):
    - `git submodule update --init --recursive`
 3. Harden each submodule's origin against accidental push. **Guard each command on the
@@ -43,7 +47,7 @@ We need the app-shell upstreams configured before we can do the subtree work. Th
    (`fatal: 'no-push' does not appear to be a git repository`).
 
    ```bash
-   for shell in lex-slds slack; do
+   for shell in lex-slds slack ms-teams spiff; do
      if [ "$(git -C "app-shell/$shell" rev-parse --show-toplevel 2>/dev/null)" = "$(pwd)/app-shell/$shell" ]; then
        git -C "app-shell/$shell" remote set-url --push origin no-push
      else
@@ -56,8 +60,8 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 ### 3. De-submodule the app-shells
 
-1. `git submodule deinit -f app-shell/lex-slds app-shell/slack`
-2. `git rm app-shell/lex-slds app-shell/slack`
+1. `git submodule deinit -f app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff`
+2. `git rm app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff`
 3. `git rm -f .gitmodules` (**required** — the previous `git rm` leaves `.gitmodules` empty but still tracked, which falsely signals "this repo uses submodules")
 4. `rm -rf .git/modules/app-shell` (shell command, removes cached submodule metadata)
 5. Commit: `"p/<name>: remove app-shell submodules (prep for subtree)"`
@@ -66,6 +70,8 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 1. `git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash`
 2. `git subtree add --prefix=app-shell/slack slack-upstream main --squash`
+3. `git subtree add --prefix=app-shell/ms-teams ms-teams-upstream main --squash`
+4. `git subtree add --prefix=app-shell/spiff spiff-upstream main --squash`
 
    Each adds 2 commits (a squashed-import and a merge). No user commit needed — subtree-add commits itself.
 
@@ -92,7 +98,7 @@ No commit here — this is all `.git/config` level, not tracked content.
 
 **Lockfiles (always, regardless of registry).** A committed `package-lock.json` hardcodes `resolved` URLs (and can carry registry auth artifacts), which npm v7+ prefers over any registry config — so a lockfile must never be tracked in a subtree, or it will pin whatever registry the upstream maintainer used. The root `.gitignore` already excludes `package-lock.json` at any depth, so `npm install` regenerates it locally without re-tracking. The app-shell sources now gitignore their own lockfiles too, so a fresh `subtree add` usually imports none — but older snapshots may still carry one, and `git subtree add` commits the upstream tree verbatim, so remove any imported lockfile defensively.
 
-For **each** of `app-shell/lex-slds/` and `app-shell/slack/`:
+For **each** of `app-shell/lex-slds/`, `app-shell/slack/`, `app-shell/ms-teams/`, and `app-shell/spiff/`:
 
 ```
 git rm --ignore-unmatch app-shell/<shell>/package-lock.json
@@ -100,7 +106,7 @@ git rm --ignore-unmatch app-shell/<shell>/package-lock.json
 
 If any lockfile was actually removed, commit it:
 ```
-git add -A app-shell/lex-slds app-shell/slack
+git add -A app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
 git commit -m "p/<name>: drop upstream lockfiles (npm resolves against local registry)"
 ```
 If `git status` shows nothing staged (no lockfiles were imported), there is nothing to commit — skip the commit.
@@ -111,7 +117,7 @@ If `git status` shows nothing staged (no lockfiles were imported), there is noth
 registry=https://registry.npmjs.org/
 ```
 ```
-git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc
+git add app-shell/lex-slds/.npmrc app-shell/slack/.npmrc app-shell/ms-teams/.npmrc app-shell/spiff/.npmrc
 git commit -m "p/<name>: pin app-shells to public npm (project-scoped fallback)"
 ```
 Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `app-shell/*/.npmrc`), so committing them requires `git add` of the explicit paths. Most projects will never need this — only commit it when a contributor's machine is in the `nexus_broken` state and you've chosen the fallback over a global Nexus repair.
@@ -141,7 +147,7 @@ Note these `.npmrc` files are **gitignored by default** (see `.gitignore` → `a
 
 ## Success criteria
 
-- `app-shell/lex-slds/` and `app-shell/slack/` contain real tree content (mode 100644 files, not 160000 gitlinks)
+- `app-shell/lex-slds/`, `app-shell/slack/`, `app-shell/ms-teams/`, and `app-shell/spiff/` contain real tree content (mode 100644 files, not 160000 gitlinks)
 - `.gitmodules` does not exist on this branch
 - `project.yaml` is filled in (no remaining `<placeholder>` values)
 - Branch exists on both local and origin; user is on the branch

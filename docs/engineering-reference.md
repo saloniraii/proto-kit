@@ -31,7 +31,9 @@ On `main`: submodules pinned to each upstream's `main`. Clean pointer-only refer
 ```
 app-shell/
 ├── lex-slds/            ← submodule → git.soma.salesforce.com/scg-design-engineering/lex-slds:main
-└── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── slack/               ← submodule → git.soma.salesforce.com/a-rice/slackcrm-hg:main (interim)
+├── ms-teams/            ← submodule → git.soma.salesforce.com/scg-design-engineering/ms-teams:main
+└── spiff/               ← submodule → git.soma.salesforce.com/scg-design-engineering/spiff:main
 ```
 
 On project branches: subtrees. The first commit on a new project branch runs `git subtree add` against each upstream to materialize real tree content, then removes `.gitmodules`. All subsequent app-shell edits are normal commits.
@@ -46,6 +48,18 @@ Trade-off: repo size grows on project branches. By design — divergence is the 
 Why submodule on `main`:
 - **Audit-clean baseline.** Main carries a specific upstream commit, nothing more. Anyone cloning can see exactly what version was the starting point.
 - **Impossible to accidentally commit app-shell changes to `main`.** Submodule gitlinks would need to be updated *inside* the submodule repo first, which is itself protected by `pushurl=no-push`.
+
+### The pinned commit does not gate project work
+
+A common worry: "if `main`'s submodule pin is stale, do projects start from an old app-shell?" **No.** The pin on `main` is a *bookmark, not a lock*.
+
+When `create-new-project` converts a shell to a subtree, it runs `git subtree add --prefix=app-shell/<x> <x>-upstream main --squash` — it pulls the **upstream's `main` ref (live from remote)**, not the gitlink pin. (The flow does `git submodule update --init` first, which checks out the pin — but only so it can immediately `deinit`/`git rm` it before the subtree-add.) So **every new project branch starts from the latest upstream `main`, whatever the pin says.** Refreshing mid-project (`git subtree pull … <x>-upstream main`) is upstream-driven too.
+
+What the pin *does* affect, both low-stakes:
+1. **The clean-clone baseline** — a `git clone --recurse-submodules` of `main` materializes the pinned commit (the "here's the starting point" audit reference above).
+2. **Nothing a contributor experiences** while working a project.
+
+Practical upshot: keeping the pin current is good hygiene (it keeps `main`'s baseline honest), but a shell can race ahead of its pin freely — prototypes always pick up the shell's real latest at branch-creation time. **Bumping a pin is never urgent, and a stale pin never holds a project back.**
 
 ## Prerequisites
 
@@ -139,7 +153,7 @@ Two implications for new flow additions:
 
 #### `git -C <path>` is anchored separately
 
-`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)` and `Bash(git -C app-shell/slack *)` are the patterns currently in use, scoped to the two known app-shell paths.
+`Bash(git remote*)` does NOT match `git -C app-shell/foo remote …` because the matcher anchors on the literal command prefix `git -C`, not `git remote`. When a workflow uses the `git -C <path>` form, allowlist it explicitly: `Bash(git -C app-shell/lex-slds *)`, `Bash(git -C app-shell/slack *)`, `Bash(git -C app-shell/ms-teams *)`, and `Bash(git -C app-shell/spiff *)` are the patterns currently in use, scoped to the four known app-shell paths.
 
 Path-narrowed `git -C` patterns are officially flagged as "fragile" by Claude Code docs (quoted args, variables, extra spaces, and trailing redirects can all cause the pattern to miss). They work here because the workflow controls the exact form. Don't propagate this pattern style outside proto-kit's known call sites.
 
@@ -167,8 +181,8 @@ cd proto-kit
 
 # Start a project (manual equivalent of "Work on project <name>" → Create new)
 git switch -c p/alpha
-git submodule deinit -f app-shell/lex-slds app-shell/slack
-git rm app-shell/lex-slds app-shell/slack
+git submodule deinit -f app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
+git rm app-shell/lex-slds app-shell/slack app-shell/ms-teams app-shell/spiff
 rm -rf .git/modules/app-shell
 git commit -m "p/alpha: remove app-shell submodules (prep for subtree)"
 
@@ -176,9 +190,15 @@ git remote add lex-slds-upstream git@git.soma.salesforce.com:scg-design-engineer
 git remote set-url --push lex-slds-upstream no-push
 git remote add slack-upstream git@git.soma.salesforce.com:a-rice/slackcrm-hg.git
 git remote set-url --push slack-upstream no-push
+git remote add ms-teams-upstream git@git.soma.salesforce.com:scg-design-engineering/ms-teams.git
+git remote set-url --push ms-teams-upstream no-push
+git remote add spiff-upstream git@git.soma.salesforce.com:scg-design-engineering/spiff.git
+git remote set-url --push spiff-upstream no-push
 
 git subtree add --prefix=app-shell/lex-slds lex-slds-upstream main --squash
 git subtree add --prefix=app-shell/slack slack-upstream main --squash
+git subtree add --prefix=app-shell/ms-teams ms-teams-upstream main --squash
+git subtree add --prefix=app-shell/spiff spiff-upstream main --squash
 
 cp _template/project.yaml ./project.yaml
 cp -r _template/mock-data ./mock-data
@@ -196,6 +216,7 @@ gh pr create --base p/alpha --head rev/alpha/<user>/<rev> --fill
 
 # Refresh app shell from upstream
 git subtree pull --prefix=app-shell/lex-slds lex-slds-upstream main --squash
+git subtree pull --prefix=app-shell/ms-teams ms-teams-upstream main --squash
 
 # Mark ready for review
 # ... edit project.yaml → status: ready_for_review ...

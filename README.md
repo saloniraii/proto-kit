@@ -1,4 +1,4 @@
-# proto-kit
+# proto-kit (aka Loom)
 
 Where we build interactive prototypes of new Slack and Salesforce product ideas — fast.
 
@@ -41,7 +41,9 @@ Once that's done, come back here, open the repo in Claude Code, and you're ready
 proto-kit/
 ├── app-shell/                  ← the actual prototype UI lives here (once you start a project)
 │   ├── lex-slds/               ← Lightning Experience app shell, SLDS design system
-│   └── slack/                  ← Slack app shell (for Slack prototypes)
+│   ├── slack/                  ← Slack app shell (for Slack prototypes)
+│   ├── ms-teams/               ← Microsoft Teams app shell (Agentforce/Coworker)
+│   └── spiff/                  ← Spiff app shell (React, Spiff design system)
 ├── project.yaml                ← info about the current project (Claude maintains this)
 ├── mock-data/                  ← fake users, orgs, records your prototype uses
 ├── configs/                    ← environment settings for the app shells
@@ -51,6 +53,8 @@ proto-kit/
 ```
 
 When you're on `main`, `app-shell/` is mostly empty on purpose — it fills in when you start a project.
+
+> **Does the version on `main` matter?** No — every new project pulls the **latest** of each app shell fresh from its source repo, so you always start current no matter what `main` points at. (The pointer on `main` is just an audit-clean "here's the baseline" marker. Details: [docs/engineering-reference.md § Submodule vs subtree](docs/engineering-reference.md#submodule-vs-subtree).)
 
 ## Non-goals
 
@@ -65,6 +69,8 @@ This repo isn't for:
 - **App shell sources** — read-only upstreams we pull from:
   - [scg-design-engineering/lex-slds](https://git.soma.salesforce.com/scg-design-engineering/lex-slds) — Lightning Experience, SLDS design system
   - [a-rice/slackcrm-hg](https://git.soma.salesforce.com/a-rice/slackcrm-hg) — Slack (interim personal fork)
+  - [scg-design-engineering/ms-teams](https://git.soma.salesforce.com/scg-design-engineering/ms-teams) — Microsoft Teams (Agentforce/Coworker)
+  - [scg-design-engineering/spiff](https://git.soma.salesforce.com/scg-design-engineering/spiff) — Spiff (React, Spiff design system)
 
 ## For engineers and tooling maintainers
 
