@@ -1450,7 +1450,11 @@ export default class FigmaWorkModeV2 extends LightningElement {
   get isVersion10() {
     const v = Number(this.version);
     return v === 10 || v === 11 || v === 12 || v === 13;
-    return v === 10 || v === 11 || v === 12 || v === 13;
+  }
+
+  get isVersion12() {
+    return Number(this.version) === 12;
+  }
 
   // V13 is a full behavioral clone of V10 (identical rendering) with an
   // independent id so future "only change V13" edits can gate on this.
@@ -1475,11 +1479,6 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion10Only() {
     return Number(this.version) === 10;
-  }
-
-  get isVersion10Or11() {
-    const v = Number(this.version);
-    return v === 10 || v === 11;
   }
 
   get isVersion8Or9() {
