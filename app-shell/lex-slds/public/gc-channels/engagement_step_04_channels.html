@@ -1357,13 +1357,15 @@ To opt out of future emails, reply 'Opt out.'</textarea>
         </div>
       </div>
     </div>
-    <div class="slds-form-element slds-m-top_medium">
-      <label class="slds-form-element__label" for="channel-voice-inbound-greeting">
-        <abbr class="slds-required" title="required">*</abbr>
-        AI Disclosure & Greeting
-      </label>
-      <div class="slds-form-element__control">
-        <textarea id="channel-voice-inbound-greeting" class="slds-textarea channel-settings__textarea" rows="3">Hello, thanks for calling Welo. I'm an AI agent, how can I help you?</textarea>
+    <div id="voice-inbound-fields">
+      <div class="slds-form-element slds-m-top_medium">
+        <label class="slds-form-element__label" for="channel-voice-inbound-greeting">
+          <abbr class="slds-required" title="required">*</abbr>
+          AI Disclosure & Greeting
+        </label>
+        <div class="slds-form-element__control">
+          <textarea id="channel-voice-inbound-greeting" class="slds-textarea channel-settings__textarea" rows="3">Hello, thanks for calling Welo. I'm an AI agent, how can I help you?</textarea>
+        </div>
       </div>
     </div>
   </section>
@@ -1393,6 +1395,7 @@ To opt out of future emails, reply 'Opt out.'</textarea>
         </div>
       </div>
 
+      <div id="voice-outbound-fields">
       <div class="channel-voice__outbound-top slds-m-top_medium">
         <div class="slds-form-element">
           <label class="slds-form-element__label" for="channel-voice-subscription-combobox">Communication Subscription</label>
@@ -1541,6 +1544,7 @@ To opt out of future emails, reply 'Opt out.'</textarea>
           </div>
         </div>
       </div>
+      </div><!-- /voice-outbound-fields -->
     </section>
   </div>
 
@@ -1612,6 +1616,40 @@ To opt out of future emails, reply 'Opt out.'</textarea>
   syncToggle("channel-voice-inbound-toggle",  "Inbound Calls");
   syncToggle("channel-voice-outbound-toggle", "Outbound Calls");
   syncToggle("channel-voice-imp-toggle",      "Outreach Personalization");
+
+  // ── Inbound toggle: disable AI Disclosure & Greeting field when off ──
+  (function () {
+    var toggle = document.getElementById('channel-voice-inbound-toggle');
+    var fields = document.getElementById('voice-inbound-fields');
+    function sync() {
+      if (!toggle || !fields) return;
+      var on = toggle.checked;
+      fields.querySelectorAll('input, textarea, button, select').forEach(function (el) {
+        el.disabled = !on;
+      });
+      fields.style.opacity       = on ? '' : '0.4';
+      fields.style.pointerEvents = on ? '' : 'none';
+    }
+    if (toggle) toggle.addEventListener('change', sync);
+    sync();
+  })();
+
+  // ── Outbound toggle: disable all fields before the separator when off ──
+  (function () {
+    var toggle = document.getElementById('channel-voice-outbound-toggle');
+    var fields = document.getElementById('voice-outbound-fields');
+    function sync() {
+      if (!toggle || !fields) return;
+      var on = toggle.checked;
+      fields.querySelectorAll('input, textarea, button, select').forEach(function (el) {
+        el.disabled = !on;
+      });
+      fields.style.opacity       = on ? '' : '0.4';
+      fields.style.pointerEvents = on ? '' : 'none';
+    }
+    if (toggle) toggle.addEventListener('change', sync);
+    sync();
+  })();
 
   var voiceCards = document.querySelector(".channel-voice__cards");
   if (voiceCards) {
