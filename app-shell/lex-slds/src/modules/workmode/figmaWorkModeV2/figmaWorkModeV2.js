@@ -3151,9 +3151,13 @@ export default class FigmaWorkModeV2 extends LightningElement {
   get versionLabel() {
     const v = VERSIONS.find((x) => x.id === this.version);
     return v ? v.label : "Version 1";
-      this.version !== 11 &&
-      this.version !== 12 &&
-      this.version !== 13
+  }
+
+  get versionOptions() {
+    return VERSIONS.map((v) => ({
+      ...v,
+      className:
+        v.id === this.version
           ? "version-menu-item version-menu-item-active"
           : "version-menu-item",
       ariaSelected: v.id === this.version ? "true" : "false"
