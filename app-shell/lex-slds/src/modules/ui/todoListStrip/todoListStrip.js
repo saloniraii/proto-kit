@@ -1,7 +1,9 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, track } from 'lwc';
+import { subscribe } from '../../../store/callStore';
 
 export default class TodoListStrip extends LightningElement {
     @api isPhoneOpen = false;
+    @track callPhase = 'idle';
     /**
      * Work Mode Version 9 pops the ported voice-dialer-v2 black
      * shell-softphone-widget instead of the plain ui-dialer every other
@@ -20,15 +22,38 @@ export default class TodoListStrip extends LightningElement {
      * after To Do List instead of on the far right.
      */
     @api useOmniVariant = false;
+    /**
+     * Work Mode Version 11 uses the explorations softphone from
+     * srinivas-majji/softphone. The Phone button looks like a regular toolbar
+     * button (similar to To Do List), but fires 'softphonetoggle' to open the
+     * explorations softphone panel.
+     */
+    @api useV11PhoneVariant = false;
     @api softphoneBadgeCount = 0;
     /** Click-to-dial payload forwarded to the docked ui-inbox-panel (V10 only). */
     @api inboxDialRequest = null;
 
+    connectedCallback() {
+        // Subscribe to callStore for V11 active call state
+        // Subscribe unconditionally since useV11PhoneVariant can change after mount
+        this._callStoreUnsubscribe = subscribe((call) => {
+            this.callPhase = call.phase || 'idle';
+            console.log('[TodoListStrip] callStore updated - phase:', this.callPhase, 'useV11PhoneVariant:', this.useV11PhoneVariant);
+        });
+    }
+
+    disconnectedCallback() {
+        if (this._callStoreUnsubscribe) {
+            this._callStoreUnsubscribe();
+        }
+    }
+
     get phoneActionClass() {
         const base = 'slds-button slds-utility-bar__action';
         const variant = this.useSoftphoneVariant ? ' slds-utility-bar__action_softphone' : '';
+        const activeCall = (this.useV11PhoneVariant && this.callPhase === 'active') ? ' slds-utility-bar__action_active-call' : '';
         const active = this.isPhoneOpen ? ' slds-is-active' : '';
-        return `${base}${variant}${active}`;
+        return `${base}${variant}${activeCall}${active}`;
     }
 
     get omniActionClass() {
@@ -57,7 +82,7 @@ export default class TodoListStrip extends LightningElement {
     }
 
     handlePhoneClick() {
-        const eventName = this.useSoftphoneVariant || this.useOmniVariant ? 'softphonetoggle' : 'phonetoggle';
+        const eventName = this.useSoftphoneVariant || this.useOmniVariant || this.useV11PhoneVariant ? 'softphonetoggle' : 'phonetoggle';
         this.dispatchEvent(new CustomEvent(eventName, { bubbles: true, composed: true }));
     }
 

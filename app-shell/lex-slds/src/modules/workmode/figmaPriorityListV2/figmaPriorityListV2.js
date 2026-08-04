@@ -1340,6 +1340,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
       this.version === 8 ||
       this.version === 9 ||
       this.version === 10 ||
+      this.version === 11 ||
       this.version === 12 ||
       this.version === 13
     );
@@ -1618,7 +1619,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
     const v = Number(this.version);
-    const showContacts = v === 10 || v === 12 || v === 13;
+    const showContacts = v === 10 || v === 11 || v === 12 || v === 13;
     const list = LEADS.slice()
       .filter((it) => showContacts || it.type !== "contact")
       .map((it) => ({ ...it, score: computeEffectiveScore(it, enabled) }))
@@ -1789,7 +1790,10 @@ export default class FigmaPriorityListV2 extends LightningElement {
   get isPlistVersion() {
     const v = Number(this.version);
     const isPlist =
-      v === 5 || v === 7 || v === 8 || v === 9 || v === 10 || v === 12 || v === 13;
+      v === 5 || v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
+    console.log(
+      "PList V5/V7/V8 check: version=" + this.version + ", isPlist=" + isPlist
+    );
     return isPlist;
   }
 
@@ -1932,7 +1936,7 @@ export default class FigmaPriorityListV2 extends LightningElement {
     // prospects would not appear until another tracked field changed.
     // eslint-disable-next-line no-unused-vars
     const _injNonce = this._injectionNonce;
-    const showContacts = v === 10 || v === 12 || v === 13;
+    const showContacts = v === 10 || v === 11 || v === 12 || v === 13;
     return LEADS.slice()
       .filter((it) => showContacts || it.type !== "contact")
       .map((it) => {
@@ -2238,11 +2242,12 @@ export default class FigmaPriorityListV2 extends LightningElement {
 
             const stepNum =
               it.cadence && it.cadence.step ? it.cadence.step : "";
-            // V9/V10: sequence dots are windowed/truncated, so surface the
+            // V9/V10/V11: sequence dots are windowed/truncated, so surface the
             // total step count in the tooltip as the source of truth on hover.
             if (
-              (this.version === 10 ||
-                this.version === 9 ||
+              (this.version === 9 ||
+                this.version === 10 ||
+                this.version === 11 ||
                 this.version === 12 ||
                 this.version === 13) &&
               it.cadence &&
@@ -2271,8 +2276,9 @@ export default class FigmaPriorityListV2 extends LightningElement {
             // else that got trimmed off (eng asked for a subtle overflow
             // signal). Same treatment for both versions.
             const isWindowedVersion =
-              this.version === 10 ||
               this.version === 9 ||
+              this.version === 10 ||
+              this.version === 11 ||
               this.version === 12 ||
               this.version === 13;
             const WINDOW_BEFORE = 1;

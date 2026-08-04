@@ -262,6 +262,7 @@ const VERSIONS = [
   { id: 8, label: "Version 8" },
   { id: 9, label: "Version 9" },
   { id: 10, label: "V10 Hunter" },
+  { id: 11, label: "Version 11" },
   { id: 12, label: "Version 12" },
   { id: 13, label: "Version 13" }
 ];
@@ -1327,7 +1328,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // footer Phone button reappears rather than staying hidden forever.
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
-        detail: { version: null, isVersion9: false, isVersion10: false }
+        detail: { version: null, isVersion9: false, isVersion10: false, isVersion11: false }
       })
     );
   }
@@ -1448,12 +1449,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion10() {
     const v = Number(this.version);
-    return v === 10 || v === 12 || v === 13;
-  }
-
-  get isVersion12() {
-    return Number(this.version) === 12;
-  }
+    return v === 10 || v === 11 || v === 12 || v === 13;
+    return v === 10 || v === 11 || v === 12 || v === 13;
 
   // V13 is a full behavioral clone of V10 (identical rendering) with an
   // independent id so future "only change V13" edits can gate on this.
@@ -1476,6 +1473,14 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 11;
   }
 
+  get isVersion10Only() {
+    return Number(this.version) === 10;
+  }
+
+  get isVersion10Or11() {
+    const v = Number(this.version);
+    return v === 10 || v === 11;
+  }
 
   get isVersion8Or9() {
     return this.isVersion8 || this.isVersion9 || this.isVersion10;
@@ -1499,16 +1504,12 @@ export default class FigmaWorkModeV2 extends LightningElement {
 
   get isVersion7Or8() {
     const v = Number(this.version);
-    return v === 7 || v === 8 || v === 9 || v === 10 || v === 12 || v === 13;
+    return v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
   }
 
   // Notes textarea + Call Result disposition/auto-submit UI for call leads.
   // V10 previously hid this panel (the docked dialer auto-pops instead, see
-  // requestDial) and showed a bare "Next Lead" button in its place — but the
-  // dialer only pre-fills the number, it never logs an outcome, so V10 leads
-  // had no way to record a disposition. Restored for all call-lead versions
-  // (V7/8/9/10) to match V9.
-  get showCallOutcomeUi() {
+    return v === 7 || v === 8 || v === 9 || v === 10 || v === 11 || v === 12 || v === 13;
     return true;
   }
 
@@ -3138,6 +3139,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
       this.version !== 8 &&
       this.version !== 9 &&
       this.version !== 10 &&
+      this.version !== 11 &&
       this.version !== 12 &&
       this.version !== 13
     );
@@ -3146,13 +3148,9 @@ export default class FigmaWorkModeV2 extends LightningElement {
   get versionLabel() {
     const v = VERSIONS.find((x) => x.id === this.version);
     return v ? v.label : "Version 1";
-  }
-
-  get versionOptions() {
-    return VERSIONS.map((v) => ({
-      ...v,
-      className:
-        v.id === this.version
+      this.version !== 11 &&
+      this.version !== 12 &&
+      this.version !== 13
           ? "version-menu-item version-menu-item-active"
           : "version-menu-item",
       ariaSelected: v.id === this.version ? "true" : "false"
@@ -3189,13 +3187,15 @@ export default class FigmaWorkModeV2 extends LightningElement {
   _announceVersionChange() {
     console.log('[WorkMode] _announceVersionChange - version:', this.version,
                 'isV9:', this.isVersion9,
-                'isV10:', this.isVersion10);
+                'isV10Only:', this.isVersion10Only,
+                'isV11:', this.isVersion11);
     window.dispatchEvent(
       new CustomEvent("workmodeversionchange", {
         detail: {
           version: this.version,
           isVersion9: this.isVersion9,
-          isVersion10: this.isVersion10
+          isVersion10: this.isVersion10Only,
+          isVersion11: this.isVersion11
         }
       })
     );
@@ -3734,7 +3734,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
    * Bubble a "dial" request up to the app shell, which owns the docked
    * dialer widgets. Pre-fills the number/name — does not auto-start the
    * call, matching the click-to-dial pattern used elsewhere in the shell.
-   * V9 uses the ported voice-dialer-v2 softphone widget (shell-softphone-widget);
+   * V9 and V11 use softphone widgets (V9: shell-softphone-widget, V11: explorations softphone);
    * every other version keeps the existing lighter ui-dialer widget — the
    * `widget` field tells app.js which one to pop.
    */
@@ -3745,7 +3745,7 @@ export default class FigmaWorkModeV2 extends LightningElement {
         detail: {
           phone,
           name: name || "",
-          widget: this.isVersion9 ? "softphone" : "dialer"
+          widget: (this.isVersion9 || this.isVersion11) ? "softphone" : "dialer"
         },
         bubbles: true,
         composed: true

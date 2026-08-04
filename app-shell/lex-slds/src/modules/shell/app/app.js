@@ -1,5 +1,6 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, track } from 'lwc';
 import { subscribe, navigate, linkHref, setCurrentAppForLinks } from '../../../router';
+import { openPanel, closePanel, togglePanel } from '../../../store/callStore';
 import { routes } from '../../../routes.config';
 import {
     apps,
@@ -93,8 +94,8 @@ export default class App extends LightningElement {
      * other version/page uses — see FigmaWorkModeV2.requestDial(), which
      * tags each "dial" event's detail.widget as 'softphone' only for V9.
      */
-    isSoftphoneOpen = false;
-    softphoneDialRequest = null;
+    @track isSoftphoneOpen = false;
+    @track softphoneDialRequest = null;
     /**
      * Work Mode Version 9 has its own docked black shell-softphone-widget
      * (see isSoftphoneOpen above) instead of the plain ui-dialer every
@@ -105,7 +106,7 @@ export default class App extends LightningElement {
      * event FigmaWorkModeV2 fires (on mount, version-dropdown change, and
      * teardown) and handleSoftphoneToggle below.
      */
-    isWorkModeV9Active = false;
+    @track isWorkModeV9Active = false;
     /**
      * Work Mode Version 10 pops the ported srinivas-majji/softphone "GA -
      * Utility bar" Omni Channel panel (ui-inbox-panel, docked-composer chrome
@@ -113,7 +114,9 @@ export default class App extends LightningElement {
      * other version/page uses. Only V10 sets this — see requestDial() in
      * FigmaWorkModeV2 and the "workmodeversionchange" window event.
      */
-    isWorkModeV10Active = false;
+    @track isWorkModeV10Active = false;
+    /** Work Mode Version 11 uses the explorations softphone from srinivas-majji/softphone repo. */
+    @track isWorkModeV11Active = false;
     /** Whether V10's docked ui-inbox-panel (Omni Channel) is open. */
     isInboxPanelOpen = false;
     /** Click-to-dial payload forwarded to ui-inbox-panel ({ number, name, token }). */
@@ -227,6 +230,13 @@ export default class App extends LightningElement {
         this._workModeVersionHandler = (event) => {
             this.isWorkModeV9Active = !!event.detail?.isVersion9;
             this.isWorkModeV10Active = !!event.detail?.isVersion10;
+            this.isWorkModeV11Active = !!event.detail?.isVersion11;
+            console.log('[App] workmodeversionchange received:', {
+                isV9: this.isWorkModeV9Active,
+                isV10: this.isWorkModeV10Active,
+                isV11: this.isWorkModeV11Active,
+                useSoftphoneFooterVariant: this.useSoftphoneFooterVariant
+            });
         };
         window.addEventListener('workmodeversionchange', this._workModeVersionHandler);
     }
@@ -399,16 +409,36 @@ export default class App extends LightningElement {
      * handlePhoneToggle's open/close semantics for the ui-dialer widget.
      */
     handleSoftphoneToggle() {
+        console.log('[App] handleSoftphoneToggle called', {
+            isV10Active: this.isWorkModeV10Active,
+            isV11Active: this.isWorkModeV11Active,
+            isSoftphoneOpen: this.isSoftphoneOpen
+        });
         if (this.isWorkModeV10Active) {
             this.isInboxPanelOpen = !this.isInboxPanelOpen;
             return;
         }
         this.isSoftphoneOpen = !this.isSoftphoneOpen;
+        console.log('[App] Set isSoftphoneOpen to:', this.isSoftphoneOpen);
+
+        // V11: Open the explorations softphone panel via callStore
+        if (this.isWorkModeV11Active && this.isSoftphoneOpen) {
+            openPanel();
+            console.log('[App] Called openPanel() for V11');
+        } else if (this.isWorkModeV11Active && !this.isSoftphoneOpen) {
+            closePanel();
+            console.log('[App] Called closePanel() for V11');
+        }
     }
 
-    /** True while V9's softphone widget should be the footer's black-pill Phone action. */
+    /** True while V9's softphone widget should be the footer's black-pill Phone action. V11 uses regular button. */
     get useSoftphoneFooterVariant() {
         return this.isWorkModeV9Active;
+    }
+
+    /** True for V11 which uses regular button style but fires softphone event */
+    get useV11PhoneVariant() {
+        return this.isWorkModeV11Active;
     }
 
     /**
@@ -424,7 +454,7 @@ export default class App extends LightningElement {
     /** Reflects the correct widget's open state on the single footer Phone button. */
     get isFooterPhoneOpen() {
         if (this.isWorkModeV10Active) return this.isInboxPanelOpen;
-        return this.isWorkModeV9Active ? this.isSoftphoneOpen : this.isDialerOpen;
+        return (this.isWorkModeV9Active || this.isWorkModeV11Active) ? this.isSoftphoneOpen : this.isDialerOpen;
     }
 
     /**
@@ -435,6 +465,30 @@ export default class App extends LightningElement {
      */
     get softphoneFooterBadgeCount() {
         return 4;
+    }
+
+    /** Debug getter to check if V11 softphone should show */
+    get shouldShowV11Softphone() {
+        const result = this.isSoftphoneOpen && this.isWorkModeV11Active;
+        console.log('[App] shouldShowV11Softphone:', {
+            isSoftphoneOpen: this.isSoftphoneOpen,
+            isWorkModeV11Active: this.isWorkModeV11Active,
+            result
+        });
+        return result;
+    }
+
+    /**
+     * Transform softphoneDialRequest format from { phone, name, ts } to
+     * { number, name, token } for explorations softphone compatibility.
+     */
+    get explorationsSoftphoneDialRequest() {
+        if (!this.softphoneDialRequest) return null;
+        return {
+            number: this.softphoneDialRequest.phone,
+            name: this.softphoneDialRequest.name,
+            token: this.softphoneDialRequest.ts
+        };
     }
 
     /**
@@ -470,7 +524,15 @@ export default class App extends LightningElement {
             this.isInboxPanelOpen = true;
             return;
         }
-        // V9 explicitly requests shell-softphone-widget
+        // V11: explorations softphone - open panel via callStore
+        if (this.isWorkModeV11Active) {
+            this.softphoneDialRequest = { phone, name, ts: Date.now() };
+            this.isSoftphoneOpen = true;
+            openPanel();
+            console.log('[App] V11 dial - opened panel and set softphoneDialRequest:', { phone, name });
+            return;
+        }
+        // V9 uses shell-softphone-widget
         if (widget === 'softphone') {
             this.softphoneDialRequest = { phone, name, ts: Date.now() };
             this.isSoftphoneOpen = true;

@@ -72,7 +72,19 @@ function load() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : null;
-        return parsed && typeof parsed === 'object' ? { ...defaultState(), ...parsed } : defaultState();
+        const loaded = parsed && typeof parsed === 'object' ? { ...defaultState(), ...parsed } : defaultState();
+
+        // Clear any active/incoming/wrapup calls on page load - don't persist calls across refreshes
+        // Only keep settings like status, autoPopout, etc.
+        if (loaded.phase !== 'idle') {
+            return {
+                ...defaultState(),
+                status: loaded.status,
+                autoPopout: loaded.autoPopout,
+            };
+        }
+
+        return loaded;
     } catch {
         return defaultState();
     }
