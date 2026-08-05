@@ -1,21 +1,18 @@
 import { LightningElement, api } from 'lwc';
-import { subscribe, setStatus, closePanel, minimize, PRESENCE_OPTIONS, DEMO_CUSTOMER, ring, accept } from '../../../store/callStore';
+import { subscribe, setStatus, closePanel, minimize, PRESENCE_OPTIONS, DEMO_CUSTOMER, ring, accept, onDialRequest } from '../../../store/callStore';
+import { subscribe as subscribeDesign } from '../../../store/designContext';
+import { openVoiceCallTab } from '../../../store/consoleTabs';
 
 /**
- * Ported from srinivas-majji/softphone's "262" Inbox shell (GA - Utility bar
- * version) — used ONLY by Work Mode Version 10's footer Phone action. Every
- * other version/page keeps its existing ui-dialer / shell-softphone-widget;
- * see shell/app's isWorkModeV10Active gating.
- *
- * Provides a header (title + gear + close/minimize), a presence status
- * dropdown, and two outer tabs (Inbox | Phone). The Phone tab hosts ui-softphone
- * in its chromeless "262" theme; the Inbox tab is a static placeholder list
- * matching the reference repo's fictitious callback work items.
+ * 262 Inbox shell: the docked panel wrapper for the "262" Service Rep version.
+ * Provides a header (title + gear + close), a presence status dropdown, and two
+ * outer tabs (Inbox | Phone). The Phone tab hosts the existing softphone in a
+ * chromeless, 262-themed mode; the Inbox tab is a static placeholder for the base.
  */
 export default class InboxPanel extends LightningElement {
     static renderMode = 'light';
 
-    /** Which outer tab to show initially / when reopened. */
+    /** Which outer tab to show initially / when the console re-routes the dock. */
     @api
     get activeTab() {
         return this._tab;
@@ -25,9 +22,12 @@ export default class InboxPanel extends LightningElement {
     }
     _tab = 'inbox';
 
+    /** Active design version; '262ga' hides the softphone tab strip. */
+    @api version;
+
     /**
      * Docked-composer chrome (GA - Utility bar pop-up): adds the SLDS 2 docked
-     * composer header controls (minimize / close) and a blue accent line.
+     * composer header controls (minimize / expand / close) and a blue accent line.
      */
     @api composer = false;
 
@@ -35,7 +35,7 @@ export default class InboxPanel extends LightningElement {
         return `ip-panel${this.composer ? ' ip-panel--composer' : ''}`;
     }
 
-    /** Composer mode collapses via minimize, so no separate close button. */
+    /** Composer mode collapses to the utility bar via minimize, so no close button. */
     get showClose() {
         return !this.composer;
     }
@@ -53,34 +53,19 @@ export default class InboxPanel extends LightningElement {
     settingsOpen = false;
     settingsTab = 'callerid';
 
-    /**
-     * Click-to-dial request from the shell app ({ number, name, token }) — e.g.
-     * Work Mode's Call-lead flow. Jumps to the Phone tab and forwards the
-     * request to ui-softphone, which previews the number before placing it.
-     */
-    @api
-    get dialRequest() {
-        return this.pendingDial;
-    }
-    set dialRequest(value) {
-        if (!value) return;
-        this._tab = 'phone';
-        this.pendingDial = value;
-    }
-
     /** Click-to-dial payload handed to the softphone ({ number, name, token }). */
     pendingDial = null;
 
     /** Outbound campaign callback work items (fictitious sample data). */
     items = [
-        { id: 'VC-00000039', title: `${DEMO_CUSTOMER.company} · ${DEMO_CUSTOMER.reason}`, dir: 'Inbound', priority: 'Medium', statusLabel: 'New' },
+        { id: 'VC-00000039', title: `${DEMO_CUSTOMER.company} \u00b7 ${DEMO_CUSTOMER.reason}`, dir: 'Inbound', priority: 'Medium', statusLabel: 'New' },
         { id: 'VC-00000041', title: 'Callback request from Priya Nadella', dir: 'Inbound', priority: 'High', statusLabel: 'Archived', archived: true },
     ];
 
     get inboxRows() {
         return this.items.map((it) => ({
             ...it,
-            meta: `${it.dir} · ${it.priority} | ${it.statusLabel}`,
+            meta: `${it.dir} \u00b7 ${it.priority} | ${it.statusLabel}`,
             rowClass: `ip-item${it.archived ? ' ip-item--archived' : ''}`,
             showActions: !it.archived,
         }));
@@ -94,9 +79,8 @@ export default class InboxPanel extends LightningElement {
         return this.items.length === 0;
     }
 
-    /** GA - Utility bar's inbox panel hides ui-softphone's own tab strip. */
     get hideSoftphoneTabs() {
-        return true;
+        return this.version === '262ga';
     }
 
     handleOpenItem(e) {
@@ -108,6 +92,10 @@ export default class InboxPanel extends LightningElement {
         this._tab = 'phone';
         ring(DEMO_CUSTOMER);
         accept();
+        // Sales Console: open a Voice Call record tab next to Home.
+        if (this._personaId === 'sales_rep') {
+            openVoiceCallTab(DEMO_CUSTOMER, this._makeVoiceCallId());
+        }
         this._removeItem(e.currentTarget.dataset.id);
     }
 
@@ -119,14 +107,31 @@ export default class InboxPanel extends LightningElement {
         this.items = this.items.filter((it) => it.id !== id);
     }
 
+    /** Fictitious Voice Call record number, e.g. "VC-00042087". */
+    _makeVoiceCallId() {
+        const n = Math.floor(Math.random() * 1e8);
+        return `VC-${String(n).padStart(8, '0')}`;
+    }
+
     connectedCallback() {
         this._unsub = subscribe((call) => {
             this.status = call.status;
+        });
+        this._unsubDesign = subscribeDesign(({ personaId }) => {
+            this._personaId = personaId;
+        });
+        // A record-page number link -> jump to the Phone tab. The softphone is the
+        // single dial owner (it subscribes to onDialRequest directly), so we no
+        // longer set `pendingDial` here — doing so would place the call twice.
+        this._unsubDial = onDialRequest(() => {
+            this._tab = 'phone';
         });
     }
 
     disconnectedCallback() {
         this._unsub?.();
+        this._unsubDesign?.();
+        this._unsubDial?.();
     }
 
     /* ---- outer tabs ---- */
