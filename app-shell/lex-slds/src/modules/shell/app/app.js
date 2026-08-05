@@ -461,6 +461,14 @@ export default class App extends LightningElement {
         return this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active;
     }
 
+    /**
+     * V14 uses the omni rail (left sidebar) instead of the footer toolbar,
+     * so hide the footer entirely for V14. All other versions show the footer.
+     */
+    get shouldShowFooter() {
+        return !this.isWorkModeV14Active;
+    }
+
     /** Reflects the correct widget's open state on the single footer Phone button. */
     get isFooterPhoneOpen() {
         if (this.isWorkModeV10Active || this.isWorkModeV13Active || this.isWorkModeV14Active) return this.isInboxPanelOpen;
