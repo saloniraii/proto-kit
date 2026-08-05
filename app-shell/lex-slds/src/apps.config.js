@@ -58,17 +58,17 @@ export const apps = [
   },
   {
     id: 'console',
-    label: 'Console App',
+    label: 'Channel Manager Console',
     variant: 'console',
     shell: 'horizontal',
     pathPrefix: '/console',
-    defaultPath: '/console/contacts',
+    defaultPath: '/console/partners',
     edition: 'full',
     brandColor: 'slds-brand',
     icon: 'standard:service_console',
     description:
-      'Workspace-style app with the Console object switcher. Optimised for handling multiple records on one screen.',
-    pages: ['contacts', 'user'],
+      'A focused workspace for channel managers to track partner health, pipeline, and onboarding activity.',
+    pages: ['partners', 'accounts', 'contacts', 'opportunities', 'reports'],
   },
   {
     id: 'starter',

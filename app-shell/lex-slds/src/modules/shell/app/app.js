@@ -14,6 +14,7 @@ import Home from 'page/home';
 import IconTest from 'page/iconTest';
 import User from 'page/user';
 import Contacts from 'page/contacts';
+import Partners from 'page/partners';
 import ContactDetail from 'page/contactDetail';
 import GateGallery from 'page/gateGallery';
 import Accounts from 'page/accounts';
@@ -38,6 +39,7 @@ const ROUTE_COMPONENTS = {
     'page-icon-test': IconTest,
     'page-user': User,
     'page-contacts': Contacts,
+    'page-partners': Partners,
     'page-contact-detail': ContactDetail,
     'page-gate-gallery': GateGallery,
     'page-accounts': Accounts,

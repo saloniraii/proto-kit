@@ -55,6 +55,15 @@ export const routes = [
     navDescription: 'Store details about individual people associated with accounts.',
   },
   {
+    path: '/partners',
+    component: 'page-partners',
+    title: 'Partners',
+    navPage: 'partners',
+    navLabel: 'Partners',
+    navIcon: 'utility:groups',
+    navDescription: 'Manage partner relationships, pipeline, and onboarding activity.',
+  },
+  {
     path: '/contacts/:id',
     component: 'page-contact-detail',
     title: (params) => `Contact ${params.id}`,
