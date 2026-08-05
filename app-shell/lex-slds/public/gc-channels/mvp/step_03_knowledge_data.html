@@ -113,6 +113,25 @@
       display: block !important;
     }
 
+    /* ── Reliably pin the composer to the bottom of the voice panel ──
+       Using position:absolute so this works regardless of whether the
+       flex chain above has a fixed height (display:block aside breaks flex). */
+    .preview-agent-shell--voice-active .preview-agent__voice:not([hidden]) {
+      position: relative !important;
+    }
+    .preview-agent-shell--voice-active .preview-agent__voice-chat-composer:not([hidden]) {
+      position: absolute !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      background: var(--slds-g-color-surface-1, #fff) !important;
+      margin-top: 0 !important;
+    }
+    /* Pad the transcript so messages don't disappear behind the composer */
+    .preview-agent-shell--voice-active .preview-agent__voice-transcript {
+      padding-bottom: 6.5rem !important;
+    }
+
   </style>
 
   <style id="proto-bar-bottom-fix">
@@ -3222,6 +3241,7 @@ function gcSetOutreachLoading(stageEl) {
     if (staticGreetRow) staticGreetRow.style.display = "";
     if (voicePanel) {
       voicePanel.setAttribute("hidden", "");
+      voicePanel.style.height = ""; // clear inbound height
 if (voiceFooter) voiceFooter.setAttribute("hidden", "");
       var chatComposerReset = document.getElementById("preview-agent-voice-chat-composer");
       if (chatComposerReset) chatComposerReset.setAttribute("hidden", "");
@@ -3571,6 +3591,20 @@ if (voiceFooter) voiceFooter.setAttribute("hidden", "");
       if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
       /* Clear any static sample transcript — start with an empty conversation */
       clearStaticVoiceTranscript();
+      /* Size the voice panel using the aside's visible bottom edge — this works
+         even when the card is taller than the viewport (overflow:hidden clips it).
+         Combined with position:absolute on the composer, this reliably pins it
+         at the bottom of the visible preview area. */
+      setTimeout(function () {
+        var asideEl = voicePanel.closest(".preview") || voicePanel.closest("aside");
+        var cardEl  = voicePanel.closest(".preview-agent__card");
+        var panelRect = voicePanel.getBoundingClientRect();
+        var asideRect = asideEl ? asideEl.getBoundingClientRect() : null;
+        var asideBottom = asideRect ? asideRect.bottom : window.innerHeight - 36;
+        var cardPbot = cardEl ? (parseFloat(getComputedStyle(cardEl).paddingBottom) || 24) : 24;
+        var avail = asideBottom - panelRect.top - cardPbot;
+        if (avail > 80) voicePanel.style.height = avail + "px";
+      }, 50);
 
       return; // skip the outbound flow below
     }
