@@ -3600,7 +3600,12 @@ if (voiceFooter) voiceFooter.setAttribute("hidden", "");
         var cardEl  = voicePanel.closest(".preview-agent__card");
         var panelRect = voicePanel.getBoundingClientRect();
         var asideRect = asideEl ? asideEl.getBoundingClientRect() : null;
-        var asideBottom = asideRect ? asideRect.bottom : window.innerHeight - 36;
+        var protoBarEl = document.getElementById("proto-bar");
+        var protoBarH = protoBarEl ? protoBarEl.offsetHeight : 36;
+        /* Cap asideBottom at the visible viewport edge — getBoundingClientRect().bottom
+           can exceed window.innerHeight when the card is taller than the viewport. */
+        var maxBottom = window.innerHeight - protoBarH - 8;
+        var asideBottom = asideRect ? Math.min(asideRect.bottom, maxBottom) : maxBottom;
         var cardPbot = cardEl ? (parseFloat(getComputedStyle(cardEl).paddingBottom) || 24) : 24;
         var avail = asideBottom - panelRect.top - cardPbot;
         if (avail > 80) voicePanel.style.height = avail + "px";
