@@ -83,6 +83,14 @@ export default class InboxPanel extends LightningElement {
         return this.version === '262ga';
     }
 
+    get softphoneDocked() {
+        return true;
+    }
+
+    get softphoneEmbedded() {
+        return true;
+    }
+
     handleOpenItem(e) {
         e.preventDefault();
     }
