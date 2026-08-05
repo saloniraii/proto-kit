@@ -108,29 +108,7 @@
       fill: currentColor !important;
       display: block !important;
     }
-    /* Push composer to the bottom: use flex-basis:0 at every level so space
-       distributes even with empty transcript. Also set the voice panel to fill
-       remaining card height via align-self: stretch on the card's flex row. */
-    .preview-agent-shell--voice-active .preview-agent__voice:not([hidden]) {
-      flex: 1 1 0 !important;
-      min-height: 0 !important;
-    }
-    .preview-agent-shell--voice-active .preview-agent__voice-inner {
-      flex: 1 1 0 !important;
-      min-height: 0 !important;
-    }
-    .preview-agent-shell--voice-active .preview-agent__voice-body {
-      flex: 1 1 0 !important;
-      min-height: 0 !important;
-    }
-    .preview-agent-shell--voice-active .preview-agent__voice-transcript {
-      display: flex !important;
-      flex: 1 1 0 !important;
-      min-height: 0 !important;
-    }
-    .preview-agent__voice-chat-composer:not([hidden]) {
-      margin-top: auto !important;
-    }
+
   </style>
 
   <style id="proto-bar-bottom-fix">
@@ -4642,8 +4620,7 @@ function gcSetOutreachLoading(stageEl) {
     if (staticGreetRow) staticGreetRow.style.display = "";
     if (voicePanel) {
       voicePanel.setAttribute("hidden", "");
-      voicePanel.style.height = ""; // reset explicit inbound height
-      if (voiceFooter) voiceFooter.setAttribute("hidden", "");
+if (voiceFooter) voiceFooter.setAttribute("hidden", "");
       var chatComposerReset = document.getElementById("preview-agent-voice-chat-composer");
       if (chatComposerReset) chatComposerReset.setAttribute("hidden", "");
       var chatInputReset = document.getElementById("preview-agent-voice-chat-input");
@@ -4992,19 +4969,7 @@ function gcSetOutreachLoading(stageEl) {
       if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
       /* Clear any static sample transcript — start with an empty conversation */
       clearStaticVoiceTranscript();
-      /* Explicitly size the voice panel using viewport coordinates so the composer
-         sits at the bottom even when the parent aside has auto height.
-         We measure the voice panel's top position in the viewport and subtract
-         the proto-bar height and card bottom padding to get available height. */
-      requestAnimationFrame(function () {
-        var panelTop = voicePanel.getBoundingClientRect().top;
-        var protoBarEl = document.getElementById("proto-bar");
-        var protoBarH = protoBarEl ? protoBarEl.offsetHeight : 36;
-        var cardEl = voicePanel.closest(".preview-agent__card");
-        var cardPbot = cardEl ? (parseFloat(getComputedStyle(cardEl).paddingBottom) || 24) : 24;
-        var avail = window.innerHeight - panelTop - protoBarH - cardPbot - 4;
-        if (avail > 80) voicePanel.style.height = avail + "px";
-      });
+
       return; // skip the outbound flow below
     }
 
