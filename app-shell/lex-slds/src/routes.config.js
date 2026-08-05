@@ -57,11 +57,11 @@ export const routes = [
   {
     path: '/partners',
     component: 'page-partners',
-    title: 'Partners',
+    title: 'Home',
     navPage: 'partners',
-    navLabel: 'Partners',
+    navLabel: 'Home',
     navIcon: 'utility:groups',
-    navDescription: 'Manage partner relationships, pipeline, and onboarding activity.',
+    navDescription: 'Review partner relationships, pipeline, and onboarding activity.',
   },
   {
     path: '/contacts/:id',

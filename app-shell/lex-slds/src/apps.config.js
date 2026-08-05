@@ -58,7 +58,7 @@ export const apps = [
   },
   {
     id: 'console',
-    label: 'Channel Manager Console',
+    label: 'Partners',
     variant: 'console',
     shell: 'horizontal',
     pathPrefix: '/console',
