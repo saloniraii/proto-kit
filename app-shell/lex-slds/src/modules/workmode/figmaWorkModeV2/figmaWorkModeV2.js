@@ -1500,14 +1500,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
     return Number(this.version) === 14;
   }
 
-  get isVersion14AndPanelOpen() {
-    return this.isVersion14 && (this.omniRailActive === 'panel' || this.omniRailActive === 'phone');
-  }
-
-  get v14InboxActiveTab() {
-    // 'panel' = Inbox button clicked -> show Inbox tab
-    // 'phone' = Phone button clicked -> show Phone tab
-    return this.omniRailActive === 'phone' ? 'phone' : 'inbox';
+  get isVersion14AndPhoneOpen() {
+    return this.isVersion14 && this.omniRailActive === 'phone';
   }
 
   get isVersion13Or14() {
@@ -3439,8 +3433,8 @@ export default class FigmaWorkModeV2 extends LightningElement {
     // V14: Add v14 class for omni rail layout
     if (this.isVersion14) {
       classes.push("v14");
-      if (this.omniRailActive === 'panel' || this.omniRailActive === 'phone') {
-        classes.push("panel-open");
+      if (this.omniRailActive === 'phone') {
+        classes.push("phone-open");
       }
     }
     return classes.join(" ");
