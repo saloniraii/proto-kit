@@ -108,10 +108,25 @@
       fill: currentColor !important;
       display: block !important;
     }
-    /* Push composer to the bottom of the voice panel — min-height ensures transcript
-       fills space even when empty so the composer doesn't float to the top. */
+    /* Push composer to the bottom: use flex-basis:0 at every level so space
+       distributes even with empty transcript. Also set the voice panel to fill
+       remaining card height via align-self: stretch on the card's flex row. */
+    .preview-agent-shell--voice-active .preview-agent__voice:not([hidden]) {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+    }
+    .preview-agent-shell--voice-active .preview-agent__voice-inner {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+    }
+    .preview-agent-shell--voice-active .preview-agent__voice-body {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+    }
     .preview-agent-shell--voice-active .preview-agent__voice-transcript {
-      min-height: 10rem !important;
+      display: flex !important;
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
     }
     .preview-agent__voice-chat-composer:not([hidden]) {
       margin-top: auto !important;
@@ -4627,6 +4642,7 @@ function gcSetOutreachLoading(stageEl) {
     if (staticGreetRow) staticGreetRow.style.display = "";
     if (voicePanel) {
       voicePanel.setAttribute("hidden", "");
+      voicePanel.style.height = ""; // reset explicit inbound height
       if (voiceFooter) voiceFooter.setAttribute("hidden", "");
       var chatComposerReset = document.getElementById("preview-agent-voice-chat-composer");
       if (chatComposerReset) chatComposerReset.setAttribute("hidden", "");
@@ -4976,6 +4992,23 @@ function gcSetOutreachLoading(stageEl) {
       if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
       /* Clear any static sample transcript — start with an empty conversation */
       clearStaticVoiceTranscript();
+      /* Explicitly size the voice panel to fill available card space so the
+         composer sits at the bottom even when the transcript is empty. */
+      requestAnimationFrame(function () {
+        var cardEl = voicePanel.closest(".preview-agent__card");
+        if (cardEl && cardEl.clientHeight > 0) {
+          var cardStyle = getComputedStyle(cardEl);
+          var ptop = parseFloat(cardStyle.paddingTop) || 0;
+          var pbot = parseFloat(cardStyle.paddingBottom) || 0;
+          var gapVal = parseFloat(cardStyle.gap || cardStyle.rowGap) || 16;
+          var headerEl = cardEl.querySelector(".preview-agent__header");
+          var ctrlEl  = cardEl.querySelector(".preview-agent__controls-stack");
+          var hh = headerEl ? headerEl.offsetHeight : 0;
+          var ch = ctrlEl  ? ctrlEl.offsetHeight  : 0;
+          var avail = cardEl.clientHeight - ptop - pbot - hh - ch - (gapVal * 2);
+          if (avail > 80) voicePanel.style.height = avail + "px";
+        }
+      });
       return; // skip the outbound flow below
     }
 
