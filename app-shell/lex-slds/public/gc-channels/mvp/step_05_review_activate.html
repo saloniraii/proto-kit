@@ -3359,22 +3359,18 @@ function gcSetOutreachLoading(stageEl) {
       if (voiceChatComposer) voiceChatComposer.removeAttribute("hidden");
       /* Clear any static sample transcript — start with an empty conversation */
       clearStaticVoiceTranscript();
-      /* Explicitly size the voice panel to fill available card space so the
-         composer sits at the bottom even when the transcript is empty. */
+      /* Explicitly size the voice panel using viewport coordinates so the composer
+         sits at the bottom even when the parent aside has auto height.
+         We measure the voice panel's top position in the viewport and subtract
+         the proto-bar height and card bottom padding to get available height. */
       requestAnimationFrame(function () {
+        var panelTop = voicePanel.getBoundingClientRect().top;
+        var protoBarEl = document.getElementById("proto-bar");
+        var protoBarH = protoBarEl ? protoBarEl.offsetHeight : 36;
         var cardEl = voicePanel.closest(".preview-agent__card");
-        if (cardEl && cardEl.clientHeight > 0) {
-          var cardStyle = getComputedStyle(cardEl);
-          var ptop = parseFloat(cardStyle.paddingTop) || 0;
-          var pbot = parseFloat(cardStyle.paddingBottom) || 0;
-          var gapVal = parseFloat(cardStyle.gap || cardStyle.rowGap) || 16;
-          var headerEl = cardEl.querySelector(".preview-agent__header");
-          var ctrlEl  = cardEl.querySelector(".preview-agent__controls-stack");
-          var hh = headerEl ? headerEl.offsetHeight : 0;
-          var ch = ctrlEl  ? ctrlEl.offsetHeight  : 0;
-          var avail = cardEl.clientHeight - ptop - pbot - hh - ch - (gapVal * 2);
-          if (avail > 80) voicePanel.style.height = avail + "px";
-        }
+        var cardPbot = cardEl ? (parseFloat(getComputedStyle(cardEl).paddingBottom) || 24) : 24;
+        var avail = window.innerHeight - panelTop - protoBarH - cardPbot - 4;
+        if (avail > 80) voicePanel.style.height = avail + "px";
       });
       return; // skip the outbound flow below
     }
