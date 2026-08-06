@@ -64,12 +64,6 @@ export const routes = [
     navDescription: 'Review partner relationships, pipeline, and onboarding activity.',
   },
   {
-    path: '/partners-flow-2',
-    component: 'page-partners',
-    title: 'Home · Flow 2',
-    navHighlight: 'partners',
-  },
-  {
     path: '/contacts/:id',
     component: 'page-contact-detail',
     title: (params) => `Contact ${params.id}`,
